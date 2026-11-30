@@ -64,7 +64,9 @@ export default function StepperPreview({
                 flexDirection: 'column',
                 gap: '24px',
                 width: '100%',
-                alignItems: orientation === 'vertical' ? 'flex-start' : 'center',
+                // Horizontal must stretch: the stepper's separators flex to fill the row, so a
+                // shrink-to-fit width collapses them and overlaps the step labels.
+                alignItems: orientation === 'vertical' ? 'flex-start' : 'stretch',
             }}
         >
             <Stepper
