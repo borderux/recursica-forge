@@ -69,12 +69,11 @@ export default function ButtonPreview({
   const SwordIcon = iconNameToReactComponent('sword')
   const HammerIcon = iconNameToReactComponent('hammer')
   const leadingIcon = SwordIcon ? <SwordIcon /> : undefined
-  const trailingIconElement = HammerIcon ? <HammerIcon /> : undefined
-
-  // Icon element with proper container for right-side icons
-  const rightIconElement = (
+  // Trailing icon for Mantine's rightSection. The adapter sizes the leading `icon` itself but
+  // passes rightSection through untouched, so the icon is sized here from the same token. The
+  // icon-text gap comes from the section's own spacing, as it does for the leading icon.
+  const trailingIconElement = HammerIcon ? (
     <span
-      className="recursica-button-trailing-icon"
       style={{
         display: 'inline-flex',
         width: `var(${iconSizeVar})`,
@@ -82,19 +81,10 @@ export default function ButtonPreview({
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        marginLeft: `var(${iconGapVar})`,
       }}>
-      <span style={{
-        display: 'flex',
-        width: '100%',
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-        {trailingIconElement}
-      </span>
+      <HammerIcon width="100%" height="100%" />
     </span>
-  )
+  ) : undefined
 
   const contentVariant = selectedVariants.content || 'icon-label'
 
@@ -202,7 +192,6 @@ export default function ButtonPreview({
               } as React.CSSProperties}
             >
               Forge Hammer
-              {rightIconElement}
             </Button>
 
             {/* Disabled icon + label button */}
