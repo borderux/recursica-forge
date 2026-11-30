@@ -103,10 +103,19 @@ export default function SegmentedControlPreview({
     },
   ], [Icon1, Icon2, Icon3, Icon4])
 
+  // Each control sits in a column so fill-width can stretch it (Mantine's fullWidth only makes the
+  // root block-level); otherwise it is centered at its natural width.
+  const rowStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: fillWidth ? 'stretch' : 'center',
+    width: '100%',
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%', minWidth: 0, maxWidth: '100%' }}>
       {/* Original: Icons and Labels */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithIconsAndLabels}
           value={selectedValue1}
@@ -119,7 +128,7 @@ export default function SegmentedControlPreview({
       </div>
 
       {/* Labels Only */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithLabelsOnly}
           value={selectedValue2}
@@ -132,7 +141,7 @@ export default function SegmentedControlPreview({
       </div>
 
       {/* Icons Only (with tooltips) */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithIconsOnly}
           value={selectedValue3}
