@@ -41,25 +41,21 @@ export default function SegmentedControlPreview({
       value: 'option1',
       label: 'Forge',
       icon: Icon1 ? <Icon1 size={16} /> : undefined,
-      tooltip: 'Forge',
     },
     {
       value: 'option2',
       label: 'Mines',
       icon: Icon2 ? <Icon2 size={16} /> : undefined,
-      tooltip: 'Mines',
     },
     {
       value: 'option3',
       label: 'Armory',
       icon: Icon3 ? <Icon3 size={16} /> : undefined,
-      tooltip: 'Armory',
     },
     {
       value: 'option4',
       label: 'Treasury',
       icon: Icon4 ? <Icon4 size={16} /> : undefined,
-      tooltip: 'Treasury',
     },
   ], [Icon1, Icon2, Icon3, Icon4])
 
@@ -68,22 +64,18 @@ export default function SegmentedControlPreview({
     {
       value: 'option1',
       label: 'Forge',
-      tooltip: 'Forge',
     },
     {
       value: 'option2',
       label: 'Mines',
-      tooltip: 'Mines',
     },
     {
       value: 'option3',
       label: 'Armory',
-      tooltip: 'Armory',
     },
     {
       value: 'option4',
       label: 'Treasury',
-      tooltip: 'Treasury',
     },
   ], [])
 
@@ -93,32 +85,37 @@ export default function SegmentedControlPreview({
       value: 'option1',
       label: 'Forge',
       icon: Icon1 ? <Icon1 size={16} /> : undefined,
-      tooltip: 'Forge',
     },
     {
       value: 'option2',
       label: 'Mines',
       icon: Icon2 ? <Icon2 size={16} /> : undefined,
-      tooltip: 'Mines',
     },
     {
       value: 'option3',
       label: 'Armory',
       icon: Icon3 ? <Icon3 size={16} /> : undefined,
-      tooltip: 'Armory',
     },
     {
       value: 'option4',
       label: 'Treasury',
       icon: Icon4 ? <Icon4 size={16} /> : undefined,
-      tooltip: 'Treasury',
     },
   ], [Icon1, Icon2, Icon3, Icon4])
+
+  // Each control sits in a column so fill-width can stretch it (Mantine's fullWidth only makes the
+  // root block-level); otherwise it is centered at its natural width.
+  const rowStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: fillWidth ? 'stretch' : 'center',
+    width: '100%',
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%', minWidth: 0, maxWidth: '100%' }}>
       {/* Original: Icons and Labels */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithIconsAndLabels}
           value={selectedValue1}
@@ -131,7 +128,7 @@ export default function SegmentedControlPreview({
       </div>
 
       {/* Labels Only */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithLabelsOnly}
           value={selectedValue2}
@@ -144,7 +141,7 @@ export default function SegmentedControlPreview({
       </div>
 
       {/* Icons Only (with tooltips) */}
-      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+      <div style={rowStyle}>
         <SegmentedControl
           items={itemsWithIconsOnly}
           value={selectedValue3}
