@@ -263,7 +263,6 @@ export default function LayerModule({ level, title, className, children, onSelec
                 checked={!!isSelected}
                 onChange={() => onSelect?.()}
                 label={title || `Layer ${layerId}`}
-                value={`layer-${layerId}`}
               />
             </div>
           ) : (

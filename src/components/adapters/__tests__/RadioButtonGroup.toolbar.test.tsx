@@ -47,6 +47,8 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
             await act(async () => {
                 const result = renderWithProviders(
                     <RadioButtonGroup
+                        value="opt1"
+                        onChange={() => { }}
                         label="Test Group"
                         layer="layer-0"
                         orientation="vertical"
@@ -54,15 +56,11 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
                         <RadioButtonItem
                             label="Option 1"
                             value="opt1"
-                            checked={true}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                         <RadioButtonItem
                             label="Option 2"
                             value="opt2"
-                            checked={false}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                     </RadioButtonGroup>
@@ -95,6 +93,8 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
             await act(async () => {
                 const result = renderWithProviders(
                     <RadioButtonGroup
+                        value="opt1"
+                        onChange={() => { }}
                         label="Test Group"
                         layer="layer-0"
                         orientation="vertical"
@@ -102,8 +102,6 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
                         <RadioButtonItem
                             label="Option 1"
                             value="opt1"
-                            checked={true}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                     </RadioButtonGroup>
@@ -138,6 +136,8 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
             await act(async () => {
                 const result = renderWithProviders(
                     <RadioButtonGroup
+                        value="opt1"
+                        onChange={() => { }}
                         label="Stacked Group"
                         layout="stacked"
                         layer="layer-0"
@@ -146,15 +146,11 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
                         <RadioButtonItem
                             label="Option 1"
                             value="opt1"
-                            checked={true}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                         <RadioButtonItem
                             label="Option 2"
                             value="opt2"
-                            checked={false}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                     </RadioButtonGroup>
@@ -174,6 +170,8 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
             await act(async () => {
                 const result = renderWithProviders(
                     <RadioButtonGroup
+                        value="opt1"
+                        onChange={() => { }}
                         label="Side-by-Side Group"
                         layout="side-by-side"
                         layer="layer-0"
@@ -182,8 +180,6 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
                         <RadioButtonItem
                             label="Option 1"
                             value="opt1"
-                            checked={true}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                     </RadioButtonGroup>
@@ -204,6 +200,8 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
             await act(async () => {
                 const result = renderWithProviders(
                     <RadioButtonGroup
+                        value="opt1"
+                        onChange={() => { }}
                         label="Test Group"
                         layout="stacked"
                         layer="layer-0"
@@ -211,8 +209,6 @@ describe('RadioButtonGroup Toolbar Props Integration', () => {
                         <RadioButtonItem
                             label="Option 1"
                             value="opt1"
-                            checked={true}
-                            onChange={() => { }}
                             layer="layer-0"
                         />
                     </RadioButtonGroup>

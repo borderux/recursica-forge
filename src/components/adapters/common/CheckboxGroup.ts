@@ -9,6 +9,9 @@ import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
 export type CheckboxGroupProps = {
     children?: React.ReactNode
+    /** Values of the checked items. Each item inside the group identifies itself by `value`. */
+    value: string[]
+    onChange: (value: string[]) => void
     label?: string
     description?: React.ReactNode
     helpText?: string

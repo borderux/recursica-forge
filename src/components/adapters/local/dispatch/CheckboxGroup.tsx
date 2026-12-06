@@ -1,16 +1,15 @@
 /**
  * CheckboxGroup Component Adapter
- * 
- * Groups multiple CheckboxItems together, handling layout and common properties.
- * Composes Label and AssistiveElement internally, following the TextField pattern.
+ *
+ * Groups CheckboxItems together and owns their selection: `value` lists the checked items, and each item
+ * inside identifies itself by its own `value` (see common/selectionGroup.ts). Label and
+ * assistive text are composed by the kit's CheckboxGroup.
  */
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { Label } from './Label'
-import { AssistiveElement } from './AssistiveElement'
-import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
+import { SelectionGroupContext } from '../../common/selectionGroup'
+import type { CheckboxGroupProps as CommonCheckboxGroupProps } from '../../common/CheckboxGroup'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type CheckboxGroupProps = {
@@ -30,12 +29,14 @@ export type CheckboxGroupProps = {
     labelSize?: 'default' | 'small'
     className?: string
     style?: React.CSSProperties
-} & LibrarySpecificProps
+} & Pick<CommonCheckboxGroupProps, 'value' | 'onChange'> & LibrarySpecificProps
 
 export function CheckboxGroup(props: CheckboxGroupProps) {
     const Component = useComponent('CheckboxGroup')
 
     const {
+        value,
+        onChange,
         label,
         helpText,
         errorText,
@@ -57,107 +58,6 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     const helpId = helpText ? `${groupId}-help` : undefined
     const errorId = errorText ? `${groupId}-error` : undefined
 
-    // CSS variables for layout-specific spacing
-    const labelFieldGapVar = buildComponentCssVarPath('CheckboxGroup', 'variants', 'layouts', layout, 'properties', 'label-field-gap')
-    const labelGutterVar = layout === 'side-by-side'
-        ? buildComponentCssVarPath('CheckboxGroup', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-        : undefined
-
-    // Render Label component if label text is provided
-    const labelElement = label ? (
-        <Label
-            htmlFor={groupId}
-            variant={required ? 'required' : (optional ? 'optional' : 'default')}
-            size={labelSize}
-            layout={layout}
-            align={labelAlign}
-            layer={layer}
-            id={labelId}
-        >
-            {label}
-        </Label>
-    ) : null
-
-    // Get icon components for AssistiveElement
-    const HelpIcon = useMemo(() => iconNameToReactComponent('info'), [])
-    const ErrorIcon = useMemo(() => iconNameToReactComponent('warning'), [])
-
-    // Render AssistiveElement for help or error
-    const assistiveElement = errorText ? (
-        <AssistiveElement
-            text={errorText}
-            variant="error"
-            layer={layer}
-            id={errorId}
-            icon={ErrorIcon ? <ErrorIcon /> : <span>⚠</span>}
-        />
-    ) : helpText ? (
-        <AssistiveElement
-            text={helpText}
-            variant="help"
-            layer={layer}
-            id={helpId}
-            icon={HelpIcon ? <HelpIcon /> : <span>ℹ</span>}
-        />
-    ) : null
-
-    if (!Component) {
-        // Fallback rendering
-        const itemGapVar = buildComponentCssVarPath('CheckboxGroup', 'properties', 'item-gap')
-        const paddingVar = buildComponentCssVarPath('CheckboxGroup', 'properties', 'padding')
-
-        const itemsContent = (
-            <div
-                style={{
-                    display: 'flex',
-                    flexDirection: props.orientation === 'horizontal' ? 'row' : 'column',
-                    gap: `var(${itemGapVar}, 8px)`,
-                    padding: `var(${paddingVar}, 0)`,
-                }}
-            >
-                {children}
-            </div>
-        )
-
-        if (layout === 'side-by-side' && labelElement) {
-            const gapValue = labelGutterVar ? `var(${labelGutterVar})` : '8px'
-            return (
-                <div
-                    role="group"
-                    aria-labelledby={label ? labelId : undefined}
-                    className={className}
-                    style={style}
-                >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: gapValue }}>
-                        <div style={{ flexShrink: 0 }}>
-                            {labelElement}
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
-                            {itemsContent}
-                            {assistiveElement}
-                        </div>
-                    </div>
-                </div>
-            )
-        }
-
-        // Stacked layout (default)
-        return (
-            <div
-                role="group"
-                aria-labelledby={label ? labelId : undefined}
-                className={className}
-                style={style}
-            >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                    {labelElement}
-                    {itemsContent}
-                    {assistiveElement}
-                </div>
-            </div>
-        )
-    }
-
     return (
         <Suspense fallback={null}>
             <Component
@@ -178,7 +78,9 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
                 className={className}
                 style={style}
             >
-                {children}
+                <SelectionGroupContext.Provider value={{ group: 'CheckboxGroup', value, onChange }}>
+                    {children}
+                </SelectionGroupContext.Provider>
             </Component>
         </Suspense>
     )

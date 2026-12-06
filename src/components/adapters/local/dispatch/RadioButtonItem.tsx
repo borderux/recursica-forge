@@ -2,60 +2,32 @@
  * RadioButtonItem Component Adapter
  * 
  * RadioButtonItem represents a RadioButton with a label, configured in the Forge.
- * It wraps the platform-specific implementation.
+ * It resolves its checked state from its RadioButtonGroup, or from its own props when
+ * standalone (see common/selectionGroup.ts), and wraps the platform-specific implementation.
  */
 
 import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
+import { useSelectionItem } from '../../common/selectionGroup'
+import type { RadioButtonItemProps as CommonRadioButtonItemProps } from '../../common/RadioButtonItem'
 import type { RadioButtonProps } from './RadioButton'
 import type { LibrarySpecificProps } from '../../../registry/types'
 
+/** What the kit's RadioButtonItem renders: selection already resolved to `checked`/`onChange`. */
 export type RadioButtonItemProps = RadioButtonProps & LibrarySpecificProps
 
-export function RadioButtonItem(props: RadioButtonItemProps) {
+export function RadioButtonItem({ value, checked, onChange, ...props }: CommonRadioButtonItemProps) {
     const Component = useComponent('RadioButtonItem')
-
-    // Fallback behavior if component not found (same as RadioButton fallback)
-    if (!Component) {
-        const {
-            selected,
-            onChange,
-            disabled,
-            label,
-            value,
-            className,
-            style
-        } = props
-
-        return (
-            <label
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    cursor: disabled ? 'not-allowed' : 'pointer',
-                    ...style,
-                }}
-                className={className}
-            >
-                <input
-                    type="radio"
-                    checked={selected}
-                    onChange={(e) => onChange(e.target.checked)}
-                    disabled={disabled}
-                    value={value}
-                    style={{
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                    }}
-                />
-                {label && <span style={{ opacity: disabled ? 0.6 : 1 }}>{label}</span>}
-            </label>
-        )
-    }
+    const selection = useSelectionItem('RadioButtonItem', 'RadioButtonGroup', { value, checked, onChange })
 
     return (
         <Suspense fallback={null}>
-            <Component {...props} />
+            <Component
+                {...props}
+                value={selection.inGroup ? selection.value : undefined}
+                checked={selection.checked}
+                onChange={selection.onChange}
+            />
         </Suspense>
     )
 }

@@ -11,7 +11,7 @@ import { useCssVar } from '../../../hooks/useCssVar'
 import './RadioButton.css'
 
 export default function RadioButton({
-    selected,
+    checked,
     onChange,
     disabled = false,
     label,
@@ -63,7 +63,7 @@ export default function RadioButton({
 
     return (
         <MantineRadio
-            checked={selected}
+            checked={checked}
             onChange={(e) => onChange(e.currentTarget.checked)}
             disabled={disabled}
             label={label}

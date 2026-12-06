@@ -8304,7 +8304,7 @@
           "height": {
             "$type": "dimension",
             "$value": {
-              "value": 200,
+              "value": 300,
               "unit": "px"
             }
           },

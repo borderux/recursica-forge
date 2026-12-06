@@ -713,15 +713,15 @@ export default function MantineShell({
                 <RadioButtonGroup
                   label="Reset destination"
                   required
+                  value={resetTarget}
+                  onChange={(next) => setResetTarget(next as typeof resetTarget)}
                 >
                   <RadioButtonItem
-                    checked={resetTarget === 'imported'}
-                    onChange={() => setResetTarget('imported')}
+                    value="imported"
                     label="Reset to last imported version"
                   />
                   <RadioButtonItem
-                    checked={resetTarget === 'original'}
-                    onChange={() => setResetTarget('original')} 
+                    value="original"
                     label="Reset to app defaults" 
                   />
                 </RadioButtonGroup>

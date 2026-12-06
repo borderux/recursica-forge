@@ -23,16 +23,16 @@ For more details, see the [README.md](./README.md).
 
 ## Changesets
 
-This project uses [Changesets](https://github.com/changesets/changesets) to manage versioning and changelog generation. **Please create a changeset when submitting a pull request** if your changes affect the public API or user-facing functionality.
+This project uses [Changesets](https://github.com/changesets/changesets) to manage versioning and changelog generation. This section is the project's only statement of how to write them.
 
-### Creating a Changeset
+Every change that affects user-facing behaviour or the public API needs a changeset, committed with the change. Whoever makes the change writes it, whether a person or an AI agent.
 
-1. After making your changes, run `npm run changeset`
+1. Run `npm run changeset`.
 2. Select the change type:
-   - **patch**: Bug fixes, minor corrections
-   - **minor**: New features, additions (backwards compatible)
-   - **major**: Breaking changes
-3. Provide a clear description of your changes
-4. Commit the generated changeset file in `.changeset/` along with your changes
+   - **patch**: bug fixes and minor corrections
+   - **minor**: new features and additions (backwards compatible)
+   - **major**: breaking changes
+3. Describe the change in one or two sentences at most. Say what changed for the user, not how it was implemented.
+4. Commit the generated file in `.changeset/` along with your changes.
 
-The changeset will be included in the next release's changelog. For more information about the release process, see [RELEASE.md](./RELEASE.md).
+The changeset goes into the next release's changelog. For the release process, see [RELEASE.md](./RELEASE.md).

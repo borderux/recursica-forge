@@ -15,20 +15,25 @@
 
 import React from 'react'
 import { Switch as MantineSwitch } from '@recursica/adapter-mantine-v8'
-import type { SwitchItemProps } from '../../common/SwitchItem'
+import type { SwitchItemProps, SwitchItemWiringProps } from '../../common/SwitchItem'
+import { useSelectionItem } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
 export default React.forwardRef<any, SwitchItemProps>(function SwitchItem({
+    value,
     checked,
     onChange,
     disabled,
     label,
     mantine,
 }, ref) {
+    // Inside a SwitchGroup, Mantine's Switch.Group derives checked from `value`.
+    const selection = useSelectionItem('SwitchItem', 'SwitchGroup', { value, checked, onChange })
     return (
         <MantineSwitch
-            checked={checked}
-            onChange={(event) => onChange(event.currentTarget.checked)}
+            value={selection.inGroup ? selection.value : undefined}
+            checked={selection.checked}
+            onChange={(event) => selection.onChange(event.currentTarget.checked)}
             disabled={disabled}
             label={label}
             {...mantine}
@@ -43,7 +48,7 @@ export default React.forwardRef<any, SwitchItemProps>(function SwitchItem({
 // adapter gap — see file header. `colorVariant`/`sizeVariant` removed from the type entirely
 // (2026-08), no longer need excluding.
 type _Wiring = AssertWired<
-    SwitchItemProps,
+    SwitchItemWiringProps,
     typeof MantineSwitch,
     | 'layer'
     | 'mantine'

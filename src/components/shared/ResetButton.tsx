@@ -85,15 +85,18 @@ export function ResetButton({
             <p style={{ margin: 0, fontSize: 'var(--recursica_brand_typography_body-font-size)' }}>
               Are you sure you want to reset your changes?
             </p>
-            <RadioButtonGroup label="Version" required>
+            <RadioButtonGroup
+              label="Version"
+              required
+              value={resetTarget}
+              onChange={(next) => setResetTarget(next as ResetTarget)}
+            >
               <RadioButtonItem
-                checked={resetTarget === 'imported'}
-                onChange={() => setResetTarget('imported')}
+                value="imported"
                 label="Reset to last imported version"
               />
               <RadioButtonItem
-                checked={resetTarget === 'original'}
-                onChange={() => setResetTarget('original')}
+                value="original"
                 label="Reset to Forge defaults"
               />
             </RadioButtonGroup>

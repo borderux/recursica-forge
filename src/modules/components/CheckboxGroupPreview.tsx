@@ -61,11 +61,7 @@ function CheckboxGroupSection({
     formVerticalGutterVar: string
     h2Style: React.CSSProperties
 }) {
-    const [values, setValues] = useState({
-        opt1: false,
-        opt2: true,
-        opt3: false,
-    })
+    const [values, setValues] = useState<string[]>(['runic-tongs'])
 
     return (
         <div style={{ width: '100%', maxWidth: '480px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
@@ -75,25 +71,12 @@ function CheckboxGroupSection({
                     layout={layout}
                     layer={selectedLayer as any}
                     orientation="vertical"
+                    value={values}
+                    onChange={setValues}
                 >
-                    <CheckboxItem
-                        label="Obsidian Hammer"
-                        checked={values.opt1}
-                        onChange={(c) => setValues(p => ({ ...p, opt1: c }))}
-                        layer={selectedLayer as any}
-                    />
-                    <CheckboxItem
-                        label="Runic Tongs"
-                        checked={values.opt2}
-                        onChange={(c) => setValues(p => ({ ...p, opt2: c }))}
-                        layer={selectedLayer as any}
-                    />
-                    <CheckboxItem
-                        label="Dragon Bellows"
-                        checked={values.opt3}
-                        onChange={(c) => setValues(p => ({ ...p, opt3: c }))}
-                        layer={selectedLayer as any}
-                    />
+                    <CheckboxItem label="Obsidian Hammer" value="obsidian-hammer" layer={selectedLayer as any} />
+                    <CheckboxItem label="Runic Tongs" value="runic-tongs" layer={selectedLayer as any} />
+                    <CheckboxItem label="Dragon Bellows" value="dragon-bellows" layer={selectedLayer as any} />
                 </CheckboxGroup>
             </div>
         </div>

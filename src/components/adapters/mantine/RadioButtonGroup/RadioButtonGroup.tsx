@@ -23,10 +23,13 @@
 import React from 'react'
 import { RadioGroup as MantineRadioGroup } from '@recursica/adapter-mantine-v8'
 import type { RadioButtonGroupProps } from '../../common/RadioButtonGroup'
+import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
 export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButtonGroup({
     children,
+    value,
+    onChange,
     label,
     description,
     helpText,
@@ -40,6 +43,8 @@ export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButton
 }, ref) {
     return (
         <MantineRadioGroup
+            value={value}
+            onChange={onChange}
             label={label}
             description={description}
             assistiveText={helpText}
@@ -52,7 +57,9 @@ export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButton
             {...mantine}
             ref={ref}
         >
-            {children}
+            <SelectionGroupContext.Provider value={{ group: 'RadioButtonGroup', value, onChange }}>
+                {children}
+            </SelectionGroupContext.Provider>
         </MantineRadioGroup>
     )
 })

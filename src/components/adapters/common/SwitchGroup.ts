@@ -10,6 +10,9 @@ import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 /** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
 export type SwitchGroupProps = {
     children?: React.ReactNode
+    /** Values of the checked items. Each item inside the group identifies itself by `value`. */
+    value: string[]
+    onChange: (value: string[]) => void
     label?: string
     helpText?: string
     errorText?: string

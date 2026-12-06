@@ -415,6 +415,9 @@ export function TransferList({
                     {groupNames.map(groupName => (
                         <div key={groupName} style={{ marginTop: 4 }}>
                             <CheckboxGroup
+                                value={groups[groupName].map(item => item.value).filter(v => selected.has(v))}
+                                // The one value whose membership changed is the item that was toggled.
+                                onChange={(next) => groups[groupName].map(item => item.value).filter(v => next.includes(v) !== selected.has(v)).forEach(onToggle)}
                                 label={groupName}
                                 layout="stacked"
                                 orientation="vertical"
@@ -424,8 +427,7 @@ export function TransferList({
                                 {groups[groupName].map(item => (
                                     <CheckboxItem
                                         key={item.value}
-                                        checked={selected.has(item.value)}
-                                        onChange={() => onToggle(item.value)}
+                                        value={item.value}
                                         disabled={isDisabled}
                                         label={item.label}
                                         layer={layer}

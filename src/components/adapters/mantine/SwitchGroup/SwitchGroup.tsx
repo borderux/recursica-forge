@@ -23,10 +23,13 @@
 import React from 'react'
 import { SwitchGroup as MantineSwitchGroup } from '@recursica/adapter-mantine-v8'
 import type { SwitchGroupProps } from '../../common/SwitchGroup'
+import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
 export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
     children,
+    value,
+    onChange,
     label,
     helpText,
     errorText,
@@ -39,6 +42,8 @@ export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
 }, ref) {
     return (
         <MantineSwitchGroup
+            value={value}
+            onChange={onChange}
             label={label}
             assistiveText={helpText}
             error={errorText}
@@ -50,7 +55,9 @@ export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
             {...mantine}
             ref={ref}
         >
-            {children}
+            <SelectionGroupContext.Provider value={{ group: 'SwitchGroup', value, onChange }}>
+                {children}
+            </SelectionGroupContext.Provider>
         </MantineSwitchGroup>
     )
 })
