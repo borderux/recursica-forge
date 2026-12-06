@@ -1,5 +1,19 @@
 # recursica-forge
 
+## 0.30.0
+
+### Minor Changes
+
+- e974a55: Switched the integrated Mantine adapter from `@recursica/mantine-adapter` to its new dedicated repo package, `@recursica/adapter-mantine-v8@1.0.0`.
+
+### Patch Changes
+
+- e974a55: Fixed the page body (and native scrollbar) sometimes rendering dark regardless of Forge's own light/dark toggle. `@mantine/core/styles.css` paints `body` from `--mantine-color-body` and sets `:root { color-scheme: var(--mantine-color-scheme) }` based on Mantine's own color-scheme state, which is persisted to `localStorage['mantine-color-scheme-value']` — shared by any Mantine app on the same origin and independent of Recursica's theme toggle. A stale "dark" value there (or "auto" following OS preference) leaked a dark background and dark native scrollbar behind the app even while Recursica's own theme was set to light. `body`'s background and `:root`'s `color-scheme` are now pinned to Recursica's own `data-recursica-theme` attribute and layer-0 surface token instead.
+- e974a55: Scoped CSS export now also matches native state (`aria-expanded`, `aria-selected`, `input:checked`) alongside the data attributes.
+- e974a55: Upgraded `@recursica/mantine-adapter` to 0.38.0 to pick up the real `TimePicker` implementation (previously a stub) and the updated `Tree` component. Verified with `npm run report:adapter-wiring`: 100% of the adapter's CSS variable reads still resolve against Forge's exported tokens, with no new drift.
+
+  Also removed `@recursica/adapter-common` as a direct dependency and dropped its redundant standalone `style.css` import from `MantineShell.tsx` — `mantine-adapter`'s own `style.css` already bundles `adapter-common`'s shared component styles verbatim, and upstream's own setup docs never call for importing `adapter-common/style.css` separately. It remains installed transitively via `mantine-adapter`.
+
 ## 0.29.0
 
 ### Minor Changes
