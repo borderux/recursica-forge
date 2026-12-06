@@ -7,8 +7,15 @@
 
 import type { SwitchProps } from './Switch'
 import type { LibrarySpecificProps } from '../../registry/types'
+import type { SelectionItemState, SelectionItemStateKeys } from './selectionGroup'
 
-/** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
-export type SwitchItemProps = SwitchProps & {
+/** Everything but the selection props, which depend on whether the item is in a group. */
+export type SwitchItemBaseProps = Omit<SwitchProps, 'checked' | 'onChange'> & {
     label?: React.ReactNode
 } & LibrarySpecificProps
+
+/** Inside a SwitchGroup pass `value`; standalone pass `checked` and `onChange`. */
+export type SwitchItemProps = SwitchItemBaseProps & SelectionItemState
+
+/** Flattened form of SwitchItemProps for compile-time wiring checks. */
+export type SwitchItemWiringProps = SwitchItemBaseProps & SelectionItemStateKeys

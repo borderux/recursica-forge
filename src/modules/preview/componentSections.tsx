@@ -83,8 +83,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
   }
 
   function SwitchGroupExample({ layer, layout }: { layer: string; layout: string }) {
-    const [checked1, setChecked1] = React.useState(true)
-    const [checked2, setChecked2] = React.useState(false)
+    const [values, setValues] = React.useState<string[]>(['goblin-mode'])
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
@@ -92,9 +91,11 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           label="Goblin Preferences"
           layout={layout as any}
           layer={layer as any}
+          value={values}
+          onChange={setValues}
         >
-          <SwitchItem checked={checked1} onChange={setChecked1} label="Enable goblin mode" layer={layer as any} />
-          <SwitchItem checked={checked2} onChange={setChecked2} label="Bite ankles" layer={layer as any} />
+          <SwitchItem value="goblin-mode" label="Enable goblin mode" layer={layer as any} />
+          <SwitchItem value="bite-ankles" label="Bite ankles" layer={layer as any} />
         </SwitchGroup>
       </div>
     )
@@ -286,11 +287,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
   }
 
   function CheckboxGroupExample({ layer }: { layer: string }) {
-    const [values, setValues] = React.useState({
-      opt1: false,
-      opt2: false,
-      opt3: false
-    })
+    const [values, setValues] = React.useState<string[]>([])
 
     return (
       <div style={{ width: '100%', maxWidth: 400 }}>
@@ -298,25 +295,12 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           label="Checkbox group"
           layer={layer as any}
           orientation="vertical"
+          value={values}
+          onChange={setValues}
         >
-          <CheckboxItem
-            label="Option 1"
-            checked={values.opt1}
-            onChange={(c) => setValues(p => ({ ...p, opt1: c }))}
-            layer={layer as any}
-          />
-          <CheckboxItem
-            label="Option 2"
-            checked={values.opt2}
-            onChange={(c) => setValues(p => ({ ...p, opt2: c }))}
-            layer={layer as any}
-          />
-          <CheckboxItem
-            label="Option 3"
-            checked={values.opt3}
-            onChange={(c) => setValues(p => ({ ...p, opt3: c }))}
-            layer={layer as any}
-          />
+          <CheckboxItem label="Option 1" value="opt1" layer={layer as any} />
+          <CheckboxItem label="Option 2" value="opt2" layer={layer as any} />
+          <CheckboxItem label="Option 3" value="opt3" layer={layer as any} />
         </CheckboxGroup>
       </div>
     )
@@ -329,21 +313,18 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <RadioButtonItem
           label="Goblin war axe"
-          value="option1"
           checked={selected === 'option1'}
           onChange={() => setSelected('option1')}
           layer={layer as any}
         />
         <RadioButtonItem
           label="Obsidian dagger"
-          value="option2"
           checked={selected === 'option2'}
           onChange={() => setSelected('option2')}
           layer={layer as any}
         />
         <RadioButtonItem
           label="Forbidden blade"
-          value="option3"
           checked={false}
           onChange={() => { }}
           disabled
@@ -351,7 +332,6 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         />
         <RadioButtonItem
           label="Deep in the enchanted caverns beneath the goblin king's throne, a rebellious young goblin discovered an ancient spell book bound in dragon leather, and upon reading the first incantation aloud, accidentally turned every torch in the kingdom bright pink"
-          value="option4"
           checked={selected === 'option4'}
           onChange={() => setSelected('option4')}
           layer={layer as any}
@@ -370,28 +350,12 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           layout={layout as any}
           layer={layer as any}
           orientation="vertical"
+          value={selected1}
+          onChange={setSelected1}
         >
-          <RadioButtonItem
-            label="Obsidian Hammer"
-            value="opt1"
-            checked={selected1 === 'opt1'}
-            onChange={() => setSelected1('opt1')}
-            layer={layer as any}
-          />
-          <RadioButtonItem
-            label="Runic Longsword"
-            value="opt2"
-            checked={selected1 === 'opt2'}
-            onChange={() => setSelected1('opt2')}
-            layer={layer as any}
-          />
-          <RadioButtonItem
-            label="Crystal Spear"
-            value="opt3"
-            checked={selected1 === 'opt3'}
-            onChange={() => setSelected1('opt3')}
-            layer={layer as any}
-          />
+          <RadioButtonItem label="Obsidian Hammer" value="opt1" layer={layer as any} />
+          <RadioButtonItem label="Runic Longsword" value="opt2" layer={layer as any} />
+          <RadioButtonItem label="Crystal Spear" value="opt3" layer={layer as any} />
         </RadioButtonGroup>
       </div>
     )

@@ -11,20 +11,9 @@ The release workflow operates in two modes:
 
 ## Making a Public Release
 
-### Step 1: Create Changeset
+### Step 1: Add a Changeset
 
-After making your changes, create a changeset:
-
-```bash
-npm run changeset
-```
-
-Select the change type:
-- **patch**: Bug fixes, minor corrections (e.g., `1.0.0` → `1.0.1`)
-- **minor**: New features, additions (backwards compatible) (e.g., `1.0.0` → `1.1.0`)
-- **major**: Breaking changes (e.g., `1.0.0` → `2.0.0`)
-
-Provide a clear description of your changes, then commit the generated changeset file in `.changeset/`.
+Each change carries its own changeset, written as described in [CONTRIBUTING.md](./CONTRIBUTING.md#changesets).
 
 ### Step 2: Push to Main
 
@@ -53,14 +42,4 @@ Once the version PR is merged, the workflow automatically:
 - Publishes to npm (if configured)
 - Deploys the application to GitHub Pages
 
-The entire process is automated—you just need to create changesets and merge the version PR when ready to release.
-
-## Creating a Changeset
-
-When you make changes that should be tracked:
-
-1. Run `npm run changeset` to create a changeset file
-2. Select the change type (patch/minor/major) and provide a description
-3. Commit the generated changeset file in `.changeset/`
-
-For more information about contributing and creating changesets, see [CONTRIBUTING.md](./CONTRIBUTING.md).
+The entire process is automated—you just need to merge the version PR when ready to release.

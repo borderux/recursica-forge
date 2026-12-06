@@ -100,32 +100,37 @@ function renderItems(
             ))}
 
             {/* Grouped items using CheckboxGroup */}
-            {groupNames.map(groupName => (
-                <div key={groupName} className="recursica-transfer-list-group">
-                    <CheckboxGroup
-                        label={groupName}
-                        layout="stacked"
-                        orientation="vertical"
-                        layer={layer}
-                        labelSize="small"
-                    >
-                        {groups[groupName].map(item => (
-                            <div
-                                key={item.value}
-                                className="recursica-transfer-list-item"
-                            >
-                                <CheckboxItem
-                                    checked={selected.has(item.value)}
-                                    onChange={() => onToggle(item.value)}
-                                    disabled={isDisabled}
-                                    label={item.label}
-                                    layer={layer}
-                                />
-                            </div>
-                        ))}
-                    </CheckboxGroup>
-                </div>
-            ))}
+            {groupNames.map(groupName => {
+                const groupValues = groups[groupName].map(item => item.value)
+                return (
+                    <div key={groupName} className="recursica-transfer-list-group">
+                        <CheckboxGroup
+                            value={groupValues.filter(v => selected.has(v))}
+                            // The one value whose membership changed is the item that was toggled.
+                            onChange={(next) => groupValues.filter(v => next.includes(v) !== selected.has(v)).forEach(onToggle)}
+                            label={groupName}
+                            layout="stacked"
+                            orientation="vertical"
+                            layer={layer}
+                            labelSize="small"
+                        >
+                            {groups[groupName].map(item => (
+                                <div
+                                    key={item.value}
+                                    className="recursica-transfer-list-item"
+                                >
+                                    <CheckboxItem
+                                        value={item.value}
+                                        disabled={isDisabled}
+                                        label={item.label}
+                                        layer={layer}
+                                    />
+                                </div>
+                            ))}
+                        </CheckboxGroup>
+                    </div>
+                )
+            })}
         </div>
     )
 }

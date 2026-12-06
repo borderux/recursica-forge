@@ -9,6 +9,9 @@ import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
 export type RadioButtonGroupProps = {
     children?: React.ReactNode
+    /** Value of the selected item, or null for none. Each item identifies itself by `value`. */
+    value: string | null
+    onChange: (value: string) => void
     label?: string
     description?: React.ReactNode
     helpText?: string

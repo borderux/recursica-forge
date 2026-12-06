@@ -23,10 +23,13 @@
 import React from 'react'
 import { CheckboxGroup as MantineCheckboxGroup } from '@recursica/adapter-mantine-v8'
 import type { CheckboxGroupProps } from '../../common/CheckboxGroup'
+import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
 export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup({
     children,
+    value,
+    onChange,
     label,
     description,
     helpText,
@@ -40,6 +43,8 @@ export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
 }, ref) {
     return (
         <MantineCheckboxGroup
+            value={value}
+            onChange={onChange}
             label={label}
             description={description}
             assistiveText={helpText}
@@ -52,7 +57,9 @@ export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
             {...mantine}
             ref={ref}
         >
-            {children}
+            <SelectionGroupContext.Provider value={{ group: 'CheckboxGroup', value, onChange }}>
+                {children}
+            </SelectionGroupContext.Provider>
         </MantineCheckboxGroup>
     )
 })

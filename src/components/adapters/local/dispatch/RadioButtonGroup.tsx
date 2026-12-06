@@ -1,16 +1,15 @@
 /**
  * RadioButtonGroup Component Adapter
- * 
- * Groups multiple RadioButtonItems together, handling layout and common properties.
- * Composes Label and AssistiveElement internally, following the CheckboxGroup pattern.
+ *
+ * Groups RadioButtonItems together and owns their selection: `value` lists the selected item, and each item
+ * inside identifies itself by its own `value` (see common/selectionGroup.ts). Label and
+ * assistive text are composed by the kit's RadioButtonGroup.
  */
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { Label } from './Label'
-import { AssistiveElement } from './AssistiveElement'
-import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
+import { SelectionGroupContext } from '../../common/selectionGroup'
+import type { RadioButtonGroupProps as CommonRadioButtonGroupProps } from '../../common/RadioButtonGroup'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type RadioButtonGroupProps = {
@@ -30,12 +29,14 @@ export type RadioButtonGroupProps = {
     labelSize?: 'default' | 'small'
     className?: string
     style?: React.CSSProperties
-} & LibrarySpecificProps
+} & Pick<CommonRadioButtonGroupProps, 'value' | 'onChange'> & LibrarySpecificProps
 
 export function RadioButtonGroup(props: RadioButtonGroupProps) {
     const Component = useComponent('RadioButtonGroup')
 
     const {
+        value,
+        onChange,
         label,
         helpText,
         errorText,
@@ -57,107 +58,6 @@ export function RadioButtonGroup(props: RadioButtonGroupProps) {
     const helpId = helpText ? `${groupId}-help` : undefined
     const errorId = errorText ? `${groupId}-error` : undefined
 
-    // CSS variables for layout-specific spacing
-    const labelFieldGapVar = buildComponentCssVarPath('RadioButtonGroup', 'variants', 'layouts', layout, 'properties', 'label-field-gap')
-    const labelGutterVar = layout === 'side-by-side'
-        ? buildComponentCssVarPath('RadioButtonGroup', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-        : undefined
-
-    // Render Label component if label text is provided
-    const labelElement = label ? (
-        <Label
-            htmlFor={groupId}
-            variant={required ? 'required' : (optional ? 'optional' : 'default')}
-            size={labelSize}
-            layout={layout}
-            align={labelAlign}
-            layer={layer}
-            id={labelId}
-        >
-            {label}
-        </Label>
-    ) : null
-
-    // Get icon components for AssistiveElement
-    const HelpIcon = useMemo(() => iconNameToReactComponent('info'), [])
-    const ErrorIcon = useMemo(() => iconNameToReactComponent('warning'), [])
-
-    // Render AssistiveElement for help or error
-    const assistiveElement = errorText ? (
-        <AssistiveElement
-            text={errorText}
-            variant="error"
-            layer={layer}
-            id={errorId}
-            icon={ErrorIcon ? <ErrorIcon /> : <span>⚠</span>}
-        />
-    ) : helpText ? (
-        <AssistiveElement
-            text={helpText}
-            variant="help"
-            layer={layer}
-            id={helpId}
-            icon={HelpIcon ? <HelpIcon /> : <span>ℹ</span>}
-        />
-    ) : null
-
-    if (!Component) {
-        // Fallback rendering
-        const itemGapVar = buildComponentCssVarPath('RadioButtonGroup', 'properties', 'item-gap')
-        const paddingVar = buildComponentCssVarPath('RadioButtonGroup', 'properties', 'padding')
-
-        const itemsContent = (
-            <div
-                style={{
-                    display: 'flex',
-                    flexDirection: props.orientation === 'horizontal' ? 'row' : 'column',
-                    gap: `var(${itemGapVar}, 8px)`,
-                    padding: `var(${paddingVar}, 0)`,
-                }}
-            >
-                {children}
-            </div>
-        )
-
-        if (layout === 'side-by-side' && labelElement) {
-            const gapValue = labelGutterVar ? `var(${labelGutterVar})` : '8px'
-            return (
-                <div
-                    role="radiogroup"
-                    aria-labelledby={label ? labelId : undefined}
-                    className={className}
-                    style={style}
-                >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: gapValue }}>
-                        <div style={{ flexShrink: 0 }}>
-                            {labelElement}
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
-                            {itemsContent}
-                            {assistiveElement}
-                        </div>
-                    </div>
-                </div>
-            )
-        }
-
-        // Stacked layout (default)
-        return (
-            <div
-                role="radiogroup"
-                aria-labelledby={label ? labelId : undefined}
-                className={className}
-                style={style}
-            >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                    {labelElement}
-                    {itemsContent}
-                    {assistiveElement}
-                </div>
-            </div>
-        )
-    }
-
     return (
         <Suspense fallback={null}>
             <Component
@@ -178,7 +78,9 @@ export function RadioButtonGroup(props: RadioButtonGroupProps) {
                 className={className}
                 style={style}
             >
-                {children}
+                <SelectionGroupContext.Provider value={{ group: 'RadioButtonGroup', value, onChange }}>
+                    {children}
+                </SelectionGroupContext.Provider>
             </Component>
         </Suspense>
     )

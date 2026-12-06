@@ -2,68 +2,27 @@
  * CheckboxItem Component Adapter
  * 
  * CheckboxItem represents a Checkbox with a label, configured in the Forge.
- * It wraps the platform-specific implementation.
+ * It resolves its checked state from its CheckboxGroup, or from its own props when
+ * standalone (see common/selectionGroup.ts), and wraps the platform-specific implementation.
  */
 
-import { Suspense, useRef, useEffect } from 'react'
+import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
+import { useSelectionItem } from '../../common/selectionGroup'
+import type { CheckboxItemProps as CommonCheckboxItemProps } from '../../common/CheckboxItem'
 import type { CheckboxProps } from './Checkbox'
 import type { LibrarySpecificProps } from '../../../registry/types'
 
+/** What the kit's CheckboxItem renders: selection already resolved to `checked`/`onChange`. */
 export type CheckboxItemProps = CheckboxProps & LibrarySpecificProps
 
-export function CheckboxItem(props: CheckboxItemProps) {
+export function CheckboxItem({ value, checked, onChange, ...props }: CommonCheckboxItemProps) {
   const Component = useComponent('CheckboxItem')
-  
-  // Fallback behavior if component not found (same as Checkbox fallback)
-  if (!Component) {
-    const { 
-      checked, 
-      indeterminate, 
-      onChange, 
-      disabled, 
-      label, 
-      className, 
-      style 
-    } = props
+  const selection = useSelectionItem('CheckboxItem', 'CheckboxGroup', { value, checked, onChange })
 
-    const checkboxRef = useRef<HTMLInputElement>(null)
-    
-    useEffect(() => {
-      if (checkboxRef.current) {
-        checkboxRef.current.indeterminate = !!indeterminate
-      }
-    }, [indeterminate])
-    
-    return (
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          ...style,
-        }}
-        className={className}
-      >
-        <input
-          ref={checkboxRef}
-          type="checkbox"
-          checked={checked && !indeterminate}
-          onChange={(e) => onChange(e.target.checked)}
-          disabled={disabled}
-          style={{
-            cursor: disabled ? 'not-allowed' : 'pointer',
-          }}
-        />
-        {label && <span style={{ opacity: disabled ? 0.6 : 1 }}>{label}</span>}
-      </label>
-    )
-  }
-  
   return (
     <Suspense fallback={null}>
-      <Component {...props} />
+      <Component {...props} checked={selection.checked} onChange={selection.onChange} />
     </Suspense>
   )
 }
