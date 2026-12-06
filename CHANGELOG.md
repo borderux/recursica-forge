@@ -1,5 +1,13 @@
 # recursica-forge
 
+## 0.30.1
+
+### Patch Changes
+
+- 46cee39: Updated the Mantine adapter to 1.8.1, so the switch thumb slides again and pagination page numbers render as circles.
+- 46cee39: Switch, checkbox and radio button groups now own their selection, so grouped items start in the right state and toggle under the Mantine adapter, and the reset dialog's choice now takes effect.
+- 46cee39: The default TransferList height token is now 300px, so the item lists have more room under the Mantine adapter.
+
 ## 0.30.0
 
 ### Minor Changes
