@@ -50,12 +50,12 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -84,7 +84,7 @@ jobs:
       # - After the PR is merged, the workflow runs again in publish mode
       #
       # Publish Mode (no changesets, version PR was merged):
-      # - Runs the `publish` command: `npm run release`
+      # - Runs the `publish-script`: `npm run release`
       # - Which executes: `changeset publish`
       # - This creates:
       #   * A git tag for the release version (e.g., v1.2.3)
@@ -94,11 +94,10 @@ jobs:
       # Note: Since this package is marked `private: true` in package.json, it won't publish to npm.
       - name: Create Release Pull Request or Publish
         id: changesets-action
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
-          publish: npm run release
-        env:
-          GITHUB_TOKEN: ${{ secrets.CHANGESETS_RELEASE_PAT }}
+          publish-script: npm run release
+          github-token: ${{ secrets.CHANGESETS_RELEASE_PAT }}
 
       # Deploy to GitHub Pages (only after a release is created)
       #
