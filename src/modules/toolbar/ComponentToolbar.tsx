@@ -1,13 +1,20 @@
 /**
  * Component Toolbar
- * 
+ *
  * A toolbar for editing component CSS variables with variant selection,
  * layer selection, and prop controls.
  */
 
 import { useState, useMemo, useRef, useEffect } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
-import { parseComponentStructure, toSentenceCase, ComponentProp, VARIANT_PROP_TO_CATEGORY, pathMatchesVariant, isDisplayToggleVariant } from './utils/componentToolbarUtils'
+import {
+  parseComponentStructure,
+  toSentenceCase,
+  ComponentProp,
+  VARIANT_PROP_TO_CATEGORY,
+  pathMatchesVariant,
+  isDisplayToggleVariant,
+} from './utils/componentToolbarUtils'
 import VariantDropdown from './menu/dropdown/VariantDropdown'
 import VariantSwitch from './menu/dropdown/VariantSwitch'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
@@ -17,7 +24,12 @@ import { Tooltip } from '../../components/adapters/Tooltip'
 import { Accordion } from '../../components/adapters/Accordion'
 import PropControlContent from './menu/floating-palette/PropControlContent'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import { getPropIcon, getPropLabel, loadToolbarConfig, getVariantFixedOptions } from './utils/loadToolbarConfig'
+import {
+  getPropIcon,
+  getPropLabel,
+  loadToolbarConfig,
+  getVariantFixedOptions,
+} from './utils/loadToolbarConfig'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
@@ -99,7 +111,7 @@ export default function ComponentToolbar({
   // Use structure parse for variants only
   const liveStructure = useMemo(
     () => parseComponentStructure(componentName, getVarsStore().getState().uikit),
-    [componentName, uikit, mode]
+    [componentName, uikit, mode],
   )
 
   // Get toolbar config
@@ -111,13 +123,16 @@ export default function ComponentToolbar({
   // display-toggle axes like fill-width (rendered in the preview header, not the toolbar).
   const visibleVariants = useMemo(() => {
     const filtered = liveStructure.variants.filter(
-      variant => variant.variants.length >= 1 && variant.propName !== 'states' && !isDisplayToggleVariant(variant.propName)
+      (variant) =>
+        variant.variants.length >= 1 &&
+        variant.propName !== 'states' &&
+        !isDisplayToggleVariant(variant.propName),
     )
 
     if (toolbarConfig?.variants) {
       const configOrder = Object.keys(toolbarConfig.variants)
-      const configVariants = filtered.filter(variant =>
-        configOrder.includes(variant.propName.toLowerCase())
+      const configVariants = filtered.filter((variant) =>
+        configOrder.includes(variant.propName.toLowerCase()),
       )
       return configVariants.sort((a, b) => {
         const aIndex = configOrder.indexOf(a.propName.toLowerCase())
@@ -170,9 +185,19 @@ export default function ComponentToolbar({
     setCreateVariantModalOpen(true)
   }
 
-  const handleCreateVariant = (axisCategory: string, sourceVariantName: string, newVariantName: string) => {
+  const handleCreateVariant = (
+    axisCategory: string,
+    sourceVariantName: string,
+    newVariantName: string,
+  ) => {
     const store = getVarsStore()
-    const updated = cloneVariantInUIKit(store.getState().uikit, componentKey, axisCategory, sourceVariantName, newVariantName)
+    const updated = cloneVariantInUIKit(
+      store.getState().uikit,
+      componentKey,
+      axisCategory,
+      sourceVariantName,
+      newVariantName,
+    )
     store.setUiKit(updated)
     const axisName = categoryKeyToAxis(axisCategory)
     onVariantChange(axisName, newVariantName.toLowerCase())
@@ -194,7 +219,13 @@ export default function ComponentToolbar({
 
   const handleRenameVariant = (axisCategory: string, oldName: string, newName: string) => {
     const store = getVarsStore()
-    const updated = renameCustomVariant(store.getState().uikit, componentKey, axisCategory, oldName, newName)
+    const updated = renameCustomVariant(
+      store.getState().uikit,
+      componentKey,
+      axisCategory,
+      oldName,
+      newName,
+    )
     store.setUiKit(updated)
     // Keep the toolbar pointed at the variant if it was the selected one (its key changed).
     const axisName = categoryKeyToAxis(axisCategory)
@@ -222,12 +253,15 @@ export default function ComponentToolbar({
     const sourceUikit = target === 'imported' ? store.getImportedUikit() : uikitJson
     const currentState = store.getState().uikit
     const updatedUikit = JSON.parse(JSON.stringify(currentState))
-    const baseComponents = (sourceUikit as any)?.['ui-kit']?.components || (sourceUikit as any)?.components || {}
+    const baseComponents =
+      (sourceUikit as any)?.['ui-kit']?.components || (sourceUikit as any)?.components || {}
     const baseComponentData = baseComponents[componentKey]
 
     if (updatedUikit?.['ui-kit']?.components) {
       if (baseComponentData) {
-        updatedUikit['ui-kit'].components[componentKey] = JSON.parse(JSON.stringify(baseComponentData))
+        updatedUikit['ui-kit'].components[componentKey] = JSON.parse(
+          JSON.stringify(baseComponentData),
+        )
       } else {
         delete updatedUikit['ui-kit'].components[componentKey]
       }
@@ -249,7 +283,7 @@ export default function ComponentToolbar({
     for (const [category, obj] of Object.entries(restoredVariants)) {
       // The interaction-state axis is driven by the state tabs, not a variant dropdown — leave it.
       if (category === 'states' || !obj || typeof obj !== 'object') continue
-      const keys = Object.keys(obj as Record<string, unknown>).filter(k => !k.startsWith('$'))
+      const keys = Object.keys(obj as Record<string, unknown>).filter((k) => !k.startsWith('$'))
       if (keys.length === 0) continue
       const propName = categoryKeyToAxis(category)
       const current = selectedVariants[propName]
@@ -268,11 +302,13 @@ export default function ComponentToolbar({
       const themeRoot: any = t?.brand ? t : { brand: t }
       const modes = themeRoot?.modes || themeRoot
       const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
-      const layerKeys = Object.keys(layersData).filter(key => /^layer-\d+$/.test(key)).sort((a, b) => {
-        const aNum = parseInt(a.replace('layer-', ''), 10)
-        const bNum = parseInt(b.replace('layer-', ''), 10)
-        return aNum - bNum
-      })
+      const layerKeys = Object.keys(layersData)
+        .filter((key) => /^layer-\d+$/.test(key))
+        .sort((a, b) => {
+          const aNum = parseInt(a.replace('layer-', ''), 10)
+          const bNum = parseInt(b.replace('layer-', ''), 10)
+          return aNum - bNum
+        })
       return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3']
     } catch {
       return ['layer-0', 'layer-1', 'layer-2', 'layer-3']
@@ -290,12 +326,34 @@ export default function ComponentToolbar({
 
   // Text-style element names — mirrors PropControlContent's list so we hand the control
   // a `text-group` prop (→ TextStyleToolbar) instead of mistaking it for a dimension.
-  const TEXT_GROUP_NAMES = useMemo(() => new Set([
-    'text', 'header-text', 'content-text', 'label-text', 'optional-text', 'supporting-text',
-    'min-max-label', 'read-only-value', 'placeholder', 'active-text', 'inactive-text',
-    'description-text', 'title-text', 'timestamp-text', 'selected-text', 'unselected-text',
-    'step-number-text', 'input-text', 'text-style', 'sorted-text-style', 'unsorted-text-style', 'currency-style',
-  ]), [])
+  const TEXT_GROUP_NAMES = useMemo(
+    () =>
+      new Set([
+        'text',
+        'header-text',
+        'content-text',
+        'label-text',
+        'optional-text',
+        'supporting-text',
+        'min-max-label',
+        'read-only-value',
+        'placeholder',
+        'active-text',
+        'inactive-text',
+        'description-text',
+        'title-text',
+        'timestamp-text',
+        'selected-text',
+        'unselected-text',
+        'step-number-text',
+        'input-text',
+        'text-style',
+        'sorted-text-style',
+        'unsorted-text-style',
+        'currency-style',
+      ]),
+    [],
+  )
 
   // A prop matches the current selection when, for every REAL variant axis whose category appears
   // in the prop's path (styles/sizes/layouts/orientation/…), the selected value for that axis is the
@@ -320,7 +378,7 @@ export default function ComponentToolbar({
   const resolveConfigProp = (
     rawKey: string,
     isGroupChild: boolean,
-    activeState: string
+    activeState: string,
   ): ComponentProp | null => {
     const normalized = normalizeToolbarKey(rawKey)
     const leaf = (normalized.split('.').pop() || rawKey).toLowerCase()
@@ -329,9 +387,11 @@ export default function ComponentToolbar({
     // parents — e.g. MenuItem's selected-item vs unselected-item background-color, which would
     // otherwise both resolve to whichever "background-color" prop parses first.
     const GENERIC_KEY_SEGS = new Set(['properties', 'colors'])
-    const scopeSegments = normalized.split('.').slice(0, -1)
-      .map(s => s.toLowerCase())
-      .filter(s => !GENERIC_KEY_SEGS.has(s))
+    const scopeSegments = normalized
+      .split('.')
+      .slice(0, -1)
+      .map((s) => s.toLowerCase())
+      .filter((s) => !GENERIC_KEY_SEGS.has(s))
     const keyImpliesColor = normalized.includes('.colors') || leaf.endsWith('-color')
     const isStateTab = !!activeState && activeState !== 'base'
     // A typography key (e.g. "text", "title-text") resolves ONLY to a text-STYLE group — never a
@@ -345,11 +405,11 @@ export default function ComponentToolbar({
     if (leaf.endsWith('-color')) nameCandidates.add(leaf.replace(/-color$/, ''))
     else if (!isTextGroupKey) nameCandidates.add(`${leaf}-color`)
 
-    const matches = liveStructure.props.filter(p => {
+    const matches = liveStructure.props.filter((p) => {
       if (!nameCandidates.has(p.name.toLowerCase())) return false
       if (scopeSegments.length) {
-        const pathLower = p.path.map(s => s.toLowerCase())
-        if (!scopeSegments.every(seg => pathLower.includes(seg))) return false
+        const pathLower = p.path.map((s) => s.toLowerCase())
+        if (!scopeSegments.every((seg) => pathLower.includes(seg))) return false
       }
       const inState = p.path.includes('states')
       if (isStateTab) {
@@ -357,7 +417,7 @@ export default function ComponentToolbar({
       } else if (inState) {
         return false
       }
-      const layerSeg = p.path.find(s => /^layer-\d+$/.test(s))
+      const layerSeg = p.path.find((s) => /^layer-\d+$/.test(s))
       if (layerSeg && layerSeg !== selectedLayer) return false
       if (!pathMatchesSelection(p.path)) return false
       return true
@@ -370,11 +430,13 @@ export default function ComponentToolbar({
     // the matches above can't compete across variant axes.
 
     const exact = (p: ComponentProp) => p.name.toLowerCase() === leaf
-    const colorMatch = matches.find(p => (p.category === 'colors' || p.type === 'color') && exact(p))
-      || matches.find(p => p.category === 'colors' || p.type === 'color')
-    const textMatch = matches.find(p => p.type === 'text-group')
-    const otherMatch = matches.find(p => p.type !== 'text-group' && p.category !== 'colors' && exact(p))
-      || matches.find(p => p.type !== 'text-group' && p.category !== 'colors')
+    const colorMatch =
+      matches.find((p) => (p.category === 'colors' || p.type === 'color') && exact(p)) ||
+      matches.find((p) => p.category === 'colors' || p.type === 'color')
+    const textMatch = matches.find((p) => p.type === 'text-group')
+    const otherMatch =
+      matches.find((p) => p.type !== 'text-group' && p.category !== 'colors' && exact(p)) ||
+      matches.find((p) => p.type !== 'text-group' && p.category !== 'colors')
 
     if (keyImpliesColor) return colorMatch || matches[0]
     // Typography key: resolve only to a text-group (null if none in this state/selection) so it never
@@ -389,7 +451,7 @@ export default function ComponentToolbar({
   // Every variant value currently in effect. Used to honour `showForVariants`.
   const selectionValues = useMemo(
     () => new Set<string>(Object.values(selectedVariants).filter(Boolean)),
-    [selectedVariants]
+    [selectedVariants],
   )
 
   // A config entry with `showForVariants` is only shown when one of those variant values is active.
@@ -400,11 +462,11 @@ export default function ComponentToolbar({
   // per group key; entries WITHOUT a group (previously dropped entirely) yield themselves.
   const getEntryChildren = (
     groupKey: string,
-    groupConfig: any
+    groupConfig: any,
   ): Array<{ key: string; isGroupChild: boolean }> => {
     const group = groupConfig.group as Record<string, any> | undefined
     if (group && Object.keys(group).length > 0) {
-      return Object.keys(group).map(key => ({ key, isGroupChild: true }))
+      return Object.keys(group).map((key) => ({ key, isGroupChild: true }))
     }
     return [{ key: groupKey, isGroupChild: false }]
   }
@@ -419,14 +481,16 @@ export default function ComponentToolbar({
     // (e.g. disabled-only `opacity`, base === null) is state-varying too.
     if (base && (base.category === 'colors' || base.type === 'color')) return true
     return activeStatesObj
-      ? Object.keys(activeStatesObj).some(st => !!resolveConfigProp(child.key, child.isGroupChild, st))
+      ? Object.keys(activeStatesObj).some(
+          (st) => !!resolveConfigProp(child.key, child.isGroupChild, st),
+        )
       : false
   }
 
   const renderChild = (
     child: { key: string; isGroupChild: boolean },
     activeState: string,
-    keySuffix: string
+    keySuffix: string,
   ) => {
     const resolved = resolveConfigProp(child.key, child.isGroupChild, activeState)
     if (!resolved) return null
@@ -454,10 +518,18 @@ export default function ComponentToolbar({
       if (!passesShowFor(groupConfig)) continue
 
       const staticChildren = getEntryChildren(groupKey, groupConfig)
-        .filter(child => passesShowFor(child.isGroupChild ? groupConfig.group?.[child.key] : groupConfig))
-        .filter(child => !isStateVarying(child))
-        .map(child => ({ child, resolved: resolveConfigProp(child.key, child.isGroupChild, 'base') }))
-        .filter((x): x is { child: { key: string; isGroupChild: boolean }; resolved: ComponentProp } => !!x.resolved)
+        .filter((child) =>
+          passesShowFor(child.isGroupChild ? groupConfig.group?.[child.key] : groupConfig),
+        )
+        .filter((child) => !isStateVarying(child))
+        .map((child) => ({
+          child,
+          resolved: resolveConfigProp(child.key, child.isGroupChild, 'base'),
+        }))
+        .filter(
+          (x): x is { child: { key: string; isGroupChild: boolean }; resolved: ComponentProp } =>
+            !!x.resolved,
+        )
 
       if (staticChildren.length === 0) continue
 
@@ -469,18 +541,25 @@ export default function ComponentToolbar({
         icon: Icon || undefined,
         content: (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {staticChildren.map(x => renderChild(x.child, 'base', selectedLayer))}
+            {staticChildren.map((x) => renderChild(x.child, 'base', selectedLayer))}
           </div>
         ),
       }
 
       // A group is "base" only when none of its props are variant-specific (no variant ancestor).
-      const isBaseGroup = staticChildren.every(x => !x.resolved.isVariantSpecific)
+      const isBaseGroup = staticChildren.every((x) => !x.resolved.isVariantSpecific)
       ;(isBaseGroup ? base : variant).push(item)
     }
     return { base, variant }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolbarConfig, selectedLayer, selectedVariants, componentName, hasStates, liveStructure.props])
+  }, [
+    toolbarConfig,
+    selectedLayer,
+    selectedVariants,
+    componentName,
+    hasStates,
+    liveStructure.props,
+  ])
 
   // State-driven accordion groups: props overridden by the active interaction-state tab.
   const stateAccordionItems = useMemo(() => {
@@ -493,10 +572,14 @@ export default function ComponentToolbar({
 
         if (hasStates) {
           const stateChildren = getEntryChildren(groupKey, groupConfig)
-            .filter(child => passesShowFor(child.isGroupChild ? groupConfig.group?.[child.key] : groupConfig))
-            .filter(child => isStateVarying(child))
-            .filter(child => resolveConfigProp(child.key, child.isGroupChild, activeStateTab))
-          controls = stateChildren.map(child => renderChild(child, activeStateTab, `${activeStateTab}-${selectedLayer}`))
+            .filter((child) =>
+              passesShowFor(child.isGroupChild ? groupConfig.group?.[child.key] : groupConfig),
+            )
+            .filter((child) => isStateVarying(child))
+            .filter((child) => resolveConfigProp(child.key, child.isGroupChild, activeStateTab))
+          controls = stateChildren.map((child) =>
+            renderChild(child, activeStateTab, `${activeStateTab}-${selectedLayer}`),
+          )
         } else {
           controls = []
         }
@@ -510,23 +593,33 @@ export default function ComponentToolbar({
           title: groupConfig.label || toSentenceCase(groupKey),
           icon: Icon || undefined,
           content: (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {controls}
-            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>{controls}</div>
           ),
           defaultOpen: false, // Collapsed by default
         }
       })
       .filter(Boolean) as any[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolbarConfig, selectedLayer, selectedVariants, componentName, activeStateTab, hasStates, liveStructure.props])
+  }, [
+    toolbarConfig,
+    selectedLayer,
+    selectedVariants,
+    componentName,
+    activeStateTab,
+    hasStates,
+    liveStructure.props,
+  ])
 
   // State Tabs Segmented Control definition
   const stateTabItems = useMemo<Array<{ value: string; label: string; icon: string }>>(() => {
-    const items: Array<{ value: string; label: string; icon: string }> = [{ value: 'base', label: 'Base', icon: 'cursor' }]
+    const items: Array<{ value: string; label: string; icon: string }> = [
+      { value: 'base', label: 'Base', icon: 'cursor' },
+    ]
 
     // States for the current selection (nested under whichever variant axis is active).
-    let availableStates: string[] = activeStatesObj ? Object.keys(activeStatesObj).map(s => s.toLowerCase()) : []
+    let availableStates: string[] = activeStatesObj
+      ? Object.keys(activeStatesObj).map((s) => s.toLowerCase())
+      : []
 
     // hover & focus are now GLOBAL states (Theme › States page), not per-component.
     // Only component control-states (disabled / error / active) get tabs here.
@@ -538,7 +631,7 @@ export default function ComponentToolbar({
       { key: 'visited', label: 'Visited', icon: 'eye' },
       { key: 'active', label: 'Active', icon: 'cursor' },
       { key: 'error', label: 'Error', icon: 'warning' },
-      { key: 'disabled', label: 'Disabled', icon: 'prohibit' }
+      { key: 'disabled', label: 'Disabled', icon: 'prohibit' },
     ]
 
     orderedStates.forEach(({ key, label, icon }) => {
@@ -550,11 +643,10 @@ export default function ComponentToolbar({
     return items
   }, [activeStatesObj])
 
-
   // Detect whether this is a boolean-like variant selector
   const isBooleanVariant = (variants: string[]): boolean => {
     if (variants.length !== 2) return false
-    const normalized = variants.map(v => v.toLowerCase())
+    const normalized = variants.map((v) => v.toLowerCase())
     const booleanPairs = [
       ['true', 'false'],
       ['yes', 'no'],
@@ -570,29 +662,47 @@ export default function ComponentToolbar({
   // Section heading (e.g. "Properties", "Variants") shown between toolbar regions.
   const sectionHeadingStyle: CSSProperties = {
     ...getTypographyStyle('h4'),
-    padding: 'var(--recursica_brand_dimensions_general_md) var(--recursica_brand_dimensions_general_md) var(--recursica_brand_dimensions_general_sm)',
+    padding:
+      'var(--recursica_brand_dimensions_general_md) var(--recursica_brand_dimensions_general_md) var(--recursica_brand_dimensions_general_sm)',
     color: `var(${layerText(mode, 0, 'color')})`,
   }
   const showVariantHeading = visibleVariants.length > 0 || hasStates
 
   return (
-    <div className="component-toolbar-panel" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className="component-toolbar-panel"
+      style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+    >
       {/* Layers Segmented Control */}
       <div style={{ padding: 'var(--recursica_brand_dimensions_general_md)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-            {LayerIcon && <LayerIcon style={{
-              width: '16px',
-              height: '16px',
-              color: `var(${layerText(mode, 0, 'color')})`,
-              opacity: `var(${layerText(mode, 0, 'low-emphasis')})`
-            }} />}
-            <span style={{
-              fontFamily: 'var(--recursica_brand_typography_body-font-family)',
-              fontSize: 'var(--recursica_brand_typography_body-font-size)',
-              fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-              color: `var(${layerText(mode, 0, 'color')})`
-            }}>Layer</span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--recursica_brand_dimensions_general_sm)',
+            }}
+          >
+            {LayerIcon && (
+              <LayerIcon
+                style={{
+                  width: '16px',
+                  height: '16px',
+                  color: `var(${layerText(mode, 0, 'color')})`,
+                  opacity: `var(${layerText(mode, 0, 'low-emphasis')})`,
+                }}
+              />
+            )}
+            <span
+              style={{
+                fontFamily: 'var(--recursica_brand_typography_body-font-family)',
+                fontSize: 'var(--recursica_brand_typography_body-font-size)',
+                fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+                color: `var(${layerText(mode, 0, 'color')})`,
+              }}
+            >
+              Layer
+            </span>
           </div>
           <SegmentedControl
             items={layerItems}
@@ -609,81 +719,93 @@ export default function ComponentToolbar({
       {/* Scrollable body: base props (no variant ancestor) → variant dropdowns → synthetic
           selectors → variant-specific static props → interaction-state tabs → state colors. */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
-
-      {/* Base (non-variant) properties — above the variant dropdowns.
+        {/* Base (non-variant) properties — above the variant dropdowns.
           No container border: the Accordion component draws its own item dividers. */}
-      {staticAccordions.base.length > 0 && (
-        <>
-          <h4 style={sectionHeadingStyle}>Properties</h4>
-          <Accordion items={staticAccordions.base} allowMultiple={true} layer="layer-0" />
-        </>
-      )}
+        {staticAccordions.base.length > 0 && (
+          <>
+            <h4 style={sectionHeadingStyle}>Properties</h4>
+            <Accordion items={staticAccordions.base} allowMultiple={true} layer="layer-0" />
+          </>
+        )}
 
-      {showVariantHeading && (
-        <h4 style={sectionHeadingStyle}>Variants</h4>
-      )}
+        {showVariantHeading && <h4 style={sectionHeadingStyle}>Variants</h4>}
 
-      {/* Variants Dropdowns */}
-      {visibleVariants.length > 0 && (
-        <div style={{ padding: 'var(--recursica_brand_dimensions_general_md)', marginTop: 0 }}>
-          {visibleVariants.map((variant, index) => {
-            // The selection axis always renders as a dropdown, even when its two values
-            // (e.g. active/inactive) would otherwise match the boolean-toggle heuristic.
-            const isBoolean = variant.propName !== 'selection-states' && isBooleanVariant(variant.variants)
-            return (
-              <div
-                key={variant.propName}
-                style={{
-                  marginBottom: index < visibleVariants.length - 1 ? 'var(--recursica_brand_dimensions_general_sm)' : 0,
-                  paddingBottom: index < visibleVariants.length - 1 ? 'var(--recursica_brand_dimensions_general_sm)' : 0,
-                }}
-              >
-                {isBoolean ? (
-                  <VariantSwitch
-                    componentName={componentName}
-                    propName={variant.propName}
-                    variants={variant.variants}
-                    selected={selectedVariants[variant.propName] || variant.variants[0]}
-                    onSelect={(variantName) => onVariantChange(variant.propName, variantName)}
-                    className="full-width"
-                  />
-                ) : (
-                  <VariantDropdown
-                    componentName={componentName}
-                    propName={variant.propName}
-                    variants={variant.variants}
-                    selected={selectedVariants[variant.propName] || variant.variants[0]}
-                    onSelect={(variantName) => onVariantChange(variant.propName, variantName)}
-                    onCreateVariant={() => handleOpenCreateVariant(variant.propName, variant.variants)}
-                    allowCreate={!getVariantFixedOptions(componentName, variant.propName)}
-                    className="full-width"
-                  />
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
+        {/* Variants Dropdowns */}
+        {visibleVariants.length > 0 && (
+          <div style={{ padding: 'var(--recursica_brand_dimensions_general_md)', marginTop: 0 }}>
+            {visibleVariants.map((variant, index) => {
+              // The selection axis always renders as a dropdown, even when its two values
+              // (e.g. active/inactive) would otherwise match the boolean-toggle heuristic.
+              const isBoolean =
+                variant.propName !== 'selection-states' && isBooleanVariant(variant.variants)
+              return (
+                <div
+                  key={variant.propName}
+                  style={{
+                    marginBottom:
+                      index < visibleVariants.length - 1
+                        ? 'var(--recursica_brand_dimensions_general_sm)'
+                        : 0,
+                    paddingBottom:
+                      index < visibleVariants.length - 1
+                        ? 'var(--recursica_brand_dimensions_general_sm)'
+                        : 0,
+                  }}
+                >
+                  {isBoolean ? (
+                    <VariantSwitch
+                      componentName={componentName}
+                      propName={variant.propName}
+                      variants={variant.variants}
+                      selected={selectedVariants[variant.propName] || variant.variants[0]}
+                      onSelect={(variantName) => onVariantChange(variant.propName, variantName)}
+                      className="full-width"
+                    />
+                  ) : (
+                    <VariantDropdown
+                      componentName={componentName}
+                      propName={variant.propName}
+                      variants={variant.variants}
+                      selected={selectedVariants[variant.propName] || variant.variants[0]}
+                      onSelect={(variantName) => onVariantChange(variant.propName, variantName)}
+                      onCreateVariant={() =>
+                        handleOpenCreateVariant(variant.propName, variant.variants)
+                      }
+                      allowCreate={!getVariantFixedOptions(componentName, variant.propName)}
+                      className="full-width"
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         {/* Variant-specific static properties — below the variant dropdowns.
             No container border: the Accordion component draws its own item dividers. */}
         {staticAccordions.variant.length > 0 && (
-          <Accordion
-            items={staticAccordions.variant}
-            allowMultiple={true}
-            layer="layer-0"
-          />
+          <Accordion items={staticAccordions.variant} allowMultiple={true} layer="layer-0" />
         )}
 
         {/* Interaction-state tabs section */}
         {hasStates && (
-          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)' }}>
-            <div style={{
-              background: `var(${layerProperty(mode, 0, 'background-color')})`,
-            }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+            }}
+          >
+            <div
+              style={{
+                background: `var(${layerProperty(mode, 0, 'background-color')})`,
+              }}
+            >
               <Tabs
                 value={activeStateTab}
-                onChange={(v) => { if (v) setActiveStateTab(v) }}
+                onChange={(v) => {
+                  if (v) setActiveStateTab(v)
+                }}
                 orientation="horizontal"
                 layer="layer-1"
               >
@@ -701,9 +823,13 @@ export default function ComponentToolbar({
                         key={item.value}
                         value={item.value}
                         leftSection={
-                          isSelected
-                            ? iconEl
-                            : <Tooltip label={item.label} position="top" withinPortal>{iconEl}</Tooltip>
+                          isSelected ? (
+                            iconEl
+                          ) : (
+                            <Tooltip label={item.label} position="top" withinPortal>
+                              {iconEl}
+                            </Tooltip>
+                          )
                         }
                       >
                         {isSelected ? item.label : null}
@@ -716,11 +842,7 @@ export default function ComponentToolbar({
 
             {/* State Properties Accordion */}
             {stateAccordionItems.length > 0 && (
-              <Accordion
-                items={stateAccordionItems}
-                allowMultiple={true}
-                layer="layer-0"
-              />
+              <Accordion items={stateAccordionItems} allowMultiple={true} layer="layer-0" />
             )}
           </div>
         )}
@@ -728,16 +850,20 @@ export default function ComponentToolbar({
         {/* Selector-driven role groups for components WITHOUT interaction states (e.g. Timeline
             bullet's active/inactive): rendered here since there's no tabs section to host them. */}
         {!hasStates && stateAccordionItems.length > 0 && (
-          <Accordion
-            items={stateAccordionItems}
-            allowMultiple={true}
-            layer="layer-0"
-          />
+          <Accordion items={stateAccordionItems} allowMultiple={true} layer="layer-0" />
         )}
       </div>
 
       {/* Reset + Delete Variant Buttons */}
-      <div style={{ padding: 'var(--recursica_brand_dimensions_general_md)', borderTop: `1px solid var(${layerProperty(mode, 0, 'border-color')})`, display: 'flex', flexDirection: 'row', gap: 'var(--recursica_brand_dimensions_gutters_horizontal)' }}>
+      <div
+        style={{
+          padding: 'var(--recursica_brand_dimensions_general_md)',
+          borderTop: `1px solid var(${layerProperty(mode, 0, 'border-color')})`,
+          display: 'flex',
+          flexDirection: 'row',
+          gap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+        }}
+      >
         <Button
           onClick={() => {
             if (getVarsStore().hasUserImportedFiles()) {
@@ -775,23 +901,23 @@ export default function ComponentToolbar({
       </div>
 
       {/* Switches Section */}
-      <div style={{
-        padding: 'var(--recursica_brand_dimensions_general_md)',
-        borderTop: `1px solid var(${layerProperty(mode, 0, 'border-color')})`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--recursica_brand_dimensions_general_sm)',
-      }}>
-        <div style={{
+      <div
+        style={{
+          padding: 'var(--recursica_brand_dimensions_general_md)',
+          borderTop: `1px solid var(${layerProperty(mode, 0, 'border-color')})`,
           display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--recursica_brand_dimensions_general_default)',
-        }}>
-          <Switch
-            checked={debugMode}
-            onChange={setDebugMode}
-            layer="layer-0"
-          />
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_sm)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--recursica_brand_dimensions_general_default)',
+          }}
+        >
+          <Switch checked={debugMode} onChange={setDebugMode} layer="layer-0" />
           <label
             onClick={() => setDebugMode(!debugMode)}
             style={{
@@ -800,7 +926,8 @@ export default function ComponentToolbar({
               fontSize: 'var(--recursica_brand_typography_caption-font-size)',
               cursor: 'pointer',
               flex: 1,
-            }}>
+            }}
+          >
             Debug mode
           </label>
         </div>
@@ -851,14 +978,8 @@ export default function ComponentToolbar({
               value={resetTarget}
               onChange={(next) => setResetTarget(next as typeof resetTarget)}
             >
-              <RadioButtonItem
-                value="imported"
-                label="Reset to last imported version"
-              />
-              <RadioButtonItem
-                value="original"
-                label="Reset to Forge defaults"
-              />
+              <RadioButtonItem value="imported" label="Reset to last imported version" />
+              <RadioButtonItem value="original" label="Reset to Forge defaults" />
             </RadioButtonGroup>
           </div>
         }

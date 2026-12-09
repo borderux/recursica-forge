@@ -1,6 +1,6 @@
 /**
  * 404 Not Found Page
- * 
+ *
  * Displayed when a user navigates to a route that doesn't exist.
  */
 
@@ -48,11 +48,7 @@ export function NotFoundPage() {
       >
         Page not found
       </p>
-      <Button
-        variant="solid"
-        onClick={() => navigate('/tokens')}
-        layer="layer-0"
-      >
+      <Button variant="solid" onClick={() => navigate('/tokens')} layer="layer-0">
         Go to Home
       </Button>
     </div>

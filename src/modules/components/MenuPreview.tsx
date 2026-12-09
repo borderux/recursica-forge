@@ -16,15 +16,14 @@ export default function MenuPreview({
   // (Mantine reacts via native CSS) already
   // pick up toolbar edits on their own. See the Menu bug thread for how this was confirmed.
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      width: '100%',
-    }}>
-      <Menu
-        layer={selectedLayer as any}
-        elevation={componentElevation}
-      >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <Menu layer={selectedLayer as any} elevation={componentElevation}>
         <MenuItem
           variant="default"
           layer={selectedLayer as any}
@@ -89,4 +88,3 @@ export default function MenuPreview({
     </div>
   )
 }
-

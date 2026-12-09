@@ -52,10 +52,7 @@
         },
         "properties.min-height": {
           "label": "Min height",
-          "range": [
-            0,
-            200
-          ],
+          "range": [0, 200],
           "step": 1
         },
         "properties.gutter": {
@@ -78,10 +75,7 @@
     "properties.width": {
       "icon": "arrows-left-right",
       "label": "Label width",
-      "range": [
-        0,
-        500
-      ],
+      "range": [0, 500],
       "step": 1
     }
   }

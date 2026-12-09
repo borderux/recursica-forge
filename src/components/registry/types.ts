@@ -1,6 +1,6 @@
 /**
  * Component Registry Types
- * 
+ *
  * Defines the types for the component adapter system that allows
  * rendering components from the local or the published Mantine adapter.
  */
@@ -98,4 +98,3 @@ export interface UiKitPlugin {
 export interface LibrarySpecificProps {
   mantine?: Record<string, any>
 }
-

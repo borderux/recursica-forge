@@ -1,4 +1,8 @@
-import { extractBraceContent, resolveTokenReferenceToCssVar, resolveTokenReferenceToValue } from '../utils/tokenReferenceParser'
+import {
+  extractBraceContent,
+  resolveTokenReferenceToCssVar,
+  resolveTokenReferenceToValue,
+} from '../utils/tokenReferenceParser'
 import { buildTokenIndex } from '../resolvers/tokens'
 
 export class ImportValidationError extends Error {
@@ -16,13 +20,13 @@ export class ImportValidationError extends Error {
  */
 export function validateImportedReferences(tokensInput: any, themeInput: any, uikitInput: any) {
   if (!uikitInput || !themeInput || !tokensInput) return
-  
+
   const tokenIndex = buildTokenIndex(tokensInput)
   const context = {
     currentMode: 'light' as const,
     tokenIndex,
     theme: themeInput,
-    uikit: uikitInput
+    uikit: uikitInput,
   }
 
   const missingReferences: string[] = []
@@ -37,19 +41,23 @@ export function validateImportedReferences(tokensInput: any, themeInput: any, ui
         const inner = extractBraceContent(val)
         if (inner) {
           const cssVar = resolveTokenReferenceToCssVar(val, context)
-          
+
           const isPaletteRef = cssVar && cssVar.includes('_palettes_')
           const isRawTokenRef = cssVar && cssVar.includes('_tokens_colors_')
-          
+
           if (isPaletteRef) {
             const paletteMatch = cssVar?.match(/_palettes_([a-z0-9-]+)_/)
             if (paletteMatch) {
               const paletteKey = paletteMatch[1]
-              const modes: any = (themeInput as any)?.brand?.modes || (themeInput as any)?.modes || themeInput
-              const paletteExists = modes?.light?.palettes?.[paletteKey] || modes?.dark?.palettes?.[paletteKey]
-              
+              const modes: any =
+                (themeInput as any)?.brand?.modes || (themeInput as any)?.modes || themeInput
+              const paletteExists =
+                modes?.light?.palettes?.[paletteKey] || modes?.dark?.palettes?.[paletteKey]
+
               if (!paletteExists) {
-                missingReferences.push(`Missing palette '${paletteKey}' referenced at path '${path.join('.')}'`)
+                missingReferences.push(
+                  `Missing palette '${paletteKey}' referenced at path '${path.join('.')}'`,
+                )
               }
             }
           } else if (isRawTokenRef) {

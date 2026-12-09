@@ -2,7 +2,11 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { genericLayerProperty, genericLayerText, genericElevation } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  genericElevation,
+} from '../../core/css/cssVarBuilder'
 
 export type InteractiveHoverModalProps = {
   open: boolean
@@ -146,7 +150,6 @@ export function InteractiveHoverModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }
-

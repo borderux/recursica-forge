@@ -43,15 +43,15 @@ export interface ComponentStructure {
  */
 export const VARIANT_PROP_TO_CATEGORY: Record<string, string> = {
   'selection-states': 'selection-states',
-  'appearance': 'appearance',
-  'style': 'styles',
-  'size': 'sizes',
-  'layout': 'layouts',
-  'types': 'types',
-  'states': 'states',
-  'orientation': 'orientation',
-  'content': 'content',
-  'color': 'styles', // legacy mapping
+  appearance: 'appearance',
+  style: 'styles',
+  size: 'sizes',
+  layout: 'layouts',
+  types: 'types',
+  states: 'states',
+  orientation: 'orientation',
+  content: 'content',
+  color: 'styles', // legacy mapping
 }
 
 /**
@@ -66,12 +66,16 @@ export const isDisplayToggleVariant = (propName: string): boolean =>
 /**
  * Checks if a prop's path matches a specific variant by verifying the variant name
  * appears at the correct structural position (right after the category key).
- * 
+ *
  * This avoids false positives when a variant name collides with a prop name.
  * e.g., variant "text" should NOT match a prop named "text" in the solid variant's path:
  *   [variants, styles, solid, properties, colors, layer-0, text] — "text" here is a prop name, not the variant
  */
-export function pathMatchesVariant(path: string[], variantProp: string, variantName: string): boolean {
+export function pathMatchesVariant(
+  path: string[],
+  variantProp: string,
+  variantName: string,
+): boolean {
   const categoryKey = VARIANT_PROP_TO_CATEGORY[variantProp]
   if (!categoryKey) {
     // Unknown variant prop — fall back to simple inclusion check
@@ -93,7 +97,7 @@ export function pathMatchesVariant(path: string[], variantProp: string, variantN
 export function toSentenceCase(str: string): string {
   return str
     .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(' ')
 }
 
@@ -102,7 +106,10 @@ export function toSentenceCase(str: string): string {
  * Pass uikitOverride to use the live store JSON instead of the static import
  * (required so runtime-created custom variants appear in the dropdown).
  */
-export function parseComponentStructure(componentName: string, uikitOverride?: any): ComponentStructure {
+export function parseComponentStructure(
+  componentName: string,
+  uikitOverride?: any,
+): ComponentStructure {
   let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
   if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
   if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
@@ -112,7 +119,13 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
   // Always prefer the live store uikit so custom variants created by cloneVariantInUIKit
   // (which deep-clones, making state.uikit diverge from the static module singleton) are
   // visible to all call sites that don't explicitly pass an override.
-  const liveUikit = (() => { try { return getVarsStore().getState().uikit } catch { return null } })()
+  const liveUikit = (() => {
+    try {
+      return getVarsStore().getState().uikit
+    } catch {
+      return null
+    }
+  })()
   const uikitRoot: any = uikitOverride ?? liveUikit ?? uikitJson
   const components = uikitRoot?.['ui-kit']?.components || uikitRoot?.components || {}
   const component = components[componentKey]
@@ -137,7 +150,12 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
       const currentPath = [...prefix, key]
 
       // Check if this is a "properties" node at component level (for Switch which has properties.colors)
-      if (key === 'properties' && typeof value === 'object' && value !== null && !('$value' in value)) {
+      if (
+        key === 'properties' &&
+        typeof value === 'object' &&
+        value !== null &&
+        !('$value' in value)
+      ) {
         // For Switch: properties.colors is at component level (not under variants)
         // Continue traversing into properties
         traverse(value, currentPath, variantProp)
@@ -146,7 +164,17 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
 
       // Check if this key is a category container (styles, sizes, layouts, orientation, fill-width, types, states) when traversing nested variants
       // This handles cases like variants.layouts.stacked.variants.sizes where we traverse directly into the nested variants object
-      const isCategoryContainer = (key === 'styles' || key === 'sizes' || key === 'layouts' || key === 'orientation' || key === 'fill-width' || key === 'types' || key === 'states' || key === 'content' || key === 'selection-states' || key === 'appearance') &&
+      const isCategoryContainer =
+        (key === 'styles' ||
+          key === 'sizes' ||
+          key === 'layouts' ||
+          key === 'orientation' ||
+          key === 'fill-width' ||
+          key === 'types' ||
+          key === 'states' ||
+          key === 'content' ||
+          key === 'selection-states' ||
+          key === 'appearance') &&
         typeof value === 'object' &&
         value !== null &&
         !('$value' in value) &&
@@ -156,18 +184,27 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         // This is a category container inside nested variants (e.g., sizes inside layouts.stacked.variants)
         const categoryKey = key
         const categoryObj = value
-        const variantNames = Object.keys(categoryObj).filter(k => !k.startsWith('$'))
+        const variantNames = Object.keys(categoryObj).filter((k) => !k.startsWith('$'))
 
         if (variantNames.length > 0) {
-          const finalPropName = categoryKey === 'styles' ? 'style'
-            : categoryKey === 'sizes' ? 'size'
-              : categoryKey === 'layouts' ? 'layout'
-                : categoryKey === 'orientation' ? 'orientation'
-                  : categoryKey === 'fill-width' ? 'fill-width'
-                    : categoryKey === 'types' ? 'types'
-                      : categoryKey === 'states' ? 'states'
-                        : categoryKey === 'content' ? 'content'
-                          : categoryKey
+          const finalPropName =
+            categoryKey === 'styles'
+              ? 'style'
+              : categoryKey === 'sizes'
+                ? 'size'
+                : categoryKey === 'layouts'
+                  ? 'layout'
+                  : categoryKey === 'orientation'
+                    ? 'orientation'
+                    : categoryKey === 'fill-width'
+                      ? 'fill-width'
+                      : categoryKey === 'types'
+                        ? 'types'
+                        : categoryKey === 'states'
+                          ? 'states'
+                          : categoryKey === 'content'
+                            ? 'content'
+                            : categoryKey
           const isNestedSize = finalPropName === 'size' && variantProp === 'layout'
           const shouldAdd = isNestedSize || !seenVariants.has(finalPropName)
 
@@ -176,9 +213,11 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
               seenVariants.add(finalPropName)
             }
 
-            const existingVariant = variants.find(v => v.propName === finalPropName)
+            const existingVariant = variants.find((v) => v.propName === finalPropName)
             if (existingVariant) {
-              const mergedVariants = Array.from(new Set([...existingVariant.variants, ...variantNames]))
+              const mergedVariants = Array.from(
+                new Set([...existingVariant.variants, ...variantNames]),
+              )
               existingVariant.variants = mergedVariants
             } else {
               variants.push({
@@ -193,65 +232,116 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         // properties and nested variants children (same pattern as categoryKeys.forEach).
         // Calling traverse(categoryObj, ...) directly fails because individual variant
         // value keys (e.g. 'horizontal', 'vertical') don't match any special-case in traverse.
-        const variantPropName = categoryKey === 'styles' ? 'style'
-          : categoryKey === 'sizes' ? 'size'
-            : categoryKey === 'layouts' ? 'layout'
-              : categoryKey === 'orientation' ? 'orientation'
-                : categoryKey === 'fill-width' ? 'fill-width'
-                  : categoryKey === 'types' ? 'types'
-                    : categoryKey === 'states' ? 'states'
-                      : categoryKey === 'content' ? 'content'
-                        : categoryKey
-        const allCategoryKeys = ['styles', 'sizes', 'layouts', 'orientation', 'fill-width', 'types', 'states', 'content', 'selection-states', 'appearance']
-        Object.keys(categoryObj).filter(k => !k.startsWith('$')).forEach(variantKey => {
-          const variantObj = (categoryObj as any)[variantKey]
-          if (!variantObj || typeof variantObj !== 'object') return
-          const variantPath = [...currentPath, variantKey]
-          if ('variants' in variantObj && typeof variantObj.variants === 'object') {
-            const nestedVariantsObj = variantObj.variants
-            const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(k => !k.startsWith('$') && allCategoryKeys.includes(k))
-            if (nestedCategoryKeys.length > 0) {
-              traverse(nestedVariantsObj, [...variantPath, 'variants'], variantPropName)
-            }
-            if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+        const variantPropName =
+          categoryKey === 'styles'
+            ? 'style'
+            : categoryKey === 'sizes'
+              ? 'size'
+              : categoryKey === 'layouts'
+                ? 'layout'
+                : categoryKey === 'orientation'
+                  ? 'orientation'
+                  : categoryKey === 'fill-width'
+                    ? 'fill-width'
+                    : categoryKey === 'types'
+                      ? 'types'
+                      : categoryKey === 'states'
+                        ? 'states'
+                        : categoryKey === 'content'
+                          ? 'content'
+                          : categoryKey
+        const allCategoryKeys = [
+          'styles',
+          'sizes',
+          'layouts',
+          'orientation',
+          'fill-width',
+          'types',
+          'states',
+          'content',
+          'selection-states',
+          'appearance',
+        ]
+        Object.keys(categoryObj)
+          .filter((k) => !k.startsWith('$'))
+          .forEach((variantKey) => {
+            const variantObj = (categoryObj as any)[variantKey]
+            if (!variantObj || typeof variantObj !== 'object') return
+            const variantPath = [...currentPath, variantKey]
+            if ('variants' in variantObj && typeof variantObj.variants === 'object') {
+              const nestedVariantsObj = variantObj.variants
+              const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(
+                (k) => !k.startsWith('$') && allCategoryKeys.includes(k),
+              )
+              if (nestedCategoryKeys.length > 0) {
+                traverse(nestedVariantsObj, [...variantPath, 'variants'], variantPropName)
+              }
+              if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+                traverse(variantObj.properties, [...variantPath, 'properties'], variantPropName)
+              }
+            } else if ('properties' in variantObj && typeof variantObj.properties === 'object') {
               traverse(variantObj.properties, [...variantPath, 'properties'], variantPropName)
+            } else {
+              traverse(variantObj, variantPath, variantPropName)
             }
-          } else if ('properties' in variantObj && typeof variantObj.properties === 'object') {
-            traverse(variantObj.properties, [...variantPath, 'properties'], variantPropName)
-          } else {
-            traverse(variantObj, variantPath, variantPropName)
-          }
-        })
+          })
         return
       }
 
       // Check if this is a "variants" node
-      if (key === 'variants' && typeof value === 'object' && value !== null && !('$value' in value)) {
+      if (
+        key === 'variants' &&
+        typeof value === 'object' &&
+        value !== null &&
+        !('$value' in value)
+      ) {
         // Check if this variants object contains category containers (styles, sizes, layouts, types, states)
         // NEW STRUCTURE: variants.styles.solid or variants.sizes.default or variants.layouts.stacked-left or variants.types.help or variants.states.default
         // Also handles nested: variants.layouts.side-by-side.variants.sizes.default
-        const categoryKeys = Object.keys(value).filter(k => !k.startsWith('$') && (k === 'styles' || k === 'sizes' || k === 'layouts' || k === 'types' || k === 'states' || k === 'orientation' || k === 'fill-width' || k === 'content' || k === 'selection-states' || k === 'appearance'))
+        const categoryKeys = Object.keys(value).filter(
+          (k) =>
+            !k.startsWith('$') &&
+            (k === 'styles' ||
+              k === 'sizes' ||
+              k === 'layouts' ||
+              k === 'types' ||
+              k === 'states' ||
+              k === 'orientation' ||
+              k === 'fill-width' ||
+              k === 'content' ||
+              k === 'selection-states' ||
+              k === 'appearance'),
+        )
 
         if (categoryKeys.length > 0) {
           // NEW STRUCTURE: variants.styles, variants.sizes, and variants.layouts are category containers
           // Extract variants from each category, not the category names themselves
-          categoryKeys.forEach(categoryKey => {
+          categoryKeys.forEach((categoryKey) => {
             const categoryObj = (value as any)[categoryKey]
             if (categoryObj && typeof categoryObj === 'object' && !('$value' in categoryObj)) {
               // Extract variant names from inside this category (e.g., "solid", "text", "outline" from styles)
-              const variantNames = Object.keys(categoryObj).filter(k => !k.startsWith('$'))
+              const variantNames = Object.keys(categoryObj).filter((k) => !k.startsWith('$'))
 
               if (variantNames.length > 0) {
                 // Determine prop name based on category
-                const finalPropName = categoryKey === 'styles' ? 'style'
-                  : categoryKey === 'sizes' ? 'size'
-                    : categoryKey === 'layouts' ? 'layout'
-                      : categoryKey === 'orientation' ? 'orientation'
-                        : categoryKey === 'fill-width' ? 'fill-width'
-                          : categoryKey === 'types' ? 'types'
-                            : categoryKey === 'states' ? 'states'
-                              : categoryKey === 'content' ? 'content'
-                                : categoryKey
+                const finalPropName =
+                  categoryKey === 'styles'
+                    ? 'style'
+                    : categoryKey === 'sizes'
+                      ? 'size'
+                      : categoryKey === 'layouts'
+                        ? 'layout'
+                        : categoryKey === 'orientation'
+                          ? 'orientation'
+                          : categoryKey === 'fill-width'
+                            ? 'fill-width'
+                            : categoryKey === 'types'
+                              ? 'types'
+                              : categoryKey === 'states'
+                                ? 'states'
+                                : categoryKey === 'content'
+                                  ? 'content'
+                                  : categoryKey
 
                 // For nested variants (e.g., size inside layout), check if we should add it
                 // If we're already inside a layout variant, and this is a size category, add it
@@ -266,10 +356,12 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
                   }
 
                   // Check if we already have a variant entry for this propName (for nested variants)
-                  const existingVariant = variants.find(v => v.propName === finalPropName)
+                  const existingVariant = variants.find((v) => v.propName === finalPropName)
                   if (existingVariant) {
                     // Merge variant names, keeping unique values
-                    const mergedVariants = Array.from(new Set([...existingVariant.variants, ...variantNames]))
+                    const mergedVariants = Array.from(
+                      new Set([...existingVariant.variants, ...variantNames]),
+                    )
                     existingVariant.variants = mergedVariants
                   } else {
                     variants.push({
@@ -283,18 +375,25 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
           })
 
           // Continue traversing with appropriate variant prop names
-          categoryKeys.forEach(categoryKey => {
+          categoryKeys.forEach((categoryKey) => {
             const categoryObj = (value as any)[categoryKey]
-            const variantPropName = categoryKey === 'styles' ? 'style'
-              : categoryKey === 'sizes' ? 'size'
-                : categoryKey === 'layouts' ? 'layout'
-                  : categoryKey === 'types' ? 'types'
-                    : categoryKey === 'states' ? 'states'
-                      : categoryKey === 'content' ? 'content'
-                        : categoryKey
+            const variantPropName =
+              categoryKey === 'styles'
+                ? 'style'
+                : categoryKey === 'sizes'
+                  ? 'size'
+                  : categoryKey === 'layouts'
+                    ? 'layout'
+                    : categoryKey === 'types'
+                      ? 'types'
+                      : categoryKey === 'states'
+                        ? 'states'
+                        : categoryKey === 'content'
+                          ? 'content'
+                          : categoryKey
             if (categoryObj && typeof categoryObj === 'object') {
               // Traverse each variant within the category
-              Object.keys(categoryObj).forEach(variantKey => {
+              Object.keys(categoryObj).forEach((variantKey) => {
                 if (variantKey.startsWith('$')) return
                 const variantObj = (categoryObj as any)[variantKey]
                 if (variantObj && typeof variantObj === 'object') {
@@ -306,7 +405,20 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
                     const nestedVariantsObj = variantObj.variants
 
                     // Check if nested variants contain category containers (styles, sizes, layouts, orientation, fill-width, types, states, content)
-                    const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(k => !k.startsWith('$') && (k === 'styles' || k === 'sizes' || k === 'layouts' || k === 'orientation' || k === 'fill-width' || k === 'types' || k === 'states' || k === 'content' || k === 'selection-states' || k === 'appearance'))
+                    const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(
+                      (k) =>
+                        !k.startsWith('$') &&
+                        (k === 'styles' ||
+                          k === 'sizes' ||
+                          k === 'layouts' ||
+                          k === 'orientation' ||
+                          k === 'fill-width' ||
+                          k === 'types' ||
+                          k === 'states' ||
+                          k === 'content' ||
+                          k === 'selection-states' ||
+                          k === 'appearance'),
+                    )
 
                     if (nestedCategoryKeys.length > 0) {
                       // Nested variants with category containers: variants.layouts.side-by-side.variants.sizes
@@ -316,11 +428,22 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
 
                     // Also traverse any properties if they exist
                     if ('properties' in variantObj && typeof variantObj.properties === 'object') {
-                      traverse(variantObj.properties, [...currentPath, categoryKey, variantKey, 'properties'], variantPropName)
+                      traverse(
+                        variantObj.properties,
+                        [...currentPath, categoryKey, variantKey, 'properties'],
+                        variantPropName,
+                      )
                     }
-                  } else if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+                  } else if (
+                    'properties' in variantObj &&
+                    typeof variantObj.properties === 'object'
+                  ) {
                     // New structure: variants.styles.solid.properties.colors...
-                    traverse(variantObj.properties, [...currentPath, categoryKey, variantKey, 'properties'], variantPropName)
+                    traverse(
+                      variantObj.properties,
+                      [...currentPath, categoryKey, variantKey, 'properties'],
+                      variantPropName,
+                    )
                   } else {
                     // Old structure or nested variants: traverse directly
                     traverse(variantObj, [...currentPath, categoryKey, variantKey], variantPropName)
@@ -331,8 +454,19 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
           })
 
           // Also traverse any other keys that aren't styles/sizes/layouts (for backward compatibility)
-          const otherKeys = Object.keys(value).filter(k => !k.startsWith('$') && k !== 'styles' && k !== 'sizes' && k !== 'layouts' && k !== 'orientation' && k !== 'fill-width' && k !== 'types' && k !== 'states' && k !== 'content')
-          otherKeys.forEach(otherKey => {
+          const otherKeys = Object.keys(value).filter(
+            (k) =>
+              !k.startsWith('$') &&
+              k !== 'styles' &&
+              k !== 'sizes' &&
+              k !== 'layouts' &&
+              k !== 'orientation' &&
+              k !== 'fill-width' &&
+              k !== 'types' &&
+              k !== 'states' &&
+              k !== 'content',
+          )
+          otherKeys.forEach((otherKey) => {
             const otherObj = (value as any)[otherKey]
             if (otherObj && typeof otherObj === 'object') {
               // For backward compatibility, treat direct variants as style variants
@@ -344,7 +478,7 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         } else {
           // OLD STRUCTURE: direct variants without a category container key
           // (e.g., legacy variants.solid or variants.text without a styles/sizes/types wrapper)
-          const variantNames = Object.keys(value).filter(k => !k.startsWith('$'))
+          const variantNames = Object.keys(value).filter((k) => !k.startsWith('$'))
           if (variantNames.length > 0) {
             const finalPropName = variantProp || 'color'
             if (!seenVariants.has(finalPropName)) {
@@ -363,9 +497,11 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         const extComp = (value as any)['$extensions']?.['recursica.component']
         if (extComp && typeof extComp === 'object') {
           const selectedVariants = (extComp['selected-variants'] ?? {}) as Record<string, unknown>
-          const mode = typeof document !== 'undefined'
-            ? (document.documentElement.getAttribute('data-theme-mode') as 'light' | 'dark' | null) ?? 'light'
-            : 'light'
+          const mode =
+            typeof document !== 'undefined'
+              ? ((document.documentElement.getAttribute('data-theme-mode') as
+                  'light' | 'dark' | null) ?? 'light')
+              : 'light'
           for (const [dimKey, dimRef] of Object.entries(selectedVariants)) {
             if (typeof dimRef !== 'string') continue
             const leafMatch = /\.([^.}]+)\}$/.exec(dimRef)
@@ -392,9 +528,10 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
       // so we must resolve the effective type from whichever location carries it.
       const hasValue = value && typeof value === 'object' && '$value' in value
       const dtcgType = hasValue ? (value as any).$type : undefined
-      const extType = hasValue && !dtcgType
-        ? (value as any)['$extensions']?.['recursica.type'] as string | undefined
-        : undefined
+      const extType =
+        hasValue && !dtcgType
+          ? ((value as any)['$extensions']?.['recursica.type'] as string | undefined)
+          : undefined
       const effectiveType = dtcgType ?? extType
       if (hasValue && effectiveType) {
         // Skip if this is a variant value (e.g., "small", "default", "large" inside size.variants)
@@ -412,9 +549,11 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         const type = effectiveType
         const fullPath = ['components', componentKey, ...currentPath]
         // Read mode from document to generate mode-specific CSS var names
-        const mode = typeof document !== 'undefined'
-          ? (document.documentElement.getAttribute('data-theme-mode') as 'light' | 'dark' | null) ?? 'light'
-          : 'light'
+        const mode =
+          typeof document !== 'undefined'
+            ? ((document.documentElement.getAttribute('data-theme-mode') as
+                'light' | 'dark' | null) ?? 'light')
+            : 'light'
         const cssVar = toCssVarName(fullPath.join('.'), mode)
 
         // Determine if this is variant-specific
@@ -461,8 +600,32 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         // text-style groups (this list decides which groups become a single 'text-group' prop;
         // that one decides which config keys resolve to them). Covers every font-* group in
         // recursica_ui-kit.json (e.g. title-text / timestamp-text / active-text / input-text).
-        const textPropertyGroupNames = ['text', 'header-text', 'content-text', 'label-text', 'optional-text', 'supporting-text', 'min-max-label', 'read-only-value', 'placeholder', 'active-text', 'inactive-text', 'description-text', 'title-text', 'timestamp-text', 'selected-text', 'unselected-text', 'step-number-text', 'input-text', 'text-style', 'sorted-text-style', 'unsorted-text-style', 'currency-style']
-        const isTextPropertyGroup = textPropertyGroupNames.includes(key.toLowerCase()) &&
+        const textPropertyGroupNames = [
+          'text',
+          'header-text',
+          'content-text',
+          'label-text',
+          'optional-text',
+          'supporting-text',
+          'min-max-label',
+          'read-only-value',
+          'placeholder',
+          'active-text',
+          'inactive-text',
+          'description-text',
+          'title-text',
+          'timestamp-text',
+          'selected-text',
+          'unselected-text',
+          'step-number-text',
+          'input-text',
+          'text-style',
+          'sorted-text-style',
+          'unsorted-text-style',
+          'currency-style',
+        ]
+        const isTextPropertyGroup =
+          textPropertyGroupNames.includes(key.toLowerCase()) &&
           typeof value === 'object' &&
           value !== null &&
           !('$type' in value) &&
@@ -470,9 +633,18 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
 
         if (isTextPropertyGroup) {
           // Check if this object contains text-related properties
-          const textPropertyNames = ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-decoration', 'text-transform', 'font-style']
-          const hasTextProperties = textPropertyNames.some(textPropName =>
-            (value as any)[textPropName] !== undefined
+          const textPropertyNames = [
+            'font-family',
+            'font-size',
+            'font-weight',
+            'letter-spacing',
+            'line-height',
+            'text-decoration',
+            'text-transform',
+            'font-style',
+          ]
+          const hasTextProperties = textPropertyNames.some(
+            (textPropName) => (value as any)[textPropName] !== undefined,
           )
 
           if (hasTextProperties) {
@@ -480,9 +652,11 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
             // Use a special type 'text-group' to identify it
             const fullPath = ['components', componentKey, ...currentPath]
             // Read mode from document to generate mode-specific CSS var names
-            const mode = typeof document !== 'undefined'
-              ? (document.documentElement.getAttribute('data-theme-mode') as 'light' | 'dark' | null) ?? 'light'
-              : 'light'
+            const mode =
+              typeof document !== 'undefined'
+                ? ((document.documentElement.getAttribute('data-theme-mode') as
+                    'light' | 'dark' | null) ?? 'light')
+                : 'light'
             const cssVar = toCssVarName(fullPath.join('.'), mode)
 
             // Variant-specific iff "variants" appears in the path (same rule as regular props);
@@ -504,7 +678,8 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
         // Special case: Check if this is an elevation property with layer-specific values
         // Elevation can be structured as: elevation: { layer-0: { $type: "elevation", $value: "..." }, ... }
         // We need to create a prop for "elevation" itself so it shows up in the toolbar
-        const isElevationProperty = key.toLowerCase() === 'elevation' &&
+        const isElevationProperty =
+          key.toLowerCase() === 'elevation' &&
           typeof value === 'object' &&
           value !== null &&
           !('$type' in value) &&
@@ -512,12 +687,18 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
 
         if (isElevationProperty) {
           // Check if this object contains layer-specific elevation values (layer-0, layer-1, etc.)
-          const layerKeys = Object.keys(value).filter(k => k.startsWith('layer-'))
-          const hasLayerElevations = layerKeys.length > 0 && layerKeys.every(layerKey => {
-            const layerValue = (value as any)[layerKey]
-            if (!layerValue || typeof layerValue !== 'object' || !('$value' in layerValue)) return false
-            return layerValue.$type === 'elevation' || layerValue['$extensions']?.['recursica.type'] === 'elevation'
-          })
+          const layerKeys = Object.keys(value).filter((k) => k.startsWith('layer-'))
+          const hasLayerElevations =
+            layerKeys.length > 0 &&
+            layerKeys.every((layerKey) => {
+              const layerValue = (value as any)[layerKey]
+              if (!layerValue || typeof layerValue !== 'object' || !('$value' in layerValue))
+                return false
+              return (
+                layerValue.$type === 'elevation' ||
+                layerValue['$extensions']?.['recursica.type'] === 'elevation'
+              )
+            })
 
           if (hasLayerElevations) {
             // Create a prop for elevation itself
@@ -525,9 +706,11 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
             const firstLayerKey = layerKeys[0]
             const fullPath = ['components', componentKey, ...currentPath, firstLayerKey]
             // Read mode from document to generate mode-specific CSS var names
-            const mode = typeof document !== 'undefined'
-              ? (document.documentElement.getAttribute('data-theme-mode') as 'light' | 'dark' | null) ?? 'light'
-              : 'light'
+            const mode =
+              typeof document !== 'undefined'
+                ? ((document.documentElement.getAttribute('data-theme-mode') as
+                    'light' | 'dark' | null) ?? 'light')
+                : 'light'
             const cssVar = toCssVarName(fullPath.join('.'), mode)
 
             props.push({
@@ -559,7 +742,7 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
       for (const baseProp of baseStructure.props) {
         // A property is unique by its full path in the JSON tree, not just its name.
         // Checking only by name causes layers 1, 2, 3 to be skipped because layer 0 was already added.
-        const exists = props.some(p => p.path.join('.') === baseProp.path.join('.'))
+        const exists = props.some((p) => p.path.join('.') === baseProp.path.join('.'))
         if (!exists) {
           props.push({ ...baseProp, sourceComponent: 'checkbox' })
         }
@@ -576,7 +759,7 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
       // Add base radio-button props that aren't already defined on radio-button-item
       for (const baseProp of baseStructure.props) {
         // A property is unique by its full path in the JSON tree, not just its name.
-        const exists = props.some(p => p.path.join('.') === baseProp.path.join('.'))
+        const exists = props.some((p) => p.path.join('.') === baseProp.path.join('.'))
         if (!exists) {
           props.push({ ...baseProp, sourceComponent: 'radio-button' })
         }
@@ -591,7 +774,7 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
     if (baseSwitch) {
       const baseStructure = parseComponentStructure('switch')
       for (const baseProp of baseStructure.props) {
-        const exists = props.some(p => p.path.join('.') === baseProp.path.join('.'))
+        const exists = props.some((p) => p.path.join('.') === baseProp.path.join('.'))
         if (!exists) {
           props.push({ ...baseProp, sourceComponent: 'switch' })
         }
@@ -610,7 +793,7 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
   if (baseKey && components[baseKey]) {
     const baseStructure = parseComponentStructure(baseKey)
     for (const bv of baseStructure.variants) {
-      if (bv.propName !== 'states' && !variants.some(v => v.propName === bv.propName)) {
+      if (bv.propName !== 'states' && !variants.some((v) => v.propName === bv.propName)) {
         variants.push(bv)
       }
     }
@@ -625,12 +808,12 @@ export function parseComponentStructure(componentName: string, uikitOverride?: a
 export function getComponentCssVarsForVariants(
   componentName: string,
   selectedVariants: Record<string, string>, // e.g., { color: "solid", size: "default" }
-  layer: string // e.g., "layer-0"
+  layer: string, // e.g., "layer-0"
 ): Array<{ cssVar: string; value: string; type: string; prop: ComponentProp }> {
   const structure = parseComponentStructure(componentName)
   const vars: Array<{ cssVar: string; value: string; type: string; prop: ComponentProp }> = []
 
-  structure.props.forEach(prop => {
+  structure.props.forEach((prop) => {
     // Skip variant-specific props that don't match selected variants
     if (prop.isVariantSpecific && prop.variantProp) {
       const selectedVariant = selectedVariants[prop.variantProp]
@@ -638,7 +821,7 @@ export function getComponentCssVarsForVariants(
 
       // Check if this prop belongs to the selected variant
       // The path should include the variant name
-      const variantInPath = prop.path.find(p => p === selectedVariant)
+      const variantInPath = prop.path.find((p) => p === selectedVariant)
       if (!variantInPath) return
     }
 
@@ -646,7 +829,7 @@ export function getComponentCssVarsForVariants(
     // NEW STRUCTURE: variants.text.variants.solid.colors.layer-0.background
     // Layer comes after "colors" in the path
     if (prop.category === 'colors' && prop.path.includes('layer-')) {
-      const layerIndex = prop.path.findIndex(p => p.startsWith('layer-'))
+      const layerIndex = prop.path.findIndex((p) => p.startsWith('layer-'))
       if (layerIndex >= 0) {
         const propLayer = prop.path[layerIndex]
         if (propLayer !== layer) return
@@ -696,22 +879,30 @@ export function getComponentDefaultValues(componentName: string): Record<string,
       if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
         const fullPath = ['components', componentKey, ...currentPath]
         // Read mode from document to generate mode-specific CSS var names
-        const mode = typeof document !== 'undefined'
-          ? (document.documentElement.getAttribute('data-theme-mode') as 'light' | 'dark' | null) ?? 'light'
-          : 'light'
+        const mode =
+          typeof document !== 'undefined'
+            ? ((document.documentElement.getAttribute('data-theme-mode') as
+                'light' | 'dark' | null) ?? 'light')
+            : 'light'
         const cssVar = toCssVarName(fullPath.join('.'), mode)
         const rawValue = (value as any).$value
 
         // Extract the actual value (could be a token reference)
         let extractedValue: any = rawValue
-        if ((value as any).$type === 'dimension' && rawValue && typeof rawValue === 'object' && 'value' in rawValue) {
+        if (
+          (value as any).$type === 'dimension' &&
+          rawValue &&
+          typeof rawValue === 'object' &&
+          'value' in rawValue
+        ) {
           extractedValue = rawValue.value
         }
 
         // Store the original JSON value (which may be a token reference)
-        defaults[cssVar] = typeof extractedValue === 'string' && extractedValue.startsWith('{')
-          ? extractedValue
-          : JSON.stringify(extractedValue)
+        defaults[cssVar] =
+          typeof extractedValue === 'string' && extractedValue.startsWith('{')
+            ? extractedValue
+            : JSON.stringify(extractedValue)
       } else {
         traverse(value, currentPath)
       }
@@ -748,7 +939,8 @@ function classifyDimensionRef(uikitRoot: any, ref: string, depth = 0): 'token' |
   if (cur && typeof cur === 'object' && cur.$type === 'dimension') {
     const v = cur.$value
     if (v && typeof v === 'object' && 'unit' in v) return 'px'
-    if (typeof v === 'string' && v.trim().startsWith('{')) return classifyDimensionRef(uikitRoot, v, depth + 1)
+    if (typeof v === 'string' && v.trim().startsWith('{'))
+      return classifyDimensionRef(uikitRoot, v, depth + 1)
   }
   return 'token'
 }
@@ -757,7 +949,7 @@ export function getDimensionPropertyType(
   componentName: string,
   propPath: string[],
   selectedVariants: Record<string, string> = {},
-  sourceComponent?: string
+  sourceComponent?: string,
 ): 'token' | 'px' | null {
   try {
     let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
@@ -787,18 +979,42 @@ export function getDimensionPropertyType(
       }
 
       // Handle variant paths - if we encounter a variant category, use selected variant
-      if (pathPart === 'styles' || pathPart === 'sizes' || pathPart === 'layouts' || pathPart === 'states' || pathPart === 'types' || pathPart === 'orientation' || pathPart === 'content' || pathPart === 'selection-states' || pathPart === 'appearance') {
-        const variantKey = pathPart === 'styles' ? 'style' :
-          pathPart === 'sizes' ? 'size' :
-            pathPart === 'layouts' ? 'layout' :
-              pathPart === 'states' ? 'state' :
-                pathPart === 'types' ? 'type' :
-                  pathPart === 'orientation' ? 'orientation' :
-                    pathPart === 'content' ? 'content' : pathPart
-        const selectedVariant = selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
+      if (
+        pathPart === 'styles' ||
+        pathPart === 'sizes' ||
+        pathPart === 'layouts' ||
+        pathPart === 'states' ||
+        pathPart === 'types' ||
+        pathPart === 'orientation' ||
+        pathPart === 'content' ||
+        pathPart === 'selection-states' ||
+        pathPart === 'appearance'
+      ) {
+        const variantKey =
+          pathPart === 'styles'
+            ? 'style'
+            : pathPart === 'sizes'
+              ? 'size'
+              : pathPart === 'layouts'
+                ? 'layout'
+                : pathPart === 'states'
+                  ? 'state'
+                  : pathPart === 'types'
+                    ? 'type'
+                    : pathPart === 'orientation'
+                      ? 'orientation'
+                      : pathPart === 'content'
+                        ? 'content'
+                        : pathPart
+        const selectedVariant =
+          selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
         const categoryObj = current[pathPart]
         // Use the selected variant if it exists, otherwise fall back to the first available variant
-        current = categoryObj?.[selectedVariant] ?? (categoryObj ? categoryObj[Object.keys(categoryObj).filter(k => !k.startsWith('$'))[0]] : undefined)
+        current =
+          categoryObj?.[selectedVariant] ??
+          (categoryObj
+            ? categoryObj[Object.keys(categoryObj).filter((k) => !k.startsWith('$'))[0]]
+            : undefined)
         // Skip next path part if it's the variant value we just resolved (e.g. path has orientation, horizontal)
         if (propPath[i + 1] === selectedVariant) {
           i++
@@ -809,7 +1025,12 @@ export function getDimensionPropertyType(
     }
 
     // Check if we found a dimension property
-    if (current && typeof current === 'object' && '$type' in current && current.$type === 'dimension') {
+    if (
+      current &&
+      typeof current === 'object' &&
+      '$type' in current &&
+      current.$type === 'dimension'
+    ) {
       const value = current.$value
 
       // Check if $value is a plain string token reference (e.g., "{tokens.border-radius.sm}")
@@ -847,7 +1068,7 @@ export function getDimensionCategoryFromValue(
   componentName: string,
   propPath: string[],
   selectedVariants: Record<string, string> = {},
-  sourceComponent?: string
+  sourceComponent?: string,
 ): 'border-radii' | 'icons' | 'general' | 'text-size' | null {
   try {
     let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
@@ -876,18 +1097,42 @@ export function getDimensionCategoryFromValue(
         return null
       }
 
-      if (pathPart === 'styles' || pathPart === 'sizes' || pathPart === 'layouts' || pathPart === 'states' || pathPart === 'types' || pathPart === 'orientation' || pathPart === 'content' || pathPart === 'selection-states' || pathPart === 'appearance') {
-        const variantKey = pathPart === 'styles' ? 'style' :
-          pathPart === 'sizes' ? 'size' :
-            pathPart === 'layouts' ? 'layout' :
-              pathPart === 'states' ? 'state' :
-                pathPart === 'types' ? 'type' :
-                  pathPart === 'orientation' ? 'orientation' :
-                    pathPart === 'content' ? 'content' : pathPart
-        const selectedVariant = selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
+      if (
+        pathPart === 'styles' ||
+        pathPart === 'sizes' ||
+        pathPart === 'layouts' ||
+        pathPart === 'states' ||
+        pathPart === 'types' ||
+        pathPart === 'orientation' ||
+        pathPart === 'content' ||
+        pathPart === 'selection-states' ||
+        pathPart === 'appearance'
+      ) {
+        const variantKey =
+          pathPart === 'styles'
+            ? 'style'
+            : pathPart === 'sizes'
+              ? 'size'
+              : pathPart === 'layouts'
+                ? 'layout'
+                : pathPart === 'states'
+                  ? 'state'
+                  : pathPart === 'types'
+                    ? 'type'
+                    : pathPart === 'orientation'
+                      ? 'orientation'
+                      : pathPart === 'content'
+                        ? 'content'
+                        : pathPart
+        const selectedVariant =
+          selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
         const categoryObj = current[pathPart]
         // Use the selected variant if it exists, otherwise fall back to the first available variant
-        current = categoryObj?.[selectedVariant] ?? (categoryObj ? categoryObj[Object.keys(categoryObj).filter(k => !k.startsWith('$'))[0]] : undefined)
+        current =
+          categoryObj?.[selectedVariant] ??
+          (categoryObj
+            ? categoryObj[Object.keys(categoryObj).filter((k) => !k.startsWith('$'))[0]]
+            : undefined)
         if (propPath[i + 1] === selectedVariant) {
           i++
         }
@@ -897,7 +1142,12 @@ export function getDimensionCategoryFromValue(
     }
 
     // Check if we found a dimension property
-    if (current && typeof current === 'object' && '$type' in current && current.$type === 'dimension') {
+    if (
+      current &&
+      typeof current === 'object' &&
+      '$type' in current &&
+      current.$type === 'dimension'
+    ) {
       const value = current.$value
       let stringValue = ''
 

@@ -26,16 +26,14 @@ import { HoverCard as MantineHoverCard } from '@recursica/adapter-mantine-v8'
 import type { HoverCardProps } from '../../common/HoverCard'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, HoverCardProps>(function HoverCard({
-  children,
-  content,
-  withBeak = false,
-  position,
-  zIndex,
-  mantine,
-}, ref) {
-  const target = children !== undefined ? <MantineHoverCard.Target>{children}</MantineHoverCard.Target> : null
-  const dropdown = content !== undefined ? <MantineHoverCard.Dropdown>{content}</MantineHoverCard.Dropdown> : null
+export default React.forwardRef<any, HoverCardProps>(function HoverCard(
+  { children, content, withBeak = false, position, zIndex, mantine },
+  ref,
+) {
+  const target =
+    children !== undefined ? <MantineHoverCard.Target>{children}</MantineHoverCard.Target> : null
+  const dropdown =
+    content !== undefined ? <MantineHoverCard.Dropdown>{content}</MantineHoverCard.Dropdown> : null
 
   // The real HoverCard is a plain function component (not wrapped in React.forwardRef
   // upstream), so its exported prop type has no `ref` slot at all — spreading `{ ref }` from
@@ -43,7 +41,14 @@ export default React.forwardRef<any, HoverCardProps>(function HoverCard({
   // "not assignable" error from the excess-property check while still attaching the ref at
   // runtime for whenever upstream adds forwardRef support.
   return position !== undefined || zIndex !== undefined ? (
-    <MantineHoverCard overStyled withBeak={withBeak} position={position} zIndex={zIndex} {...mantine} {...({ ref } as any)}>
+    <MantineHoverCard
+      overStyled
+      withBeak={withBeak}
+      position={position}
+      zIndex={zIndex}
+      {...mantine}
+      {...({ ref } as any)}
+    >
       {target}
       {dropdown}
     </MantineHoverCard>

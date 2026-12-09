@@ -42,12 +42,17 @@ describe('scopedCssEngine component contracts', () => {
 
   it('defines every ui-kit component name the published adapter reads', () => {
     const adapterCss = readFileSync(
-      resolve(process.cwd(), 'node_modules/@recursica/adapter-mantine-v8/dist/adapter-mantine-v8.css'),
-      'utf8'
+      resolve(
+        process.cwd(),
+        'node_modules/@recursica/adapter-mantine-v8/dist/adapter-mantine-v8.css',
+      ),
+      'utf8',
     )
     const read = [
       ...new Set(
-        [...adapterCss.matchAll(/var\(\s*(--recursica_ui-kit_components_[A-Za-z0-9_-]+)/g)].map((m) => m[1])
+        [...adapterCss.matchAll(/var\(\s*(--recursica_ui-kit_components_[A-Za-z0-9_-]+)/g)].map(
+          (m) => m[1],
+        ),
       ),
     ]
     expect(read.length).toBeGreaterThan(100) // sanity: we really parsed the adapter CSS
@@ -56,7 +61,9 @@ describe('scopedCssEngine component contracts', () => {
 
   it('only points contract names at names the sheet defines', () => {
     const contracts = css.slice(css.indexOf(': component contract.'))
-    const targets = [...new Set([...contracts.matchAll(/var\((--recursica_[A-Za-z0-9_-]+)\)/g)].map((m) => m[1]))]
+    const targets = [
+      ...new Set([...contracts.matchAll(/var\((--recursica_[A-Za-z0-9_-]+)\)/g)].map((m) => m[1])),
+    ]
     expect(targets.length).toBeGreaterThan(0)
     expect(targets.filter((n) => !defined.has(n))).toEqual([])
   })

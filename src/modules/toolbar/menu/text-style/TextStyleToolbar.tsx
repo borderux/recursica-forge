@@ -1,6 +1,6 @@
 /**
  * TextStyleToolbar Component
- * 
+ *
  * A reusable toolbar for editing text properties (font-family, font-size, font-weight,
  * letter-spacing, line-height, text-decoration, text-transform) for component text elements.
  */
@@ -12,7 +12,10 @@ import { useVars } from '../../../vars/VarsContext'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { tokenFont, parseTokenCssVar } from '../../../../core/css/cssVarBuilder'
 import { toSentenceCase } from '../../utils/componentToolbarUtils'
-import { getComponentTextCssVar, buildComponentCssVarPath } from '../../../../components/utils/cssVarNames'
+import {
+  getComponentTextCssVar,
+  buildComponentCssVarPath,
+} from '../../../../components/utils/cssVarNames'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import { Tooltip } from '../../../../components/adapters/Tooltip'
@@ -54,9 +57,12 @@ export default function TextStyleToolbar({
     setShowAllProperties(!!allowedProps)
   }, [allowedProps])
 
-  const isAllowed = useCallback((propName: string) => {
-    return !allowedProps || allowedProps.includes(propName)
-  }, [allowedProps])
+  const isAllowed = useCallback(
+    (propName: string) => {
+      return !allowedProps || allowedProps.includes(propName)
+    },
+    [allowedProps],
+  )
 
   // Detect whether this component's text prop lives under size variants by checking the live uikit.
   // Previously this was a hardcoded allowlist ['Avatar']; any component that moves text props into
@@ -71,15 +77,14 @@ export default function TextStyleToolbar({
       if (!comp) return false
       // Check if textElementName appears inside any size variant's properties
       const sizes = comp?.variants?.sizes || {}
-      return Object.values(sizes).some(
-        (sv: any) => sv?.properties?.[textElementName] !== undefined
-      )
+      return Object.values(sizes).some((sv: any) => sv?.properties?.[textElementName] !== undefined)
     } catch {
       return false
     }
   }, [componentName, textElementName])
-  const sizeVariant = hasSizeSpecificText ? (selectedVariants?.size || selectedVariants?.sizeVariant || undefined) : undefined
-
+  const sizeVariant = hasSizeSpecificText
+    ? selectedVariants?.size || selectedVariants?.sizeVariant || undefined
+    : undefined
 
   // Components that have state-variant text properties (font-weight, text-decoration, text-transform, font-style)
   // For these components, the 4 state-dependent props are under variants.states.{state}.properties.text.*
@@ -129,9 +134,28 @@ export default function TextStyleToolbar({
   // size-variant / component-level (getComponentTextCssVar).
   const textVar = (sub: string) =>
     hasStyleSelectionStateText && styleValue && selectionStateValue
-      ? buildComponentCssVarPath(componentName as any, 'variants', 'styles', styleValue, 'variants', 'selection-states', selectionStateValue, 'properties', textElementName, sub)
+      ? buildComponentCssVarPath(
+          componentName as any,
+          'variants',
+          'styles',
+          styleValue,
+          'variants',
+          'selection-states',
+          selectionStateValue,
+          'properties',
+          textElementName,
+          sub,
+        )
       : hasSelectionStateText && selectionStateValue
-        ? buildComponentCssVarPath(componentName as any, 'variants', 'selection-states', selectionStateValue, 'properties', textElementName, sub)
+        ? buildComponentCssVarPath(
+            componentName as any,
+            'variants',
+            'selection-states',
+            selectionStateValue,
+            'properties',
+            textElementName,
+            sub,
+          )
         : getComponentTextCssVar(componentName as any, textElementName, sub, sizeVariant)
 
   // Get CSS variables for all text properties
@@ -143,16 +167,48 @@ export default function TextStyleToolbar({
 
   // State-dependent text properties: route through state variant path when applicable
   const fontWeightVar = hasStateSpecificText
-    ? buildComponentCssVarPath(componentName as any, 'variants', 'states', selectedState, 'properties', textElementName, 'font-weight')
+    ? buildComponentCssVarPath(
+        componentName as any,
+        'variants',
+        'states',
+        selectedState,
+        'properties',
+        textElementName,
+        'font-weight',
+      )
     : textVar('font-weight')
   const textDecorationVar = hasStateSpecificText
-    ? buildComponentCssVarPath(componentName as any, 'variants', 'states', selectedState, 'properties', textElementName, 'text-decoration')
+    ? buildComponentCssVarPath(
+        componentName as any,
+        'variants',
+        'states',
+        selectedState,
+        'properties',
+        textElementName,
+        'text-decoration',
+      )
     : textVar('text-decoration')
   const textTransformVar = hasStateSpecificText
-    ? buildComponentCssVarPath(componentName as any, 'variants', 'states', selectedState, 'properties', textElementName, 'text-transform')
+    ? buildComponentCssVarPath(
+        componentName as any,
+        'variants',
+        'states',
+        selectedState,
+        'properties',
+        textElementName,
+        'text-transform',
+      )
     : textVar('text-transform')
   const fontStyleVar = hasStateSpecificText
-    ? buildComponentCssVarPath(componentName as any, 'variants', 'states', selectedState, 'properties', textElementName, 'font-style')
+    ? buildComponentCssVarPath(
+        componentName as any,
+        'variants',
+        'states',
+        selectedState,
+        'properties',
+        textElementName,
+        'font-style',
+      )
     : textVar('font-style')
 
   // Global Ref Control hooks
@@ -165,7 +221,6 @@ export default function TextStyleToolbar({
   const textTransformGlobalRef = useGlobalRefControl(textTransformVar, uikit)
   const fontStyleGlobalRef = useGlobalRefControl(fontStyleVar, uikit)
 
-
   // Get available font families from brand.fonts (primary / secondary / tertiary aliases)
   const fontFamilies = useMemo(() => {
     const options: Array<{ label: string; cssVar: string; value: string }> = []
@@ -176,7 +231,7 @@ export default function TextStyleToolbar({
       const tokensRoot: any = (tokensFromVars as any)?.tokens || tokensFromVars || {}
       const typefaces: any = tokensRoot?.font?.typefaces || {}
 
-      Object.keys(brandFonts).forEach(key => {
+      Object.keys(brandFonts).forEach((key) => {
         if (key.startsWith('$')) return
 
         const brandEntry = brandFonts[key]
@@ -194,7 +249,10 @@ export default function TextStyleToolbar({
         if (Array.isArray(raw) && raw.length > 0) {
           fontName = typeof raw[0] === 'string' ? raw[0].trim().replace(/^['"]+|['"]+$/g, '') : ''
         } else if (typeof raw === 'string') {
-          fontName = raw.split(',')[0].trim().replace(/^['"]+|['"]+$/g, '')
+          fontName = raw
+            .split(',')[0]
+            .trim()
+            .replace(/^['"]+|['"]+$/g, '')
         }
 
         if (!fontName) return
@@ -220,7 +278,10 @@ export default function TextStyleToolbar({
     if (!fontName || !fontName.trim()) return null
 
     try {
-      const cleanFontName = fontName.trim().replace(/^["']|["']$/g, '').toLowerCase()
+      const cleanFontName = fontName
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase()
       const store = getVarsStore()
       const state = store.getState()
       const tokens = state.tokens as any
@@ -255,9 +316,18 @@ export default function TextStyleToolbar({
 
         // Extract font name from value
         if (Array.isArray(value) && value.length > 0) {
-          typefaceFontName = typeof value[0] === 'string' ? value[0].trim().replace(/^["']|["']$/g, '').toLowerCase() : ''
+          typefaceFontName =
+            typeof value[0] === 'string'
+              ? value[0]
+                  .trim()
+                  .replace(/^["']|["']$/g, '')
+                  .toLowerCase()
+              : ''
         } else if (typeof value === 'string') {
-          typefaceFontName = value.trim().replace(/^["']|["']$/g, '').toLowerCase()
+          typefaceFontName = value
+            .trim()
+            .replace(/^["']|["']$/g, '')
+            .toLowerCase()
         }
 
         // Check if this typeface matches our font
@@ -271,7 +341,9 @@ export default function TextStyleToolbar({
             variants.forEach((variant: any) => {
               if (variant && typeof variant === 'object' && typeof variant.weight === 'string') {
                 // Extract weight key from token reference like {tokens.font.weights.regular}
-                const weightMatch = variant.weight.match(/\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i)
+                const weightMatch = variant.weight.match(
+                  /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
+                )
                 if (weightMatch && weightMatch[1]) {
                   weightKeys.add(weightMatch[1])
                 }
@@ -293,7 +365,10 @@ export default function TextStyleToolbar({
     if (!fontName || !fontName.trim()) return null
 
     try {
-      const cleanFontName = fontName.trim().replace(/^["']|["']$/g, '').toLowerCase()
+      const cleanFontName = fontName
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase()
       const store = getVarsStore()
       const state = store.getState()
       const tokens = state.tokens as any
@@ -328,9 +403,18 @@ export default function TextStyleToolbar({
 
         // Extract font name from value
         if (Array.isArray(value) && value.length > 0) {
-          typefaceFontName = typeof value[0] === 'string' ? value[0].trim().replace(/^["']|["']$/g, '').toLowerCase() : ''
+          typefaceFontName =
+            typeof value[0] === 'string'
+              ? value[0]
+                  .trim()
+                  .replace(/^["']|["']$/g, '')
+                  .toLowerCase()
+              : ''
         } else if (typeof value === 'string') {
-          typefaceFontName = value.trim().replace(/^["']|["']$/g, '').toLowerCase()
+          typefaceFontName = value
+            .trim()
+            .replace(/^["']|["']$/g, '')
+            .toLowerCase()
         }
 
         // Check if this typeface matches our font
@@ -344,7 +428,9 @@ export default function TextStyleToolbar({
             variants.forEach((variant: any) => {
               if (variant && typeof variant === 'object' && typeof variant.style === 'string') {
                 // Extract style key from token reference like {tokens.font.styles.normal} or {tokens.font.styles.italic}
-                const styleMatch = variant.style.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
+                const styleMatch = variant.style.match(
+                  /\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i,
+                )
                 if (styleMatch && styleMatch[1]) {
                   styleKeys.add(styleMatch[1])
                 }
@@ -384,7 +470,7 @@ export default function TextStyleToolbar({
         }
       }
 
-      Object.keys(weights).forEach(key => {
+      Object.keys(weights).forEach((key) => {
         if (key.startsWith('$')) return
 
         // Filter by available weights if we have them
@@ -393,9 +479,14 @@ export default function TextStyleToolbar({
         }
 
         const weightValue = weights[key]
-        const weightNum = typeof weightValue === 'object' && weightValue?.$value
-          ? (typeof weightValue.$value === 'number' ? weightValue.$value : Number(weightValue.$value))
-          : (typeof weightValue === 'number' ? weightValue : Number(weightValue))
+        const weightNum =
+          typeof weightValue === 'object' && weightValue?.$value
+            ? typeof weightValue.$value === 'number'
+              ? weightValue.$value
+              : Number(weightValue.$value)
+            : typeof weightValue === 'number'
+              ? weightValue
+              : Number(weightValue)
 
         if (Number.isFinite(weightNum)) {
           const cssVar = tokenFont('weights', key)
@@ -425,17 +516,23 @@ export default function TextStyleToolbar({
 
     try {
       const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-      const spacings = tokensRoot?.font?.['letter-spacings'] || tokensRoot?.font?.['letter-spacing'] || {}
+      const spacings =
+        tokensRoot?.font?.['letter-spacings'] || tokensRoot?.font?.['letter-spacing'] || {}
 
-      Object.keys(spacings).forEach(key => {
+      Object.keys(spacings).forEach((key) => {
         if (key.startsWith('$')) return
 
         const spacingValue = spacings[key]
         const rawSpacingVal = spacingValue?.$value
         const spacingNum = (() => {
           if (rawSpacingVal !== undefined && rawSpacingVal !== null) {
-            if (typeof rawSpacingVal === 'object' && Object.prototype.hasOwnProperty.call(rawSpacingVal, 'value')) {
-              return typeof rawSpacingVal.value === 'number' ? rawSpacingVal.value : Number(rawSpacingVal.value)
+            if (
+              typeof rawSpacingVal === 'object' &&
+              Object.prototype.hasOwnProperty.call(rawSpacingVal, 'value')
+            ) {
+              return typeof rawSpacingVal.value === 'number'
+                ? rawSpacingVal.value
+                : Number(rawSpacingVal.value)
             }
             return typeof rawSpacingVal === 'number' ? rawSpacingVal : Number(rawSpacingVal)
           }
@@ -468,7 +565,7 @@ export default function TextStyleToolbar({
     } catch (error) {
       console.error('Error loading letter spacings:', error)
       // Even on error, ensure default is available
-      if (!options.find(opt => opt.cssVar === tokenFont('letter-spacings', 'default'))) {
+      if (!options.find((opt) => opt.cssVar === tokenFont('letter-spacings', 'default'))) {
         options.push({
           label: 'Default',
           cssVar: tokenFont('letter-spacings', 'default'),
@@ -489,15 +586,20 @@ export default function TextStyleToolbar({
       const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
       const heights = tokensRoot?.font?.['line-heights'] || tokensRoot?.font?.['line-height'] || {}
 
-      Object.keys(heights).forEach(key => {
+      Object.keys(heights).forEach((key) => {
         if (key.startsWith('$')) return
 
         const heightValue = heights[key]
         const rawHeightVal = heightValue?.$value
         const heightNum = (() => {
           if (rawHeightVal !== undefined && rawHeightVal !== null) {
-            if (typeof rawHeightVal === 'object' && Object.prototype.hasOwnProperty.call(rawHeightVal, 'value')) {
-              return typeof rawHeightVal.value === 'number' ? rawHeightVal.value : Number(rawHeightVal.value)
+            if (
+              typeof rawHeightVal === 'object' &&
+              Object.prototype.hasOwnProperty.call(rawHeightVal, 'value')
+            ) {
+              return typeof rawHeightVal.value === 'number'
+                ? rawHeightVal.value
+                : Number(rawHeightVal.value)
             }
             return typeof rawHeightVal === 'number' ? rawHeightVal : Number(rawHeightVal)
           }
@@ -531,7 +633,7 @@ export default function TextStyleToolbar({
       const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
       const sizes = tokensRoot?.font?.sizes || tokensRoot?.font?.size || {}
 
-      Object.keys(sizes).forEach(sizeKey => {
+      Object.keys(sizes).forEach((sizeKey) => {
         if (sizeKey.startsWith('$')) return
 
         const sizeValue = sizes[sizeKey]
@@ -563,13 +665,20 @@ export default function TextStyleToolbar({
             }
 
             // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
-            const formattedLabel = sizeKey === '2xs' ? '2Xs' :
-              sizeKey === '2xl' ? '2Xl' :
-                sizeKey === '3xl' ? '3Xl' :
-                  sizeKey === '4xl' ? '4Xl' :
-                    sizeKey === '5xl' ? '5Xl' :
-                      sizeKey === '6xl' ? '6Xl' :
-                        sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
+            const formattedLabel =
+              sizeKey === '2xs'
+                ? '2Xs'
+                : sizeKey === '2xl'
+                  ? '2Xl'
+                  : sizeKey === '3xl'
+                    ? '3Xl'
+                    : sizeKey === '4xl'
+                      ? '4Xl'
+                      : sizeKey === '5xl'
+                        ? '5Xl'
+                        : sizeKey === '6xl'
+                          ? '6Xl'
+                          : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
 
             options.push({
               label: formattedLabel,
@@ -595,8 +704,16 @@ export default function TextStyleToolbar({
     const StrikethroughIcon = iconNameToReactComponent('radix-strikethrough')
     return [
       { value: 'none', label: 'None', icon: NoneIcon ? <NoneIcon size={16} /> : null },
-      { value: 'underline', label: 'Underline', icon: UnderlineIcon ? <UnderlineIcon size={16} /> : null },
-      { value: 'line-through', label: 'Line Through', icon: StrikethroughIcon ? <StrikethroughIcon size={16} /> : null },
+      {
+        value: 'underline',
+        label: 'Underline',
+        icon: UnderlineIcon ? <UnderlineIcon size={16} /> : null,
+      },
+      {
+        value: 'line-through',
+        label: 'Line Through',
+        icon: StrikethroughIcon ? <StrikethroughIcon size={16} /> : null,
+      },
     ]
   }, [])
 
@@ -608,9 +725,21 @@ export default function TextStyleToolbar({
     const CapitalizeIcon = iconNameToReactComponent('radix-letter-case-capitalize')
     return [
       { value: 'none', label: 'Original', icon: TextNoneIcon ? <TextNoneIcon size={16} /> : null },
-      { value: 'uppercase', label: 'Uppercase', icon: UppercaseIcon ? <UppercaseIcon size={16} /> : null },
-      { value: 'lowercase', label: 'Lowercase', icon: LowercaseIcon ? <LowercaseIcon size={16} /> : null },
-      { value: 'titlecase', label: 'Capitalize', icon: CapitalizeIcon ? <CapitalizeIcon size={16} /> : null },
+      {
+        value: 'uppercase',
+        label: 'Uppercase',
+        icon: UppercaseIcon ? <UppercaseIcon size={16} /> : null,
+      },
+      {
+        value: 'lowercase',
+        label: 'Lowercase',
+        icon: LowercaseIcon ? <LowercaseIcon size={16} /> : null,
+      },
+      {
+        value: 'titlecase',
+        label: 'Capitalize',
+        icon: CapitalizeIcon ? <CapitalizeIcon size={16} /> : null,
+      },
     ]
   }, [])
 
@@ -639,7 +768,7 @@ export default function TextStyleToolbar({
           if (availableStyleKeys && availableStyleKeys.size > 0) {
             // Map style keys to CSS values (normal/italic)
             // Style keys from tokens might be "normal" or "italic"
-            const filteredOptions = allOptions.filter(option => {
+            const filteredOptions = allOptions.filter((option) => {
               // Check if the style is available
               // Normalize the option value to match token style keys
               const optionStyleKey = option.value.toLowerCase()
@@ -661,29 +790,42 @@ export default function TextStyleToolbar({
   // Reverse mapping from CSS resolved values to segmented control option values.
   // Tokens store CSS-native values (e.g. "capitalize") but the segmented control
   // options use token names (e.g. "titlecase"). This map converts back.
-  const cssToOptionValue: Record<string, string> = useMemo(() => ({
-    'capitalize': 'titlecase',
-  }), [])
+  const cssToOptionValue: Record<string, string> = useMemo(
+    () => ({
+      capitalize: 'titlecase',
+    }),
+    [],
+  )
 
   // Helper to resolve value and ensure it's clean
-  const getResolvedValue = useCallback((cssVar: string, fallback: string) => {
-    const value = readCssVarResolved(cssVar) || readCssVar(cssVar) || fallback
-    // Remove quotes if present (shouldn't be for these properties, but safety first)
-    const cleaned = value.replace(/^["']|["']$/g, '').trim()
-    return cssToOptionValue[cleaned] || cleaned
-  }, [cssToOptionValue])
+  const getResolvedValue = useCallback(
+    (cssVar: string, fallback: string) => {
+      const value = readCssVarResolved(cssVar) || readCssVar(cssVar) || fallback
+      // Remove quotes if present (shouldn't be for these properties, but safety first)
+      const cleaned = value.replace(/^["']|["']$/g, '').trim()
+      return cssToOptionValue[cleaned] || cleaned
+    },
+    [cssToOptionValue],
+  )
 
   // Get current values - make font family reactive
-  const [currentTextDecoration, setCurrentTextDecoration] = useState<string>(() => getResolvedValue(textDecorationVar, 'none'))
-  const [currentTextTransform, setCurrentTextTransform] = useState<string>(() => getResolvedValue(textTransformVar, 'none'))
-  const [currentFontStyle, setCurrentFontStyle] = useState<string>(() => getResolvedValue(fontStyleVar, 'normal'))
+  const [currentTextDecoration, setCurrentTextDecoration] = useState<string>(() =>
+    getResolvedValue(textDecorationVar, 'none'),
+  )
+  const [currentTextTransform, setCurrentTextTransform] = useState<string>(() =>
+    getResolvedValue(textTransformVar, 'none'),
+  )
+  const [currentFontStyle, setCurrentFontStyle] = useState<string>(() =>
+    getResolvedValue(fontStyleVar, 'normal'),
+  )
 
   // Update current font family when CSS variable changes
   useEffect(() => {
     const updateCurrentFontFamily = () => {
       const currentFontFamilyValue = readCssVar(fontFamilyVar) || ''
       // Extract CSS var name from value (e.g., "var(--recursica_tokens_font_typefaces_primary)" -> "--recursica_tokens_font_typefaces_primary")
-      const extracted = currentFontFamilyValue.match(/var\(([^)]+)\)/)?.[1] || currentFontFamilyValue
+      const extracted =
+        currentFontFamilyValue.match(/var\(([^)]+)\)/)?.[1] || currentFontFamilyValue
 
       if (fontFamilies.length === 0) {
         setCurrentFontFamily(extracted)
@@ -691,7 +833,7 @@ export default function TextStyleToolbar({
       }
 
       // First, try exact match by CSS var name
-      const exactMatch = fontFamilies.find(f => f.cssVar === extracted)
+      const exactMatch = fontFamilies.find((f) => f.cssVar === extracted)
       if (exactMatch) {
         setCurrentFontFamily(exactMatch.cssVar)
         return
@@ -701,7 +843,7 @@ export default function TextStyleToolbar({
       if (extracted.startsWith('--')) {
         const currentResolved = readCssVarResolved(extracted)
         if (currentResolved) {
-          const resolvedMatch = fontFamilies.find(f => {
+          const resolvedMatch = fontFamilies.find((f) => {
             const fResolved = readCssVarResolved(f.cssVar)
             return fResolved && fResolved.trim() === currentResolved.trim()
           })
@@ -714,11 +856,21 @@ export default function TextStyleToolbar({
         // Extracted is a resolved font name (e.g., "Lexend") — happens when CSS var
         // is set via scoped CSS rather than inline styles on :root.
         // Compare by normalizing the resolved font name against each family's resolved value.
-        const normalizedExtracted = extracted.trim().replace(/^["']|["']$/g, '').split(',')[0].trim().toLowerCase()
-        const resolvedMatch = fontFamilies.find(f => {
+        const normalizedExtracted = extracted
+          .trim()
+          .replace(/^["']|["']$/g, '')
+          .split(',')[0]
+          .trim()
+          .toLowerCase()
+        const resolvedMatch = fontFamilies.find((f) => {
           const fResolved = readCssVarResolved(f.cssVar)
           if (!fResolved) return false
-          const normalizedResolved = fResolved.trim().replace(/^["']|["']$/g, '').split(',')[0].trim().toLowerCase()
+          const normalizedResolved = fResolved
+            .trim()
+            .replace(/^["']|["']$/g, '')
+            .split(',')[0]
+            .trim()
+            .toLowerCase()
           return normalizedResolved === normalizedExtracted
         })
         if (resolvedMatch) {
@@ -746,8 +898,6 @@ export default function TextStyleToolbar({
     }
   }, [fontFamilyVar, fontFamilies])
 
-
-
   // Update current text decoration, transform, and font style when CSS variables change
   useEffect(() => {
     const updateValues = () => {
@@ -766,10 +916,12 @@ export default function TextStyleToolbar({
       const detail = (e as CustomEvent).detail
       const updatedVars = detail?.cssVars || []
       // Update if any of these vars were updated, or if no specific vars were mentioned (global update)
-      if (updatedVars.length === 0 ||
+      if (
+        updatedVars.length === 0 ||
         updatedVars.includes(textDecorationVar) ||
         updatedVars.includes(textTransformVar) ||
-        updatedVars.includes(fontStyleVar)) {
+        updatedVars.includes(fontStyleVar)
+      ) {
         updateValues()
       }
     }
@@ -794,15 +946,22 @@ export default function TextStyleToolbar({
   }, [textDecorationVar, textTransformVar, fontStyleVar])
 
   // Find current font weight token
-  const [currentFontWeightToken, setCurrentFontWeightToken] = useState<string | undefined>(undefined)
-  const [currentLetterSpacingToken, setCurrentLetterSpacingToken] = useState<string | undefined>(undefined)
-  const [currentLineHeightToken, setCurrentLineHeightToken] = useState<string | undefined>(undefined)
+  const [currentFontWeightToken, setCurrentFontWeightToken] = useState<string | undefined>(
+    undefined,
+  )
+  const [currentLetterSpacingToken, setCurrentLetterSpacingToken] = useState<string | undefined>(
+    undefined,
+  )
+  const [currentLineHeightToken, setCurrentLineHeightToken] = useState<string | undefined>(
+    undefined,
+  )
   const [currentFontSizeToken, setCurrentFontSizeToken] = useState<string | undefined>(undefined)
 
   // Initialize current token selections
   useEffect(() => {
     const fontWeightValue = readCssVarResolved(fontWeightVar) || readCssVar(fontWeightVar) || ''
-    const letterSpacingValue = readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
+    const letterSpacingValue =
+      readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
     const lineHeightValue = readCssVarResolved(lineHeightVar) || readCssVar(lineHeightVar) || ''
     const fontSizeValue = readCssVarResolved(fontSizeVar) || readCssVar(fontSizeVar) || ''
 
@@ -825,7 +984,8 @@ export default function TextStyleToolbar({
             if (pixelMatch && fontSizes.length > 0) {
               const value = parseFloat(pixelMatch[1])
               const unit = pixelMatch[2]
-              const pixelValue = unit === 'px' ? value : (unit === 'rem' || unit === 'em' ? value * 16 : value)
+              const pixelValue =
+                unit === 'px' ? value : unit === 'rem' || unit === 'em' ? value * 16 : value
 
               // Find the closest matching font size by pixel value
               let closestToken = fontSizes[0]
@@ -859,7 +1019,7 @@ export default function TextStyleToolbar({
         const numMatch = fontWeightValue.match(/(\d+)/)
         if (numMatch) {
           const numValue = parseInt(numMatch[1], 10)
-          const matchingToken = fontWeights.find(w => w.value === numValue)
+          const matchingToken = fontWeights.find((w) => w.value === numValue)
           if (matchingToken) {
             setCurrentFontWeightToken(matchingToken.cssVar)
           }
@@ -884,7 +1044,12 @@ export default function TextStyleToolbar({
             if (!isNaN(value)) {
               const unit = emMatch[2]
               // Letter spacing tokens store values in em, so compare directly
-              const emValue = unit === 'px' ? value / 16 : (unit === 'rem' || unit === 'em' || !unit ? value : value)
+              const emValue =
+                unit === 'px'
+                  ? value / 16
+                  : unit === 'rem' || unit === 'em' || !unit
+                    ? value
+                    : value
 
               // Find the closest matching letter spacing by value
               let closestToken = letterSpacings[0]
@@ -957,13 +1122,23 @@ export default function TextStyleToolbar({
         }
       }
     }
-  }, [fontWeightVar, letterSpacingVar, lineHeightVar, fontSizeVar, fontWeights, fontSizes, letterSpacings, lineHeights])
+  }, [
+    fontWeightVar,
+    letterSpacingVar,
+    lineHeightVar,
+    fontSizeVar,
+    fontWeights,
+    fontSizes,
+    letterSpacings,
+    lineHeights,
+  ])
 
   // Listen for CSS var updates
   useEffect(() => {
     const handleUpdate = () => {
       const fontWeightValue = readCssVarResolved(fontWeightVar) || readCssVar(fontWeightVar) || ''
-      const letterSpacingValue = readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
+      const letterSpacingValue =
+        readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
       const lineHeightValue = readCssVarResolved(lineHeightVar) || readCssVar(lineHeightVar) || ''
       const fontSizeValue = readCssVarResolved(fontSizeVar) || readCssVar(fontSizeVar) || ''
 
@@ -984,7 +1159,8 @@ export default function TextStyleToolbar({
               if (pixelMatch) {
                 const value = parseFloat(pixelMatch[1])
                 const unit = pixelMatch[2]
-                const pixelValue = unit === 'px' ? value : (unit === 'rem' || unit === 'em' ? value * 16 : value)
+                const pixelValue =
+                  unit === 'px' ? value : unit === 'rem' || unit === 'em' ? value * 16 : value
 
                 // Find the closest matching font size by pixel value
                 let closestToken = fontSizes[0]
@@ -1029,7 +1205,12 @@ export default function TextStyleToolbar({
               if (!isNaN(value)) {
                 const unit = emMatch[2]
                 // Letter spacing tokens store values in em, so compare directly
-                const emValue = unit === 'px' ? value / 16 : (unit === 'rem' || unit === 'em' || !unit ? value : value)
+                const emValue =
+                  unit === 'px'
+                    ? value / 16
+                    : unit === 'rem' || unit === 'em' || !unit
+                      ? value
+                      : value
 
                 // Find the closest matching letter spacing by value
                 let closestToken = letterSpacings[0]
@@ -1108,221 +1289,301 @@ export default function TextStyleToolbar({
       window.removeEventListener('cssVarsUpdated', handleUpdate)
       window.removeEventListener('cssVarsReset', handleUpdate)
     }
-  }, [fontWeightVar, letterSpacingVar, lineHeightVar, fontSizeVar, fontSizes, letterSpacings, lineHeights])
+  }, [
+    fontWeightVar,
+    letterSpacingVar,
+    lineHeightVar,
+    fontSizeVar,
+    fontSizes,
+    letterSpacings,
+    lineHeights,
+  ])
 
   // Handlers
-  const handleFontFamilyChange = useCallback((cssVar: string) => {
-    const tokenValue = `var(${cssVar})`
-    updateCssVar(fontFamilyVar, tokenValue)
-    // Update state immediately for UI responsiveness
-    setCurrentFontFamily(cssVar)
+  const handleFontFamilyChange = useCallback(
+    (cssVar: string) => {
+      const tokenValue = `var(${cssVar})`
+      updateCssVar(fontFamilyVar, tokenValue)
+      // Update state immediately for UI responsiveness
+      setCurrentFontFamily(cssVar)
 
-    // Check if current font weight is available for the new font
-    // Extract font name from the new CSS variable
-    const resolvedValue = readCssVarResolved(cssVar)
-    if (resolvedValue && currentFontWeightToken) {
-      const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
-      const fontNameMatch = cleanValue.match(/^([^,]+)/)
-      if (fontNameMatch) {
-        const fontName = fontNameMatch[1].trim()
-        const availableWeightKeys = getAvailableWeightKeysForFont(fontName)
+      // Check if current font weight is available for the new font
+      // Extract font name from the new CSS variable
+      const resolvedValue = readCssVarResolved(cssVar)
+      if (resolvedValue && currentFontWeightToken) {
+        const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
+        const fontNameMatch = cleanValue.match(/^([^,]+)/)
+        if (fontNameMatch) {
+          const fontName = fontNameMatch[1].trim()
+          const availableWeightKeys = getAvailableWeightKeysForFont(fontName)
 
-        if (availableWeightKeys && availableWeightKeys.size > 0) {
-          // Extract current weight key from CSS var (e.g., "--recursica_tokens_font_weights_regular" -> "regular")
-          const weightParsed = parseTokenCssVar(currentFontWeightToken)
-          const currentWeightKey = (weightParsed && weightParsed.type === 'font') ? weightParsed.key : null
+          if (availableWeightKeys && availableWeightKeys.size > 0) {
+            // Extract current weight key from CSS var (e.g., "--recursica_tokens_font_weights_regular" -> "regular")
+            const weightParsed = parseTokenCssVar(currentFontWeightToken)
+            const currentWeightKey =
+              weightParsed && weightParsed.type === 'font' ? weightParsed.key : null
 
-          // If current weight is not available, switch to first available weight
-          if (currentWeightKey && !availableWeightKeys.has(currentWeightKey)) {
-            // Find the first available weight token
-            const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-            const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
+            // If current weight is not available, switch to first available weight
+            if (currentWeightKey && !availableWeightKeys.has(currentWeightKey)) {
+              // Find the first available weight token
+              const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
+              const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
 
-            // Get all available weights sorted by value
-            const availableWeights: Array<{ key: string; cssVar: string; value: number }> = []
-            Object.keys(weights).forEach(key => {
-              if (key.startsWith('$')) return
-              if (!availableWeightKeys.has(key)) return
+              // Get all available weights sorted by value
+              const availableWeights: Array<{ key: string; cssVar: string; value: number }> = []
+              Object.keys(weights).forEach((key) => {
+                if (key.startsWith('$')) return
+                if (!availableWeightKeys.has(key)) return
 
-              const weightValue = weights[key]
-              const weightNum = typeof weightValue === 'object' && weightValue?.$value
-                ? (typeof weightValue.$value === 'number' ? weightValue.$value : Number(weightValue.$value))
-                : (typeof weightValue === 'number' ? weightValue : Number(weightValue))
+                const weightValue = weights[key]
+                const weightNum =
+                  typeof weightValue === 'object' && weightValue?.$value
+                    ? typeof weightValue.$value === 'number'
+                      ? weightValue.$value
+                      : Number(weightValue.$value)
+                    : typeof weightValue === 'number'
+                      ? weightValue
+                      : Number(weightValue)
 
-              if (Number.isFinite(weightNum)) {
-                const cssVar = tokenFont('weights', key)
-                const cssValue = readCssVar(cssVar)
-                if (cssValue) {
-                  availableWeights.push({ key, cssVar, value: weightNum })
-                }
-              }
-            })
-
-            // Sort by value and use the first one (or closest to current if possible)
-            availableWeights.sort((a, b) => a.value - b.value)
-
-            if (availableWeights.length > 0) {
-              // Try to find closest weight to current, otherwise use first
-              let targetWeight = availableWeights[0]
-              if (currentWeightKey) {
-                const currentWeightValue = weights[currentWeightKey]
-                const currentWeightNum = typeof currentWeightValue === 'object' && currentWeightValue?.$value
-                  ? (typeof currentWeightValue.$value === 'number' ? currentWeightValue.$value : Number(currentWeightValue.$value))
-                  : (typeof currentWeightValue === 'number' ? currentWeightValue : Number(currentWeightValue))
-
-                if (Number.isFinite(currentWeightNum)) {
-                  // Find closest available weight
-                  let closest = availableWeights[0]
-                  let closestDiff = Math.abs(closest.value - currentWeightNum)
-                  for (const weight of availableWeights) {
-                    const diff = Math.abs(weight.value - currentWeightNum)
-                    if (diff < closestDiff) {
-                      closestDiff = diff
-                      closest = weight
-                    }
+                if (Number.isFinite(weightNum)) {
+                  const cssVar = tokenFont('weights', key)
+                  const cssValue = readCssVar(cssVar)
+                  if (cssValue) {
+                    availableWeights.push({ key, cssVar, value: weightNum })
                   }
-                  targetWeight = closest
                 }
+              })
+
+              // Sort by value and use the first one (or closest to current if possible)
+              availableWeights.sort((a, b) => a.value - b.value)
+
+              if (availableWeights.length > 0) {
+                // Try to find closest weight to current, otherwise use first
+                let targetWeight = availableWeights[0]
+                if (currentWeightKey) {
+                  const currentWeightValue = weights[currentWeightKey]
+                  const currentWeightNum =
+                    typeof currentWeightValue === 'object' && currentWeightValue?.$value
+                      ? typeof currentWeightValue.$value === 'number'
+                        ? currentWeightValue.$value
+                        : Number(currentWeightValue.$value)
+                      : typeof currentWeightValue === 'number'
+                        ? currentWeightValue
+                        : Number(currentWeightValue)
+
+                  if (Number.isFinite(currentWeightNum)) {
+                    // Find closest available weight
+                    let closest = availableWeights[0]
+                    let closestDiff = Math.abs(closest.value - currentWeightNum)
+                    for (const weight of availableWeights) {
+                      const diff = Math.abs(weight.value - currentWeightNum)
+                      if (diff < closestDiff) {
+                        closestDiff = diff
+                        closest = weight
+                      }
+                    }
+                    targetWeight = closest
+                  }
+                }
+
+                // Update to the target weight directly (inline the handler logic to avoid dependency)
+                setCurrentFontWeightToken(targetWeight.cssVar)
+                const tokenValue = `var(${targetWeight.cssVar})`
+                updateCssVar(fontWeightVar, tokenValue)
+                requestAnimationFrame(() => {
+                  window.dispatchEvent(
+                    new CustomEvent('cssVarsUpdated', {
+                      detail: { cssVars: [fontWeightVar] },
+                    }),
+                  )
+                })
               }
-
-              // Update to the target weight directly (inline the handler logic to avoid dependency)
-              setCurrentFontWeightToken(targetWeight.cssVar)
-              const tokenValue = `var(${targetWeight.cssVar})`
-              updateCssVar(fontWeightVar, tokenValue)
-              requestAnimationFrame(() => {
-                window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-                  detail: { cssVars: [fontWeightVar] }
-                }))
-              })
             }
           }
         }
       }
-    }
 
-    // Check if current font style is available for the new font
-    if (resolvedValue && currentFontStyle) {
-      const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
-      const fontNameMatch = cleanValue.match(/^([^,]+)/)
-      if (fontNameMatch) {
-        const fontName = fontNameMatch[1].trim()
-        const availableStyleKeys = getAvailableStyleKeysForFont(fontName)
+      // Check if current font style is available for the new font
+      if (resolvedValue && currentFontStyle) {
+        const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
+        const fontNameMatch = cleanValue.match(/^([^,]+)/)
+        if (fontNameMatch) {
+          const fontName = fontNameMatch[1].trim()
+          const availableStyleKeys = getAvailableStyleKeysForFont(fontName)
 
-        // If we have variant restrictions and current style is not available, switch to normal
-        if (availableStyleKeys && availableStyleKeys.size > 0) {
-          const currentStyleKey = currentFontStyle.toLowerCase()
-          if (!availableStyleKeys.has(currentStyleKey)) {
-            // Current style is not available, switch to normal (which should always be available)
-            if (availableStyleKeys.has('normal')) {
-              const normalTokenVar = `var(--recursica_tokens_font_styles_normal)`
-              updateCssVar(fontStyleVar, normalTokenVar)
-              setCurrentFontStyle('normal')
-              requestAnimationFrame(() => {
-                window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-                  detail: { cssVars: [fontStyleVar] }
-                }))
-              })
+          // If we have variant restrictions and current style is not available, switch to normal
+          if (availableStyleKeys && availableStyleKeys.size > 0) {
+            const currentStyleKey = currentFontStyle.toLowerCase()
+            if (!availableStyleKeys.has(currentStyleKey)) {
+              // Current style is not available, switch to normal (which should always be available)
+              if (availableStyleKeys.has('normal')) {
+                const normalTokenVar = `var(--recursica_tokens_font_styles_normal)`
+                updateCssVar(fontStyleVar, normalTokenVar)
+                setCurrentFontStyle('normal')
+                requestAnimationFrame(() => {
+                  window.dispatchEvent(
+                    new CustomEvent('cssVarsUpdated', {
+                      detail: { cssVars: [fontStyleVar] },
+                    }),
+                  )
+                })
+              }
             }
           }
         }
       }
-    }
 
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [fontFamilyVar] }
-      }))
-    })
-  }, [fontFamilyVar, componentName, textElementName, currentFontWeightToken, tokensFromVars, getAvailableWeightKeysForFont, fontWeightVar, currentFontStyle, fontStyleVar, getAvailableStyleKeysForFont])
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [fontFamilyVar] },
+          }),
+        )
+      })
+    },
+    [
+      fontFamilyVar,
+      componentName,
+      textElementName,
+      currentFontWeightToken,
+      tokensFromVars,
+      getAvailableWeightKeysForFont,
+      fontWeightVar,
+      currentFontStyle,
+      fontStyleVar,
+      getAvailableStyleKeysForFont,
+    ],
+  )
 
-  const handleFontWeightChange = useCallback((tokenCssVar: string) => {
-    setCurrentFontWeightToken(tokenCssVar)
-    const tokenValue = `var(${tokenCssVar})`
-    updateCssVar(fontWeightVar, tokenValue)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [fontWeightVar] }
-      }))
-    })
-  }, [fontWeightVar, componentName, textElementName])
+  const handleFontWeightChange = useCallback(
+    (tokenCssVar: string) => {
+      setCurrentFontWeightToken(tokenCssVar)
+      const tokenValue = `var(${tokenCssVar})`
+      updateCssVar(fontWeightVar, tokenValue)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [fontWeightVar] },
+          }),
+        )
+      })
+    },
+    [fontWeightVar, componentName, textElementName],
+  )
 
-  const handleLetterSpacingChange = useCallback((tokenCssVar: string) => {
-    setCurrentLetterSpacingToken(tokenCssVar)
-    const tokenValue = `var(${tokenCssVar})`
-    updateCssVar(letterSpacingVar, tokenValue)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [letterSpacingVar] }
-      }))
-    })
-  }, [letterSpacingVar])
+  const handleLetterSpacingChange = useCallback(
+    (tokenCssVar: string) => {
+      setCurrentLetterSpacingToken(tokenCssVar)
+      const tokenValue = `var(${tokenCssVar})`
+      updateCssVar(letterSpacingVar, tokenValue)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [letterSpacingVar] },
+          }),
+        )
+      })
+    },
+    [letterSpacingVar],
+  )
 
-  const handleLineHeightChange = useCallback((tokenCssVar: string) => {
-    setCurrentLineHeightToken(tokenCssVar)
-    const tokenValue = `var(${tokenCssVar})`
-    updateCssVar(lineHeightVar, tokenValue)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [lineHeightVar] }
-      }))
-    })
-  }, [lineHeightVar])
+  const handleLineHeightChange = useCallback(
+    (tokenCssVar: string) => {
+      setCurrentLineHeightToken(tokenCssVar)
+      const tokenValue = `var(${tokenCssVar})`
+      updateCssVar(lineHeightVar, tokenValue)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [lineHeightVar] },
+          }),
+        )
+      })
+    },
+    [lineHeightVar],
+  )
 
-  const handleFontSizeChange = useCallback((tokenCssVar: string) => {
-    setCurrentFontSizeToken(tokenCssVar)
-    const tokenValue = `var(${tokenCssVar})`
-    updateCssVar(fontSizeVar, tokenValue)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [fontSizeVar] }
-      }))
-    })
-  }, [fontSizeVar, componentName, textElementName])
+  const handleFontSizeChange = useCallback(
+    (tokenCssVar: string) => {
+      setCurrentFontSizeToken(tokenCssVar)
+      const tokenValue = `var(${tokenCssVar})`
+      updateCssVar(fontSizeVar, tokenValue)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [fontSizeVar] },
+          }),
+        )
+      })
+    },
+    [fontSizeVar, componentName, textElementName],
+  )
 
-  const handleTextDecorationChange = useCallback((value: string) => {
-    // CRITICAL: Log which CSS variable is being updated to verify it's the correct one
-    const tokenValue = `var(--recursica_tokens_font_decorations_${value})`
-    updateCssVar(textDecorationVar, tokenValue)
-    // Update state immediately for UI responsiveness
-    setCurrentTextDecoration(value)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [textDecorationVar] }
-      }))
-    })
-  }, [textDecorationVar, componentName, textElementName])
+  const handleTextDecorationChange = useCallback(
+    (value: string) => {
+      // CRITICAL: Log which CSS variable is being updated to verify it's the correct one
+      const tokenValue = `var(--recursica_tokens_font_decorations_${value})`
+      updateCssVar(textDecorationVar, tokenValue)
+      // Update state immediately for UI responsiveness
+      setCurrentTextDecoration(value)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [textDecorationVar] },
+          }),
+        )
+      })
+    },
+    [textDecorationVar, componentName, textElementName],
+  )
 
-  const handleTextTransformChange = useCallback((value: string) => {
-    const tokenMap: Record<string, string> = { 'none': 'original', 'uppercase': 'uppercase', 'lowercase': 'lowercase', 'capitalize': 'titlecase', 'titlecase': 'titlecase' }
-    const tokenShort = tokenMap[value] || value
-    const tokenValue = `var(--recursica_tokens_font_cases_${tokenShort})`
-    updateCssVar(textTransformVar, tokenValue)
-    // Update state immediately for UI responsiveness
-    setCurrentTextTransform(value)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [textTransformVar] }
-      }))
-    })
-  }, [textTransformVar])
+  const handleTextTransformChange = useCallback(
+    (value: string) => {
+      const tokenMap: Record<string, string> = {
+        none: 'original',
+        uppercase: 'uppercase',
+        lowercase: 'lowercase',
+        capitalize: 'titlecase',
+        titlecase: 'titlecase',
+      }
+      const tokenShort = tokenMap[value] || value
+      const tokenValue = `var(--recursica_tokens_font_cases_${tokenShort})`
+      updateCssVar(textTransformVar, tokenValue)
+      // Update state immediately for UI responsiveness
+      setCurrentTextTransform(value)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [textTransformVar] },
+          }),
+        )
+      })
+    },
+    [textTransformVar],
+  )
 
-  const handleFontStyleChange = useCallback((value: string) => {
-    const tokenValue = `var(--recursica_tokens_font_styles_${value})`
-    updateCssVar(fontStyleVar, tokenValue)
-    // Update state immediately for UI responsiveness
-    setCurrentFontStyle(value)
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: [fontStyleVar] }
-      }))
-    })
-  }, [fontStyleVar])
+  const handleFontStyleChange = useCallback(
+    (value: string) => {
+      const tokenValue = `var(--recursica_tokens_font_styles_${value})`
+      updateCssVar(fontStyleVar, tokenValue)
+      // Update state immediately for UI responsiveness
+      setCurrentFontStyle(value)
+      requestAnimationFrame(() => {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [fontStyleVar] },
+          }),
+        )
+      })
+    },
+    [fontStyleVar],
+  )
 
   // Get current indices for sliders
-  const fontSizeIndex = fontSizes.findIndex(s => s.cssVar === currentFontSizeToken)
-  const fontWeightIndex = fontWeights.findIndex(w => w.cssVar === currentFontWeightToken)
-  const letterSpacingIndex = letterSpacings.findIndex(s => s.cssVar === currentLetterSpacingToken)
-  const lineHeightIndex = lineHeights.findIndex(h => h.cssVar === currentLineHeightToken)
+  const fontSizeIndex = fontSizes.findIndex((s) => s.cssVar === currentFontSizeToken)
+  const fontWeightIndex = fontWeights.findIndex((w) => w.cssVar === currentFontWeightToken)
+  const letterSpacingIndex = letterSpacings.findIndex((s) => s.cssVar === currentLetterSpacingToken)
+  const lineHeightIndex = lineHeights.findIndex((h) => h.cssVar === currentLineHeightToken)
 
   return (
     <div className="text-style-toolbar">
@@ -1330,9 +1591,9 @@ export default function TextStyleToolbar({
       {fontFamilies.length > 0 && isAllowed('font-family') && (
         <div className="text-style-control">
           <Dropdown
-            items={fontFamilies.map(family => ({
+            items={fontFamilies.map((family) => ({
               value: family.cssVar,
-              label: family.label
+              label: family.label,
             }))}
             value={currentFontFamily}
             onChange={(selectedCssVar) => {
@@ -1390,8 +1651,8 @@ export default function TextStyleToolbar({
             showMinMaxLabels={false}
             disabled={fontSizeGlobalRef.isAttached}
             label={
-              <Label 
-                layer="layer-3" 
+              <Label
+                layer="layer-3"
                 layout="stacked"
                 editIcon={fontSizeGlobalRef.editIcon}
                 onEditIconClick={fontSizeGlobalRef.handleGlobeClick}
@@ -1462,8 +1723,8 @@ export default function TextStyleToolbar({
                 showMinMaxLabels={false}
                 disabled={fontWeightGlobalRef.isAttached}
                 label={
-                  <Label 
-                    layer="layer-3" 
+                  <Label
+                    layer="layer-3"
                     layout="stacked"
                     editIcon={fontWeightGlobalRef.editIcon}
                     onEditIconClick={fontWeightGlobalRef.handleGlobeClick}
@@ -1514,8 +1775,8 @@ export default function TextStyleToolbar({
                 showMinMaxLabels={false}
                 disabled={letterSpacingGlobalRef.isAttached}
                 label={
-                  <Label 
-                    layer="layer-3" 
+                  <Label
+                    layer="layer-3"
                     layout="stacked"
                     editIcon={letterSpacingGlobalRef.editIcon}
                     onEditIconClick={letterSpacingGlobalRef.handleGlobeClick}
@@ -1566,8 +1827,8 @@ export default function TextStyleToolbar({
                 showMinMaxLabels={false}
                 disabled={lineHeightGlobalRef.isAttached}
                 label={
-                  <Label 
-                    layer="layer-3" 
+                  <Label
+                    layer="layer-3"
                     layout="stacked"
                     editIcon={lineHeightGlobalRef.editIcon}
                     onEditIconClick={lineHeightGlobalRef.handleGlobeClick}
@@ -1583,8 +1844,8 @@ export default function TextStyleToolbar({
           {/* Font Style (Italics) - Only show if there are multiple options */}
           {fontStyleOptions.length > 1 && isAllowed('font-style') && (
             <div className="text-style-control">
-              <Label 
-                layer="layer-3" 
+              <Label
+                layer="layer-3"
                 layout="stacked"
                 editIcon={fontStyleGlobalRef.editIcon}
                 onEditIconClick={fontStyleGlobalRef.handleGlobeClick}
@@ -1606,8 +1867,8 @@ export default function TextStyleToolbar({
           {/* Text Decoration - Moved below Style */}
           {isAllowed('text-decoration') && (
             <div className="text-style-control">
-              <Label 
-                layer="layer-3" 
+              <Label
+                layer="layer-3"
                 layout="stacked"
                 editIcon={textDecorationGlobalRef.editIcon}
                 onEditIconClick={textDecorationGlobalRef.handleGlobeClick}
@@ -1629,8 +1890,8 @@ export default function TextStyleToolbar({
           {/* Text Transform */}
           {isAllowed('text-transform') && (
             <div className="text-style-control">
-              <Label 
-                layer="layer-3" 
+              <Label
+                layer="layer-3"
                 layout="stacked"
                 editIcon={textTransformGlobalRef.editIcon}
                 onEditIconClick={textTransformGlobalRef.handleGlobeClick}

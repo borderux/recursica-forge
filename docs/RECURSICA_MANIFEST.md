@@ -12,12 +12,12 @@ The manifest keeps the same paths as its sources, pruned to the paths an extract
 
 ```json
 {
-  "tokens": { "breakpoints": { "<name>": { } } },
+  "tokens": { "breakpoints": { "<name>": {} } },
   "brand": {
-    "layout-grids": { "<name>": { } },
-    "breakpoints": { "<name>": { } }
+    "layout-grids": { "<name>": {} },
+    "breakpoints": { "<name>": {} }
   },
-  "ui-kit": { "components": { "<component>": { } } },
+  "ui-kit": { "components": { "<component>": {} } },
   "$extensions": {
     "recursica.metadata": { "exportedAt": "2026-10-01T23:00:00.000Z", "version": "1.2.3" }
   }
@@ -48,6 +48,7 @@ These tokens produce no CSS variable in the exported stylesheets (`collectVars` 
 ### Breakpoints (`breakpoints`)
 
 Copied verbatim:
+
 - every `brand.layout-grids.<name>`, including `default`. A non-default grid with a `min-width` and/or `max-width` is a breakpoint. Both are unitless pixel numbers;
 - `tokens.breakpoints.<name>` and `brand.breakpoints.<name>` when present: the sparse per-breakpoint override trees (for example `brand.breakpoints.mobile.typography.h1.fontSize`).
 

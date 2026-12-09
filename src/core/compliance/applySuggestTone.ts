@@ -18,7 +18,7 @@ export function applySuggestTone(
   newHex: string,
   family: string,
   level: string,
-  newOnToneColor?: 'low-contrast' | 'high-contrast'
+  newOnToneColor?: 'low-contrast' | 'high-contrast',
 ): void {
   const store = getVarsStore()
   const tokens = store.getState().tokens
@@ -41,35 +41,41 @@ export function applySuggestTone(
   }
 
   const normalizedLevel =
-    resolvedLevel === '000' ? '000'
-    : resolvedLevel === '1000' ? '1000'
-    : String(resolvedLevel).padStart(3, '0')
+    resolvedLevel === '000'
+      ? '000'
+      : resolvedLevel === '1000'
+        ? '1000'
+        : String(resolvedLevel).padStart(3, '0')
 
   const tokenCssVar = tokenColors(resolvedFamily, normalizedLevel)
-  
+
   // 1. Manually update tokens JSON so it's persisted for export
   store.setTokensSilent(tokensCopy)
 
   const cssUpdates: Record<string, string> = {
-    [tokenCssVar]: newHex
+    [tokenCssVar]: newHex,
   }
 
   // 2. If the UI indicated that the on-tone needs to flip, update the brand value
-  const targetCssVar = issue.suggestion?.targetCssVar || (issue.toneCssVar ? issue.toneCssVar.replace(/_tone$/, '_on-tone') : null)
-  
+  const targetCssVar =
+    issue.suggestion?.targetCssVar ||
+    (issue.toneCssVar ? issue.toneCssVar.replace(/_tone$/, '_on-tone') : null)
+
   if (newOnToneColor && targetCssVar) {
     // Determine the mode from the target CSS var path
     const modeMatch = targetCssVar.match(/modes_(light|dark)/)
     const mode = modeMatch ? modeMatch[1] : 'light'
 
     // Use core-color references (white.tone = scale-02.000, black.tone = scale-02.1000)
-    const onToneValueJson = newOnToneColor === 'low-contrast'
-      ? `{brand.modes.${mode}.palettes.core-colors.low-contrast.tone}`
-      : `{brand.modes.${mode}.palettes.core-colors.high-contrast.tone}`
-    const onToneCssVarValue = newOnToneColor === 'low-contrast'
-      ? `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
-      : `var(--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast_tone)`
-    
+    const onToneValueJson =
+      newOnToneColor === 'low-contrast'
+        ? `{brand.modes.${mode}.palettes.core-colors.low-contrast.tone}`
+        : `{brand.modes.${mode}.palettes.core-colors.high-contrast.tone}`
+    const onToneCssVarValue =
+      newOnToneColor === 'low-contrast'
+        ? `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
+        : `var(--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast_tone)`
+
     // Update the brand JSON with JSON ref
     updateBrandValue(targetCssVar, onToneValueJson)
     // Update the DOM with CSS var ref to pass validation

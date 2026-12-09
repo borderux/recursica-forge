@@ -13,12 +13,15 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { Chip } from '../../components/adapters/Chip'
 import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
-import { genericLayerProperty, genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  paletteCore,
+  extractColorToken,
+} from '../../core/css/cssVarBuilder'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
-
-
 
 // Helper to extract token name from CSS variable value
 function extractTokenNameFromCssVar(cssVarValue: string | undefined): string | null {
@@ -77,7 +80,7 @@ export function PaletteEmphasisCell({
     try {
       const names = getAllFamilyNames()
       if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch { }
+    } catch {}
     const onNames = (ev: Event) => {
       try {
         const detail: any = (ev as CustomEvent).detail
@@ -203,26 +206,28 @@ export function PaletteEmphasisCell({
   // Show dot if current on-tone passes AA OR if black or white would pass (auto-fix would work)
   // If aaStatus is null (can't check), default to showing dot
   const showAAWarning = aaStatus
-    ? (!aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses)
+    ? !aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses
     : false
 
   // If THIS cell's emphasis level fails AA, show warning icon
   const shouldOpenColorPicker = aaStatus
-    ? (emphasisType === 'high' ? !aaStatus.currentHighPasses : !aaStatus.currentLowPasses)
+    ? emphasisType === 'high'
+      ? !aaStatus.currentHighPasses
+      : !aaStatus.currentLowPasses
     : false
 
   // Always prefer the low-emphasis compliance issue: its lower opacity is the harder
   // constraint, so any tone that passes at low emphasis automatically passes at high.
   const matchingIssue = useMemo(() => {
     const byLow = issues.find(
-      i =>
+      (i) =>
         (i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar) &&
         i.emphasis === 'low',
     )
     return (
       byLow ??
       issues.find(
-        i => i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar,
+        (i) => i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar,
       ) ??
       null
     )
@@ -236,44 +241,54 @@ export function PaletteEmphasisCell({
         cursor: 'pointer',
         position: 'relative',
         boxSizing: 'border-box',
-        padding: isPrimary ? 'var(--recursica_brand_dimensions_general_md)' : `0 var(--recursica_brand_dimensions_general_md)`,
+        padding: isPrimary
+          ? 'var(--recursica_brand_dimensions_general_md)'
+          : `0 var(--recursica_brand_dimensions_general_md)`,
         width: isPrimary ? '20%' : undefined,
         flex: isPrimary ? '0 0 20%' : 1,
         minHeight: isPrimary ? '80px' : undefined,
         borderRadius: isPrimary
-          ? (emphasisType === 'high'
+          ? emphasisType === 'high'
             ? 'var(--recursica_brand_dimensions_border-radii_default) var(--recursica_brand_dimensions_border-radii_default) 0 0'
-            : '0 0 var(--recursica_brand_dimensions_border-radii_default) var(--recursica_brand_dimensions_border-radii_default)')
+            : '0 0 var(--recursica_brand_dimensions_border-radii_default) var(--recursica_brand_dimensions_border-radii_default)'
           : (() => {
-            if (emphasisType === 'high' && isFirst) {
-              return 'var(--recursica_brand_dimensions_border-radii_default) 0 0 0'
-            }
-            if (emphasisType === 'high' && isLast) {
-              return '0 var(--recursica_brand_dimensions_border-radii_default) 0 0'
-            }
-            if (emphasisType === 'low' && isLast) {
-              return '0 0 var(--recursica_brand_dimensions_border-radii_default) 0'
-            }
-            if (emphasisType === 'low' && isFirst) {
-              return '0 0 0 var(--recursica_brand_dimensions_border-radii_default)'
-            }
-            return undefined
-          })(),
+              if (emphasisType === 'high' && isFirst) {
+                return 'var(--recursica_brand_dimensions_border-radii_default) 0 0 0'
+              }
+              if (emphasisType === 'high' && isLast) {
+                return '0 var(--recursica_brand_dimensions_border-radii_default) 0 0'
+              }
+              if (emphasisType === 'low' && isLast) {
+                return '0 0 var(--recursica_brand_dimensions_border-radii_default) 0'
+              }
+              if (emphasisType === 'low' && isFirst) {
+                return '0 0 0 var(--recursica_brand_dimensions_border-radii_default)'
+              }
+              return undefined
+            })(),
         marginLeft: isPrimary ? `var(--recursica_brand_dimensions_general_sm)` : undefined,
         marginRight: isPrimary ? `var(--recursica_brand_dimensions_general_sm)` : undefined,
         display: isPrimary ? 'flex' : 'flex',
         flexDirection: isPrimary ? 'column' : 'column',
         alignItems: isPrimary ? 'center' : 'center',
-        justifyContent: isPrimary ? (emphasisType === 'high' ? 'flex-start' : 'flex-end') : 'center',
+        justifyContent: isPrimary
+          ? emphasisType === 'high'
+            ? 'flex-start'
+            : 'flex-end'
+          : 'center',
         alignContent: isPrimary ? undefined : 'space-around',
         gap: isPrimary ? 'var(--recursica_brand_dimensions_general_md)' : undefined,
       }}
       title={
         shouldOpenColorPicker
           ? 'On-tone color fails contrast'
-          : (!isPrimary && aaStatus != null && (!aaStatus.currentLowPasses || !aaStatus.currentHighPasses))
+          : !isPrimary &&
+              aaStatus != null &&
+              (!aaStatus.currentLowPasses || !aaStatus.currentHighPasses)
             ? 'Fix contrast before setting as default'
-            : isPrimary ? undefined : `Set ${level} as default`
+            : isPrimary
+              ? undefined
+              : `Set ${level} as default`
       }
       onMouseEnter={(e) => {
         setIsHovered(true)
@@ -293,7 +308,8 @@ export function PaletteEmphasisCell({
         // at EITHER emphasis level — not just this cell's own level. A tone that passes
         // at high emphasis (full opacity) may still fail at low emphasis (blended).
         const currentOnToneFails =
-          !isPrimary && aaStatus != null &&
+          !isPrimary &&
+          aaStatus != null &&
           (!aaStatus.currentLowPasses || !aaStatus.currentHighPasses)
         if (shouldOpenColorPicker || currentOnToneFails) {
           e.preventDefault()
@@ -317,42 +333,65 @@ export function PaletteEmphasisCell({
 
           if (shouldOpenColorPicker) {
             const iconOnToneCssVar = emphasisType === 'high' ? highOnToneCssVar : lowOnToneCssVar
-            const iconEmphasisCssVar = emphasisType === 'high' ? highEmphasisCssVar : lowEmphasisCssVar
+            const iconEmphasisCssVar =
+              emphasisType === 'high' ? highEmphasisCssVar : lowEmphasisCssVar
             return emphasisType === 'high' ? (
               <>
-                <div style={{
-                  color: `var(${iconOnToneCssVar})`,
-                  opacity: `var(${iconEmphasisCssVar})`,
-                  fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
-                  fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                  fontWeight: 'var(--recursica_brand_typography_caption-font-weight)',
-                  letterSpacing: 'var(--recursica_brand_typography_caption-font-letter-spacing)',
-                  lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
-                }}>
+                <div
+                  style={{
+                    color: `var(${iconOnToneCssVar})`,
+                    opacity: `var(${iconEmphasisCssVar})`,
+                    fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
+                    fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                    fontWeight: 'var(--recursica_brand_typography_caption-font-weight)',
+                    letterSpacing: 'var(--recursica_brand_typography_caption-font-letter-spacing)',
+                    lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
+                  }}
+                >
                   {level}
                 </div>
-                <div style={{
-                  color: `var(${iconOnToneCssVar})`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: `var(${iconEmphasisCssVar})`
-                }}>
-                  {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+                <div
+                  style={{
+                    color: `var(${iconOnToneCssVar})`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: `var(${iconEmphasisCssVar})`,
+                  }}
+                >
+                  {WarningIcon && (
+                    <WarningIcon
+                      style={{
+                        width: 'var(--recursica_brand_dimensions_icons_default)',
+                        height: 'var(--recursica_brand_dimensions_icons_default)',
+                      }}
+                    />
+                  )}
                 </div>
               </>
             ) : (
               <>
-                <div style={{
-                  color: `var(${iconOnToneCssVar})`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: `var(${iconEmphasisCssVar})`
-                }}>
-                  {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+                <div
+                  style={{
+                    color: `var(${iconOnToneCssVar})`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: `var(${iconEmphasisCssVar})`,
+                  }}
+                >
+                  {WarningIcon && (
+                    <WarningIcon
+                      style={{
+                        width: 'var(--recursica_brand_dimensions_icons_default)',
+                        height: 'var(--recursica_brand_dimensions_icons_default)',
+                      }}
+                    />
+                  )}
                 </div>
-                <Chip variant="unselected" size="small" layer="layer-0">Default</Chip>
+                <Chip variant="unselected" size="small" layer="layer-0">
+                  Default
+                </Chip>
               </>
             )
           }
@@ -361,15 +400,18 @@ export function PaletteEmphasisCell({
             <>
               {emphasisType === 'high' && (
                 <>
-                  <div style={{
-                    color: `var(${highOnToneCssVar})`,
-                    opacity: `var(${highEmphasisCssVar})`,
-                    fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
-                    fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                    fontWeight: 'var(--recursica_brand_typography_caption-font-weight)',
-                    letterSpacing: 'var(--recursica_brand_typography_caption-font-letter-spacing)',
-                    lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
-                  }}>
+                  <div
+                    style={{
+                      color: `var(${highOnToneCssVar})`,
+                      opacity: `var(${highEmphasisCssVar})`,
+                      fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
+                      fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                      fontWeight: 'var(--recursica_brand_typography_caption-font-weight)',
+                      letterSpacing:
+                        'var(--recursica_brand_typography_caption-font-letter-spacing)',
+                      lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
+                    }}
+                  >
                     {level}
                   </div>
                   {!aaStatus?.currentHighPasses ? (
@@ -380,21 +422,31 @@ export function PaletteEmphasisCell({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        opacity: `var(${highEmphasisCssVar})`
+                        opacity: `var(${highEmphasisCssVar})`,
                       }}
                     >
-                      {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+                      {WarningIcon && (
+                        <WarningIcon
+                          style={{
+                            width: 'var(--recursica_brand_dimensions_icons_default)',
+                            height: 'var(--recursica_brand_dimensions_icons_default)',
+                          }}
+                        />
+                      )}
                     </div>
                   ) : (
-                    <div className="palette-dot" style={{
-                      position: 'relative',
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      flexShrink: 0,
-                      backgroundColor: `var(${highOnToneCssVar})`,
-                      opacity: `var(${highEmphasisCssVar})`
-                    }} />
+                    <div
+                      className="palette-dot"
+                      style={{
+                        position: 'relative',
+                        width: '16px',
+                        height: '16px',
+                        borderRadius: '50%',
+                        flexShrink: 0,
+                        backgroundColor: `var(${highOnToneCssVar})`,
+                        opacity: `var(${highEmphasisCssVar})`,
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -408,27 +460,33 @@ export function PaletteEmphasisCell({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        opacity: `var(${lowEmphasisCssVar})`
+                        opacity: `var(${lowEmphasisCssVar})`,
                       }}
                     >
-                      {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+                      {WarningIcon && (
+                        <WarningIcon
+                          style={{
+                            width: 'var(--recursica_brand_dimensions_icons_default)',
+                            height: 'var(--recursica_brand_dimensions_icons_default)',
+                          }}
+                        />
+                      )}
                     </div>
                   ) : (
-                    <div className="palette-dot" style={{
-                      position: 'relative',
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      flexShrink: 0,
-                      backgroundColor: `var(${lowOnToneCssVar})`,
-                      opacity: `var(${lowEmphasisCssVar})`
-                    }} />
+                    <div
+                      className="palette-dot"
+                      style={{
+                        position: 'relative',
+                        width: '16px',
+                        height: '16px',
+                        borderRadius: '50%',
+                        flexShrink: 0,
+                        backgroundColor: `var(${lowOnToneCssVar})`,
+                        opacity: `var(${lowEmphasisCssVar})`,
+                      }}
+                    />
                   )}
-                  <Chip
-                    variant="unselected"
-                    size="small"
-                    layer="layer-0"
-                  >
+                  <Chip variant="unselected" size="small" layer="layer-0">
                     Default
                   </Chip>
                 </>
@@ -447,21 +505,31 @@ export function PaletteEmphasisCell({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: `var(${emphasisCssVar})`
+                opacity: `var(${emphasisCssVar})`,
               }}
             >
-              {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+              {WarningIcon && (
+                <WarningIcon
+                  style={{
+                    width: 'var(--recursica_brand_dimensions_icons_default)',
+                    height: 'var(--recursica_brand_dimensions_icons_default)',
+                  }}
+                />
+              )}
             </div>
           )
         })()
       ) : (
-        <div className="palette-dot" style={{
-          position: 'relative',
-          width: '16px',
-          height: '16px',
-          backgroundColor: `var(${onToneCssVar})`,
-          opacity: `var(${emphasisCssVar})`
-        }} />
+        <div
+          className="palette-dot"
+          style={{
+            position: 'relative',
+            width: '16px',
+            height: '16px',
+            backgroundColor: `var(${onToneCssVar})`,
+            opacity: `var(${emphasisCssVar})`,
+          }}
+        />
       )}
 
       {shouldOpenColorPicker && isHovered && !suggestOpen && (
@@ -492,7 +560,10 @@ export function PaletteEmphasisCell({
         </div>
       )}
 
-      {!shouldOpenColorPicker && !isPrimary && isHovered && !suggestOpen &&
+      {!shouldOpenColorPicker &&
+        !isPrimary &&
+        isHovered &&
+        !suggestOpen &&
         !(aaStatus != null && (!aaStatus.currentLowPasses || !aaStatus.currentHighPasses)) && (
           <div
             data-recursica-layer="1"
@@ -522,7 +593,7 @@ export function PaletteEmphasisCell({
 
       {/* Stop-propagation wrapper prevents portal click events from bubbling
           back to the <td> onClick and immediately reopening the modal. */}
-      <div onClick={e => e.stopPropagation()}>
+      <div onClick={(e) => e.stopPropagation()}>
         {matchingIssue && suggestOpen && (
           <SuggestTonesModal
             issue={matchingIssue}
@@ -554,7 +625,10 @@ export function PalettePrimaryIndicatorCell({
   const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
 
   return (
-    <td className={isPrimary ? 'default' : undefined} style={{ textAlign: 'center', verticalAlign: 'top', height: 28 }}>
+    <td
+      className={isPrimary ? 'default' : undefined}
+      style={{ textAlign: 'center', verticalAlign: 'top', height: 28 }}
+    >
       {isPrimary ? (
         <span
           style={{
@@ -568,7 +642,9 @@ export function PalettePrimaryIndicatorCell({
             textTransform: 'capitalize',
             color: `var(${genericLayerText(0, 'color')})`,
           }}
-        >Default</span>
+        >
+          Default
+        </span>
       ) : isHovered ? (
         <button
           onClick={onSetPrimary}
@@ -585,10 +661,10 @@ export function PalettePrimaryIndicatorCell({
             color: `var(${genericLayerText(0, 'color')})`,
           }}
           title="Set as default"
-        >Set as default</button>
+        >
+          Set as default
+        </button>
       ) : null}
     </td>
   )
 }
-
-

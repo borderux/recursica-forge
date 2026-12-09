@@ -34,11 +34,15 @@
  */
 
 import React, { useRef } from 'react'
-import { FileUpload as MantineFileUpload, type RecursicaFileUploadItem } from '@recursica/adapter-mantine-v8'
+import {
+  FileUpload as MantineFileUpload,
+  type RecursicaFileUploadItem,
+} from '@recursica/adapter-mantine-v8'
 import type { FileUploadAdapterProps } from '../../common/FileUpload'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload({
+export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload(
+  {
     files = [],
     onUpload,
     onRemove,
@@ -58,49 +62,51 @@ export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload
     helpId: _helpId,
     errorId: _errorId,
     mantine,
-}, ref) {
-    // Every real File object this wrapper has actually seen, keyed by name — Forge's own
-    // `files` prop only ever carries metadata, never the File itself, so this cache is the
-    // only source of real File objects available to feed the real, file-object-shaped
-    // `files` prop. See file header for the genuine limitation this implies.
-    const cache = useRef(new Map<string, File>())
+  },
+  ref,
+) {
+  // Every real File object this wrapper has actually seen, keyed by name — Forge's own
+  // `files` prop only ever carries metadata, never the File itself, so this cache is the
+  // only source of real File objects available to feed the real, file-object-shaped
+  // `files` prop. See file header for the genuine limitation this implies.
+  const cache = useRef(new Map<string, File>())
 
-    const realFiles: RecursicaFileUploadItem[] = []
-    for (const item of files) {
-        const file = cache.current.get(item.name)
-        if (file) realFiles.push({ id: item.id, file })
-        // else: Forge knows about this id but this wrapper never saw a real File for it
-        // (e.g. seeded from outside) — it cannot be rendered by the real dropzone.
-    }
+  const realFiles: RecursicaFileUploadItem[] = []
+  for (const item of files) {
+    const file = cache.current.get(item.name)
+    if (file) realFiles.push({ id: item.id, file })
+    // else: Forge knows about this id but this wrapper never saw a real File for it
+    // (e.g. seeded from outside) — it cannot be rendered by the real dropzone.
+  }
 
-    return (
-        <MantineFileUpload
-            files={realFiles}
-            onFilesAdded={(added) => {
-                for (const file of added) cache.current.set(file.name, file)
-                onUpload?.(added)
-            }}
-            onFileRemove={(removedId) => {
-                const removed = files.find((item) => item.id === removedId)
-                if (removed) cache.current.delete(removed.name)
-                onRemove?.(removedId)
-            }}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            multiple={multiple}
-            accept={accept}
-            disabled={state === 'disabled'}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineFileUpload
+      files={realFiles}
+      onFilesAdded={(added) => {
+        for (const file of added) cache.current.set(file.name, file)
+        onUpload?.(added)
+      }}
+      onFileRemove={(removedId) => {
+        const removed = files.find((item) => item.id === removedId)
+        if (removed) cache.current.delete(removed.name)
+        onRemove?.(removedId)
+      }}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      multiple={multiple}
+      accept={accept}
+      disabled={state === 'disabled'}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // `files`/`onUpload`/`onRemove` are excluded: adapted above between Forge's metadata-only
@@ -111,11 +117,26 @@ export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload
 // `formLayout` union — the ternary above is the real translation. `labelId`/`helpId`/
 // `errorId` are excluded: the real component wires its own aria relationships.
 type _Wiring = AssertWired<
-    FileUploadAdapterProps,
-    typeof MantineFileUpload,
-    | 'layer' | 'disableTopBottomMargin' | 'mantine' | 'className' | 'style'
-    | 'files' | 'onUpload' | 'onRemove' | 'state' | 'layout'
-    | 'labelId' | 'helpId' | 'errorId',
-    { helpText: 'assistiveText'; errorText: 'error'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  FileUploadAdapterProps,
+  typeof MantineFileUpload,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'files'
+  | 'onUpload'
+  | 'onRemove'
+  | 'state'
+  | 'layout'
+  | 'labelId'
+  | 'helpId'
+  | 'errorId',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

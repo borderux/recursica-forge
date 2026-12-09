@@ -40,7 +40,8 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { LabelProps } from '../../common/Label'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LabelProps>(function Label({
+export default React.forwardRef<any, LabelProps>(function Label(
+  {
     children,
     htmlFor,
     variant,
@@ -53,27 +54,33 @@ export default React.forwardRef<any, LabelProps>(function Label({
     editIconTitle,
     onEditIconClick,
     mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, editIconTitle, onEditIconClick, layer)
+  },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
+    editIcon,
+    editIconTitle,
+    onEditIconClick,
+    layer,
+  )
 
-    return (
-        <MantineLabel
-            htmlFor={htmlFor}
-            labelSize={size}
-            labelAlignment={align}
-            required={required || variant === 'required'}
-            labelOptionalText={variant === 'optional' ? true : undefined}
-            id={id}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </MantineLabel>
-    )
+  return (
+    <MantineLabel
+      htmlFor={htmlFor}
+      labelSize={size}
+      labelAlignment={align}
+      required={required || variant === 'required'}
+      labelOptionalText={variant === 'optional' ? true : undefined}
+      id={id}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </MantineLabel>
+  )
 })
 
 // Compile-time only — fails the build the moment LabelProps declares a prop with no real,
@@ -87,18 +94,18 @@ export default React.forwardRef<any, LabelProps>(function Label({
 // `editIconGap` has no real equivalent — the real `labelActionArea` slot has no configurable
 // gap of its own — dropped.
 type _Wiring = AssertWired<
-    LabelProps,
-    typeof MantineLabel,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'variant'
-    | 'layout'
-    | 'editIcon'
-    | 'editIconGap'
-    | 'editIconTitle'
-    | 'onEditIconClick',
-    { size: 'labelSize'; align: 'labelAlignment' }
+  LabelProps,
+  typeof MantineLabel,
+  | 'layer'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'variant'
+  | 'layout'
+  | 'editIcon'
+  | 'editIconGap'
+  | 'editIconTitle'
+  | 'onEditIconClick',
+  { size: 'labelSize'; align: 'labelAlignment' }
 >
 const _wiringCheck: _Wiring = true

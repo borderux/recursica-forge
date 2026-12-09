@@ -36,12 +36,14 @@ export default function AvatarPreview({
   const fallback = colorVariant?.startsWith('icon') || colorVariant === 'image' ? undefined : 'ZG'
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+      }}
+    >
       <Avatar
         colorVariant={colorVariant as any}
         sizeVariant={sizeVariant as 'small' | 'default' | 'large'}
@@ -53,4 +55,3 @@ export default function AvatarPreview({
     </div>
   )
 }
-

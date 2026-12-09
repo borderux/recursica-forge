@@ -1,6 +1,6 @@
 /**
  * TextField Component Adapter
- * 
+ *
  * Unified TextField component that renders the appropriate library implementation
  * based on the current UI kit selection.
  * Composes Label and AssistiveElement internally.
@@ -8,7 +8,11 @@
 
 import { Suspense, useState, useEffect, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath, getComponentLevelCssVar, getFormCssVar } from '../../../utils/cssVarNames'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+  getFormCssVar,
+} from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { Label } from './Label'
@@ -29,8 +33,8 @@ export type TextFieldProps = {
   errorText?: string
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
-  state?: string  // accepts custom state variant names
-  layout?: string  // accepts custom layout variant names
+  state?: string // accepts custom state variant names
+  layout?: string // accepts custom layout variant names
   layer?: ComponentLayer
   minWidth?: number
   required?: boolean
@@ -102,22 +106,90 @@ export function TextField({
   const errorId = errorText ? `${inputId}-error` : undefined
 
   // Determine effective state
-  const effectiveState = state === 'disabled' ? 'disabled' : (errorText ? 'error' : state)
+  const effectiveState = state === 'disabled' ? 'disabled' : errorText ? 'error' : state
 
   // Get CSS variables for colors based on state variant
-  const backgroundVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'background-color')
-  const borderVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'border-color')
-  const textVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'text')
+  const backgroundVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'background-color',
+  )
+  const borderVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+  const textVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'text',
+  )
   // Placeholder uses the same color as text (value color)
-  const leadingIconVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'leading-icon')
-  const trailingIconVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'trailing-icon')
+  const leadingIconVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'leading-icon',
+  )
+  const trailingIconVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'trailing-icon',
+  )
 
   // Get CSS variables for focus state border (when focused)
-  const focusBorderVar = buildComponentCssVarPath('TextField', 'variants', 'states', 'focus', 'properties', 'colors', layer, 'border-color')
-  const focusBorderSizeVar = buildComponentCssVarPath('TextField', 'variants', 'states', 'focus', 'properties', 'border-size')
+  const focusBorderVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    'focus',
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+  const focusBorderSizeVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    'focus',
+    'properties',
+    'border-size',
+  )
 
   // Get variant-specific border size
-  const borderSizeVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'border-size')
+  const borderSizeVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'border-size',
+  )
 
   // Get component-level properties
   const borderRadiusVar = getComponentLevelCssVar('TextField', 'border-radius')
@@ -131,12 +203,27 @@ export function TextField({
   const placeholderOpacityVar = getComponentLevelCssVar('TextField', 'placeholder-opacity')
 
   // Get top-bottom-margin from layout variant
-  const topBottomMarginVar = buildComponentCssVarPath('TextField', 'variants', 'layouts', layout, 'properties', 'top-bottom-margin')
+  const topBottomMarginVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'layouts',
+    layout,
+    'properties',
+    'top-bottom-margin',
+  )
 
   // Get Label's gutter for side-by-side layout (Label component manages spacing)
-  const labelGutterVar = layout === 'side-by-side'
-    ? buildComponentCssVarPath('Label', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-    : undefined
+  const labelGutterVar =
+    layout === 'side-by-side'
+      ? buildComponentCssVarPath(
+          'Label',
+          'variants',
+          'layouts',
+          'side-by-side',
+          'properties',
+          'gutter',
+        )
+      : undefined
 
   // Use provided minWidth or fall back to CSS variable
   const effectiveMinWidth = minWidth !== undefined ? `${minWidth}px` : `var(${minWidthVar})`
@@ -145,7 +232,7 @@ export function TextField({
   const labelElement = label ? (
     <Label
       htmlFor={inputId}
-      variant={required ? 'required' : (optional ? 'optional' : 'default')}
+      variant={required ? 'required' : optional ? 'optional' : 'default'}
       size={labelSize}
       layout={layout}
       align={labelAlign}
@@ -187,13 +274,23 @@ export function TextField({
   // If no library component is available, render fallback
   if (!Component) {
     return (
-      <div className={className} style={{
-        marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-        marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-        ...style
-      }}>
+      <div
+        className={className}
+        style={{
+          marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
+          marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
+          ...style,
+        }}
+      >
         {layout === 'stacked' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0, alignItems: labelAlign === 'right' ? 'flex-end' : 'stretch' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0,
+              alignItems: labelAlign === 'right' ? 'flex-end' : 'stretch',
+            }}
+          >
             {labelElement}
             <div
               style={{
@@ -202,12 +299,19 @@ export function TextField({
                 gap: `var(${iconTextGapVar}, 8px)`,
                 cursor: onClick ? 'pointer' : undefined,
                 justifyContent: labelAlign === 'right' ? 'flex-end' : 'flex-start',
-                width: '100%'
+                width: '100%',
               }}
               onClick={onClick}
             >
               {leadingIcon && (
-                <div style={{ width: `var(${iconSizeVar})`, height: `var(${iconSizeVar})`, flexShrink: 0, color: `var(${leadingIconVar})` }}>
+                <div
+                  style={{
+                    width: `var(${iconSizeVar})`,
+                    height: `var(${iconSizeVar})`,
+                    flexShrink: 0,
+                    color: `var(${leadingIconVar})`,
+                  }}
+                >
                   {leadingIcon}
                 </div>
               )}
@@ -234,8 +338,12 @@ export function TextField({
                   maxWidth: `var(${maxWidthVar}, 100%)`,
                   width: layout === 'stacked' ? '100%' : undefined,
                   minHeight: `var(${minHeightVar})`,
-                  paddingLeft: leadingIcon ? `var(${horizontalPaddingVar})` : `var(${horizontalPaddingVar})`,
-                  paddingRight: trailingIcon ? `var(${horizontalPaddingVar})` : `var(${horizontalPaddingVar})`,
+                  paddingLeft: leadingIcon
+                    ? `var(${horizontalPaddingVar})`
+                    : `var(${horizontalPaddingVar})`,
+                  paddingRight: trailingIcon
+                    ? `var(${horizontalPaddingVar})`
+                    : `var(${horizontalPaddingVar})`,
                   paddingTop: `var(${verticalPaddingVar})`,
                   paddingBottom: `var(${verticalPaddingVar})`,
                   borderRadius: `var(${borderRadiusVar})`,
@@ -258,7 +366,14 @@ export function TextField({
                 }
               `}</style>
               {trailingIcon && (
-                <div style={{ width: `var(${iconSizeVar})`, height: `var(${iconSizeVar})`, flexShrink: 0, color: `var(${trailingIconVar})` }}>
+                <div
+                  style={{
+                    width: `var(${iconSizeVar})`,
+                    height: `var(${iconSizeVar})`,
+                    flexShrink: 0,
+                    color: `var(${trailingIconVar})`,
+                  }}
+                >
                   {trailingIcon}
                 </div>
               )}
@@ -266,15 +381,33 @@ export function TextField({
             {assistiveElement}
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: labelGutterVar ? `var(${labelGutterVar})` : '8px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: labelGutterVar ? `var(${labelGutterVar})` : '8px',
+            }}
+          >
             {labelElement}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
               <div
-                style={{ display: 'flex', alignItems: 'center', gap: `var(${iconTextGapVar}, 8px)`, cursor: onClick ? 'pointer' : undefined }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: `var(${iconTextGapVar}, 8px)`,
+                  cursor: onClick ? 'pointer' : undefined,
+                }}
                 onClick={onClick}
               >
                 {leadingIcon && (
-                  <div style={{ width: `var(${iconSizeVar})`, height: `var(${iconSizeVar})`, flexShrink: 0, color: `var(${leadingIconVar})` }}>
+                  <div
+                    style={{
+                      width: `var(${iconSizeVar})`,
+                      height: `var(${iconSizeVar})`,
+                      flexShrink: 0,
+                      color: `var(${leadingIconVar})`,
+                    }}
+                  >
                     {leadingIcon}
                   </div>
                 )}
@@ -301,8 +434,12 @@ export function TextField({
                     maxWidth: `var(${maxWidthVar}, 100%)`,
                     width: layout !== 'side-by-side' ? '100%' : undefined,
                     minHeight: `var(${minHeightVar})`,
-                    paddingLeft: leadingIcon ? `var(${horizontalPaddingVar})` : `var(${horizontalPaddingVar})`,
-                    paddingRight: trailingIcon ? `var(${horizontalPaddingVar})` : `var(${horizontalPaddingVar})`,
+                    paddingLeft: leadingIcon
+                      ? `var(${horizontalPaddingVar})`
+                      : `var(${horizontalPaddingVar})`,
+                    paddingRight: trailingIcon
+                      ? `var(${horizontalPaddingVar})`
+                      : `var(${horizontalPaddingVar})`,
                     paddingTop: `var(${verticalPaddingVar})`,
                     paddingBottom: `var(${verticalPaddingVar})`,
                     borderRadius: `var(${borderRadiusVar})`,
@@ -324,7 +461,14 @@ export function TextField({
                   }
                 `}</style>
                 {trailingIcon && (
-                  <div style={{ width: `var(${iconSizeVar})`, height: `var(${iconSizeVar})`, flexShrink: 0, color: `var(${trailingIconVar})` }}>
+                  <div
+                    style={{
+                      width: `var(${iconSizeVar})`,
+                      height: `var(${iconSizeVar})`,
+                      flexShrink: 0,
+                      color: `var(${trailingIconVar})`,
+                    }}
+                  >
                     {trailingIcon}
                   </div>
                 )}
@@ -339,10 +483,12 @@ export function TextField({
 
   // Render library-specific component
   return (
-    <div style={{
-      marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-      marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-    }}>
+    <div
+      style={{
+        marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
+        marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
+      }}
+    >
       <Suspense fallback={<span />}>
         <Component
           value={value}

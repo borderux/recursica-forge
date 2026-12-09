@@ -1,6 +1,6 @@
 /**
  * Tree Component Adapter
- * 
+ *
  * Unified Tree component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */

@@ -33,10 +33,11 @@ export function slugToComponentName(slug: string): string {
 
   const words = slug.split('-')
   return words
-    .map((word, index) =>
-      index === 0
-        ? word.charAt(0).toUpperCase() + word.slice(1) // First word: capitalize first letter
-        : word.toLowerCase() // Subsequent words: lowercase
+    .map(
+      (word, index) =>
+        index === 0
+          ? word.charAt(0).toUpperCase() + word.slice(1) // First word: capitalize first letter
+          : word.toLowerCase(), // Subsequent words: lowercase
     )
     .join(' ')
 }

@@ -160,7 +160,7 @@ describe('variable names in the documentation', () => {
       .map((m) => m[1])
     // A planning document may name a file that is yet to be written; those sit under a
     // "Files Needed" heading and are proposals, not claims about what is there.
-    const planned = /\*\*Files Needed\*\*:[\s\S]*?(?:\n\n|$)/g
+    const planned = /\*\*Files Needed\*\*:\s+[\s\S]*?(?:\n\n|$)/g
     const proposals = new Set((text.match(planned) ?? []).flatMap(
       (block) => [...block.matchAll(/`([A-Za-z0-9_./-]+)`/g)].map((m) => m[1])
     ))

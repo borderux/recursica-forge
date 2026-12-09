@@ -1,6 +1,6 @@
 /**
  * Tabs Component Adapter
- * 
+ *
  * Unified Tabs component that renders the appropriate library implementation
  * based on the current UI kit selection.
  * Supports unified subcomponents: Tabs.List, Tabs.Tab, and Tabs.Panel.
@@ -63,15 +63,18 @@ export function Tabs({
     }
   }
 
-  const contextValue = useMemo(() => ({
-    value: activeValue,
-    onChange: handleTabChange,
-    orientation,
-    variant,
-    layer,
-    kit,
-    tabContentAlignment,
-  }), [activeValue, orientation, variant, layer, kit, tabContentAlignment])
+  const contextValue = useMemo(
+    () => ({
+      value: activeValue,
+      onChange: handleTabChange,
+      orientation,
+      variant,
+      layer,
+      kit,
+      tabContentAlignment,
+    }),
+    [activeValue, orientation, variant, layer, kit, tabContentAlignment],
+  )
 
   const Component = useComponent('Tabs')
 
@@ -193,4 +196,3 @@ export function TabsPanel({ value, children, style, className }: TabsPanelProps)
 Tabs.List = TabsList
 Tabs.Tab = TabsTab
 Tabs.Panel = TabsPanel
-

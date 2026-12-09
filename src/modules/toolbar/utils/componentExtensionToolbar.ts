@@ -103,10 +103,15 @@ export function buildComponentExtensionGroups(
   uikitOverride?: any,
 ): ComponentExtensionGroup[] {
   const liveUikit = (() => {
-    try { return getVarsStore().getState().uikit } catch { return null }
+    try {
+      return getVarsStore().getState().uikit
+    } catch {
+      return null
+    }
   })()
   const uikitRoot: any = uikitOverride ?? liveUikit ?? uikitJson
-  const components: Record<string, any> = uikitRoot?.['ui-kit']?.components ?? uikitRoot?.components ?? {}
+  const components: Record<string, any> =
+    uikitRoot?.['ui-kit']?.components ?? uikitRoot?.components ?? {}
 
   const component = components[componentKey]
   if (!component) return []
@@ -152,14 +157,16 @@ export function buildComponentExtensionGroups(
       const categoryKey = dimKey.endsWith('s') ? dimKey : `${dimKey}s`
       const dimensionCategory = targetVariants[categoryKey] ?? targetVariants[dimKey]
       const options: string[] = dimensionCategory
-        ? Object.keys(dimensionCategory).filter(k => !k.startsWith('$'))
+        ? Object.keys(dimensionCategory).filter((k) => !k.startsWith('$'))
         : []
 
       const childKey = `${propName}-${dimKey}`
       const cssVar = buildComponentCssVarPath(
         // ComponentName cast — the factory is generic, the caller passes the actual key
         componentKey as ComponentName,
-        'properties', propName, dimKey,
+        'properties',
+        propName,
+        dimKey,
       )
 
       children[childKey] = {
@@ -178,7 +185,7 @@ export function buildComponentExtensionGroups(
       icon: 'squares-four',
       label: propName
         .split('-')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' '),
       group: children,
       componentRef: targetCompName,

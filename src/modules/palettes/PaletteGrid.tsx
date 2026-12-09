@@ -14,7 +14,12 @@ import PaletteColorSelector from './PaletteColorSelector'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
 import { readOverrides } from '../theme/tokenOverrides'
-import { parseTokenReference, resolveTokenReferenceToCssVar, resolveTokenReferenceToValue, type TokenReferenceContext } from '../../core/utils/tokenReferenceParser'
+import {
+  parseTokenReference,
+  resolveTokenReferenceToCssVar,
+  resolveTokenReferenceToValue,
+  type TokenReferenceContext,
+} from '../../core/utils/tokenReferenceParser'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
@@ -25,7 +30,14 @@ import { Button } from '../../components/adapters/Button'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
 import { DotsThreeOutline, Trash } from '@phosphor-icons/react'
-import { genericLayerProperty, genericLayerText, palette, paletteCore, layerText, textEmphasis } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  palette,
+  paletteCore,
+  layerText,
+  textEmphasis,
+} from '../../core/css/cssVarBuilder'
 
 type PaletteGridProps = {
   paletteKey: string
@@ -46,9 +58,21 @@ function toLevelString(level: number): string {
   return String(level)
 }
 
-export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defaultLevel = 200, initialFamily, mode, deletable, onDelete }: PaletteGridProps) {
+export default function PaletteGrid({
+  paletteKey,
+  title,
+  descriptiveLabel,
+  defaultLevel = 200,
+  initialFamily,
+  mode,
+  deletable,
+  onDelete,
+}: PaletteGridProps) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
-  const defaultLevelStr = typeof defaultLevel === 'number' ? toLevelString(defaultLevel) : String(defaultLevel).padStart(3, '0')
+  const defaultLevelStr =
+    typeof defaultLevel === 'number'
+      ? toLevelString(defaultLevel)
+      : String(defaultLevel).padStart(3, '0')
   const headerLevels = LEVELS.map(toLevelString)
   const [overrideVersion, forceOverrideVersion] = useState(0)
   useEffect(() => {
@@ -67,7 +91,7 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
         const fam = parts[1]
         if (fam && fam !== 'translucent') fams.add(fam)
       })
-    } catch { }
+    } catch {}
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -105,10 +129,15 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
         const tokenIndex = buildTokenIndex(tokensJson)
         const context: TokenReferenceContext = {
           currentMode: mode.toLowerCase() === 'dark' ? 'dark' : 'light',
-          tokenIndex
+          tokenIndex,
         }
         const parsed = parseTokenReference(toneRaw, context)
-        if (parsed && parsed.type === 'token' && parsed.path.length >= 2 && parsed.path[0] === 'colors') {
+        if (
+          parsed &&
+          parsed.type === 'token' &&
+          parsed.path.length >= 2 &&
+          parsed.path[0] === 'colors'
+        ) {
           // Extract family name from token path (e.g., color/gray/100 -> gray)
           const detectedFamily = parsed.path[1]
           if (detectedFamily && families.includes(detectedFamily)) {
@@ -142,7 +171,13 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
     }
   }, [detectFamilyFromTheme])
   useEffect(() => {
-    try { window.dispatchEvent(new CustomEvent('paletteFamilyChanged', { detail: { key: paletteKey, family: selectedFamily } })) } catch { }
+    try {
+      window.dispatchEvent(
+        new CustomEvent('paletteFamilyChanged', {
+          detail: { key: paletteKey, family: selectedFamily },
+        }),
+      )
+    } catch {}
   }, [paletteKey, selectedFamily])
   const [, forceVersion] = useState(0)
   const [paletteFamilyChangedVersion, setPaletteFamilyChangedVersion] = useState(0)
@@ -167,11 +202,14 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
         const ov = overrides[name]
         if (ov != null) return String(ov)
       }
-    } catch { }
+    } catch {}
     const parts = (name || '').split('/')
-    if (parts[0] === 'colors' && parts.length >= 3) return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
-    if (parts[0] === 'color' && parts.length >= 3) return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
-    if (parts[0] === 'opacity' && parts[1]) return String((tokensJson as any)?.tokens?.opacity?.[parts[1]]?.$value)
+    if (parts[0] === 'colors' && parts.length >= 3)
+      return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
+    if (parts[0] === 'color' && parts.length >= 3)
+      return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
+    if (parts[0] === 'opacity' && parts[1])
+      return String((tokensJson as any)?.tokens?.opacity?.[parts[1]]?.$value)
     return undefined
   }
   const resolveThemeRef = (ref: any, modeLabel: 'Light' | 'Dark'): string | number | undefined => {
@@ -185,7 +223,7 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
       const context: TokenReferenceContext = {
         currentMode: modeLabel.toLowerCase() === 'dark' ? 'dark' : 'light',
         tokenIndex: buildTokenIndex(tokensJson),
-        theme: themeJson
+        theme: themeJson,
       }
       const parsed = parseTokenReference(s, context)
 
@@ -268,11 +306,12 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
       const eventMode = detail?.mode?.toLowerCase()
       const componentMode = mode?.toLowerCase()
 
-      if (detail && (
-        (detail.paletteKey === paletteKey && eventMode === componentMode) ||
-        (detail.allPalettes === true && eventMode === componentMode) ||
-        (detail.reset === true && eventMode === componentMode)
-      )) {
+      if (
+        detail &&
+        ((detail.paletteKey === paletteKey && eventMode === componentMode) ||
+          (detail.allPalettes === true && eventMode === componentMode) ||
+          (detail.reset === true && eventMode === componentMode))
+      ) {
         if (detail.reset) {
           setPrimaryLevelStr(resolveDefaultLevelForPalette)
         } else if (detail.level) {
@@ -325,7 +364,7 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
     // This ensures components re-render with correct on-tones when navigating
     try {
       window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-    } catch { }
+    } catch {}
   }, [mode, overrideVersion, paletteFamilyChangedVersion])
   const handleSetPrimary = (lvl: string) => {
     setPrimaryLevelStr(lvl)
@@ -336,31 +375,32 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
       // 1. Update CSS vars so primary reflects the chosen level immediately
       updateCssVar(
         palette(modeKey, paletteKey, 'primary', 'color_tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`
+        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
       )
       updateCssVar(
         palette(modeKey, paletteKey, 'primary', 'color_on-tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`
+        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
       )
 
       // 2. Write the new default into the brand JSON and the CSS delta so it persists across reloads.
       // updateCssVar handles syncing the DOM, tracking the delta, and updating the JSON (via updateBrandValue internally).
       updateCssVar(
         palette(modeKey, paletteKey, 'default', 'color_tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`
+        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
       )
       updateCssVar(
         palette(modeKey, paletteKey, 'default', 'color_on-tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`
+        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
       )
 
-      try { window.dispatchEvent(new CustomEvent('paletteVarsChanged')) } catch { }
-    } catch { }
+      try {
+        window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
+      } catch {}
+    } catch {}
   }
 
   const { mode: themeMode } = useThemeMode()
   // layer0Base and layer1Base removed — use builder functions directly
-
 
   const [menuOpen, setMenuOpen] = useState(false)
   const menuContainerRef = useRef<HTMLDivElement>(null)
@@ -392,40 +432,62 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
         gap: 0,
       }}
     >
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: `var(--recursica_brand_dimensions_gutters_horizontal)`,
-        paddingTop: 'var(--recursica_brand_dimensions_general_xl)',
-        paddingBottom: 'var(--recursica_brand_dimensions_general_xl)',
-        paddingLeft: 'var(--recursica_brand_dimensions_general_xl)',
-        paddingRight: 'var(--recursica_brand_dimensions_general_xl)',
-      }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: `var(--recursica_brand_dimensions_general_sm)` }}>
-          <h2 style={{
-            margin: 0,
-            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-            color: `var(${genericLayerText(0, 'color')})`,
-          }}>{title ?? paletteKey}</h2>
-          {descriptiveLabel && (
-            <div style={{
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: `var(--recursica_brand_dimensions_gutters_horizontal)`,
+          paddingTop: 'var(--recursica_brand_dimensions_general_xl)',
+          paddingBottom: 'var(--recursica_brand_dimensions_general_xl)',
+          paddingLeft: 'var(--recursica_brand_dimensions_general_xl)',
+          paddingRight: 'var(--recursica_brand_dimensions_general_xl)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: `var(--recursica_brand_dimensions_general_sm)`,
+          }}
+        >
+          <h2
+            style={{
               margin: 0,
-              fontFamily: 'var(--recursica_brand_typography_body-font-family)',
-              fontSize: 'var(--recursica_brand_typography_body-font-size)',
-              fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-              letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
-              lineHeight: 'var(--recursica_brand_typography_body-line-height)',
+              fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+              fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+              fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+              letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+              lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
               color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${textEmphasis(themeMode, 'low')})`,
-            }}>{descriptiveLabel}</div>
+            }}
+          >
+            {title ?? paletteKey}
+          </h2>
+          {descriptiveLabel && (
+            <div
+              style={{
+                margin: 0,
+                fontFamily: 'var(--recursica_brand_typography_body-font-family)',
+                fontSize: 'var(--recursica_brand_typography_body-font-size)',
+                fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+                letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
+                lineHeight: 'var(--recursica_brand_typography_body-line-height)',
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${textEmphasis(themeMode, 'low')})`,
+              }}
+            >
+              {descriptiveLabel}
+            </div>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: `var(--recursica_brand_dimensions_gutters_horizontal)` }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: `var(--recursica_brand_dimensions_gutters_horizontal)`,
+          }}
+        >
           <PaletteColorSelector
             paletteKey={paletteKey}
             mode={mode}
@@ -446,13 +508,15 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
                 onClick={() => setMenuOpen((prev) => !prev)}
               />
               {menuOpen && (
-                <div style={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: 0,
-                  marginTop: 4,
-                  zIndex: 100,
-                }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    right: 0,
+                    marginTop: 4,
+                    zIndex: 100,
+                  }}
+                >
                   <Menu layer="layer-1">
                     <MenuItem
                       layer="layer-1"
@@ -472,16 +536,21 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
           )}
         </div>
       </div>
-      <table className="color-palettes" style={{ tableLayout: 'fixed', width: '100%', borderSpacing: 0 }}>
+      <table
+        className="color-palettes"
+        style={{ tableLayout: 'fixed', width: '100%', borderSpacing: 0 }}
+      >
         <thead>
           <tr style={{ display: 'flex', alignItems: 'center' }}>
-            <th style={{
-              width: 80,
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              transform: 'translateY(20px)',
-            }}>
+            <th
+              style={{
+                width: 80,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                transform: 'translateY(20px)',
+              }}
+            >
               <Label
                 size="small"
                 layer="layer-1"
@@ -509,8 +578,19 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
           </tr>
         </thead>
         <tbody>
-          <tr className="high-emphasis" style={{ display: 'flex', alignItems: 'flex-end', width: '100%' }}>
-            <td style={{ width: 80, flexShrink: 0, height: '50px', display: 'flex', alignItems: 'center' }}>
+          <tr
+            className="high-emphasis"
+            style={{ display: 'flex', alignItems: 'flex-end', width: '100%' }}
+          >
+            <td
+              style={{
+                width: 80,
+                flexShrink: 0,
+                height: '50px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
               <Label
                 size="small"
                 layer="layer-1"
@@ -546,8 +626,19 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
               )
             })}
           </tr>
-          <tr className="low-emphasis" style={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}>
-            <td style={{ width: 80, flexShrink: 0, height: '50px', display: 'flex', alignItems: 'center' }}>
+          <tr
+            className="low-emphasis"
+            style={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}
+          >
+            <td
+              style={{
+                width: 80,
+                flexShrink: 0,
+                height: '50px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
               <Label
                 size="small"
                 layer="layer-1"
@@ -588,4 +679,3 @@ export default function PaletteGrid({ paletteKey, title, descriptiveLabel, defau
     </div>
   )
 }
-

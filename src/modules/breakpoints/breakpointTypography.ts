@@ -44,7 +44,10 @@ export const CSS_PROP_TO_TYPE_PROP: Record<string, { key: TypeProp; group: strin
 
 /** `{tokens.font.sizes.4xl}` → `var(--recursica_tokens_font_sizes_4xl)`. */
 export const refToVar = (ref: string) =>
-  `var(--recursica_${ref.replace(/^\{|\}$/g, '').split('.').join('_')})`
+  `var(--recursica_${ref
+    .replace(/^\{|\}$/g, '')
+    .split('.')
+    .join('_')})`
 
 /**
  * Splits `--recursica_brand_typography_h1-font-size` into the style and the property, matching the
@@ -79,7 +82,12 @@ export function optionsFor(group: string, tokensJson: any, themeJson: any): stri
 }
 
 /** The `$type` the referenced token carries, so the override declares the same one. */
-export function typeOfToken(group: string, key: string, tokensJson: any, themeJson: any): string | undefined {
+export function typeOfToken(
+  group: string,
+  key: string,
+  tokensJson: any,
+  themeJson: any,
+): string | undefined {
   const node = groupNode(group, tokensJson, themeJson)[key]
   return node && typeof node === 'object' ? node.$type : undefined
 }

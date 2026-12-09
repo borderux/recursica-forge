@@ -1,6 +1,6 @@
 /**
  * Token Reference Utilities
- * 
+ *
  * Converts token names to CSS variable references
  */
 
@@ -11,32 +11,32 @@ function normalizeColorLevel(level: string): string | null {
   const s = String(level).padStart(3, '0')
   if (s === '000') return '050'
   if (s === '1000') return '900'
-  const allowed = new Set(['900','800','700','600','500','400','300','200','100','050'])
+  const allowed = new Set(['900', '800', '700', '600', '500', '400', '300', '200', '100', '050'])
   return allowed.has(s) ? s : null
 }
 
 /**
  * Converts a token name to a CSS variable reference
  * Always uses scale-n format (e.g., scale-02) instead of alias format (e.g., gray)
- * 
+ *
  * Examples:
  * - "color/gray/100" -> "var(--recursica_tokens_colors_scale-02_100)" (if gray is scale-02)
  * - "colors/scale-01/100" -> "var(--recursica_tokens_colors_scale-01_100)"
  * - "size/4x" -> "var(--recursica_tokens_sizes_4x)"
  * - "font/size/md" -> "var(--recursica_tokens_font_sizes_md)"
  * - "opacity/veiled" -> "var(--recursica_tokens_opacities_veiled)"
- * 
+ *
  * @param tokenName - Token name (e.g., "color/gray/900", "colors/scale-01/100")
  * @param tokens - Optional tokens JSON to resolve aliases to scale keys
  */
 export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
   if (!tokenName || typeof tokenName !== 'string') return null
-  
+
   const parts = tokenName.split('/').filter(Boolean)
   if (parts.length === 0) return null
-  
+
   const [category, ...rest] = parts
-  
+
   try {
     if (category === 'color' || category === 'colors') {
       if (rest.length >= 2) {
@@ -50,33 +50,34 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
         } else {
           normalizedLevel = normalizeColorLevel(level)
         }
-        
+
         if (scaleOrFamily && normalizedLevel) {
           // If it's already a scale key, use it directly
           if (scaleOrFamily.startsWith('scale-')) {
             return `var(--recursica_tokens_colors_${scaleOrFamily}_${normalizedLevel})`
           }
-          
+
           // Otherwise, it's an alias - find the scale key from tokens
           // ALWAYS require tokens to resolve aliases - never use alias-based CSS vars
           if (!tokens) {
             return null
           }
-          
+
           const tokensRoot: any = (tokens as any)?.tokens || tokens || {}
           const colorsRoot: any = tokensRoot?.colors || {}
-          
+
           // Find the scale that has this alias
-          const scaleKey = Object.keys(colorsRoot).find(key => {
-            if (!key.startsWith('scale-')) return false
-            const scale = colorsRoot[key]
-            return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
-          }) || null
-          
+          const scaleKey =
+            Object.keys(colorsRoot).find((key) => {
+              if (!key.startsWith('scale-')) return false
+              const scale = colorsRoot[key]
+              return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
+            }) || null
+
           if (!scaleKey) {
             return null
           }
-          
+
           // Always use scale key, never alias
           return `var(--recursica_tokens_colors_${scaleKey}_${normalizedLevel})`
         }
@@ -89,18 +90,18 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
       const [kind, key] = rest
       // Map singular to plural for font categories
       const pluralMap: Record<string, string> = {
-        'size': 'sizes',
-        'sizes': 'sizes',
-        'weight': 'weights',
-        'weights': 'weights',
+        size: 'sizes',
+        sizes: 'sizes',
+        weight: 'weights',
+        weights: 'weights',
         'letter-spacing': 'letter-spacings',
         'letter-spacings': 'letter-spacings',
         'line-height': 'line-heights',
         'line-heights': 'line-heights',
-        'typeface': 'typefaces',
-        'typefaces': 'typefaces',
-        'cases': 'cases',
-        'decorations': 'decorations'
+        typeface: 'typefaces',
+        typefaces: 'typefaces',
+        cases: 'cases',
+        decorations: 'decorations',
       }
       const pluralKind = pluralMap[kind] || kind
       return `var(--recursica_tokens_font_${pluralKind}_${key})`
@@ -113,7 +114,7 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
   } catch {
     return null
   }
-  
+
   return null
 }
 
@@ -123,18 +124,31 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
  */
 export function findTokenByHex(
   hex: string | undefined,
-  tokens: any
+  tokens: any,
 ): { family: string; level: string; scale?: string } | null {
   if (!hex) return null
-  
+
   try {
     const h = String(hex).trim().toLowerCase()
     if (!/^#?[0-9a-f]{6}$/.test(h)) return null
     const normalized = h.startsWith('#') ? h : `#${h}`
-    
+
     const tokensRoot: any = tokens?.tokens || {}
-    const levels = ['900','800','700','600','500','400','300','200','100','050','000','1000']
-    
+    const levels = [
+      '900',
+      '800',
+      '700',
+      '600',
+      '500',
+      '400',
+      '300',
+      '200',
+      '100',
+      '050',
+      '000',
+      '1000',
+    ]
+
     // Try new scale structure first (colors.scale-XX.level)
     const colorsRoot: any = tokensRoot?.colors
     if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
@@ -142,7 +156,7 @@ export function findTokenByHex(
         if (!scaleKey || !scaleKey.startsWith('scale-')) continue
         const scale = colorsRoot[scaleKey]
         if (!scale || typeof scale !== 'object' || Array.isArray(scale)) continue
-        
+
         for (const level of levels) {
           const levelObj = scale[level]
           if (levelObj && typeof levelObj === 'object') {
@@ -156,12 +170,9 @@ export function findTokenByHex(
         }
       }
     }
-    
-
   } catch (e) {
     console.error('[findTokenByHex] Error finding token:', e)
   }
-  
+
   return null
 }
-

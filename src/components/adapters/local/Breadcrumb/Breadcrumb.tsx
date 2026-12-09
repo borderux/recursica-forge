@@ -1,11 +1,14 @@
 /**
  * Mantine Breadcrumb Implementation
- * 
+ *
  * Mantine-specific Breadcrumb component that uses CSS variables for theming.
  */
 
 import { Breadcrumbs as MantineBreadcrumbs } from '@mantine/core'
-import type { BreadcrumbProps as AdapterBreadcrumbProps, BreadcrumbItem } from '../dispatch/Breadcrumb'
+import type {
+  BreadcrumbProps as AdapterBreadcrumbProps,
+  BreadcrumbItem,
+} from '../dispatch/Breadcrumb'
 import { getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
 import { readCssVar } from '../../../../core/css/readCssVar'
@@ -151,10 +154,5 @@ export default function Breadcrumb({
     ...props,
   }
 
-  return (
-    <MantineBreadcrumbs {...mantineProps}>
-      {breadcrumbItems}
-    </MantineBreadcrumbs>
-  )
+  return <MantineBreadcrumbs {...mantineProps}>{breadcrumbItems}</MantineBreadcrumbs>
 }
-

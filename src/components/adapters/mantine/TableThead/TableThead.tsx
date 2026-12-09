@@ -15,7 +15,10 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableTheadProps } from '../../common/TableThead'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableTheadProps>(function TableThead({ children, mantine }, ref) {
+export default React.forwardRef<any, TableTheadProps>(function TableThead(
+  { children, mantine },
+  ref,
+) {
   return (
     <Table.Thead ref={ref} {...mantine}>
       {children}

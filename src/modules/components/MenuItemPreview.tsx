@@ -19,7 +19,7 @@ export default function MenuItemPreview({
   // Listen for CSS variable updates to force re-render
   useEffect(() => {
     const handleCssVarUpdate = () => {
-      setUpdateKey(prev => prev + 1)
+      setUpdateKey((prev) => prev + 1)
     }
 
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
@@ -51,16 +51,14 @@ export default function MenuItemPreview({
   const isBuiltInState = selectionState === 'unselected' || selectionState === 'selected'
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      width: '100%',
-    }}>
-      <Menu
-        key={`menu-${updateKey}`}
-        layer={selectedLayer as any}
-        elevation={componentElevation}
-      >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <Menu key={`menu-${updateKey}`} layer={selectedLayer as any} elevation={componentElevation}>
         {isBuiltInState ? (
           <>
             {/* First item: Default state */}
@@ -145,4 +143,3 @@ export default function MenuItemPreview({
     </div>
   )
 }
-

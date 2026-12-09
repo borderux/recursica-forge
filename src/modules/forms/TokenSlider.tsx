@@ -50,22 +50,25 @@ export default function TokenSlider({
       // Handle "none" specially - it should always be first
       if (a.name === 'none') return -1
       if (b.name === 'none') return 1
-      
+
       if (a.value !== undefined && b.value !== undefined) {
         return a.value - b.value // Smallest to largest
       }
       if (a.value !== undefined) return -1 // a has value, b doesn't - a comes first
-      if (b.value !== undefined) return 1  // b has value, a doesn't - b comes first
+      if (b.value !== undefined) return 1 // b has value, a doesn't - b comes first
       return 0 // Neither has value - maintain order
     })
   }, [tokens])
 
   // Find current index
-  const findIndex = React.useCallback((tokenName?: string): number => {
-    if (!tokenName) return zeroIndex ?? 0
-    const idx = sortedTokens.findIndex((t) => t.name === tokenName)
-    return idx >= 0 ? idx : (zeroIndex ?? 0)
-  }, [sortedTokens, zeroIndex])
+  const findIndex = React.useCallback(
+    (tokenName?: string): number => {
+      if (!tokenName) return zeroIndex ?? 0
+      const idx = sortedTokens.findIndex((t) => t.name === tokenName)
+      return idx >= 0 ? idx : (zeroIndex ?? 0)
+    },
+    [sortedTokens, zeroIndex],
+  )
 
   const currentIdx = findIndex(currentToken)
 
@@ -80,31 +83,33 @@ export default function TokenSlider({
 
   // Calculate min/max
   const min = zeroIndex !== undefined ? -(sortedTokens.length - 1 - zeroIndex) : 0
-  const max = zeroIndex !== undefined ? (sortedTokens.length - 1 - zeroIndex) : sortedTokens.length - 1
+  const max =
+    zeroIndex !== undefined ? sortedTokens.length - 1 - zeroIndex : sortedTokens.length - 1
 
   // Get display label
-  const getLabel = React.useCallback((token: Token): string => {
-    if (getTokenLabel) return getTokenLabel(token)
-    return token.label || token.name.split('/').pop() || token.name
-  }, [getTokenLabel])
+  const getLabel = React.useCallback(
+    (token: Token): string => {
+      if (getTokenLabel) return getTokenLabel(token)
+      return token.label || token.name.split('/').pop() || token.name
+    },
+    [getTokenLabel],
+  )
 
   const currentTokenObj = sortedTokens[currentIdx]
   const baseLabel = currentTokenObj ? getLabel(currentTokenObj) : ''
-  const displayLabel = formatDisplayLabel 
+  const displayLabel = formatDisplayLabel
     ? formatDisplayLabel(baseLabel, currentIdx, displaySignedValue)
     : baseLabel
 
   const handleChange = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
-    
+
     if (zeroIndex !== undefined) {
       // Signed slider
       if (onDirectionChange) {
         // Determine direction based on label and value sign
         const isX = label.toLowerCase().includes('x') || label.toLowerCase().includes('offset x')
-        const nextDir = numValue < 0 
-          ? (isX ? 'left' : 'up')
-          : (isX ? 'right' : 'down')
+        const nextDir = numValue < 0 ? (isX ? 'left' : 'up') : isX ? 'right' : 'down'
         onDirectionChange(nextDir)
       }
       const idx = zeroIndex + Math.abs(numValue)
@@ -121,7 +126,14 @@ export default function TokenSlider({
 
   return (
     <div className="control-group">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 4,
+        }}
+      >
         <span style={{ fontSize: 12, opacity: 0.7 }}>{label}</span>
         <span style={{ fontSize: 12, opacity: 0.7 }}>{displayLabel}</span>
       </div>
@@ -131,7 +143,7 @@ export default function TokenSlider({
         min={min}
         max={max}
         type="discrete"
-      step={1}
+        step={1}
         layer={layer}
         layout="stacked"
         showInput={false}
@@ -141,4 +153,3 @@ export default function TokenSlider({
     </div>
   )
 }
-

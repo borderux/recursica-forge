@@ -28,7 +28,8 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TextFieldProps } from '../../common/TextField'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TextFieldProps>(function TextField({
+export default React.forwardRef<any, TextFieldProps>(function TextField(
+  {
     value,
     defaultValue,
     onChange,
@@ -59,44 +60,50 @@ export default React.forwardRef<any, TextFieldProps>(function TextField({
     editIconTitle,
     onEditIconClick,
     mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, editIconTitle, onEditIconClick, layer)
+  },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
+    editIcon,
+    editIconTitle,
+    onEditIconClick,
+    layer,
+  )
 
-    return (
-        <MantineTextField
-            ref={ref}
-            value={value}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            onKeyDown={onKeyDown}
-            onBlur={onBlur}
-            onClick={onClick}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            name={name}
-            type={type}
-            min={min}
-            max={max}
-            step={step}
-            autoFocus={autoFocus}
-            readOnly={readOnly}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            {...mantine}
-        />
-    )
+  return (
+    <MantineTextField
+      ref={ref}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      onClick={onClick}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      name={name}
+      type={type}
+      min={min}
+      max={max}
+      step={step}
+      autoFocus={autoFocus}
+      readOnly={readOnly}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      {...mantine}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment TextFieldProps declares a prop with no real,
@@ -107,20 +114,27 @@ export default React.forwardRef<any, TextFieldProps>(function TextField({
 // header), not a straight rename. `state`/`minWidth`/`editIconGap` are excluded with no rename
 // and no adaptation: confirmed no real equivalent exists for any of them.
 type _Wiring = AssertWired<
-    TextFieldProps,
-    typeof MantineTextField,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'layout'
-    | 'state'
-    | 'minWidth'
-    | 'editIcon'
-    | 'editIconGap'
-    | 'editIconTitle'
-    | 'onEditIconClick',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'leftSection'; trailingIcon: 'rightSection'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  TextFieldProps,
+  typeof MantineTextField,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'layout'
+  | 'state'
+  | 'minWidth'
+  | 'editIcon'
+  | 'editIconGap'
+  | 'editIconTitle'
+  | 'onEditIconClick',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

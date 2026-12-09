@@ -25,16 +25,10 @@ import { Panel as MantinePanel, PanelFooter } from '@recursica/adapter-mantine-v
 import type { PanelAdapterProps } from '../../common/Panel'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PanelAdapterProps>(function Panel({
-  children,
-  title,
-  footer,
-  position = 'right',
-  isOpen,
-  onClose,
-  zIndex,
-  mantine,
-}, ref) {
+export default React.forwardRef<any, PanelAdapterProps>(function Panel(
+  { children, title, footer, position = 'right', isOpen, onClose, zIndex, mantine },
+  ref,
+) {
   // The real Panel is a plain function component (not wrapped in React.forwardRef upstream),
   // so its exported prop type has no `ref` slot — spread `{ ref }` from an `any`-typed object
   // rather than a literal `ref={ref}` attribute to avoid a spurious excess-property error

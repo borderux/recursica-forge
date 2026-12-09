@@ -4,7 +4,10 @@ import PaletteGrid from './PaletteGrid'
 import { getTokenLevelForMode, pickOnToneWithOpacity } from './PaletteColorSelector'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { parseTokenReference, type TokenReferenceContext } from '../../core/utils/tokenReferenceParser'
+import {
+  parseTokenReference,
+  type TokenReferenceContext,
+} from '../../core/utils/tokenReferenceParser'
 import { Button } from '../../components/adapters/Button'
 import { Toast } from '../../components/adapters/Toast'
 import { Modal } from '../../components/adapters/Modal'
@@ -14,13 +17,18 @@ import { iconNameToReactComponent } from '../components/iconUtils'
 import { getAllFamilyNames } from '../../core/utils/familyNames'
 import { hexToRgb, contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { readCssVar, readCssVarResolved, readCssVarNumber } from '../../core/css/readCssVar'
-import { genericLayerProperty, genericLayerText, tokenColors, palette, extractColorToken } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  tokenColors,
+  palette,
+  extractColorToken,
+} from '../../core/css/cssVarBuilder'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 
 import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
-
 
 type PaletteEntry = { key: string; title: string; defaultLevel: number; initialFamily?: string }
 
@@ -46,7 +54,7 @@ function CoreOnToneCell({
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -114,7 +122,7 @@ function CoreOnToneCell({
         style={{
           backgroundColor: `var(${toneCssVar})`,
           cursor: 'pointer',
-          position: 'relative'
+          position: 'relative',
         }}
         onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
         onMouseEnter={() => setIsHovered(true)}
@@ -134,7 +142,7 @@ function CoreOnToneCell({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: `var(${emphasisCssVar})`
+              opacity: `var(${emphasisCssVar})`,
             }}
           >
             ✕
@@ -144,10 +152,11 @@ function CoreOnToneCell({
             className="palette-dot"
             style={{
               backgroundColor: `var(${onToneCssVar})`,
-              opacity: `var(${emphasisCssVar})`
+              opacity: `var(${emphasisCssVar})`,
             }}
           />
-        )}         {showAAWarning && isHovered && (
+        )}{' '}
+        {showAAWarning && isHovered && (
           <div
             data-recursica-layer="1"
             style={{
@@ -169,13 +178,18 @@ function CoreOnToneCell({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
-            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
-              AA Compliance Issue
-            </div>
+            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
             <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
               Both black and white don't pass contrast (≥4.5:1)
             </div>
-            <div style={{ marginBottom: '8px', fontSize: '11px', color: `var(${genericLayerText(1, 'color')})`, opacity: 0.8 }}>
+            <div
+              style={{
+                marginBottom: '8px',
+                fontSize: '11px',
+                color: `var(${genericLayerText(1, 'color')})`,
+                opacity: 0.8,
+              }}
+            >
               Current: {aaStatus?.currentRatio.toFixed(2)}:1
             </div>
           </div>
@@ -205,7 +219,7 @@ function CoreInteractiveCell({
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -251,7 +265,7 @@ function CoreInteractiveCell({
         style={{
           backgroundColor: `var(${toneCssVar})`,
           cursor: 'pointer',
-          position: 'relative'
+          position: 'relative',
         }}
         onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
         onMouseEnter={() => setIsHovered(true)}
@@ -305,9 +319,7 @@ function CoreInteractiveCell({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
-            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
-              AA Compliance Issue
-            </div>
+            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
             <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
               Interactive color contrast ratio {aaStatus?.currentRatio.toFixed(2)}:1 {'<'} 4.5:1
             </div>
@@ -340,7 +352,7 @@ function CoreInteractiveSwatch({
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -353,13 +365,18 @@ function CoreInteractiveSwatch({
   const aaStatus = useMemo(() => {
     if (!tokensJson) return null
 
-    const toneValue = readCssVar(toneCssVar) || (fallbackToneCssVar ? readCssVar(fallbackToneCssVar) : null)
+    const toneValue =
+      readCssVar(toneCssVar) || (fallbackToneCssVar ? readCssVar(fallbackToneCssVar) : null)
     const onToneValue = readCssVar(onToneCssVar)
 
     if (!toneValue || !onToneValue) return null
 
     const tokenIndex = buildTokenIndex(tokensJson)
-    const toneHex = resolveCssVarToHex(toneValue, tokenIndex) || (fallbackToneCssVar ? resolveCssVarToHex(readCssVar(fallbackToneCssVar) || '', tokenIndex) : null)
+    const toneHex =
+      resolveCssVarToHex(toneValue, tokenIndex) ||
+      (fallbackToneCssVar
+        ? resolveCssVarToHex(readCssVar(fallbackToneCssVar) || '', tokenIndex)
+        : null)
     const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
 
     if (!toneHex || !onToneHex) return null
@@ -387,7 +404,7 @@ function CoreInteractiveSwatch({
   }, [toneCssVar, fallbackToneCssVar, onToneCssVar, tokensJson, refreshKey])
 
   const showAAWarning = aaStatus
-    ? (!aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses)
+    ? !aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses
     : false
 
   return (
@@ -396,7 +413,7 @@ function CoreInteractiveSwatch({
       style={{
         position: 'relative',
         backgroundColor: `var(${toneCssVar}${fallbackToneCssVar ? `, var(${fallbackToneCssVar})` : ''})`,
-        cursor: 'pointer'
+        cursor: 'pointer',
       }}
       onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
       onMouseEnter={() => setIsHovered(true)}
@@ -457,13 +474,18 @@ function CoreInteractiveSwatch({
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
-            AA Compliance Issue
-          </div>
+          <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
           <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
             Both black and white don't pass contrast (≥4.5:1)
           </div>
-          <div style={{ marginBottom: '8px', fontSize: '11px', color: `var(${genericLayerText(1, 'color')})`, opacity: 0.8 }}>
+          <div
+            style={{
+              marginBottom: '8px',
+              fontSize: '11px',
+              color: `var(${genericLayerText(1, 'color')})`,
+              opacity: 0.8,
+            }}
+          >
             Current: {aaStatus?.currentRatio.toFixed(2)}:1
           </div>
         </div>
@@ -473,7 +495,13 @@ function CoreInteractiveSwatch({
 }
 
 export default function PalettesPage() {
-  const { tokens: tokensJson, theme: themeJson, palettes: palettesState, setPalettes, setTheme } = useVars()
+  const {
+    tokens: tokensJson,
+    theme: themeJson,
+    palettes: palettesState,
+    setPalettes,
+    setTheme,
+  } = useVars()
   const { mode } = useThemeMode()
   const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
 
@@ -548,7 +576,6 @@ export default function PalettesPage() {
       })
     }
 
-
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -577,7 +604,7 @@ export default function PalettesPage() {
   // Listen for palette family changes to force recalculation
   useEffect(() => {
     const handlePaletteFamilyChanged = () => {
-      setPaletteFamilyChangeVersion(v => v + 1)
+      setPaletteFamilyChangeVersion((v) => v + 1)
     }
     window.addEventListener('paletteFamilyChanged', handlePaletteFamilyChanged as any)
     return () => {
@@ -604,7 +631,9 @@ export default function PalettesPage() {
 
         // Only check the current mode
         // Try both possible paths
-        const palette = modes?.[currentModeKey]?.palettes?.[paletteKey] || root?.[currentModeKey]?.palettes?.[paletteKey]
+        const palette =
+          modes?.[currentModeKey]?.palettes?.[paletteKey] ||
+          root?.[currentModeKey]?.palettes?.[paletteKey]
 
         if (palette) {
           // Check a few levels to detect the family
@@ -614,7 +643,10 @@ export default function PalettesPage() {
             if (typeof tone === 'string') {
               // Use centralized parser to check for token references
               const tokenIndex = buildTokenIndex(tokensJson)
-              const context: TokenReferenceContext = { currentMode: currentModeKey as 'light' | 'dark', tokenIndex }
+              const context: TokenReferenceContext = {
+                currentMode: currentModeKey as 'light' | 'dark',
+                tokenIndex,
+              }
               const parsed = parseTokenReference(tone, context)
               if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
                 let detectedFamily: string | null = null
@@ -641,7 +673,6 @@ export default function PalettesPage() {
                     }
                   }
                 }
-                
 
                 if (detectedFamily) {
                   set.add(detectedFamily)
@@ -691,9 +722,9 @@ export default function PalettesPage() {
     return set
   }, [palettes, themeJson, tokensJson, paletteFamilyChangeVersion, mode])
 
-  const unusedFamilies = useMemo(() =>
-    allFamilies.filter((f) => !usedFamilies.has(f)),
-    [allFamilies, usedFamilies]
+  const unusedFamilies = useMemo(
+    () => allFamilies.filter((f) => !usedFamilies.has(f)),
+    [allFamilies, usedFamilies],
   )
 
   const canAddPalette = unusedFamilies.length > 0
@@ -705,7 +736,20 @@ export default function PalettesPage() {
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
       const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-      const headerLevels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+      const headerLevels = [
+        '1000',
+        '900',
+        '800',
+        '700',
+        '600',
+        '500',
+        '400',
+        '300',
+        '200',
+        '100',
+        '050',
+        '000',
+      ]
       const tokensRoot: any = (tokensJson as any)?.tokens || {}
       const colorsRoot: any = tokensRoot?.colors || {}
 
@@ -785,7 +829,7 @@ export default function PalettesPage() {
       }
 
       // Get all available scale keys
-      const allScaleKeys = Object.keys(colorsRoot).filter(k => k.startsWith('scale-'))
+      const allScaleKeys = Object.keys(colorsRoot).filter((k) => k.startsWith('scale-'))
 
       for (const modeKey of ['light', 'dark'] as const) {
         if (!targetRoot[modeKey]) targetRoot[modeKey] = {}
@@ -803,14 +847,14 @@ export default function PalettesPage() {
         const usedInMode = getFamiliesUsedInMode(modeKey)
         if (scaleKeyForMode && usedInMode.has(scaleKeyForMode)) {
           // The chosen family is already used in this mode — pick a random unused one
-          const availableScales = allScaleKeys.filter(k => !usedInMode.has(k))
+          const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
           if (availableScales.length > 0) {
             scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
             familyForMode = scaleKeyForMode
           }
         } else if (!scaleKeyForMode && usedInMode.has(family)) {
           // Old format family is already used — pick a random unused scale
-          const availableScales = allScaleKeys.filter(k => !usedInMode.has(k))
+          const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
           if (availableScales.length > 0) {
             scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
             familyForMode = scaleKeyForMode
@@ -818,8 +862,10 @@ export default function PalettesPage() {
         }
 
         headerLevels.forEach((lvl) => {
-          if (!targetRoot[modeKey].palettes[paletteKey][lvl]) targetRoot[modeKey].palettes[paletteKey][lvl] = {}
-          if (!targetRoot[modeKey].palettes[paletteKey][lvl].color) targetRoot[modeKey].palettes[paletteKey][lvl].color = {}
+          if (!targetRoot[modeKey].palettes[paletteKey][lvl])
+            targetRoot[modeKey].palettes[paletteKey][lvl] = {}
+          if (!targetRoot[modeKey].palettes[paletteKey][lvl].color)
+            targetRoot[modeKey].palettes[paletteKey][lvl].color = {}
 
           // Determine the correct token reference for this level
           // In dark mode, palette levels are reversed (1000 = lightest, 000 = darkest)
@@ -834,19 +880,21 @@ export default function PalettesPage() {
           // Set tone to reference the family token
           targetRoot[modeKey].palettes[paletteKey][lvl].color.tone = {
             $type: 'color',
-            $value: levelTokenRef
+            $value: levelTokenRef,
           }
 
           // Determine the correct on-tone by computing AA contrast compliance
           // Look up the hex value for this level from tokens
           let onToneValue = '{brand.palettes.core-colors.white.tone}' // fallback
-          const resolvedScale = scaleKeyForMode || ((): string | undefined => {
-            for (const [sk, sc] of Object.entries(colorsRoot)) {
-              if (!sk.startsWith('scale-')) continue
-              if ((sc as any)?.alias === familyForMode) return sk
-            }
-            return undefined
-          })()
+          const resolvedScale =
+            scaleKeyForMode ||
+            ((): string | undefined => {
+              for (const [sk, sc] of Object.entries(colorsRoot)) {
+                if (!sk.startsWith('scale-')) continue
+                if ((sc as any)?.alias === familyForMode) return sk
+              }
+              return undefined
+            })()
 
           if (resolvedScale) {
             const hex = colorsRoot[resolvedScale]?.[tokenLevel]?.$value
@@ -867,7 +915,7 @@ export default function PalettesPage() {
 
           targetRoot[modeKey].palettes[paletteKey][lvl].color['on-tone'] = {
             $type: 'color',
-            $value: onToneValue
+            $value: onToneValue,
           }
         })
 
@@ -880,8 +928,8 @@ export default function PalettesPage() {
           color: {
             $type: 'color',
             tone: { $type: 'color', $value: defaultRef },
-            'on-tone': { $type: 'color', $value: defaultOnToneRef }
-          }
+            'on-tone': { $type: 'color', $value: defaultOnToneRef },
+          },
         }
       }
 
@@ -907,14 +955,17 @@ export default function PalettesPage() {
       initializePaletteTheme(nextKey, family)
 
       // Add palette entry with the unused color scale as initialFamily
-      const newPalette: PaletteEntry = { key: nextKey, title: `Palette ${i}`, defaultLevel: 500, initialFamily: family }
+      const newPalette: PaletteEntry = {
+        key: nextKey,
+        title: `Palette ${i}`,
+        defaultLevel: 500,
+        initialFamily: family,
+      }
       const updatedPalettes = [...palettes, newPalette]
       writePalettes(updatedPalettes)
 
       // Show toast with scroll action
       showToast(`Palette ${i} added`, nextKey)
-
-
     } catch (err) {
       throw err
     }
@@ -930,16 +981,27 @@ export default function PalettesPage() {
     store.deletePalette(deleteConfirmPalette, fallbackPalette)
     setDeleteConfirmPalette(null)
     setFallbackPalette('neutral')
-    
+
     try {
-      window.dispatchEvent(new CustomEvent('paletteDeleted', { detail: { key: deleteConfirmPalette } }))
-    } catch { }
+      window.dispatchEvent(
+        new CustomEvent('paletteDeleted', { detail: { key: deleteConfirmPalette } }),
+      )
+    } catch {}
   }
 
   // Generate descriptive labels: Grayscale for neutral (index 0), then Primary, Secondary, etc.
   const getDescriptiveLabel = (paletteKey: string, index: number): string => {
     if (paletteKey === 'neutral' || index === 0) return 'Grayscale'
-    const ordinalWords = ['Primary', 'Secondary', 'Tertiary', 'Quaternary', 'Quinary', 'Senary', 'Septenary', 'Octonary']
+    const ordinalWords = [
+      'Primary',
+      'Secondary',
+      'Tertiary',
+      'Quaternary',
+      'Quinary',
+      'Senary',
+      'Septenary',
+      'Octonary',
+    ]
     return ordinalWords[index - 1] || `Palette ${index}`
   }
 
@@ -976,13 +1038,16 @@ export default function PalettesPage() {
     setToastPaletteKey(null)
   }, [])
 
-  const scrollToPalette = useCallback((paletteKey: string) => {
-    const el = document.querySelector(`[data-palette-key="${paletteKey}"]`)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
-    dismissToast()
-  }, [dismissToast])
+  const scrollToPalette = useCallback(
+    (paletteKey: string) => {
+      const el = document.querySelector(`[data-palette-key="${paletteKey}"]`)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+      dismissToast()
+    },
+    [dismissToast],
+  )
 
   // Clean up timer on unmount
   useEffect(() => {
@@ -994,22 +1059,47 @@ export default function PalettesPage() {
   }, [])
 
   const getPaletteAliasName = (pk: string, defaultLevel?: number | string) => {
-    return pk === 'neutral' ? 'Neutral' : pk.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+    return pk === 'neutral'
+      ? 'Neutral'
+      : pk.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
   }
 
   return (
-    <div id="body" className="antialiased" style={{ backgroundColor: `var(${genericLayerProperty(0, 'surface')})`, color: `var(${genericLayerText(0, 'color')})` }}>
-      <div className="container-padding" style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}>
-        <div className="header-group" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_gutters_horizontal)' }}>
-          <h1 id="theme-mode-label" style={{
-            margin: 0,
-            fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
-            fontSize: 'var(--recursica_brand_typography_h1-font-size)',
-            fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
-            letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
-            lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
-            color: `var(${genericLayerText(0, 'color')})`,
-          }}>Palettes</h1>
+    <div
+      id="body"
+      className="antialiased"
+      style={{
+        backgroundColor: `var(${genericLayerProperty(0, 'surface')})`,
+        color: `var(${genericLayerText(0, 'color')})`,
+      }}
+    >
+      <div
+        className="container-padding"
+        style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}
+      >
+        <div
+          className="header-group"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+          }}
+        >
+          <h1
+            id="theme-mode-label"
+            style={{
+              margin: 0,
+              fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
+              fontSize: 'var(--recursica_brand_typography_h1-font-size)',
+              fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
+              letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
+              lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
+              color: `var(${genericLayerText(0, 'color')})`,
+            }}
+          >
+            Palettes
+          </h1>
           <Button
             variant="outline"
             size="small"
@@ -1019,27 +1109,44 @@ export default function PalettesPage() {
               setShowAddPaletteModal(true)
             }}
             disabled={!canAddPalette}
-            icon={PlusIcon ? <PlusIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} /> : null}
+            icon={
+              PlusIcon ? (
+                <PlusIcon
+                  style={{
+                    width: 'var(--recursica_brand_dimensions_icons_default)',
+                    height: 'var(--recursica_brand_dimensions_icons_default)',
+                  }}
+                />
+              ) : null
+            }
           >
             Add palette
           </Button>
         </div>
 
-        <div className="section" style={{ marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)', display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_gutters_vertical)' }}>
-        {palettes.map((p, index) => {
+        <div
+          className="section"
+          style={{
+            marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          }}
+        >
+          {palettes.map((p, index) => {
             const displayTitle = getPaletteAliasName(p.key, p.defaultLevel)
             return (
-            <PaletteGrid
-              key={p.key}
-              paletteKey={p.key}
-              title={displayTitle}
-              descriptiveLabel={getDescriptiveLabel(p.key, index)}
-              defaultLevel={p.defaultLevel}
-              mode={mode === 'dark' ? 'Dark' : 'Light'}
-              deletable={!(p.key === 'neutral' || p.key === 'palette-1')}
-              onDelete={() => setDeleteConfirmPalette(p.key)}
-              initialFamily={p.initialFamily}
-            />
+              <PaletteGrid
+                key={p.key}
+                paletteKey={p.key}
+                title={displayTitle}
+                descriptiveLabel={getDescriptiveLabel(p.key, index)}
+                defaultLevel={p.defaultLevel}
+                mode={mode === 'dark' ? 'Dark' : 'Light'}
+                deletable={!(p.key === 'neutral' || p.key === 'palette-1')}
+                onDelete={() => setDeleteConfirmPalette(p.key)}
+                initialFamily={p.initialFamily}
+              />
             )
           })}
         </div>
@@ -1049,22 +1156,25 @@ export default function PalettesPage() {
       {(() => {
         const familyDisplayNames = getAllFamilyNames(tokensJson)
         const colorsRoot: any = (tokensJson as any)?.tokens?.colors || {}
-        const dropdownItems: DropdownItem[] = unusedFamilies.map(scaleKey => {
+        const dropdownItems: DropdownItem[] = unusedFamilies.map((scaleKey) => {
           const alias: string = colorsRoot[scaleKey]?.alias || scaleKey
           const displayName = familyDisplayNames[alias] || alias
           // Read 500-tone live hex via CSS var (resolves through computed styles)
-          const hex500 = readCssVarResolved(tokenColors(scaleKey, '500'))
-            || readCssVar(tokenColors(scaleKey, '500'))
-            || '#888888'
+          const hex500 =
+            readCssVarResolved(tokenColors(scaleKey, '500')) ||
+            readCssVar(tokenColors(scaleKey, '500')) ||
+            '#888888'
           const swatch = (
-            <span style={{
-              display: 'inline-block',
-              width: '14px',
-              height: '14px',
-              borderRadius: '3px',
-              backgroundColor: hex500,
-              flexShrink: 0,
-            }} />
+            <span
+              style={{
+                display: 'inline-block',
+                width: '14px',
+                height: '14px',
+                borderRadius: '3px',
+                backgroundColor: hex500,
+                flexShrink: 0,
+              }}
+            />
           )
           return {
             value: scaleKey,
@@ -1104,28 +1214,35 @@ export default function PalettesPage() {
       {/* Delete-palette modal */}
       {(() => {
         if (!deleteConfirmPalette) return null
-        
-        const deletedPaletteIndex = palettes.findIndex(p => p.key === deleteConfirmPalette)
+
+        const deletedPaletteIndex = palettes.findIndex((p) => p.key === deleteConfirmPalette)
         const deletedPaletteObj = palettes[deletedPaletteIndex]
-        const deletedPaletteName = deletedPaletteObj 
+        const deletedPaletteName = deletedPaletteObj
           ? getPaletteAliasName(deletedPaletteObj.key, deletedPaletteObj.defaultLevel)
           : getPaletteAliasName(deleteConfirmPalette)
 
         // Show remaining palettes as fallback options
         const fallbackOptions = palettes
-          .filter(p => p.key !== deleteConfirmPalette)
+          .filter((p) => p.key !== deleteConfirmPalette)
           .map((p, i) => {
             const labelName = getPaletteAliasName(p.key, p.defaultLevel)
-            const toneVar = palette(mode.toLowerCase(), p.key, String(p.defaultLevel || 500), 'color_tone')
+            const toneVar = palette(
+              mode.toLowerCase(),
+              p.key,
+              String(p.defaultLevel || 500),
+              'color_tone',
+            )
             const swatch = (
-              <span style={{
-                display: 'inline-block',
-                width: '14px',
-                height: '14px',
-                borderRadius: '3px',
-                backgroundColor: `var(${toneVar})`,
-                flexShrink: 0,
-              }} />
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: '14px',
+                  height: '14px',
+                  borderRadius: '3px',
+                  backgroundColor: `var(${toneVar})`,
+                  flexShrink: 0,
+                }}
+              />
             )
             return {
               value: p.key,
@@ -1144,8 +1261,17 @@ export default function PalettesPage() {
             onSecondaryAction={() => setDeleteConfirmPalette(null)}
             layer="layer-1"
           >
-            <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_gutters_vertical)' }}>
-              <p style={{ margin: 0, fontSize: 'var(--recursica_brand_typography_body-font-size)' }}>
+            <div
+              style={{
+                padding: '8px 0',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
+              }}
+            >
+              <p
+                style={{ margin: 0, fontSize: 'var(--recursica_brand_typography_body-font-size)' }}
+              >
                 Choose a new palette to update any existing references to {deletedPaletteName}.
               </p>
               <Dropdown
@@ -1162,13 +1288,15 @@ export default function PalettesPage() {
       })()}
 
       {toastMessage && (
-        <div style={{
-          position: 'fixed',
-          bottom: 'var(--recursica_brand_dimensions_general_xl)',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 10000,
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 'var(--recursica_brand_dimensions_general_xl)',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 10000,
+          }}
+        >
           <Toast
             variant="success"
             onClose={dismissToast}
@@ -1191,5 +1319,3 @@ export default function PalettesPage() {
     </div>
   )
 }
-
-

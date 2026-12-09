@@ -14,7 +14,7 @@ import brandJson from '../../../recursica_brand.json'
 describe('migrateImportedJson', () => {
   it('should migrate tokens.opacity to tokens.opacities', () => {
     const input = {
-      $value: '{tokens.opacity.mist}'
+      $value: '{tokens.opacity.mist}',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.opacities.mist}')
@@ -22,7 +22,7 @@ describe('migrateImportedJson', () => {
 
   it('should migrate tokens.size to tokens.sizes', () => {
     const input = {
-      $value: '{tokens.size.0-5x}'
+      $value: '{tokens.size.0-5x}',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.sizes.0-5x}')
@@ -30,7 +30,7 @@ describe('migrateImportedJson', () => {
 
   it('should migrate tokens.color to tokens.colors', () => {
     const input = {
-      $value: '{tokens.color.scale-01_100}'
+      $value: '{tokens.color.scale-01_100}',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.colors.scale-01.100}')
@@ -38,7 +38,7 @@ describe('migrateImportedJson', () => {
 
   it('should migrate underscore separated colors to dot separated', () => {
     const input = {
-      $value: '{tokens.colors.scale-01_100}'
+      $value: '{tokens.colors.scale-01_100}',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.colors.scale-01.100}')
@@ -47,8 +47,8 @@ describe('migrateImportedJson', () => {
   it('should migrate underscore separated brand palettes to dot separated', () => {
     const input = {
       nested: {
-        $value: '{brand.palettes.core-colors_interactive_tone}'
-      }
+        $value: '{brand.palettes.core-colors_interactive_tone}',
+      },
     }
     const output = migrateImportedJson(input)
     expect(output.nested.$value).toBe('{brand.palettes.core-colors.interactive_tone}')
@@ -56,15 +56,15 @@ describe('migrateImportedJson', () => {
 
   it('should convert raw CSS variable injections back to DTCG refs', () => {
     const input = {
-      $value: 'var(--recursica_tokens_opacity_mist)'
+      $value: 'var(--recursica_tokens_opacity_mist)',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.opacities.mist}')
   })
-  
+
   it('should convert raw CSS variable injections for sizes back to DTCG refs', () => {
     const input = {
-      $value: 'var(--recursica_tokens_sizes_0-5x)'
+      $value: 'var(--recursica_tokens_sizes_0-5x)',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{tokens.sizes.0-5x}')
@@ -72,7 +72,7 @@ describe('migrateImportedJson', () => {
 
   it('should not modify non-matching strings', () => {
     const input = {
-      $value: '{brand.palettes.neutral.100}'
+      $value: '{brand.palettes.neutral.100}',
     }
     const output = migrateImportedJson(input)
     expect(output.$value).toBe('{brand.palettes.neutral.100}')
@@ -80,10 +80,7 @@ describe('migrateImportedJson', () => {
 
   it('should recursively migrate arrays and objects', () => {
     const input = {
-      list: [
-        { $value: '{tokens.opacity.mist}' },
-        '{tokens.size.0-5x}'
-      ]
+      list: [{ $value: '{tokens.opacity.mist}' }, '{tokens.size.0-5x}'],
     }
     const output = migrateImportedJson(input)
     expect(output.list[0].$value).toBe('{tokens.opacities.mist}')
@@ -100,7 +97,10 @@ describe('migrateImportedJson — brand 1.x → 2.x states', () => {
             disabled: { $type: 'number', $value: '{tokens.opacities.ghost}' },
             hover: { $type: 'number', $value: '{tokens.opacities.mist}' },
             overlay: {
-              color: { $type: 'color', $value: '{brand.modes.light.palettes.core-colors.high-contrast.tone}' },
+              color: {
+                $type: 'color',
+                $value: '{brand.modes.light.palettes.core-colors.high-contrast.tone}',
+              },
               opacity: { $type: 'number', $value: '{tokens.opacities.ghost}' },
             },
           },
@@ -128,7 +128,9 @@ describe('migrateImportedJson — brand 1.x → 2.x states', () => {
   it('adds focus and link blocks with 2.x defaults, scoped to each mode', () => {
     const out = migrateImportedJson(brand1x(), 'brand')
     const light = out.brand.modes.light.states
-    expect(light.focus.color.$value).toBe('{brand.modes.light.palettes.core-colors.interactive.tone}')
+    expect(light.focus.color.$value).toBe(
+      '{brand.modes.light.palettes.core-colors.interactive.tone}',
+    )
     expect(light.focus['border-size'].$value).toEqual({ value: 1, unit: 'px' })
     expect(light.focus.margin.$value).toEqual({ value: 2, unit: 'px' })
     expect(light.focus.blur.$value).toEqual({ value: 4, unit: 'px' })
@@ -137,15 +139,20 @@ describe('migrateImportedJson — brand 1.x → 2.x states', () => {
       style: { $type: 'string', $value: 'normal' },
       weight: { $type: 'string', $value: '400' },
     })
-    expect(out.brand.modes.dark.states.focus.color.$value)
-      .toBe('{brand.modes.dark.palettes.core-colors.interactive.tone}')
+    expect(out.brand.modes.dark.states.focus.color.$value).toBe(
+      '{brand.modes.dark.palettes.core-colors.interactive.tone}',
+    )
   })
 
   it('preserves disabled and overlay untouched', () => {
     const out = migrateImportedJson(brand1x(), 'brand')
-    expect(out.brand.modes.light.states.disabled).toEqual({ $type: 'number', $value: '{tokens.opacities.ghost}' })
-    expect(out.brand.modes.light.states.overlay.color.$value)
-      .toBe('{brand.modes.light.palettes.core-colors.high-contrast.tone}')
+    expect(out.brand.modes.light.states.disabled).toEqual({
+      $type: 'number',
+      $value: '{tokens.opacities.ghost}',
+    })
+    expect(out.brand.modes.light.states.overlay.color.$value).toBe(
+      '{brand.modes.light.palettes.core-colors.high-contrast.tone}',
+    )
   })
 
   it('stamps the current structure version', () => {
@@ -179,24 +186,98 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
   const uikit1x = () => ({
     'ui-kit': {
       globals: {
-        form: { field: { colors: {
-          'border-color': { $type: 'color', $value: '{brand.palettes.neutral.500.color.tone}' },
-          'border-error': { $type: 'color', $value: '{brand.palettes.alert.500.color.tone}' },
-        } } },
+        form: {
+          field: {
+            colors: {
+              'border-color': { $type: 'color', $value: '{brand.palettes.neutral.500.color.tone}' },
+              'border-error': { $type: 'color', $value: '{brand.palettes.alert.500.color.tone}' },
+            },
+          },
+        },
       },
       components: {
-        button: { variants: { styles: { solid: { variants: { states: {
-          disabled: { properties: { opacity: { $type: 'number', $value: '{tokens.opacities.ghost}' } } },
-          hover: { properties: { colors: { 'layer-0': { 'background-color': { $type: 'color', $value: '{brand.palettes.neutral.300.color.tone}' } } } } },
-          focus: { properties: { 'border-size': { $type: 'number', $value: { value: 2, unit: 'px' } } } },
-        } } } } } },
-        link: { variants: { states: {
-          visited: { properties: { colors: { 'layer-0': { 'text-color': { $type: 'color', $value: '{brand.palettes.palette-1.800.color.tone}' } } } } },
-          'visited-hover': { properties: { colors: { 'layer-0': { 'text-color': { $type: 'color', $value: '{brand.palettes.palette-1.900.color.tone}' } } } } },
-        } } },
-        'text-field': { variants: { states: {
-          error: { properties: { colors: { 'layer-0': { 'border-color': { $type: 'color', $value: '{ui-kit.globals.form.field.colors.border-error}' } } } } },
-        } } },
+        button: {
+          variants: {
+            styles: {
+              solid: {
+                variants: {
+                  states: {
+                    disabled: {
+                      properties: {
+                        opacity: { $type: 'number', $value: '{tokens.opacities.ghost}' },
+                      },
+                    },
+                    hover: {
+                      properties: {
+                        colors: {
+                          'layer-0': {
+                            'background-color': {
+                              $type: 'color',
+                              $value: '{brand.palettes.neutral.300.color.tone}',
+                            },
+                          },
+                        },
+                      },
+                    },
+                    focus: {
+                      properties: {
+                        'border-size': { $type: 'number', $value: { value: 2, unit: 'px' } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        link: {
+          variants: {
+            states: {
+              visited: {
+                properties: {
+                  colors: {
+                    'layer-0': {
+                      'text-color': {
+                        $type: 'color',
+                        $value: '{brand.palettes.palette-1.800.color.tone}',
+                      },
+                    },
+                  },
+                },
+              },
+              'visited-hover': {
+                properties: {
+                  colors: {
+                    'layer-0': {
+                      'text-color': {
+                        $type: 'color',
+                        $value: '{brand.palettes.palette-1.900.color.tone}',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        'text-field': {
+          variants: {
+            states: {
+              error: {
+                properties: {
+                  colors: {
+                    'layer-0': {
+                      'border-color': {
+                        $type: 'color',
+                        $value: '{ui-kit.globals.form.field.colors.border-error}',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     },
   })
@@ -211,7 +292,10 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
 
   it('rewrites references to the renamed global', () => {
     const out = migrateImportedJson(uikit1x(), 'uikit')
-    const ref = out['ui-kit'].components['text-field'].variants.states.error.properties.colors['layer-0']['border-color'].$value
+    const ref =
+      out['ui-kit'].components['text-field'].variants.states.error.properties.colors['layer-0'][
+        'border-color'
+      ].$value
     expect(ref).toBe('{ui-kit.globals.form.field.colors.error-border-color}')
   })
 
@@ -220,7 +304,7 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
     const solidStates = out['ui-kit'].components.button.variants.styles.solid.variants.states
     expect(solidStates.hover).toBeUndefined()
     expect(solidStates.focus).toBeUndefined()
-    expect(solidStates.disabled).toBeDefined()   // kept
+    expect(solidStates.disabled).toBeDefined() // kept
     // link had only visited + visited-hover → visited-hover removed, visited kept
     const linkStates = out['ui-kit'].components.link.variants.states
     expect(linkStates['visited-hover']).toBeUndefined()
@@ -246,14 +330,23 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
             properties: {
               colors: {
                 'layer-0': {
-                  'striped-color': { $type: 'color', $value: '{brand.palettes.neutral.default.color.tone}' },
-                  'highlight-on-hover-color': { $type: 'color', $value: '{brand.palettes.neutral.default.color.tone}' },
+                  'striped-color': {
+                    $type: 'color',
+                    $value: '{brand.palettes.neutral.default.color.tone}',
+                  },
+                  'highlight-on-hover-color': {
+                    $type: 'color',
+                    $value: '{brand.palettes.neutral.default.color.tone}',
+                  },
                 },
               },
               opacities: {
                 'layer-0': {
                   'striped-opacity': { $type: 'number', $value: '{tokens.opacities.mist}' },
-                  'highlight-on-hover-opacity': { $type: 'number', $value: '{tokens.opacities.mist}' },
+                  'highlight-on-hover-opacity': {
+                    $type: 'number',
+                    $value: '{tokens.opacities.mist}',
+                  },
                 },
               },
             },
@@ -277,8 +370,14 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
             properties: {
               colors: {
                 'layer-0': {
-                  'header-footer-background-color': { $type: 'color', $value: '{brand.layers.layer-0.properties.surface}' },
-                  'border-color': { $type: 'color', $value: '{brand.layers.layer-0.properties.border-color}' },
+                  'header-footer-background-color': {
+                    $type: 'color',
+                    $value: '{brand.layers.layer-0.properties.surface}',
+                  },
+                  'border-color': {
+                    $type: 'color',
+                    $value: '{brand.layers.layer-0.properties.border-color}',
+                  },
                 },
               },
             },
@@ -302,7 +401,10 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
             properties: {
               colors: {
                 'layer-0': {
-                  'background-color': { $type: 'color', $value: '{brand.layers.layer-1.properties.surface}' },
+                  'background-color': {
+                    $type: 'color',
+                    $value: '{brand.layers.layer-1.properties.surface}',
+                  },
                   title: { $type: 'color', $value: '{brand.layers.layer-0.elements.text.color}' },
                 },
               },
@@ -351,13 +453,37 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
             properties: {
               colors: {
                 'layer-0': {
-                  'unselected-item': { 'background-color': { $type: 'color', $value: null }, 'text-color': { $type: 'color', $value: '{brand.layers.layer-0.elements.text.color}' } },
-                  'selected-item': { 'background-color': { $type: 'color', $value: '{brand.palettes.palette-1.100.color.tone}' }, 'text-color': { $type: 'color', $value: '{brand.palettes.palette-1.100.color.on-tone}' } },
+                  'unselected-item': {
+                    'background-color': { $type: 'color', $value: null },
+                    'text-color': {
+                      $type: 'color',
+                      $value: '{brand.layers.layer-0.elements.text.color}',
+                    },
+                  },
+                  'selected-item': {
+                    'background-color': {
+                      $type: 'color',
+                      $value: '{brand.palettes.palette-1.100.color.tone}',
+                    },
+                    'text-color': {
+                      $type: 'color',
+                      $value: '{brand.palettes.palette-1.100.color.on-tone}',
+                    },
+                  },
                 },
               },
-              'border-radius': { $type: 'dimension', $value: '{brand.dimensions.border-radii.none}' },
+              'border-radius': {
+                $type: 'dimension',
+                $value: '{brand.dimensions.border-radii.none}',
+              },
             },
-            variants: { states: { disabled: { properties: { opacity: { $type: 'number', $value: '{brand.states.disabled}' } } } } },
+            variants: {
+              states: {
+                disabled: {
+                  properties: { opacity: { $type: 'number', $value: '{brand.states.disabled}' } },
+                },
+              },
+            },
           },
         },
       },
@@ -367,14 +493,24 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
     expect(mi.properties.colors).toBeUndefined()
     expect(mi.properties['border-radius']).toBeDefined()
     const ss = mi.variants['selection-states']
-    expect(ss.unselected.properties.colors['layer-0']['text-color'].$value).toBe('{brand.layers.layer-0.elements.text.color}')
-    expect(ss.selected.properties.colors['layer-0']['background-color'].$value).toBe('{brand.palettes.palette-1.100.color.tone}')
-    expect(ss.selected.properties.colors['layer-0']['text-color'].$value).toBe('{brand.palettes.palette-1.100.color.on-tone}')
+    expect(ss.unselected.properties.colors['layer-0']['text-color'].$value).toBe(
+      '{brand.layers.layer-0.elements.text.color}',
+    )
+    expect(ss.selected.properties.colors['layer-0']['background-color'].$value).toBe(
+      '{brand.palettes.palette-1.100.color.tone}',
+    )
+    expect(ss.selected.properties.colors['layer-0']['text-color'].$value).toBe(
+      '{brand.palettes.palette-1.100.color.on-tone}',
+    )
     // disabled is nested per selection-state, and the top-level states block is removed
     expect(mi.variants.states).toBeUndefined()
     // disabled opacity now references the ui-kit global, which in turn references the brand value
-    expect(ss.unselected.variants.states.disabled.properties.opacity.$value).toBe('{ui-kit.globals.states.disabled}')
-    expect(ss.selected.variants.states.disabled.properties.opacity.$value).toBe('{ui-kit.globals.states.disabled}')
+    expect(ss.unselected.variants.states.disabled.properties.opacity.$value).toBe(
+      '{ui-kit.globals.states.disabled}',
+    )
+    expect(ss.selected.variants.states.disabled.properties.opacity.$value).toBe(
+      '{ui-kit.globals.states.disabled}',
+    )
     const disabledGlobal = out['ui-kit'].globals.states.disabled
     expect(disabledGlobal.$value).toBe('{brand.states.disabled}')
   })
@@ -385,13 +521,31 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
         components: {
           pagination: {
             properties: {
-              'inactive-pages': { $value: '{ui-kit.components.button}', $extensions: { 'recursica.component': { 'selected-variants': { style: '{ui-kit.components.button.variants.styles.outline}' } } } },
+              'inactive-pages': {
+                $value: '{ui-kit.components.button}',
+                $extensions: {
+                  'recursica.component': {
+                    'selected-variants': {
+                      style: '{ui-kit.components.button.variants.styles.outline}',
+                    },
+                  },
+                },
+              },
             },
             variants: {
               states: {
                 active: {
                   properties: {
-                    pages: { $value: '{ui-kit.components.button}', $extensions: { 'recursica.component': { 'selected-variants': { style: '{ui-kit.components.button.variants.styles.solid}' } } } },
+                    pages: {
+                      $value: '{ui-kit.components.button}',
+                      $extensions: {
+                        'recursica.component': {
+                          'selected-variants': {
+                            style: '{ui-kit.components.button.variants.styles.solid}',
+                          },
+                        },
+                      },
+                    },
                   },
                 },
               },
@@ -404,8 +558,9 @@ describe('migrateImportedJson — uikit 1.x → 2.x', () => {
     const pag = out['ui-kit'].components.pagination
     expect(pag.variants).toBeUndefined()
     expect(pag.properties['active-pages'].$value).toBe('{ui-kit.components.button}')
-    expect(pag.properties['active-pages'].$extensions['recursica.component']['selected-variants'].style)
-      .toBe('{ui-kit.components.button.variants.styles.solid}')
+    expect(
+      pag.properties['active-pages'].$extensions['recursica.component']['selected-variants'].style,
+    ).toBe('{ui-kit.components.button.variants.styles.solid}')
     expect(pag.properties['inactive-pages']).toBeDefined()
   })
 })
@@ -417,17 +572,38 @@ describe('migrateImportedJson — segmented-control-item selected/unselected →
         'segmented-control-item': {
           properties: {
             selected: {
-              colors: { 'layer-0': { 'background-color': { $type: 'color', $value: '{brand.palettes.core-colors.interactive.tone}' } } },
-              elevation: { $value: '{brand.elevations.elevation-1}', $extensions: { 'recursica.type': 'elevation' } },
+              colors: {
+                'layer-0': {
+                  'background-color': {
+                    $type: 'color',
+                    $value: '{brand.palettes.core-colors.interactive.tone}',
+                  },
+                },
+              },
+              elevation: {
+                $value: '{brand.elevations.elevation-1}',
+                $extensions: { 'recursica.type': 'elevation' },
+              },
               'border-size': { $type: 'number', $value: { value: 1, unit: 'px' } },
               'border-radius': { $type: 'dimension', $value: '{brand.dimensions.border-radii.sm}' },
             },
             unselected: {
-              colors: { 'layer-0': { 'background-color': { $type: 'color', $value: '{brand.palettes.neutral.100.color.tone}' } } },
+              colors: {
+                'layer-0': {
+                  'background-color': {
+                    $type: 'color',
+                    $value: '{brand.palettes.neutral.100.color.tone}',
+                  },
+                },
+              },
               'border-size': { $type: 'number', $value: { value: 0, unit: 'px' } },
             },
-            'selected-text': { 'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.bold}' } },
-            'unselected-text': { 'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.regular}' } },
+            'selected-text': {
+              'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.bold}' },
+            },
+            'unselected-text': {
+              'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.regular}' },
+            },
             item: { height: { $type: 'dimension', $value: { value: 32, unit: 'px' } } },
           },
         },
@@ -443,12 +619,15 @@ describe('migrateImportedJson — segmented-control-item selected/unselected →
     expect(sci.properties['selected-text']).toBeUndefined()
     expect(sci.properties.item).toBeDefined() // shared dims stay
     const ss = sci.variants['selection-states']
-    expect(ss.selected.properties.colors['layer-0']['background-color'].$value)
-      .toBe('{brand.palettes.core-colors.interactive.tone}')
+    expect(ss.selected.properties.colors['layer-0']['background-color'].$value).toBe(
+      '{brand.palettes.core-colors.interactive.tone}',
+    )
     expect(ss.selected.properties.elevation).toBeDefined()
     expect(ss.selected.properties['border-size'].$value).toEqual({ value: 1, unit: 'px' })
     expect(ss.selected.properties.text['font-weight'].$value).toBe('{tokens.font.weights.bold}')
-    expect(ss.unselected.properties.text['font-weight'].$value).toBe('{tokens.font.weights.regular}')
+    expect(ss.unselected.properties.text['font-weight'].$value).toBe(
+      '{tokens.font.weights.regular}',
+    )
   })
 
   it('is idempotent', () => {
@@ -468,32 +647,72 @@ describe('migrateImportedJson — tabs split into tabs + tabs-item', () => {
               default: {
                 properties: {
                   active: {
-                    colors: { 'layer-0': { 'text-color': { $type: 'color', $value: '{brand.layers.layer-0.elements.text.color}' } } },
+                    colors: {
+                      'layer-0': {
+                        'text-color': {
+                          $type: 'color',
+                          $value: '{brand.layers.layer-0.elements.text.color}',
+                        },
+                      },
+                    },
                     'border-size': { $type: 'number', $value: { value: 2, unit: 'px' } },
                   },
                   inactive: {
-                    colors: { 'layer-0': { 'text-color': { $type: 'color', $value: '{brand.palettes.neutral.500.color.tone}' } } },
+                    colors: {
+                      'layer-0': {
+                        'text-color': {
+                          $type: 'color',
+                          $value: '{brand.palettes.neutral.500.color.tone}',
+                        },
+                      },
+                    },
                     'border-size': { $type: 'number', $value: { value: 0, unit: 'px' } },
                   },
-                  'border-radius': { $type: 'dimension', $value: '{brand.dimensions.border-radii.sm}' },
+                  'border-radius': {
+                    $type: 'dimension',
+                    $value: '{brand.dimensions.border-radii.sm}',
+                  },
                 },
-                variants: { orientation: { horizontal: { properties: { 'tabs-content-gap': { $type: 'dimension', $value: '{brand.dimensions.gutters.vertical}' } } } } },
+                variants: {
+                  orientation: {
+                    horizontal: {
+                      properties: {
+                        'tabs-content-gap': {
+                          $type: 'dimension',
+                          $value: '{brand.dimensions.gutters.vertical}',
+                        },
+                      },
+                    },
+                  },
+                },
               },
             },
             orientation: {
               horizontal: {
                 properties: {
                   'icon-size': { $type: 'dimension', $value: '{brand.dimensions.icons.default}' },
-                  'horizontal-padding': { $type: 'dimension', $value: '{brand.dimensions.general.lg}' },
-                  'element-gap': { $type: 'dimension', $value: '{brand.dimensions.general.default}' },
-                  'space-between-tabs': { $type: 'dimension', $value: '{brand.dimensions.general.sm}' },
+                  'horizontal-padding': {
+                    $type: 'dimension',
+                    $value: '{brand.dimensions.general.lg}',
+                  },
+                  'element-gap': {
+                    $type: 'dimension',
+                    $value: '{brand.dimensions.general.default}',
+                  },
+                  'space-between-tabs': {
+                    $type: 'dimension',
+                    $value: '{brand.dimensions.general.sm}',
+                  },
                   'tab-content-alignment': { $type: 'string', $value: 'center' },
                 },
               },
               vertical: {
                 properties: {
                   'icon-size': { $type: 'dimension', $value: '{brand.dimensions.icons.default}' },
-                  'space-between-tabs': { $type: 'dimension', $value: '{brand.dimensions.general.sm}' },
+                  'space-between-tabs': {
+                    $type: 'dimension',
+                    $value: '{brand.dimensions.general.sm}',
+                  },
                   'tab-content-alignment': { $type: 'string', $value: 'left' },
                 },
               },
@@ -502,8 +721,12 @@ describe('migrateImportedJson — tabs split into tabs + tabs-item', () => {
           properties: {
             'min-width': { $type: 'dimension', $value: { value: 80, unit: 'px' } },
             'max-width': { $type: 'dimension', $value: { value: 200, unit: 'px' } },
-            'active-text': { 'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.bold}' } },
-            'inactive-text': { 'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.regular}' } },
+            'active-text': {
+              'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.bold}' },
+            },
+            'inactive-text': {
+              'font-weight': { $type: 'fontWeight', $value: '{tokens.font.weights.regular}' },
+            },
           },
         },
       },
@@ -525,9 +748,17 @@ describe('migrateImportedJson — tabs split into tabs + tabs-item', () => {
     // the container's top-level orientation axis is gone (everything moved to per-style / tabs-item)
     expect(comps.tabs.variants.orientation).toBeUndefined()
     // space-between-tabs is now per style × orientation on the container
-    expect(comps.tabs.variants.styles.default.variants.orientation.horizontal.properties['space-between-tabs'].$value).toBe('{brand.dimensions.general.sm}')
+    expect(
+      comps.tabs.variants.styles.default.variants.orientation.horizontal.properties[
+        'space-between-tabs'
+      ].$value,
+    ).toBe('{brand.dimensions.general.sm}')
     // tabs-content-gap stays per style × orientation on the container
-    expect(comps.tabs.variants.styles.default.variants.orientation.horizontal.properties['tabs-content-gap']).toBeDefined()
+    expect(
+      comps.tabs.variants.styles.default.variants.orientation.horizontal.properties[
+        'tabs-content-gap'
+      ],
+    ).toBeDefined()
     // tabs-item built with styles → selection-states, and now owns per-tab sizing
     const item = comps['tabs-item'].variants.styles.default
     expect(item.properties['border-radius'].$value).toBe('{brand.dimensions.border-radii.sm}')
@@ -537,10 +768,16 @@ describe('migrateImportedJson — tabs split into tabs + tabs-item', () => {
     expect(item.properties['horizontal-padding'].$value).toBe('{brand.dimensions.general.lg}')
     expect(item.properties['element-gap'].$value).toBe('{brand.dimensions.general.default}')
     // content alignment now lives on tabs-item per style × orientation
-    expect(item.variants.orientation.horizontal.properties['tab-content-alignment'].$value).toBe('center')
-    expect(item.variants.orientation.vertical.properties['tab-content-alignment'].$value).toBe('left')
+    expect(item.variants.orientation.horizontal.properties['tab-content-alignment'].$value).toBe(
+      'center',
+    )
+    expect(item.variants.orientation.vertical.properties['tab-content-alignment'].$value).toBe(
+      'left',
+    )
     const ss = item.variants['selection-states']
-    expect(ss.active.properties.colors['layer-0']['text-color'].$value).toBe('{brand.layers.layer-0.elements.text.color}')
+    expect(ss.active.properties.colors['layer-0']['text-color'].$value).toBe(
+      '{brand.layers.layer-0.elements.text.color}',
+    )
     expect(ss.active.properties['border-size'].$value).toEqual({ value: 2, unit: 'px' })
     expect(ss.active.properties.text['font-weight'].$value).toBe('{tokens.font.weights.bold}')
     expect(ss.inactive.properties.text['font-weight'].$value).toBe('{tokens.font.weights.regular}')
@@ -555,24 +792,43 @@ describe('migrateImportedJson — tabs split into tabs + tabs-item', () => {
 
 describe('mapOldUikitPath — 1.x → 2.x uikit value overlay', () => {
   it('renames colour keys and promotes the form-input default state', () => {
-    expect(mapOldUikitPath('components.text-field.variants.states.default.properties.colors.layer-0.background'))
-      .toEqual(['components.text-field.properties.colors.layer-0.background-color'])
+    expect(
+      mapOldUikitPath(
+        'components.text-field.variants.states.default.properties.colors.layer-0.background',
+      ),
+    ).toEqual(['components.text-field.properties.colors.layer-0.background-color'])
     // leading/trailing icon colours stay un-suffixed in 2.x
-    expect(mapOldUikitPath('components.text-field.variants.states.default.properties.colors.layer-0.leading-icon'))
-      .toEqual(['components.text-field.properties.colors.layer-0.leading-icon'])
+    expect(
+      mapOldUikitPath(
+        'components.text-field.variants.states.default.properties.colors.layer-0.leading-icon',
+      ),
+    ).toEqual(['components.text-field.properties.colors.layer-0.leading-icon'])
   })
 
   it('moves chip error/error-selected styles to nested selection-state error blocks', () => {
-    expect(mapOldUikitPath('components.chip.variants.styles.error.properties.colors.layer-0.background'))
-      .toEqual(['components.chip.variants.selection-states.unselected.variants.states.error.properties.colors.layer-0.background-color'])
-    expect(mapOldUikitPath('components.chip.variants.styles.error-selected.properties.colors.layer-1.text'))
-      .toEqual(['components.chip.variants.selection-states.selected.variants.states.error.properties.colors.layer-1.text-color'])
+    expect(
+      mapOldUikitPath('components.chip.variants.styles.error.properties.colors.layer-0.background'),
+    ).toEqual([
+      'components.chip.variants.selection-states.unselected.variants.states.error.properties.colors.layer-0.background-color',
+    ])
+    expect(
+      mapOldUikitPath(
+        'components.chip.variants.styles.error-selected.properties.colors.layer-1.text',
+      ),
+    ).toEqual([
+      'components.chip.variants.selection-states.selected.variants.states.error.properties.colors.layer-1.text-color',
+    ])
   })
 
   it('splits checkbox flat colours into selection-states (one → many for shared disabled)', () => {
-    expect(mapOldUikitPath('components.checkbox.properties.colors.layer-0.background-checked'))
-      .toEqual(['components.checkbox.variants.selection-states.checked.properties.colors.layer-0.background-color'])
-    expect(mapOldUikitPath('components.checkbox.properties.colors.layer-0.disabled-background')).toEqual([
+    expect(
+      mapOldUikitPath('components.checkbox.properties.colors.layer-0.background-checked'),
+    ).toEqual([
+      'components.checkbox.variants.selection-states.checked.properties.colors.layer-0.background-color',
+    ])
+    expect(
+      mapOldUikitPath('components.checkbox.properties.colors.layer-0.disabled-background'),
+    ).toEqual([
       'components.checkbox.variants.selection-states.checked.variants.states.disabled.properties.colors.layer-0.background-color',
       'components.checkbox.variants.selection-states.unchecked.variants.states.disabled.properties.colors.layer-0.background-color',
       'components.checkbox.variants.selection-states.indeterminate.variants.states.disabled.properties.colors.layer-0.background-color',
@@ -580,14 +836,27 @@ describe('mapOldUikitPath — 1.x → 2.x uikit value overlay', () => {
   })
 
   it('splits timeline-bullet active/inactive into selection-states', () => {
-    expect(mapOldUikitPath('components.timeline-bullet.variants.types.icon.properties.colors.layer-2.active-background'))
-      .toEqual(['components.timeline-bullet.variants.types.icon.variants.selection-states.active.properties.colors.layer-2.background-color'])
+    expect(
+      mapOldUikitPath(
+        'components.timeline-bullet.variants.types.icon.properties.colors.layer-2.active-background',
+      ),
+    ).toEqual([
+      'components.timeline-bullet.variants.types.icon.variants.selection-states.active.properties.colors.layer-2.background-color',
+    ])
   })
 
   it('drops values that became global in 2.x (hover/focus/per-component disabled-opacity)', () => {
-    expect(mapOldUikitPath('components.text-field.variants.states.focus.properties.colors.layer-0.background')).toEqual([])
-    expect(mapOldUikitPath('components.button.variants.sizes.default.properties.disabled-opacity')).toEqual([])
-    expect(mapOldUikitPath('components.button.variants.styles.solid.properties.hover-elevation')).toEqual([])
+    expect(
+      mapOldUikitPath(
+        'components.text-field.variants.states.focus.properties.colors.layer-0.background',
+      ),
+    ).toEqual([])
+    expect(
+      mapOldUikitPath('components.button.variants.sizes.default.properties.disabled-opacity'),
+    ).toEqual([])
+    expect(
+      mapOldUikitPath('components.button.variants.styles.solid.properties.hover-elevation'),
+    ).toEqual([])
   })
 })
 
@@ -595,15 +864,54 @@ describe('migrateImportedJson — 1.x uikit overlays onto the current structure'
   const oldUikit = () => ({
     'ui-kit': {
       components: {
-        chip: { variants: { styles: { selected: { properties: { colors: {
-          'layer-0': { background: { $type: 'color', $value: '{brand.palettes.palette-1.default.color.tone}' } },
-        } } } } } },
-        'text-field': { variants: { states: { default: { properties: { colors: {
-          'layer-0': { background: { $type: 'color', $value: '{brand.palettes.palette-2.default.color.tone}' } },
-        } } } } } },
-        checkbox: { properties: { colors: {
-          'layer-0': { 'background-checked': { $type: 'color', $value: '{brand.palettes.palette-1.default.color.tone}' } },
-        } } },
+        chip: {
+          variants: {
+            styles: {
+              selected: {
+                properties: {
+                  colors: {
+                    'layer-0': {
+                      background: {
+                        $type: 'color',
+                        $value: '{brand.palettes.palette-1.default.color.tone}',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        'text-field': {
+          variants: {
+            states: {
+              default: {
+                properties: {
+                  colors: {
+                    'layer-0': {
+                      background: {
+                        $type: 'color',
+                        $value: '{brand.palettes.palette-2.default.color.tone}',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        checkbox: {
+          properties: {
+            colors: {
+              'layer-0': {
+                'background-checked': {
+                  $type: 'color',
+                  $value: '{brand.palettes.palette-1.default.color.tone}',
+                },
+              },
+            },
+          },
+        },
       },
     },
   })
@@ -612,12 +920,19 @@ describe('migrateImportedJson — 1.x uikit overlays onto the current structure'
     const out: any = migrateImportedJson(oldUikit(), 'uikit')
     expect(() => validateUIKitJson(out)).not.toThrow()
     const at = (p: string) => p.split('.').reduce((n: any, k) => n?.[k], out['ui-kit'])
-    expect(at('components.chip.variants.selection-states.selected.properties.colors.layer-0.background-color').$value)
-      .toBe('{brand.palettes.palette-1.default.color.tone}')
-    expect(at('components.text-field.properties.colors.layer-0.background-color').$value)
-      .toBe('{brand.palettes.palette-2.default.color.tone}')
-    expect(at('components.checkbox.variants.selection-states.checked.properties.colors.layer-0.background-color').$value)
-      .toBe('{brand.palettes.palette-1.default.color.tone}')
+    expect(
+      at(
+        'components.chip.variants.selection-states.selected.properties.colors.layer-0.background-color',
+      ).$value,
+    ).toBe('{brand.palettes.palette-1.default.color.tone}')
+    expect(at('components.text-field.properties.colors.layer-0.background-color').$value).toBe(
+      '{brand.palettes.palette-2.default.color.tone}',
+    )
+    expect(
+      at(
+        'components.checkbox.variants.selection-states.checked.properties.colors.layer-0.background-color',
+      ).$value,
+    ).toBe('{brand.palettes.palette-1.default.color.tone}')
     // the old `variants.styles` axis is gone (structure is current)
     expect(at('components.chip.variants.styles')).toBeUndefined()
   })
@@ -680,13 +995,23 @@ describe('2.0.x → 2.1.0: interactive fill vs readable interactive colour', () 
   describe('repointInteractiveRefsTo2_1 (ui-kit)', () => {
     const tone = (n: number) => `{brand.layers.layer-${n}.elements.interactive.tone}`
     const sample = () => ({
-      'ui-kit': { components: { link: { properties: { colors: { 'layer-2': {
-        'text-color': leaf(tone(2)),
-        'icon-color': leaf(tone(2)),
-        'background-color': leaf(tone(2)),
-        'border-color': leaf(tone(2)),
-        'track-color': leaf(tone(2)),
-      } } } } } },
+      'ui-kit': {
+        components: {
+          link: {
+            properties: {
+              colors: {
+                'layer-2': {
+                  'text-color': leaf(tone(2)),
+                  'icon-color': leaf(tone(2)),
+                  'background-color': leaf(tone(2)),
+                  'border-color': leaf(tone(2)),
+                  'track-color': leaf(tone(2)),
+                },
+              },
+            },
+          },
+        },
+      },
     })
     const colors = (o: any) => o['ui-kit'].components.link.properties.colors['layer-2']
 
@@ -706,7 +1031,9 @@ describe('2.0.x → 2.1.0: interactive fill vs readable interactive colour', () 
     it('leaves unrelated references alone', () => {
       const other = '{brand.palettes.palette-1.800.color.tone}'
       const input: any = { c: { colors: { 'layer-0': { 'text-color': leaf(other) } } } }
-      expect(repointInteractiveRefsTo2_1(input).c.colors['layer-0']['text-color'].$value).toBe(other)
+      expect(repointInteractiveRefsTo2_1(input).c.colors['layer-0']['text-color'].$value).toBe(
+        other,
+      )
     })
 
     it('is idempotent', () => {
@@ -724,14 +1051,21 @@ describe('2.0.x → 2.1.0: interactive fill vs readable interactive colour', () 
 })
 
 describe('2.1.0 → 2.1.1: repair Google Fonts URLs corrupted by pasted @import snippets', () => {
-  const CORRUPTED = "https://fonts.googleapis.com/css2?family=Dongle:wght@300;400;700&display=swap')%3B"
+  const CORRUPTED =
+    "https://fonts.googleapis.com/css2?family=Dongle:wght@300;400;700&display=swap')%3B"
   const CLEAN = 'https://fonts.googleapis.com/css2?family=Dongle:wght@300;400;700&display=swap'
   const tokensWith = (url: string) => ({
-    tokens: { font: { families: { dongle: {
-      $type: 'fontFamily',
-      $value: ['Dongle', 'sans-serif'],
-      $extensions: { 'com.google.fonts': { url } },
-    } } } },
+    tokens: {
+      font: {
+        families: {
+          dongle: {
+            $type: 'fontFamily',
+            $value: ['Dongle', 'sans-serif'],
+            $extensions: { 'com.google.fonts': { url } },
+          },
+        },
+      },
+    },
   })
   const urlOf = (out: any) => out.tokens.font.families.dongle.$extensions['com.google.fonts'].url
 
@@ -778,17 +1112,40 @@ describe('migrateImportedJson — tree selection-states', () => {
     'ui-kit': {
       components: {
         // sentinel: forces the 1.x overlay path
-        checkbox: { properties: { colors: { 'layer-0': { background: { $type: 'color', $value: '{brand.palettes.neutral.100.color.tone}' } } } } },
+        checkbox: {
+          properties: {
+            colors: {
+              'layer-0': {
+                background: { $type: 'color', $value: '{brand.palettes.neutral.100.color.tone}' },
+              },
+            },
+          },
+        },
         tree: {
           properties: {
             indent: { $type: 'dimension', $value: '{brand.dimensions.general.default}' },
             colors: {
               'layer-0': {
-                'selected-background': { $type: 'color', $value: '{brand.palettes.palette-2.100.color.tone}' },
-                'selected-border-color': { $type: 'color', $value: '{brand.palettes.palette-2.default.color.tone}' },
-                'selected-text': { $type: 'color', $value: '{brand.palettes.palette-2.800.color.tone}' },
-                'unselected-text': { $type: 'color', $value: '{brand.palettes.core-colors.high-contrast.tone}' },
-                'hover-background': { $type: 'color', $value: '{brand.palettes.palette-2.050.color.tone}' },
+                'selected-background': {
+                  $type: 'color',
+                  $value: '{brand.palettes.palette-2.100.color.tone}',
+                },
+                'selected-border-color': {
+                  $type: 'color',
+                  $value: '{brand.palettes.palette-2.default.color.tone}',
+                },
+                'selected-text': {
+                  $type: 'color',
+                  $value: '{brand.palettes.palette-2.800.color.tone}',
+                },
+                'unselected-text': {
+                  $type: 'color',
+                  $value: '{brand.palettes.core-colors.high-contrast.tone}',
+                },
+                'hover-background': {
+                  $type: 'color',
+                  $value: '{brand.palettes.palette-2.050.color.tone}',
+                },
               },
             },
             'selected-text': {
@@ -808,28 +1165,43 @@ describe('migrateImportedJson — tree selection-states', () => {
   const ss = (out: any) => out['ui-kit'].components.tree.variants['selection-states']
 
   it('maps the flat colour keys onto the selection-state axis', () => {
-    expect(mapOldUikitPath('components.tree.properties.colors.layer-0.selected-background'))
-      .toEqual(['components.tree.variants.selection-states.selected.properties.colors.layer-0.background-color'])
-    expect(mapOldUikitPath('components.tree.properties.colors.layer-2.unselected-text'))
-      .toEqual(['components.tree.variants.selection-states.unselected.properties.colors.layer-2.text-color'])
-    expect(mapOldUikitPath('components.tree.properties.selected-text.font-family'))
-      .toEqual(['components.tree.variants.selection-states.selected.properties.text.font-family'])
+    expect(
+      mapOldUikitPath('components.tree.properties.colors.layer-0.selected-background'),
+    ).toEqual([
+      'components.tree.variants.selection-states.selected.properties.colors.layer-0.background-color',
+    ])
+    expect(mapOldUikitPath('components.tree.properties.colors.layer-2.unselected-text')).toEqual([
+      'components.tree.variants.selection-states.unselected.properties.colors.layer-2.text-color',
+    ])
+    expect(mapOldUikitPath('components.tree.properties.selected-text.font-family')).toEqual([
+      'components.tree.variants.selection-states.selected.properties.text.font-family',
+    ])
     // hover became global in 2.x — intentionally dropped
-    expect(mapOldUikitPath('components.tree.properties.colors.layer-0.hover-background')).toEqual([])
+    expect(mapOldUikitPath('components.tree.properties.colors.layer-0.hover-background')).toEqual(
+      [],
+    )
   })
 
   it('carries the tree colours and typography across the overlay', () => {
     const out = migrateImportedJson(tree1x(), 'uikit')
-    expect(ss(out).selected.properties.colors['layer-0']['background-color'].$value)
-      .toBe('{brand.palettes.palette-2.100.color.tone}')
-    expect(ss(out).selected.properties.colors['layer-0']['border-color'].$value)
-      .toBe('{brand.palettes.palette-2.default.color.tone}')
-    expect(ss(out).selected.properties.colors['layer-0']['text-color'].$value)
-      .toBe('{brand.palettes.palette-2.800.color.tone}')
-    expect(ss(out).unselected.properties.colors['layer-0']['text-color'].$value)
-      .toBe('{brand.palettes.core-colors.high-contrast.tone}')
-    expect(ss(out).selected.properties.text['font-weight'].$value).toBe('{tokens.font.weights.bold}')
-    expect(ss(out).unselected.properties.text['font-weight'].$value).toBe('{tokens.font.weights.regular}')
+    expect(ss(out).selected.properties.colors['layer-0']['background-color'].$value).toBe(
+      '{brand.palettes.palette-2.100.color.tone}',
+    )
+    expect(ss(out).selected.properties.colors['layer-0']['border-color'].$value).toBe(
+      '{brand.palettes.palette-2.default.color.tone}',
+    )
+    expect(ss(out).selected.properties.colors['layer-0']['text-color'].$value).toBe(
+      '{brand.palettes.palette-2.800.color.tone}',
+    )
+    expect(ss(out).unselected.properties.colors['layer-0']['text-color'].$value).toBe(
+      '{brand.palettes.core-colors.high-contrast.tone}',
+    )
+    expect(ss(out).selected.properties.text['font-weight'].$value).toBe(
+      '{tokens.font.weights.bold}',
+    )
+    expect(ss(out).unselected.properties.text['font-weight'].$value).toBe(
+      '{tokens.font.weights.regular}',
+    )
     // the template default that used to survive here
     expect(ss(out).selected.properties.text['font-family'].$value).toBe('{brand.fonts.primary}')
     expect(ss(out).unselected.properties.text['font-family'].$value).toBe('{brand.fonts.primary}')
@@ -840,7 +1212,9 @@ describe('migrateImportedJson — tree selection-states', () => {
     const onlyTree: any = tree1x()
     delete onlyTree['ui-kit'].components.checkbox
     const out = migrateImportedJson(onlyTree, 'uikit')
-    expect(ss(out).selected.properties.text['font-weight'].$value).toBe('{tokens.font.weights.bold}')
+    expect(ss(out).selected.properties.text['font-weight'].$value).toBe(
+      '{tokens.font.weights.bold}',
+    )
   })
 
   it('is idempotent', () => {
@@ -858,20 +1232,33 @@ describe('reconcileUikitFontRefs', () => {
   const uikit = () => ({
     'ui-kit': {
       components: {
-        tree: { variants: { 'selection-states': { selected: { properties: { text: { 'font-family': leaf('{brand.fonts.secondary}') } } } } } },
+        tree: {
+          variants: {
+            'selection-states': {
+              selected: {
+                properties: { text: { 'font-family': leaf('{brand.fonts.secondary}') } },
+              },
+            },
+          },
+        },
         label: { properties: { 'label-text': { 'font-family': leaf('{brand.fonts.primary}') } } },
         badge: { properties: { text: { 'font-family': leaf('{brand.fonts.quaternary}') } } },
       },
     },
   })
-  const ff = (out: any, comp: string) => comp === 'tree'
-    ? out['ui-kit'].components.tree.variants['selection-states'].selected.properties.text['font-family'].$value
-    : comp === 'label'
-      ? out['ui-kit'].components.label.properties['label-text']['font-family'].$value
-      : out['ui-kit'].components.badge.properties.text['font-family'].$value
+  const ff = (out: any, comp: string) =>
+    comp === 'tree'
+      ? out['ui-kit'].components.tree.variants['selection-states'].selected.properties.text[
+          'font-family'
+        ].$value
+      : comp === 'label'
+        ? out['ui-kit'].components.label.properties['label-text']['font-family'].$value
+        : out['ui-kit'].components.badge.properties.text['font-family'].$value
 
   it('degrades missing roles to primary on a single-typeface brand', () => {
-    const out = reconcileUikitFontRefs(uikit(), { brand: { fonts: { $type: 'fontFamily', primary: leaf('{tokens.font.typefaces.lexend}') } } })
+    const out = reconcileUikitFontRefs(uikit(), {
+      brand: { fonts: { $type: 'fontFamily', primary: leaf('{tokens.font.typefaces.lexend}') } },
+    })
     expect(ff(out, 'tree')).toBe('{brand.fonts.primary}')
     expect(ff(out, 'badge')).toBe('{brand.fonts.primary}')
     expect(ff(out, 'label')).toBe('{brand.fonts.primary}')
@@ -879,7 +1266,11 @@ describe('reconcileUikitFontRefs', () => {
 
   it('leaves roles the brand defines untouched', () => {
     const out = reconcileUikitFontRefs(uikit(), {
-      brand: { fonts: { primary: leaf('{tokens.font.typefaces.lexend}'), secondary: leaf('{tokens.font.typefaces.bellota-text}') },
+      brand: {
+        fonts: {
+          primary: leaf('{tokens.font.typefaces.lexend}'),
+          secondary: leaf('{tokens.font.typefaces.bellota-text}'),
+        },
       },
     })
     expect(ff(out, 'tree')).toBe('{brand.fonts.secondary}')
@@ -887,8 +1278,12 @@ describe('reconcileUikitFontRefs', () => {
   })
 
   it('accepts an unwrapped brand and a brand with no fonts group', () => {
-    expect(ff(reconcileUikitFontRefs(uikit(), { fonts: { primary: leaf('x') } }), 'tree')).toBe('{brand.fonts.primary}')
-    expect(ff(reconcileUikitFontRefs(uikit(), { brand: {} }), 'tree')).toBe('{brand.fonts.secondary}')
+    expect(ff(reconcileUikitFontRefs(uikit(), { fonts: { primary: leaf('x') } }), 'tree')).toBe(
+      '{brand.fonts.primary}',
+    )
+    expect(ff(reconcileUikitFontRefs(uikit(), { brand: {} }), 'tree')).toBe(
+      '{brand.fonts.secondary}',
+    )
   })
 
   it('is idempotent', () => {
@@ -909,23 +1304,38 @@ describe('migrateImportedJson — table enabled/disabled colours', () => {
     'ui-kit': {
       components: {
         // sentinel: forces the 1.x overlay path
-        checkbox: { properties: { colors: { 'layer-0': { background: color('{brand.palettes.neutral.100.color.tone}') } } } },
-        ...Object.fromEntries(PARTS.map(part => [part, {
+        checkbox: {
+          properties: {
+            colors: { 'layer-0': { background: color('{brand.palettes.neutral.100.color.tone}') } },
+          },
+        },
+        ...Object.fromEntries(
+          PARTS.map((part) => [
+            part,
+            {
+              properties: {
+                colors: {
+                  'layer-0': {
+                    'text-color-enabled': color('{brand.layers.layer-0.elements.text.color}'),
+                    'text-color-disabled': color('{brand.palettes.neutral.400.color.tone}'),
+                    'cell-color-enabled': color('{brand.palettes.palette-2.050.color.tone}'),
+                    'cell-color-disabled': color('{brand.palettes.neutral.050.color.tone}'),
+                  },
+                },
+              },
+            },
+          ]),
+        ),
+        table: {
           properties: {
             colors: {
               'layer-0': {
-                'text-color-enabled': color('{brand.layers.layer-0.elements.text.color}'),
-                'text-color-disabled': color('{brand.palettes.neutral.400.color.tone}'),
-                'cell-color-enabled': color('{brand.palettes.palette-2.050.color.tone}'),
-                'cell-color-disabled': color('{brand.palettes.neutral.050.color.tone}'),
+                'highlight-on-hover-color': color('{brand.palettes.neutral.100.color.tone}'),
               },
             },
-          },
-        }])),
-        table: {
-          properties: {
-            colors: { 'layer-0': { 'highlight-on-hover-color': color('{brand.palettes.neutral.100.color.tone}') } },
-            opacities: { 'layer-0': { 'highlight-on-hover-opacity': { $type: 'number', $value: 0.5 } } },
+            opacities: {
+              'layer-0': { 'highlight-on-hover-opacity': { $type: 'number', $value: 0.5 } },
+            },
           },
         },
       },
@@ -934,35 +1344,53 @@ describe('migrateImportedJson — table enabled/disabled colours', () => {
 
   it('splits the suffixed keys across properties and states.disabled', () => {
     for (const part of PARTS) {
-      expect(mapOldUikitPath(`components.${part}.properties.colors.layer-0.text-color-enabled`))
-        .toEqual([`components.${part}.properties.colors.layer-0.text-color`])
-      expect(mapOldUikitPath(`components.${part}.properties.colors.layer-2.cell-color-enabled`))
-        .toEqual([`components.${part}.properties.colors.layer-2.cell-color`])
-      expect(mapOldUikitPath(`components.${part}.properties.colors.layer-0.text-color-disabled`))
-        .toEqual([`components.${part}.variants.states.disabled.properties.colors.layer-0.text-color`])
-      expect(mapOldUikitPath(`components.${part}.properties.colors.layer-3.cell-color-disabled`))
-        .toEqual([`components.${part}.variants.states.disabled.properties.colors.layer-3.cell-color`])
+      expect(
+        mapOldUikitPath(`components.${part}.properties.colors.layer-0.text-color-enabled`),
+      ).toEqual([`components.${part}.properties.colors.layer-0.text-color`])
+      expect(
+        mapOldUikitPath(`components.${part}.properties.colors.layer-2.cell-color-enabled`),
+      ).toEqual([`components.${part}.properties.colors.layer-2.cell-color`])
+      expect(
+        mapOldUikitPath(`components.${part}.properties.colors.layer-0.text-color-disabled`),
+      ).toEqual([
+        `components.${part}.variants.states.disabled.properties.colors.layer-0.text-color`,
+      ])
+      expect(
+        mapOldUikitPath(`components.${part}.properties.colors.layer-3.cell-color-disabled`),
+      ).toEqual([
+        `components.${part}.variants.states.disabled.properties.colors.layer-3.cell-color`,
+      ])
     }
   })
 
   it('leaves the keys that already map 1:1 alone', () => {
-    expect(mapOldUikitPath('components.table-header.properties.colors.layer-0.sorted-text-color'))
-      .toEqual(['components.table-header.properties.colors.layer-0.sorted-text-color'])
-    expect(mapOldUikitPath('components.table-footer.properties.colors.layer-0.horizontal-divider-color'))
-      .toEqual(['components.table-footer.properties.colors.layer-0.horizontal-divider-color'])
+    expect(
+      mapOldUikitPath('components.table-header.properties.colors.layer-0.sorted-text-color'),
+    ).toEqual(['components.table-header.properties.colors.layer-0.sorted-text-color'])
+    expect(
+      mapOldUikitPath('components.table-footer.properties.colors.layer-0.horizontal-divider-color'),
+    ).toEqual(['components.table-footer.properties.colors.layer-0.horizontal-divider-color'])
   })
 
   it('drops table highlight-on-hover (hover is global in 2.x)', () => {
-    expect(mapOldUikitPath('components.table.properties.colors.layer-0.highlight-on-hover-color')).toEqual([])
-    expect(mapOldUikitPath('components.table.properties.opacities.layer-0.highlight-on-hover-opacity')).toEqual([])
+    expect(
+      mapOldUikitPath('components.table.properties.colors.layer-0.highlight-on-hover-color'),
+    ).toEqual([])
+    expect(
+      mapOldUikitPath('components.table.properties.opacities.layer-0.highlight-on-hover-opacity'),
+    ).toEqual([])
   })
 
   it('carries the values across the overlay', () => {
     const out = migrateImportedJson(table1x(), 'uikit')
     for (const part of PARTS) {
       const c = out['ui-kit'].components[part]
-      expect(c.properties.colors['layer-0']['text-color'].$value).toBe('{brand.layers.layer-0.elements.text.color}')
-      expect(c.properties.colors['layer-0']['cell-color'].$value).toBe('{brand.palettes.palette-2.050.color.tone}')
+      expect(c.properties.colors['layer-0']['text-color'].$value).toBe(
+        '{brand.layers.layer-0.elements.text.color}',
+      )
+      expect(c.properties.colors['layer-0']['cell-color'].$value).toBe(
+        '{brand.palettes.palette-2.050.color.tone}',
+      )
       const d = c.variants.states.disabled.properties.colors['layer-0']
       expect(d['text-color'].$value).toBe('{brand.palettes.neutral.400.color.tone}')
       expect(d['cell-color'].$value).toBe('{brand.palettes.neutral.050.color.tone}')
@@ -974,8 +1402,11 @@ describe('migrateImportedJson — table enabled/disabled colours', () => {
     const onlyTable: any = table1x()
     delete onlyTable['ui-kit'].components.checkbox
     const out = migrateImportedJson(onlyTable, 'uikit')
-    expect(out['ui-kit'].components['table-cell'].variants.states.disabled.properties.colors['layer-0']['text-color'].$value)
-      .toBe('{brand.palettes.neutral.400.color.tone}')
+    expect(
+      out['ui-kit'].components['table-cell'].variants.states.disabled.properties.colors['layer-0'][
+        'text-color'
+      ].$value,
+    ).toBe('{brand.palettes.neutral.400.color.tone}')
   })
 
   it('is idempotent', () => {
@@ -992,8 +1423,24 @@ describe('brand.themes → brand.modes', () => {
   const oldBrand = () => ({
     brand: {
       themes: {
-        light: { palettes: { neutral: { '100': { color: { tone: { $type: 'color', $value: '{tokens.colors.scale-01.100}' } } } } } },
-        dark: { palettes: { neutral: { '100': { color: { tone: { $type: 'color', $value: '{tokens.colors.scale-01.800}' } } } } } },
+        light: {
+          palettes: {
+            neutral: {
+              '100': {
+                color: { tone: { $type: 'color', $value: '{tokens.colors.scale-01.100}' } },
+              },
+            },
+          },
+        },
+        dark: {
+          palettes: {
+            neutral: {
+              '100': {
+                color: { tone: { $type: 'color', $value: '{tokens.colors.scale-01.800}' } },
+              },
+            },
+          },
+        },
       },
       dimensions: { general: { md: { $type: 'dimension', $value: '{tokens.sizes.2x}' } } },
       fonts: { primary: { $type: 'fontFamily', $value: '{tokens.font.typefaces.lexend}' } },
@@ -1009,9 +1456,14 @@ describe('brand.themes → brand.modes', () => {
 
   it('rewrites brand refs through the full brand import path', () => {
     const input: any = oldBrand()
-    input.brand.themes.light.surface = { $type: 'color', $value: '{brand.themes.light.palettes.neutral.100.color.tone}' }
+    input.brand.themes.light.surface = {
+      $type: 'color',
+      $value: '{brand.themes.light.palettes.neutral.100.color.tone}',
+    }
     const out = migrateImportedJson(input, 'brand')
-    expect(out.brand.modes.light.surface.$value).toBe('{brand.modes.light.palettes.neutral.100.color.tone}')
+    expect(out.brand.modes.light.surface.$value).toBe(
+      '{brand.modes.light.palettes.neutral.100.color.tone}',
+    )
     expect(JSON.stringify(out)).not.toContain('brand.themes.')
   })
 
@@ -1019,7 +1471,18 @@ describe('brand.themes → brand.modes', () => {
     const uikit = {
       'ui-kit': {
         components: {
-          button: { properties: { colors: { 'layer-0': { 'text-color': { $type: 'color', $value: '{brand.themes.light.layers.layer-0.elements.text.color}' } } } } },
+          button: {
+            properties: {
+              colors: {
+                'layer-0': {
+                  'text-color': {
+                    $type: 'color',
+                    $value: '{brand.themes.light.layers.layer-0.elements.text.color}',
+                  },
+                },
+              },
+            },
+          },
         },
       },
     }
@@ -1030,9 +1493,14 @@ describe('brand.themes → brand.modes', () => {
 
   it('rewrites a leaked CSS variable that still names the old segment', () => {
     const input: any = oldBrand()
-    input.brand.themes.light.surface = { $type: 'color', $value: 'var(--recursica_brand_themes_light_palettes_neutral_100_color_tone)' }
+    input.brand.themes.light.surface = {
+      $type: 'color',
+      $value: 'var(--recursica_brand_themes_light_palettes_neutral_100_color_tone)',
+    }
     const out = migrateImportedJson(input, 'brand')
-    expect(out.brand.modes.light.surface.$value).toBe('var(--recursica_brand_modes_light_palettes_neutral_100_color_tone)')
+    expect(out.brand.modes.light.surface.$value).toBe(
+      'var(--recursica_brand_modes_light_palettes_neutral_100_color_tone)',
+    )
   })
 
   it('leaves an already-migrated file untouched and is idempotent', () => {
@@ -1057,11 +1525,42 @@ describe('2.1.1 → 2.2.0: one owner per property', () => {
       components: {
         button: {
           variants: {
-            styles: { text: { properties: { colors: { layers: { 'layer-0': { 'text-color': { $value: 'a' } }, 'layer-3': { 'border-color': { $value: 'b' } } } } } } },
-            sizes: { small: { properties: { height: { $value: 'h' }, 'min-width': { $value: 'm' }, 'horizontal-padding': { $value: 'p' } } } },
+            styles: {
+              text: {
+                properties: {
+                  colors: {
+                    layers: {
+                      'layer-0': { 'text-color': { $value: 'a' } },
+                      'layer-3': { 'border-color': { $value: 'b' } },
+                    },
+                  },
+                },
+              },
+            },
+            sizes: {
+              small: {
+                properties: {
+                  height: { $value: 'h' },
+                  'min-width': { $value: 'm' },
+                  'horizontal-padding': { $value: 'p' },
+                },
+              },
+            },
           },
         },
-        avatar: { variants: { sizes: { large: { properties: { width: { $value: 'w' }, 'border-size': { $value: 's' }, 'border-color': { $value: 'c' } } } } } },
+        avatar: {
+          variants: {
+            sizes: {
+              large: {
+                properties: {
+                  width: { $value: 'w' },
+                  'border-size': { $value: 's' },
+                  'border-color': { $value: 'c' },
+                },
+              },
+            },
+          },
+        },
       },
     },
   })
@@ -1069,7 +1568,9 @@ describe('2.1.1 → 2.2.0: one owner per property', () => {
   it('removes the duplicate keys and keeps their siblings', () => {
     const out = migrateImportedJson(uikit(), 'uikit')['ui-kit'].components
     expect(out.button.variants.sizes.small.properties).toEqual({ height: { $value: 'h' } })
-    expect(out.button.variants.styles.text.properties.colors.layers).toEqual({ 'layer-0': { 'text-color': { $value: 'a' } } })
+    expect(out.button.variants.styles.text.properties.colors.layers).toEqual({
+      'layer-0': { 'text-color': { $value: 'a' } },
+    })
     expect(out.avatar.variants.sizes.large.properties).toEqual({ width: { $value: 'w' } })
   })
 

@@ -23,39 +23,42 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
   // Get available opacity tokens
   const opacityTokens = useMemo(() => {
     const src = (tokensJson as any)?.tokens?.opacity || {}
-    const list: Array<{ name: string; value: number; label: string }> = Object.keys(src).map((k) => {
-      const raw = src[k]?.$value
-      const v = (raw && typeof raw === 'object' && typeof raw.value !== 'undefined') ? raw.value : raw
-      const num = typeof v === 'number' ? v : Number(v)
-      return {
-        name: `opacity/${k}`,
-        value: num <= 1 ? num : num / 100,
-        label: k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' ')
-      }
-    })
+    const list: Array<{ name: string; value: number; label: string }> = Object.keys(src).map(
+      (k) => {
+        const raw = src[k]?.$value
+        const v =
+          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const num = typeof v === 'number' ? v : Number(v)
+        return {
+          name: `opacity/${k}`,
+          value: num <= 1 ? num : num / 100,
+          label: k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' '),
+        }
+      },
+    )
     return list.sort((a, b) => a.value - b.value)
   }, [tokensJson])
 
   // Get current value
   const currentValue = readCssVarResolved(targetCssVar)
   const rawValue = readCssVar(targetCssVar) || ''
-  
+
   // Extract current token from CSS variable value
   const currentToken = useMemo(() => {
     if (!rawValue) return null
     // Match patterns like: var(--recursica_tokens_opacity_solid) or var(--recursica_brand_text-emphasis_low)
     const tokenMatch = rawValue.match(/var\(--(?:recursica-)?tokens-opacity-([^)]+)\)/)
     if (tokenMatch) return `opacity/${tokenMatch[1]}`
-    
+
     // If it's a brand text-emphasis reference, try to find matching token by value
     if (rawValue.includes('text-emphasis')) {
       const resolved = currentValue ? parseFloat(currentValue) : null
       if (resolved !== null) {
-        const matchingToken = opacityTokens.find(t => Math.abs(t.value - resolved) < 0.01)
+        const matchingToken = opacityTokens.find((t) => Math.abs(t.value - resolved) < 0.01)
         if (matchingToken) return matchingToken.name
       }
     }
-    
+
     return null
   }, [rawValue, currentValue, opacityTokens])
 
@@ -65,7 +68,7 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
       const rect = anchorRef.current.getBoundingClientRect()
       setPos({
         top: rect.bottom + 8,
-        left: Math.min(rect.left, window.innerWidth - 260)
+        left: Math.min(rect.left, window.innerWidth - 260),
       })
     }
   }, [isOpen])
@@ -73,7 +76,7 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
   // Close on outside click
   useEffect(() => {
     if (!isOpen) return
-    
+
     const handleClickOutside = (e: MouseEvent) => {
       if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
         const dropdown = document.querySelector('.opacity-selector-dropdown')
@@ -82,7 +85,7 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
         }
       }
     }
-    
+
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isOpen])
@@ -90,17 +93,17 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
   const handleSelect = (tokenName: string) => {
     const tokenKey = tokenName.replace('opacity/', '')
     const opacityCssVar = token('opacity', tokenKey)
-    
+
     // Update the target CSS variable to reference the opacity token
     updateCssVar(targetCssVar, `var(${opacityCssVar})`)
     setIsOpen(false)
   }
 
-  const displayValue = currentValue 
+  const displayValue = currentValue
     ? `${Math.round(parseFloat(currentValue) * 100)}%`
     : rawValue || 'Not set'
 
-  const currentTokenObj = opacityTokens.find(t => t.name === currentToken)
+  const currentTokenObj = opacityTokens.find((t) => t.name === currentToken)
   const displayLabel = currentTokenObj ? currentTokenObj.label : displayValue
 
   return (
@@ -115,7 +118,8 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
             padding: '4px 8px',
             borderRadius: '4px',
             backgroundColor: 'var(--recursica_brand_layers_layer-0_properties_surface, #f5f5f5)',
-            border: '1px solid var(--recursica_brand_layers_layer-0_properties_border-color, #e0e0e0)',
+            border:
+              '1px solid var(--recursica_brand_layers_layer-0_properties_border-color, #e0e0e0)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -126,41 +130,41 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
           <span style={{ fontSize: '12px', opacity: 0.7 }}>▼</span>
         </div>
       </div>
-      
-      {isOpen && createPortal(
-        <div
-          className="opacity-selector-dropdown"
-          style={{
-            position: 'fixed',
-            top: `${pos.top}px`,
-            left: `${pos.left}px`,
-            width: '260px',
-            maxHeight: '300px',
-            overflowY: 'auto',
-            zIndex: 10000,
-          }}
-        >
-          <Menu layer="layer-3">
-            {opacityTokens.map((token) => {
-              const isSelected = currentToken === token.name
-              return (
-                <MenuItem
-                  key={token.name}
-                  onClick={() => handleSelect(token.name)}
-                  selected={isSelected}
-                  leadingIconType={isSelected ? 'radio' : 'none'}
-                  supportingText={`${Math.round(token.value * 100)}%`}
-                  layer="layer-3"
-                >
-                  {token.label}
-                </MenuItem>
-              )
-            })}
-          </Menu>
-        </div>,
-        document.body
-      )}
+
+      {isOpen &&
+        createPortal(
+          <div
+            className="opacity-selector-dropdown"
+            style={{
+              position: 'fixed',
+              top: `${pos.top}px`,
+              left: `${pos.left}px`,
+              width: '260px',
+              maxHeight: '300px',
+              overflowY: 'auto',
+              zIndex: 10000,
+            }}
+          >
+            <Menu layer="layer-3">
+              {opacityTokens.map((token) => {
+                const isSelected = currentToken === token.name
+                return (
+                  <MenuItem
+                    key={token.name}
+                    onClick={() => handleSelect(token.name)}
+                    selected={isSelected}
+                    leadingIconType={isSelected ? 'radio' : 'none'}
+                    supportingText={`${Math.round(token.value * 100)}%`}
+                    layer="layer-3"
+                  >
+                    {token.label}
+                  </MenuItem>
+                )
+              })}
+            </Menu>
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
-

@@ -77,7 +77,7 @@ export function validateVariantName(name: string, existingNames: string[]): stri
   if (normalised.length > 48) {
     return 'Name must be 48 characters or fewer.'
   }
-  if (existingNames.map(n => normalizeVariantName(n)).includes(normalised)) {
+  if (existingNames.map((n) => normalizeVariantName(n)).includes(normalised)) {
     return `A variant named "${normalised}" already exists on this axis.`
   }
   return null
@@ -96,7 +96,7 @@ export function validateAxisName(name: string, existingAxes: string[]): string |
   if (name.length > 48) {
     return 'Name must be 48 characters or fewer.'
   }
-  if (existingAxes.map(n => n.toLowerCase()).includes(name.toLowerCase())) {
+  if (existingAxes.map((n) => n.toLowerCase()).includes(name.toLowerCase())) {
     return `An axis named "${name}" already exists on this component.`
   }
   return null
@@ -191,13 +191,13 @@ export function deleteCustomVariant(
   const categorized = component?.variants?.[axisCategory]
   if (!categorized || !categorized[variantName]) {
     throw new Error(
-      `[deleteCustomVariant] Variant "${variantName}" not found in ${componentKey}.variants.${axisCategory}.`
+      `[deleteCustomVariant] Variant "${variantName}" not found in ${componentKey}.variants.${axisCategory}.`,
     )
   }
 
   if (!categorized[variantName]?.$extensions?.['com.recursica.custom']) {
     throw new Error(
-      `[deleteCustomVariant] Variant "${variantName}" on ${componentKey}.${axisCategory} is not a custom variant.`
+      `[deleteCustomVariant] Variant "${variantName}" on ${componentKey}.${axisCategory} is not a custom variant.`,
     )
   }
 
@@ -228,13 +228,13 @@ export function renameCustomVariant(
   const categorized = component?.variants?.[axisCategory]
   if (!categorized || !categorized[oldName]) {
     throw new Error(
-      `[renameCustomVariant] Variant "${oldName}" not found in ${componentKey}.variants.${axisCategory}.`
+      `[renameCustomVariant] Variant "${oldName}" not found in ${componentKey}.variants.${axisCategory}.`,
     )
   }
 
   if (!categorized[oldName]?.$extensions?.['com.recursica.custom']) {
     throw new Error(
-      `[renameCustomVariant] Variant "${oldName}" on ${componentKey}.${axisCategory} is not a custom variant.`
+      `[renameCustomVariant] Variant "${oldName}" on ${componentKey}.${axisCategory} is not a custom variant.`,
     )
   }
 
@@ -244,7 +244,7 @@ export function renameCustomVariant(
 
   if (categorized[newKey]) {
     throw new Error(
-      `[renameCustomVariant] A variant named "${newKey}" already exists on ${componentKey}.${axisCategory}.`
+      `[renameCustomVariant] A variant named "${newKey}" already exists on ${componentKey}.${axisCategory}.`,
     )
   }
 
@@ -272,7 +272,9 @@ export function listCustomVariants(
 
   const result: Array<{ axis: string; axisCategory: string; name: string }> = []
 
-  for (const [axisCategory, variantsObj] of Object.entries(component.variants as Record<string, any>)) {
+  for (const [axisCategory, variantsObj] of Object.entries(
+    component.variants as Record<string, any>,
+  )) {
     if (!variantsObj || typeof variantsObj !== 'object') continue
     for (const [variantName, variantData] of Object.entries(variantsObj as Record<string, any>)) {
       if (variantName.startsWith('$')) continue
@@ -299,7 +301,10 @@ export function isCustomVariant(
   variantName: string,
 ): boolean {
   const component = getComponent(uikit, componentKey)
-  return component?.variants?.[axisCategory]?.[variantName]?.$extensions?.['com.recursica.custom'] === true
+  return (
+    component?.variants?.[axisCategory]?.[variantName]?.$extensions?.['com.recursica.custom'] ===
+    true
+  )
 }
 
 /**
@@ -314,17 +319,14 @@ export function getExistingVariantNames(
   const component = getComponent(uikit, componentKey)
   const categorized = component?.variants?.[axisCategory]
   if (!categorized || typeof categorized !== 'object') return []
-  return Object.keys(categorized).filter(k => !k.startsWith('$'))
+  return Object.keys(categorized).filter((k) => !k.startsWith('$'))
 }
 
 /**
  * Returns the existing axis category keys on a component (e.g. ["styles", "sizes"]).
  */
-export function getExistingAxes(
-  uikit: JsonLike,
-  componentKey: string,
-): string[] {
+export function getExistingAxes(uikit: JsonLike, componentKey: string): string[] {
   const component = getComponent(uikit, componentKey)
   if (!component?.variants) return []
-  return Object.keys(component.variants).filter(k => !k.startsWith('$'))
+  return Object.keys(component.variants).filter((k) => !k.startsWith('$'))
 }

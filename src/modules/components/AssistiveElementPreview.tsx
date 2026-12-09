@@ -24,16 +24,18 @@ export default function AssistiveElementPreview({
   // Show only the selected variant
   const Icon = variant === 'help' ? HelpIcon : ErrorIcon
   // Don't set size prop - let the container control icon size via CSS variable
-  const iconElement = Icon ? <Icon /> : (variant === 'help' ? <span>ℹ</span> : <span>⚠</span>)
+  const iconElement = Icon ? <Icon /> : variant === 'help' ? <span>ℹ</span> : <span>⚠</span>
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
-      width: '300px',
-      alignItems: 'flex-start'
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
+        width: '300px',
+        alignItems: 'flex-start',
+      }}
+    >
       <AssistiveElement
         variant={variant}
         text={`${variant === 'help' ? 'Use moonstone lacquer for enchanting' : 'Rune inscription failed'}`}

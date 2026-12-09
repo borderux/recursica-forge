@@ -36,7 +36,8 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { DropdownAdapterProps } from '../../common/Dropdown'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, DropdownAdapterProps>(function Dropdown({
+export default React.forwardRef<any, DropdownAdapterProps>(function Dropdown(
+  {
     items,
     value,
     onChange,
@@ -62,45 +63,51 @@ export default React.forwardRef<any, DropdownAdapterProps>(function Dropdown({
     editIconTitle,
     onEditIconClick,
     mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, editIconTitle, onEditIconClick, layer)
+  },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
+    editIcon,
+    editIconTitle,
+    onEditIconClick,
+    layer,
+  )
 
-    const data = items.map((item) => ({
-        value: item.value,
-        label: typeof item.label === 'string' ? item.label : undefined,
-        disabled: item.disabled,
-        leadingIcon: item.leadingIconType === 'none' ? undefined : (item.icon ?? item.leadingIcon),
-        supportingText: item.supportingText,
-    }))
+  const data = items.map((item) => ({
+    value: item.value,
+    label: typeof item.label === 'string' ? item.label : undefined,
+    disabled: item.disabled,
+    leadingIcon: item.leadingIconType === 'none' ? undefined : (item.icon ?? item.leadingIcon),
+    supportingText: item.supportingText,
+  }))
 
-    return (
-        <MantineDropdown
-            data={data}
-            value={value}
-            onChange={(nextValue) => nextValue && onChange?.(nextValue)}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            labelOptionalText={optional}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            maxDropdownHeight={maxHeight}
-            id={id}
-            required={required}
-            disabled={disabled || state === 'disabled'}
-            comboboxProps={zIndex !== undefined ? { zIndex } : undefined}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineDropdown
+      data={data}
+      value={value}
+      onChange={(nextValue) => nextValue && onChange?.(nextValue)}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      labelOptionalText={optional}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      maxDropdownHeight={maxHeight}
+      id={id}
+      required={required}
+      disabled={disabled || state === 'disabled'}
+      comboboxProps={zIndex !== undefined ? { zIndex } : undefined}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // `items`, `onChange`, `layout` and `disabled` are excluded: each is a real value
@@ -113,26 +120,34 @@ export default React.forwardRef<any, DropdownAdapterProps>(function Dropdown({
 // `labelId`, `helpId`, `errorId` are excluded with no rename: documented adapter gaps, see
 // header comment.
 type _Wiring = AssertWired<
-    DropdownAdapterProps,
-    typeof MantineDropdown,
-    | 'items'
-    | 'onChange'
-    | 'layout'
-    | 'disabled'
-    | 'zIndex'
-    | 'state'
-    | 'minWidth'
-    | 'editIcon'
-    | 'editIconTitle'
-    | 'onEditIconClick'
-    | 'labelId'
-    | 'helpId'
-    | 'errorId'
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'className'
-    | 'style'
-    | 'mantine',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'leftSection'; trailingIcon: 'rightSection'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment'; maxHeight: 'maxDropdownHeight' }
+  DropdownAdapterProps,
+  typeof MantineDropdown,
+  | 'items'
+  | 'onChange'
+  | 'layout'
+  | 'disabled'
+  | 'zIndex'
+  | 'state'
+  | 'minWidth'
+  | 'editIcon'
+  | 'editIconTitle'
+  | 'onEditIconClick'
+  | 'labelId'
+  | 'helpId'
+  | 'errorId'
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'className'
+  | 'style'
+  | 'mantine',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+    maxHeight: 'maxDropdownHeight'
+  }
 >
 const _wiringCheck: _Wiring = true

@@ -35,28 +35,23 @@ import { Menu } from '@recursica/adapter-mantine-v8'
 import type { MenuItemProps } from '../../common/MenuItem'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, MenuItemProps>(function MenuItem({
-    children,
-    leadingIcon,
-    trailingIcon,
-    selected,
-    disabled,
-    onClick,
-    mantine,
-}, ref) {
-    return (
-        <Menu.Item
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            mod={{ selected }}
-            disabled={disabled}
-            onClick={onClick}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </Menu.Item>
-    )
+export default React.forwardRef<any, MenuItemProps>(function MenuItem(
+  { children, leadingIcon, trailingIcon, selected, disabled, onClick, mantine },
+  ref,
+) {
+  return (
+    <Menu.Item
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      mod={{ selected }}
+      disabled={disabled}
+      onClick={onClick}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </Menu.Item>
+  )
 })
 
 // Compile-time only — fails the build the moment MenuItemProps declares a prop with no real,
@@ -68,24 +63,24 @@ export default React.forwardRef<any, MenuItemProps>(function MenuItem({
 // `selected` is excluded: composed into the literal `mod={{ selected }}` attribute above (a
 // real reshape into a differently-shaped real prop, not a same-name rename).
 type _Wiring = AssertWired<
-    MenuItemProps,
-    typeof Menu.Item,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'onClick'
-    | 'selected'
-    | 'variant'
-    | 'leadingIconType'
-    | 'supportingText'
-    | 'selectionState'
-    | 'divider'
-    | 'dividerColor'
-    | 'dividerOpacity',
-    {
-        leadingIcon: 'leftSection'
-        trailingIcon: 'rightSection'
-    }
+  MenuItemProps,
+  typeof Menu.Item,
+  | 'layer'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'onClick'
+  | 'selected'
+  | 'variant'
+  | 'leadingIconType'
+  | 'supportingText'
+  | 'selectionState'
+  | 'divider'
+  | 'dividerColor'
+  | 'dividerOpacity',
+  {
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+  }
 >
 const _wiringCheck: _Wiring = true

@@ -12,8 +12,8 @@ const mockTheme = {
           fontFamily: '{brand.fonts.primary}',
           fontSize: '{tokens.font.sizes.4xl}',
           fontWeight: '{tokens.font.weights.regular}',
-        }
-      }
+        },
+      },
     },
     modes: {
       light: {
@@ -22,20 +22,20 @@ const mockTheme = {
             properties: {
               elevation: {
                 $type: 'shadow',
-                $value: '{brand.modes.light.elevations.elevation-2}'
-              }
-            }
-          }
+                $value: '{brand.modes.light.elevations.elevation-2}',
+              },
+            },
+          },
         },
         palettes: {
           'core-colors': {
             alert: {
               tone: {
                 $type: 'color',
-                $value: '{tokens.colors.scale-05.500}'
-              }
-            }
-          }
+                $value: '{tokens.colors.scale-05.500}',
+              },
+            },
+          },
         },
         elevations: {
           'elevation-1': {
@@ -45,15 +45,15 @@ const mockTheme = {
                 $type: 'number',
                 $value: {
                   value: 3,
-                  unit: 'px'
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+                  unit: 'px',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 }
 
 let mockThemeCopy = JSON.parse(JSON.stringify(mockTheme))
@@ -79,13 +79,13 @@ describe('updateBrandValue', () => {
     // Alert tone CSS var: --recursica_brand_modes_light_palettes_core-colors_alert_tone
     const result = updateBrandValue(
       '--recursica_brand_modes_light_palettes_core-colors_alert_tone',
-      'var(--recursica_tokens_colors_scale-05_600)'
+      'var(--recursica_tokens_colors_scale-05_600)',
     )
-    
+
     expect(result).toBe(true)
     expect(mockSetThemeSilent).toHaveBeenCalled()
     expect(mockThemeCopy.brand.modes.light.palettes['core-colors'].alert.tone.$value).toBe(
-      '{tokens.colors.scale-05.600}'
+      '{tokens.colors.scale-05.600}',
     )
   })
 
@@ -93,16 +93,14 @@ describe('updateBrandValue', () => {
     // h3 font-size CSS var: --recursica_brand_typography_h3-font-size
     const result = updateBrandValue(
       '--recursica_brand_typography_h3-font-size',
-      'var(--recursica_tokens_font_sizes_xl)'
+      'var(--recursica_tokens_font_sizes_xl)',
     )
 
     expect(result).toBe(true)
     expect(mockSetThemeSilent).toHaveBeenCalled()
-    
+
     // Check that we updated the value inside h3.$value, and did NOT create a new root key
-    expect(mockThemeCopy.brand.typography.h3.$value.fontSize).toBe(
-      '{tokens.font.sizes.xl}'
-    )
+    expect(mockThemeCopy.brand.typography.h3.$value.fontSize).toBe('{tokens.font.sizes.xl}')
     expect(mockThemeCopy.brand.typography.h3.fontSize).toBeUndefined()
   })
 
@@ -110,7 +108,7 @@ describe('updateBrandValue', () => {
     // elevation-1 blur CSS var: --recursica_brand_modes_light_elevations_elevation-1_blur
     const result = updateBrandValue(
       '--recursica_brand_modes_light_elevations_elevation-1_blur',
-      '6px'
+      '6px',
     )
 
     expect(result).toBe(true)
@@ -119,7 +117,7 @@ describe('updateBrandValue', () => {
     // Check that we updated the nested elevation value
     expect(mockThemeCopy.brand.modes.light.elevations['elevation-1'].$value.blur.$value).toEqual({
       value: 6,
-      unit: 'px'
+      unit: 'px',
     })
     expect(mockThemeCopy.brand.modes.light.elevations['elevation-1'].blur).toBeUndefined()
   })
@@ -148,8 +146,9 @@ describe('updateBrandValue', () => {
     })
 
     it('refuses a bare name on a var with no mode segment rather than guessing', () => {
-      expect(updateBrandValue('--recursica_brand_layer_2_properties_elevation', 'elevation-3')).toBe(false)
+      expect(
+        updateBrandValue('--recursica_brand_layer_2_properties_elevation', 'elevation-3'),
+      ).toBe(false)
     })
   })
-
 })

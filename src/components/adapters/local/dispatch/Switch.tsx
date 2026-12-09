@@ -1,6 +1,6 @@
 /**
  * Switch Component Adapter
- * 
+ *
  * Unified Switch component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -38,31 +38,55 @@ export function Switch({
   mantine,
 }: SwitchProps) {
   const Component = useComponent('Switch')
-  
+
   if (!Component) {
     // Fallback to our custom Switch implementation
     const { mode } = useThemeMode()
-    
+
     // Build UIKit CSS var names using buildComponentCssVarPath (automatically includes mode)
     // Switch structure: components.switch.properties.colors.layer-0.thumb-selected
-    const thumbSelectedVar = buildComponentCssVarPath('Switch', 'properties', 'colors', layer, 'thumb-selected')
-    const thumbUnselectedVar = buildComponentCssVarPath('Switch', 'properties', 'colors', layer, 'thumb-unselected')
-    const trackSelectedVar = buildComponentCssVarPath('Switch', 'properties', 'colors', layer, 'track-selected')
-    const trackUnselectedVar = buildComponentCssVarPath('Switch', 'properties', 'colors', layer, 'track-unselected')
+    const thumbSelectedVar = buildComponentCssVarPath(
+      'Switch',
+      'properties',
+      'colors',
+      layer,
+      'thumb-selected',
+    )
+    const thumbUnselectedVar = buildComponentCssVarPath(
+      'Switch',
+      'properties',
+      'colors',
+      layer,
+      'thumb-unselected',
+    )
+    const trackSelectedVar = buildComponentCssVarPath(
+      'Switch',
+      'properties',
+      'colors',
+      layer,
+      'track-selected',
+    )
+    const trackUnselectedVar = buildComponentCssVarPath(
+      'Switch',
+      'properties',
+      'colors',
+      layer,
+      'track-unselected',
+    )
     const borderRadiusVar = getComponentLevelCssVar('Switch', 'track-border-radius')
     const trackElevationVar = buildComponentCssVarPath('Switch', 'properties', 'track-elevation')
-    
+
     // Reactively read track elevation from CSS variable
     const [trackElevationFromVar, setTrackElevationFromVar] = useState<string | undefined>(() => {
       if (!trackElevationVar) return undefined
       const value = readCssVar(trackElevationVar)
       return value ? parseElevationValue(value) : undefined
     })
-    
+
     // Listen for CSS variable updates from the toolbar
     useEffect(() => {
       if (!trackElevationVar) return
-      
+
       const handleCssVarUpdate = (e: Event) => {
         const detail = (e as CustomEvent).detail
         // Update if this CSS var was updated or if no specific vars were specified
@@ -71,9 +95,9 @@ export function Switch({
           setTrackElevationFromVar(value ? parseElevationValue(value) : undefined)
         }
       }
-      
+
       window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-      
+
       // Also watch for direct style changes using MutationObserver
       const observer = new MutationObserver(() => {
         const value = readCssVar(trackElevationVar)
@@ -83,16 +107,16 @@ export function Switch({
         attributes: true,
         attributeFilter: ['style'],
       })
-      
+
       return () => {
         window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
         observer.disconnect()
       }
     }, [trackElevationVar])
-    
+
     // Determine track elevation to apply - prioritize prop, then recursica_ui-kit.json
     const trackElevationBoxShadow = getElevationBoxShadow(mode, elevation ?? trackElevationFromVar)
-    
+
     return (
       <button
         type="button"
@@ -107,9 +131,7 @@ export function Switch({
           height: '24px',
           borderRadius: `var(${borderRadiusVar})`,
           border: 'none',
-          background: checked 
-            ? `var(${trackSelectedVar})` 
-            : `var(${trackUnselectedVar})`,
+          background: checked ? `var(${trackSelectedVar})` : `var(${trackUnselectedVar})`,
           cursor: disabled ? 'not-allowed' : 'pointer',
           transition: 'background-color 0.2s',
           padding: '2px',
@@ -133,9 +155,7 @@ export function Switch({
             width: '20px',
             height: '20px',
             borderRadius: `var(${borderRadiusVar})`,
-            background: checked 
-              ? `var(${thumbSelectedVar})` 
-              : `var(${thumbUnselectedVar})`,
+            background: checked ? `var(${thumbSelectedVar})` : `var(${thumbUnselectedVar})`,
             zIndex: 1,
             transition: 'left 0.2s',
             boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
@@ -144,7 +164,7 @@ export function Switch({
       </button>
     )
   }
-  
+
   return (
     <Suspense fallback={<span />}>
       <Component
@@ -162,4 +182,3 @@ export function Switch({
     </Suspense>
   )
 }
-

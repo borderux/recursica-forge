@@ -14,12 +14,15 @@ import { Tabs as MantineTabs } from '@recursica/adapter-mantine-v8'
 import type { TabsPanelProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsPanelProps>(function TabsPanel({ value, children, style, className }, ref) {
-    return (
-        <MantineTabs.Panel overStyled value={value} style={style} className={className} ref={ref}>
-            {children}
-        </MantineTabs.Panel>
-    )
+export default React.forwardRef<any, TabsPanelProps>(function TabsPanel(
+  { value, children, style, className },
+  ref,
+) {
+  return (
+    <MantineTabs.Panel overStyled value={value} style={style} className={className} ref={ref}>
+      {children}
+    </MantineTabs.Panel>
+  )
 })
 
 // Compile-time only — fails the build the moment TabsPanelProps declares a prop with no real,

@@ -22,17 +22,24 @@ import { useTabsContext } from '../../common/tabsContext'
 import type { TabsListProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsListProps>(function TabsList({ children, style, className }, ref) {
-    const { tabContentAlignment } = useTabsContext('Tabs.List')
+export default React.forwardRef<any, TabsListProps>(function TabsList(
+  { children, style, className },
+  ref,
+) {
+  const { tabContentAlignment } = useTabsContext('Tabs.List')
 
-    const justify =
-        tabContentAlignment === 'center' ? 'center' : tabContentAlignment === 'right' ? 'flex-end' : 'flex-start'
+  const justify =
+    tabContentAlignment === 'center'
+      ? 'center'
+      : tabContentAlignment === 'right'
+        ? 'flex-end'
+        : 'flex-start'
 
-    return (
-        <MantineTabs.List overStyled style={style} className={className} justify={justify} ref={ref}>
-            {children}
-        </MantineTabs.List>
-    )
+  return (
+    <MantineTabs.List overStyled style={style} className={className} justify={justify} ref={ref}>
+      {children}
+    </MantineTabs.List>
+  )
 })
 
 // Compile-time only — fails the build the moment TabsListProps declares a prop with no real,

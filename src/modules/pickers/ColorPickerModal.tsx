@@ -11,19 +11,14 @@ export type ColorPickerModalProps = {
   onAccept: (hex: string) => void
 }
 
-export function ColorPickerModal({
-  open,
-  defaultHex,
-  onClose,
-  onAccept,
-}: ColorPickerModalProps) {
+export function ColorPickerModal({ open, defaultHex, onClose, onAccept }: ColorPickerModalProps) {
   const svRef = useRef<HTMLDivElement | null>(null)
   const hRef = useRef<HTMLDivElement | null>(null)
   const [hsvState, setHsvState] = useState<{ h: number; s: number; v: number }>(() =>
-    hexToHsv(/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000')
+    hexToHsv(/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000'),
   )
   const [hexInput, setHexInput] = useState<string>(() =>
-    (/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000').toLowerCase()
+    (/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000').toLowerCase(),
   )
 
   // Keep a ref to hsvState so mousemove handlers always see the latest value

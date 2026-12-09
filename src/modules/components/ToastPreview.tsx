@@ -33,45 +33,74 @@ export default function ToastPreview({
 
   // Show only the selected variant (primary variant)
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 12,
-      width: '100%',
-      maxWidth: 600,
-      alignItems: 'center',
-      padding: 24,
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        width: '100%',
+        maxWidth: 600,
+        alignItems: 'center',
+        padding: 24,
+      }}
+    >
       <Toast
         variant={styleVariant}
         layer={actualLayer}
         elevation={componentElevation}
-        icon={styleVariant === 'success' ? (CheckIcon ? <CheckIcon /> : <span>✓</span>) : styleVariant === 'error' ? (XIcon ? <XIcon /> : <span>✕</span>) : undefined}
+        icon={
+          styleVariant === 'success' ? (
+            CheckIcon ? (
+              <CheckIcon />
+            ) : (
+              <span>✓</span>
+            )
+          ) : styleVariant === 'error' ? (
+            XIcon ? (
+              <XIcon />
+            ) : (
+              <span>✕</span>
+            )
+          ) : undefined
+        }
       >
-        {styleVariant === 'default' ? 'The goblin forge is heating up — new runes detected in the chamber.' :
-          styleVariant === 'success' ? 'Enchantment applied to the forge hammer successfully!' :
-            'The rune inscription failed — the obsidian shard was impure.'}
+        {styleVariant === 'default'
+          ? 'The goblin forge is heating up — new runes detected in the chamber.'
+          : styleVariant === 'success'
+            ? 'Enchantment applied to the forge hammer successfully!'
+            : 'The rune inscription failed — the obsidian shard was impure.'}
       </Toast>
       <Toast
         variant={styleVariant}
         layer={actualLayer}
         elevation={componentElevation}
-        icon={styleVariant === 'success' ? (CheckIcon ? <CheckIcon /> : <span>✓</span>) : styleVariant === 'error' ? (XIcon ? <XIcon /> : <span>✕</span>) : undefined}
-        onClose={() => { }}
+        icon={
+          styleVariant === 'success' ? (
+            CheckIcon ? (
+              <CheckIcon />
+            ) : (
+              <span>✓</span>
+            )
+          ) : styleVariant === 'error' ? (
+            XIcon ? (
+              <XIcon />
+            ) : (
+              <span>✕</span>
+            )
+          ) : undefined
+        }
+        onClose={() => {}}
         action={
-          <Button
-            variant="text"
-            size="small"
-            layer={actualLayer}
-            onClick={() => { }}
-          >
+          <Button variant="text" size="small" layer={actualLayer} onClick={() => {}}>
             Undo
           </Button>
         }
       >
-        {styleVariant === 'default' ? 'The goblin council has approved your request to enter the deep mines.' :
-          styleVariant === 'success' ? 'Mithril ore successfully smelted into three ingots.' :
-            'Crystal shard shattered during extraction — salvage recommended.'}
+        {styleVariant === 'default'
+          ? 'The goblin council has approved your request to enter the deep mines.'
+          : styleVariant === 'success'
+            ? 'Mithril ore successfully smelted into three ingots.'
+            : 'Crystal shard shattered during extraction — salvage recommended.'}
       </Toast>
     </div>
   )

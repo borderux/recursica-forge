@@ -29,14 +29,17 @@ export default function Dropdown({
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
-  
-  const setOpen = useCallback((isOpen: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(isOpen)
-    } else {
-      setInternalOpen(isOpen)
-    }
-  }, [onOpenChange])
+
+  const setOpen = useCallback(
+    (isOpen: boolean) => {
+      if (onOpenChange) {
+        onOpenChange(isOpen)
+      } else {
+        setInternalOpen(isOpen)
+      }
+    },
+    [onOpenChange],
+  )
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -50,7 +53,7 @@ export default function Dropdown({
       return () => document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [open, setOpen])
-  
+
   // Sync internal state with controlled prop
   useEffect(() => {
     if (controlledOpen !== undefined) {
@@ -103,7 +106,7 @@ export default function Dropdown({
       // Also calculate after a small delay to ensure dimensions are stable
       setTimeout(calculatePosition, 0)
     })
-    
+
     // Recalculate on scroll and resize
     window.addEventListener('scroll', calculatePosition, true)
     window.addEventListener('resize', calculatePosition)
@@ -122,12 +125,10 @@ export default function Dropdown({
 
   return (
     <div className={`dropdown-container ${className}`} ref={ref}>
-      <div onClick={() => setOpen(!open)}>
-        {trigger}
-      </div>
+      <div onClick={() => setOpen(!open)}>{trigger}</div>
       {open && (
         <div className="dropdown-menu" ref={menuRef} style={menuStyle}>
-          {items.map(item => (
+          {items.map((item) => (
             <button
               key={item.key}
               className={`dropdown-item ${item.selected ? 'selected' : ''}`}
@@ -142,4 +143,3 @@ export default function Dropdown({
     </div>
   )
 }
-

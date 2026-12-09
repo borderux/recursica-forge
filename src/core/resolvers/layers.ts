@@ -1,10 +1,33 @@
 import type { JsonLike } from './tokens'
 import { buildTokenIndex } from './tokens'
 import { readCssVar } from '../css/readCssVar'
-import { resolveTokenReferenceToValue, resolveTokenReferenceToCssVar, extractBraceContent, parseTokenReference, type TokenReferenceContext } from '../utils/tokenReferenceParser'
-import { palette as buildPaletteVarName, paletteCore, layerProperty, layerText, layerInteractive, token as tokenVar, tokenOpacity, tokenSize, tokenColor, textEmphasis as textEmphasisVar } from '../css/cssVarBuilder'
+import {
+  resolveTokenReferenceToValue,
+  resolveTokenReferenceToCssVar,
+  extractBraceContent,
+  parseTokenReference,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
+import {
+  palette as buildPaletteVarName,
+  paletteCore,
+  layerProperty,
+  layerText,
+  layerInteractive,
+  token as tokenVar,
+  tokenOpacity,
+  tokenSize,
+  tokenColor,
+  textEmphasis as textEmphasisVar,
+} from '../css/cssVarBuilder'
 
-export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' | 'dark' = 'light', overrides?: Record<string, any>, paletteVars?: Record<string, string>): Record<string, string> {
+export function buildLayerVars(
+  tokens: JsonLike,
+  theme: JsonLike,
+  mode: 'light' | 'dark' = 'light',
+  overrides?: Record<string, any>,
+  paletteVars?: Record<string, string>,
+): Record<string, string> {
   const tokenIndex = buildTokenIndex(tokens)
   const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
   // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
@@ -17,25 +40,40 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     // In dark mode:  high-contrast = white, low-contrast = black
     // So #ffffff should map to low-contrast in light, high-contrast in dark.
     if (mode === 'dark') {
-      return h === '#ffffff' ? `var(${paletteCore(mode, 'high-contrast')})` : `var(${paletteCore(mode, 'low-contrast')})`
+      return h === '#ffffff'
+        ? `var(${paletteCore(mode, 'high-contrast')})`
+        : `var(${paletteCore(mode, 'low-contrast')})`
     }
-    return h === '#ffffff' ? `var(${paletteCore(mode, 'low-contrast')})` : `var(${paletteCore(mode, 'high-contrast')})`
+    return h === '#ffffff'
+      ? `var(${paletteCore(mode, 'low-contrast')})`
+      : `var(${paletteCore(mode, 'high-contrast')})`
   }
-  const buildPaletteVar = (paletteKey: string, level: string, type: 'tone' | 'on-tone' | 'high-emphasis' | 'low-emphasis'): string => {
+  const buildPaletteVar = (
+    paletteKey: string,
+    level: string,
+    type: 'tone' | 'on-tone' | 'high-emphasis' | 'low-emphasis',
+  ): string => {
     const levelPart = level === 'primary' ? 'primary' : level
     // Tone and on-tone live under the 'color' node in the JSON: palette/{pk}/{level}/color/{tone|on-tone}
-    const prop = (type === 'tone' || type === 'on-tone') ? `color_${type}` : type
+    const prop = type === 'tone' || type === 'on-tone' ? `color_${type}` : type
     return buildPaletteVarName(mode, paletteKey, levelPart, prop)
   }
   // Simplified: just return the requested var name (no CSS var reading during resolution)
   const buildPaletteVarRef = (
     paletteKey: string,
     level: string,
-    type: 'tone' | 'on-tone' | 'high-emphasis' | 'low-emphasis'
+    type: 'tone' | 'on-tone' | 'high-emphasis' | 'low-emphasis',
   ): string => {
     return `var(${buildPaletteVar(paletteKey, level, type)})`
   }
-  const parsePaletteToneRef = (input: any): { paletteKey: string; level: string; type?: 'tone' | 'on-tone'; refMode?: 'light' | 'dark' } | null => {
+  const parsePaletteToneRef = (
+    input: any,
+  ): {
+    paletteKey: string
+    level: string
+    type?: 'tone' | 'on-tone'
+    refMode?: 'light' | 'dark'
+  } | null => {
     try {
       const raw = ((): any => {
         if (typeof input === 'string') return input
@@ -57,7 +95,7 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
           if (pathParts.length >= 4 && pathParts[0] === 'palettes') {
             const paletteKey = pathParts[1]
             const levelStr = pathParts[2].toLowerCase()
-            const level = (levelStr === 'default') ? 'primary' : levelStr
+            const level = levelStr === 'default' ? 'primary' : levelStr
             if (pathParts[3] === 'color' && pathParts.length >= 5) {
               const type = (pathParts[4] === 'on-tone' ? 'on-tone' : 'tone') as 'tone' | 'on-tone'
               return { paletteKey, level, type, refMode: parsed.mode || mode }
@@ -71,34 +109,56 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
 
       // Legacy palette var format
       if (/^var\(\s*--palette-[a-z0-9\-]+-(?:[0-9]{3,4}|000|050|primary)-tone\s*\)$/i.test(s)) {
-        const m = /^var\(\s*--palette-([a-z0-9\-]+)-([0-9]{3,4}|000|050|primary)-tone\s*\)$/i.exec(s)
+        const m = /^var\(\s*--palette-([a-z0-9\-]+)-([0-9]{3,4}|000|050|primary)-tone\s*\)$/i.exec(
+          s,
+        )
         if (m) return { paletteKey: m[1], level: m[2] }
       }
       // Brand-scoped palette var format (both old hyphen and new underscore format)
-      if (/^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-][a-z0-9\-]+[_-](?:[0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.test(s)) {
-        const m = /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-]([a-z0-9\-]+)[_-]([0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.exec(s)
+      if (
+        /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-][a-z0-9\-]+[_-](?:[0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.test(
+          s,
+        )
+      ) {
+        const m =
+          /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-]([a-z0-9\-]+)[_-]([0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.exec(
+            s,
+          )
         if (m) return { paletteKey: m[1], level: m[2] }
       }
-    } catch { }
+    } catch {}
     return null
   }
-  const parseCoreTokenRef = (name: 'interactive' | 'alert' | 'warning' | 'success' | 'high-contrast' | 'low-contrast'): { family: string; level: string } | null => {
+  const parseCoreTokenRef = (
+    name: 'interactive' | 'alert' | 'warning' | 'success' | 'high-contrast' | 'low-contrast',
+  ): { family: string; level: string } | null => {
     try {
       const root: any = (theme as any)?.brand ? (theme as any).brand : theme
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
       const modes = root?.modes || root
       const core: any =
-        modes?.[mode]?.palettes?.['core']?.['$value'] || modes?.[mode]?.palettes?.['core'] ||
-        modes?.[mode]?.palettes?.['core-colors']?.['$value'] || modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core?.['$value'] || modes?.[mode]?.palettes?.core || {}
+        modes?.[mode]?.palettes?.['core']?.['$value'] ||
+        modes?.[mode]?.palettes?.['core'] ||
+        modes?.[mode]?.palettes?.['core-colors']?.['$value'] ||
+        modes?.[mode]?.palettes?.['core-colors'] ||
+        modes?.[mode]?.palettes?.core?.['$value'] ||
+        modes?.[mode]?.palettes?.core ||
+        {}
       const v: any = core?.[name]
-      const s = typeof v === 'string' ? v : typeof (v?.['$value']) === 'string' ? String(v['$value']) : ''
+      const s =
+        typeof v === 'string' ? v : typeof v?.['$value'] === 'string' ? String(v['$value']) : ''
       if (!s) return null
       // Use centralized parser
       const parsed = parseTokenReference(s, context)
-      if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
+      if (
+        parsed &&
+        parsed.type === 'token' &&
+        parsed.path.length >= 3 &&
+        parsed.path[0] === 'colors'
+      ) {
         return { family: parsed.path[1], level: parsed.path[2] }
       }
-    } catch { }
+    } catch {}
     return null
   }
   const getTokenHex = (family: string, level: string): string | undefined => {
@@ -119,7 +179,10 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       const s = typeof raw === 'string' ? raw.trim() : ''
       if (!s) return null
       // Direct var(--palette-*) → map to recursica brand core var
-      const mVar = /^var\(\s*(--palette-(high-contrast|low-contrast|interactive|alert|warning|success))\s*\)\s*$/i.exec(s)
+      const mVar =
+        /^var\(\s*(--palette-(high-contrast|low-contrast|interactive|alert|warning|success))\s*\)\s*$/i.exec(
+          s,
+        )
       if (mVar) {
         const label = (mVar[2] || '').toLowerCase()
         return paletteCore(mode, label)
@@ -132,19 +195,35 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
           // Check if it's a core color reference: palettes.core-colors.{color} or palettes.core.{color} or palettes.{color}
           if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
             let color: string | undefined
-            if (pathParts.length >= 3 && (pathParts[1] === 'core-colors' || pathParts[1] === 'core')) {
+            if (
+              pathParts.length >= 3 &&
+              (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
+            ) {
               color = pathParts[2]
-            } else if (pathParts.length === 2 && (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')) {
+            } else if (
+              pathParts.length === 2 &&
+              (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')
+            ) {
               color = pathParts[1]
             }
-            if (color && ['high-contrast', 'low-contrast', 'interactive', 'alert', 'warning', 'success'].includes(color.toLowerCase())) {
+            if (
+              color &&
+              [
+                'high-contrast',
+                'low-contrast',
+                'interactive',
+                'alert',
+                'warning',
+                'success',
+              ].includes(color.toLowerCase())
+            ) {
               const refMode = parsed.mode || mode
               return `--recursica_brand_modes_${refMode}_palettes_core-colors_${color.toLowerCase()}`
             }
           }
         }
       }
-    } catch { }
+    } catch {}
     return null
   }
   // AA compliance calculations removed - will be handled reactively in Phase 3
@@ -163,25 +242,28 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       if (Object.prototype.hasOwnProperty.call(v as any, 'value')) {
         const val: any = (v as any).value
         const unit: any = (v as any).unit
-        if (typeof val === 'number') return unit ? `${val}${unit}` : (unitIfNumber ? `${val}${unitIfNumber}` : String(val))
+        if (typeof val === 'number')
+          return unit ? `${val}${unit}` : unitIfNumber ? `${val}${unitIfNumber}` : String(val)
         return unit ? `${val}${unit}` : String(val)
       }
     }
     if (typeof v === 'number') return unitIfNumber ? `${v}${unitIfNumber}` : String(v)
-    if (typeof v === 'string' && unitIfNumber && /^-?\d+(\.\d+)?$/.test(v.trim())) return `${v}${unitIfNumber}`
+    if (typeof v === 'string' && unitIfNumber && /^-?\d+(\.\d+)?$/.test(v.trim()))
+      return `${v}${unitIfNumber}`
     return String(v)
   }
   const context: TokenReferenceContext = {
     currentMode: mode,
     tokenIndex,
-    theme
+    theme,
   }
 
   const resolveRef = (input: any, depth = 0): any => {
     if (depth > 8) return undefined
     if (input == null) return undefined
     if (typeof input === 'number') return input
-    if (typeof input === 'object') return resolveRef((input as any).$value ?? (input as any).value ?? input, depth + 1)
+    if (typeof input === 'object')
+      return resolveRef((input as any).$value ?? (input as any).value ?? input, depth + 1)
 
     // Check for token reference and resolve to value
     const resolved = resolveTokenReferenceToValue(input, context, depth)
@@ -191,7 +273,10 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
         const parsed = parseTokenReference(input, context)
         if (parsed && parsed.type === 'token') {
           const path = parsed.path.join('/')
-          const ov = overrides && Object.prototype.hasOwnProperty.call(overrides, path) ? (overrides as any)[path] : undefined
+          const ov =
+            overrides && Object.prototype.hasOwnProperty.call(overrides, path)
+              ? (overrides as any)[path]
+              : undefined
           if (ov !== undefined) return resolveRef(ov, depth + 1)
         }
       }
@@ -212,7 +297,8 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       if (cssVar) return cssVar
 
       // Already a CSS var
-      if (typeof rawInput === 'string' && /^\s*var\(--/.test(rawInput)) return String(rawInput).trim()
+      if (typeof rawInput === 'string' && /^\s*var\(--/.test(rawInput))
+        return String(rawInput).trim()
 
       // Resolve to get potential var reference
       const resolved = resolveRef(rawInput)
@@ -227,7 +313,7 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
           // Other hex values should be in JSON as token references
         }
       }
-    } catch { }
+    } catch {}
     return null
   }
   const parseSizeTokenRef = (input: any): string | null => {
@@ -250,7 +336,7 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
         const mv = /^var\(\s*((?:--recursica_)?tokens[_-]sizes?[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
         if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]sizes?[_-]/, '')
       }
-    } catch { }
+    } catch {}
     return null
   }
   const parseOpacityTokenRef = (input: any): string | null => {
@@ -270,10 +356,11 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       if (m) return m[1]
       // Support both old format (--tokens-opacity-*) and new format (--recursica_tokens_opacities_*)
       if (/^var\(\s*(--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+\s*\)\s*$/i.test(s)) {
-        const mv = /^var\(\s*((?:--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
+        const mv =
+          /^var\(\s*((?:--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
         if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]opacit(?:y|ies)[_-]/, '')
       }
-    } catch { }
+    } catch {}
     return null
   }
   const applyForLayer = (spec: any, prefix: string) => {
@@ -343,15 +430,21 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
         Object.keys(sizeSrc).forEach((short) => {
           if (short.startsWith('$')) return
           const got = tokenIndex.get(`size/${short}`)
-          const num = typeof got === 'number' ? got : Number(got && (got as any).value != null ? (got as any).value : got)
+          const num =
+            typeof got === 'number'
+              ? got
+              : Number(got && (got as any).value != null ? (got as any).value : got)
           if (Number.isFinite(num)) {
             const delta = Math.abs(num - n)
-            if (delta < bestDelta) { bestDelta = delta; bestKey = short }
+            if (delta < bestDelta) {
+              bestDelta = delta
+              bestKey = short
+            }
           }
         })
         // choose nearest available size token (no exact match required)
         if (bestKey != null) return bestKey
-      } catch { }
+      } catch {}
       return null
     }
     if (padVarRef) {
@@ -363,15 +456,19 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       const mapped = pickSizeTokenByNumeric(pad)
       if (mapped) result[`${brandBase}padding`] = `var(${tokenSize(mapped)})`
       else {
-        const v = toCssValue(pad, 'px')!; result[`${brandBase}padding`] = v
+        const v = toCssValue(pad, 'px')!
+        result[`${brandBase}padding`] = v
       }
     }
-    if (bcolVarRef) { result[`${brandBase}border-color`] = bcolVarRef }
+    if (bcolVarRef) {
+      result[`${brandBase}border-color`] = bcolVarRef
+    }
     if (bthSizeKey) {
       result[`${brandBase}border-size`] = `var(${tokenSize(bthSizeKey)})`
     } else if (bth != null) {
       // Border size should always use direct pixel values, not tokens
-      const v = toCssValue(bth, 'px')!; result[`${brandBase}border-size`] = v
+      const v = toCssValue(bth, 'px')!
+      result[`${brandBase}border-size`] = v
     }
     if (bradVarRef) {
       // Handle brand dimension references like {brand.dimensions.border-radius.md}
@@ -382,7 +479,8 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       const mapped = pickSizeTokenByNumeric(brad)
       if (mapped) result[`${brandBase}border-radius`] = `var(${tokenSize(mapped)})`
       else {
-        const v = toCssValue(brad, 'px')!; result[`${brandBase}border-radius`] = v
+        const v = toCssValue(brad, 'px')!
+        result[`${brandBase}border-radius`] = v
       }
     }
 
@@ -391,7 +489,11 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     const brandTextRefBase = brandTextBase
     // Extract text color value - handle both direct values and $value wrapper
     let tcolorRaw = spec?.elements?.text?.color
-    if (tcolorRaw && typeof tcolorRaw === 'object' && typeof (tcolorRaw as any)['$value'] === 'string') {
+    if (
+      tcolorRaw &&
+      typeof tcolorRaw === 'object' &&
+      typeof (tcolorRaw as any)['$value'] === 'string'
+    ) {
       tcolorRaw = (tcolorRaw as any)['$value']
     }
     // Check if it's a palette reference first, before calling coerceToVarRef
@@ -400,15 +502,27 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
 
     // Extract alert, warning, success values from layer elements - handle both direct values and $value wrapper
     let talertRaw = spec?.elements?.text?.alert
-    if (talertRaw && typeof talertRaw === 'object' && typeof (talertRaw as any)['$value'] === 'string') {
+    if (
+      talertRaw &&
+      typeof talertRaw === 'object' &&
+      typeof (talertRaw as any)['$value'] === 'string'
+    ) {
       talertRaw = (talertRaw as any)['$value']
     }
     let twarnRaw = spec?.elements?.text?.warning
-    if (twarnRaw && typeof twarnRaw === 'object' && typeof (twarnRaw as any)['$value'] === 'string') {
+    if (
+      twarnRaw &&
+      typeof twarnRaw === 'object' &&
+      typeof (twarnRaw as any)['$value'] === 'string'
+    ) {
       twarnRaw = (twarnRaw as any)['$value']
     }
     let tsuccessRaw = spec?.elements?.text?.success
-    if (tsuccessRaw && typeof tsuccessRaw === 'object' && typeof (tsuccessRaw as any)['$value'] === 'string') {
+    if (
+      tsuccessRaw &&
+      typeof tsuccessRaw === 'object' &&
+      typeof (tsuccessRaw as any)['$value'] === 'string'
+    ) {
       tsuccessRaw = (tsuccessRaw as any)['$value']
     }
 
@@ -416,7 +530,6 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     const talertVarRef = coerceToVarRef(talertRaw)
     const twarnVarRef = coerceToVarRef(twarnRaw)
     const tsuccessVarRef = coerceToVarRef(tsuccessRaw)
-
 
     // Also resolve for hex calculations (used for AA compliance)
     const talert = resolveRef(talertRaw)
@@ -430,7 +543,7 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       const useMode = tcolorPalette.refMode ?? mode
       const levelPart = tcolorPalette.level === 'primary' ? 'primary' : tcolorPalette.level
       const rawType = tcolorPalette.type || 'on-tone'
-      const prop = (rawType === 'tone' || rawType === 'on-tone') ? `color_${rawType}` : rawType
+      const prop = rawType === 'tone' || rawType === 'on-tone' ? `color_${rawType}` : rawType
       const paletteVarName = buildPaletteVarName(useMode, tcolorPalette.paletteKey, levelPart, prop)
       // Always use the var() reference directly - don't try to dereference from paletteVars
       // The palette variable will resolve correctly when CSS vars are applied
@@ -490,30 +603,68 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     result[`${brandTextBase}low-emphasis`] = `var(${textEmphasisVar(mode, 'low')})`
     // Status colors: core color → step within its token family → fallback to surface on-tone (AA with opacity considered)
     // Support both old format (brand.light.*) and new format (brand.modes.light.*)
-    const coreAlert = resolveRef(`{brand.modes.${mode}.palettes.core-colors.alert}`) ?? resolveRef(`{brand.${mode}.palettes.core-colors.alert}`) ?? resolveRef(`{brand.${mode}.palettes.core.alert}`)
-    const coreWarn = resolveRef(`{brand.modes.${mode}.palettes.core-colors.warning}`) ?? resolveRef(`{brand.${mode}.palettes.core-colors.warning}`) ?? resolveRef(`{brand.${mode}.palettes.core.warning}`)
-    const coreSuccess = resolveRef(`{brand.modes.${mode}.palettes.core-colors.success}`) ?? resolveRef(`{brand.${mode}.palettes.core-colors.success}`) ?? resolveRef(`{brand.${mode}.palettes.core.success}`)
-    const alertHex = typeof (talert ?? coreAlert) === 'string' ? String(talert ?? coreAlert) : undefined
+    const coreAlert =
+      resolveRef(`{brand.modes.${mode}.palettes.core-colors.alert}`) ??
+      resolveRef(`{brand.${mode}.palettes.core-colors.alert}`) ??
+      resolveRef(`{brand.${mode}.palettes.core.alert}`)
+    const coreWarn =
+      resolveRef(`{brand.modes.${mode}.palettes.core-colors.warning}`) ??
+      resolveRef(`{brand.${mode}.palettes.core-colors.warning}`) ??
+      resolveRef(`{brand.${mode}.palettes.core.warning}`)
+    const coreSuccess =
+      resolveRef(`{brand.modes.${mode}.palettes.core-colors.success}`) ??
+      resolveRef(`{brand.${mode}.palettes.core-colors.success}`) ??
+      resolveRef(`{brand.${mode}.palettes.core.success}`)
+    const alertHex =
+      typeof (talert ?? coreAlert) === 'string' ? String(talert ?? coreAlert) : undefined
     const warnHex = typeof (twarn ?? coreWarn) === 'string' ? String(twarn ?? coreWarn) : undefined
-    const successHex = typeof (tsuccess ?? coreSuccess) === 'string' ? String(tsuccess ?? coreSuccess) : undefined
+    const successHex =
+      typeof (tsuccess ?? coreSuccess) === 'string' ? String(tsuccess ?? coreSuccess) : undefined
     if (surfaceHex || surfPalette) {
       const bgHex = surfPalette
-        ? (paletteVars?.[buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')] || readCssVar(buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')) || surfaceHex || '')
-        : (readIfCssVarOrHex(surfaceHex) || '')
+        ? paletteVars?.[buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')] ||
+          readCssVar(buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')) ||
+          surfaceHex ||
+          ''
+        : readIfCssVarOrHex(surfaceHex) || ''
       const textHighOpacity = (() => {
         if (surfPalette) {
-          const hiVarName = buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'high-emphasis')
+          const hiVarName = buildPaletteVar(
+            surfPalette.paletteKey,
+            surfPalette.level,
+            'high-emphasis',
+          )
           const hi = paletteVars?.[hiVarName] || readCssVar(hiVarName)
           const n = typeof hi === 'string' ? Number(hi) : NaN
           return Number.isFinite(n) ? (n <= 1 ? n : n / 100) : 1
         }
         return 1
       })()
-      type Role = { name: 'alert' | 'warning' | 'success'; coreHex?: string; coreToken?: { family: string; level: string }; layerVarRef?: string | null }
+      type Role = {
+        name: 'alert' | 'warning' | 'success'
+        coreHex?: string
+        coreToken?: { family: string; level: string }
+        layerVarRef?: string | null
+      }
       const roles: Role[] = [
-        { name: 'alert', coreHex: alertHex, coreToken: parseCoreTokenRef('alert') || undefined, layerVarRef: talertVarRef },
-        { name: 'warning', coreHex: warnHex, coreToken: parseCoreTokenRef('warning') || undefined, layerVarRef: twarnVarRef },
-        { name: 'success', coreHex: successHex, coreToken: parseCoreTokenRef('success') || undefined, layerVarRef: tsuccessVarRef },
+        {
+          name: 'alert',
+          coreHex: alertHex,
+          coreToken: parseCoreTokenRef('alert') || undefined,
+          layerVarRef: talertVarRef,
+        },
+        {
+          name: 'warning',
+          coreHex: warnHex,
+          coreToken: parseCoreTokenRef('warning') || undefined,
+          layerVarRef: twarnVarRef,
+        },
+        {
+          name: 'success',
+          coreHex: successHex,
+          coreToken: parseCoreTokenRef('success') || undefined,
+          layerVarRef: tsuccessVarRef,
+        },
       ]
       roles.forEach((r) => {
         const brandKey = `${brandTextBase}${r.name}`
@@ -536,21 +687,27 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
       } else {
         const aTok = parseCoreTokenRef('alert')
         if (aTok) result[`${brandTextBase}alert`] = `var(${tokenColor(aTok.family, aTok.level)})`
-        else result[`${brandTextBase}alert`] = `var(${paletteCore(mode, 'alert')}, var(--palette-alert))`
+        else
+          result[`${brandTextBase}alert`] =
+            `var(${paletteCore(mode, 'alert')}, var(--palette-alert))`
       }
       if (twarnVarRef) {
         result[`${brandTextBase}warning`] = twarnVarRef
       } else {
         const wTok = parseCoreTokenRef('warning')
         if (wTok) result[`${brandTextBase}warning`] = `var(${tokenColor(wTok.family, wTok.level)})`
-        else result[`${brandTextBase}warning`] = `var(${paletteCore(mode, 'warning')}, var(--palette-warning))`
+        else
+          result[`${brandTextBase}warning`] =
+            `var(${paletteCore(mode, 'warning')}, var(--palette-warning))`
       }
       if (tsuccessVarRef) {
         result[`${brandTextBase}success`] = tsuccessVarRef
       } else {
         const sTok = parseCoreTokenRef('success')
         if (sTok) result[`${brandTextBase}success`] = `var(${tokenColor(sTok.family, sTok.level)})`
-        else result[`${brandTextBase}success`] = `var(${paletteCore(mode, 'success')}, var(--palette-success))`
+        else
+          result[`${brandTextBase}success`] =
+            `var(${paletteCore(mode, 'success')}, var(--palette-success))`
       }
     }
 
@@ -593,9 +750,10 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     const ionToneVar = coerceToVarRef(ionToneRaw) || coerceToVarRef(itextRaw)
     const ionToneHoverVar = coerceToVarRef(ionToneHoverRaw) || coerceToVarRef(itextHoverRaw)
 
-
     // Helper to get default reference for interactive properties
-    const getDefaultInteractiveRef = (property: 'tone' | 'tone-hover' | 'on-tone' | 'on-tone-hover'): string => {
+    const getDefaultInteractiveRef = (
+      property: 'tone' | 'tone-hover' | 'on-tone' | 'on-tone-hover',
+    ): string => {
       if (property === 'tone') {
         return `var(${paletteCore(mode, 'interactive', 'default', 'tone')}, var(${paletteCore(mode, 'interactive', 'tone')}))`
       } else if (property === 'tone-hover') {
@@ -662,7 +820,8 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
         const num = Number(v)
         if (Number.isFinite(num)) {
           const normalized = num <= 1 ? num : num / 100
-          result[`${brandInterBase}high-emphasis`] = `var(${tokenOpacity('solid')}, ${String(Math.max(0, Math.min(1, normalized)))})`
+          result[`${brandInterBase}high-emphasis`] =
+            `var(${tokenOpacity('solid')}, ${String(Math.max(0, Math.min(1, normalized)))})`
         } else {
           result[`${brandInterBase}high-emphasis`] = v
         }
@@ -683,8 +842,10 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
 
     // Generate layer-specific interactive on-tone variables for UIKit references
     // These reference the core palette on-tone variables
-    result[`${brandInterBase}default-on-tone`] = `var(${paletteCore(mode, 'interactive', 'default', 'on-tone')}, var(${paletteCore(mode, 'interactive', 'on-tone')}))`
-    result[`${brandInterBase}hover-on-tone`] = `var(${paletteCore(mode, 'interactive', 'hover', 'on-tone')}, var(${paletteCore(mode, 'interactive', 'on-tone')}))`
+    result[`${brandInterBase}default-on-tone`] =
+      `var(${paletteCore(mode, 'interactive', 'default', 'on-tone')}, var(${paletteCore(mode, 'interactive', 'on-tone')}))`
+    result[`${brandInterBase}hover-on-tone`] =
+      `var(${paletteCore(mode, 'interactive', 'hover', 'on-tone')}, var(${paletteCore(mode, 'interactive', 'on-tone')}))`
   }
 
   // Dynamically process all available layers from the theme
@@ -699,16 +860,16 @@ export function buildLayerVars(tokens: JsonLike, theme: JsonLike, mode: 'light' 
     })
   }
 
-
   // Report layers missing palette surface references (silently via event only)
   if (missingPaletteSurfaces.length > 0) {
     try {
-      window.dispatchEvent(new CustomEvent('missingLayerPaletteRefs', { detail: { layers: missingPaletteSurfaces.slice() } }))
-    } catch { }
+      window.dispatchEvent(
+        new CustomEvent('missingLayerPaletteRefs', {
+          detail: { layers: missingPaletteSurfaces.slice() },
+        }),
+      )
+    } catch {}
   }
 
   return result
 }
-
-
-

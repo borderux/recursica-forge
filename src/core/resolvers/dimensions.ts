@@ -1,12 +1,15 @@
 /**
  * Dimension CSS Variable Resolver
- * 
+ *
  * Generates CSS variables from recursica_brand.json dimension section.
  */
 
 import type { JsonLike } from './tokens'
 import { buildTokenIndex } from './tokens'
-import { resolveTokenReferenceToCssVar, type TokenReferenceContext } from '../utils/tokenReferenceParser'
+import {
+  resolveTokenReferenceToCssVar,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
 
 /**
  * Recursively traverses dimension object and generates CSS variables
@@ -17,7 +20,7 @@ function traverseDimensions(
   vars: Record<string, string>,
   tokenIndex: ReturnType<typeof buildTokenIndex>,
   theme: JsonLike,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): void {
   if (obj == null || typeof obj !== 'object') return
 
@@ -37,7 +40,7 @@ function traverseDimensions(
       // Check if value is a token reference (e.g., {tokens.sizes.2x})
       if (typeof val === 'string') {
         const context: TokenReferenceContext = {
-          tokenIndex
+          tokenIndex,
         }
         const cssVar = resolveTokenReferenceToCssVar(val, context)
         if (cssVar) {
@@ -73,7 +76,7 @@ function traverseDimensions(
 
 /**
  * Builds CSS variables from recursica_brand.json dimension section
- * 
+ *
  * @param tokens - Tokens JSON for resolving token references
  * @param theme - Brand JSON containing dimension definitions
  * @param mode - 'light' or 'dark'
@@ -82,11 +85,11 @@ function traverseDimensions(
 export function buildDimensionVars(
   tokens: JsonLike,
   theme: JsonLike,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): Record<string, string> {
   const vars: Record<string, string> = {}
   const tokenIndex = buildTokenIndex(tokens)
-  
+
   const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
   // Dimensions are now at brand level, not mode level
   const dimensions = troot?.dimensions
@@ -95,10 +98,9 @@ export function buildDimensionVars(
     // Dimensions are mode-agnostic, but we still need mode for CSS var naming
     // Generate CSS vars without mode prefix since dimensions are shared
     traverseDimensions(dimensions, [], vars, tokenIndex, theme, mode)
-    
+
     // Dimensions are now using consistent plural forms (general, icons, etc.)
   }
 
   return vars
 }
-

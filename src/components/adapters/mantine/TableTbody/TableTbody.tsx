@@ -15,7 +15,10 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableTbodyProps } from '../../common/TableTbody'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableTbodyProps>(function TableTbody({ children, mantine }, ref) {
+export default React.forwardRef<any, TableTbodyProps>(function TableTbody(
+  { children, mantine },
+  ref,
+) {
   return (
     <Table.Tbody ref={ref} {...mantine}>
       {children}

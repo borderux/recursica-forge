@@ -1,7 +1,7 @@
-import { useThemeMode } from "../../../theme/ThemeModeContext"
+import { useThemeMode } from '../../../theme/ThemeModeContext'
 /**
  * BackgroundToolbar Component
- * 
+ *
  * A reusable toolbar for editing background property (optionally with selected-background)
  * for components.
  */
@@ -35,10 +35,7 @@ export default function BackgroundToolbar({
   config = {},
   onClose,
 }: BackgroundToolbarProps) {
-  const {
-    includeSelected = false,
-    includeTextColor = false,
-  } = config
+  const { includeSelected = false, includeTextColor = false } = config
 
   const { uikit } = useVars()
 
@@ -47,7 +44,7 @@ export default function BackgroundToolbar({
   const { mode } = useThemeMode()
   const structure = useMemo(
     () => parseComponentStructure(componentName, uikit),
-    [componentName, uikit, mode]
+    [componentName, uikit, mode],
   )
 
   const backgroundProp = useMemo(() => {
@@ -55,12 +52,12 @@ export default function BackgroundToolbar({
     // This ensures we get the right prop when layer or variant changes
 
     // Find all background props that match the layer first
-    const layerMatchingProps = structure.props.filter(p => {
+    const layerMatchingProps = structure.props.filter((p) => {
       if (p.name.toLowerCase() !== 'background-color') return false
       if (p.category !== 'colors') return false
 
       // Check layer matching - must match selectedLayer
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath) {
         // If there's a layer in the path, it must match selectedLayer
         if (layerInPath !== selectedLayer) return false
@@ -79,12 +76,14 @@ export default function BackgroundToolbar({
     }
 
     // Among layer-matching props, prefer variant-specific props that match the selected variant
-    const hasVariantSpecificProps = layerMatchingProps.some(p => p.isVariantSpecific && p.variantProp)
+    const hasVariantSpecificProps = layerMatchingProps.some(
+      (p) => p.isVariantSpecific && p.variantProp,
+    )
 
     if (hasVariantSpecificProps) {
       // There are variant-specific props, so we must match ALL active variant dimensions.
       // A prop under text.solid must not match when style='image' just because types='solid'.
-      const variantMatchingProp = layerMatchingProps.find(p => {
+      const variantMatchingProp = layerMatchingProps.find((p) => {
         if (!p.isVariantSpecific || !p.variantProp) return false
         const selectedVariant = selectedVariants[p.variantProp]
         if (!selectedVariant) return false
@@ -100,10 +99,10 @@ export default function BackgroundToolbar({
           // If the path doesn't contain the selected variant value but contains a different
           // value from the same category, this prop belongs to a different variant combination.
           // For style dimension: if style='image' but path has 'text' (another style), reject.
-          const styleVariants = structure.variants.find(v => v.propName === variantKey)
+          const styleVariants = structure.variants.find((v) => v.propName === variantKey)
           if (styleVariants) {
-            const otherValues = styleVariants.variants.filter(v => v !== variantValue)
-            if (otherValues.some(v => p.path.includes(v))) return false
+            const otherValues = styleVariants.variants.filter((v) => v !== variantValue)
+            if (otherValues.some((v) => p.path.includes(v))) return false
           }
         }
         return true
@@ -123,10 +122,10 @@ export default function BackgroundToolbar({
 
   const selectedBackgroundProp = useMemo(() => {
     if (!includeSelected) return undefined
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== 'selected-background-color') return false
       if (p.category !== 'colors') return false
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
@@ -134,10 +133,10 @@ export default function BackgroundToolbar({
 
   const textColorProp = useMemo(() => {
     if (!includeTextColor) return undefined
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== 'text') return false
       if (p.category !== 'colors') return false
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath && layerInPath !== selectedLayer) return false
       // Check variant matching - must match ALL variant dimensions
       if (p.isVariantSpecific && p.variantProp) {
@@ -147,10 +146,10 @@ export default function BackgroundToolbar({
         for (const [variantKey, variantValue] of Object.entries(selectedVariants)) {
           if (!variantValue || variantKey === p.variantProp) continue
           if (p.path.includes(variantValue)) continue
-          const styleVariants = structure.variants.find(v => v.propName === variantKey)
+          const styleVariants = structure.variants.find((v) => v.propName === variantKey)
           if (styleVariants) {
-            const otherValues = styleVariants.variants.filter(v => v !== variantValue)
-            if (otherValues.some(v => p.path.includes(v))) return false
+            const otherValues = styleVariants.variants.filter((v) => v !== variantValue)
+            if (otherValues.some((v) => p.path.includes(v))) return false
           }
         }
         return true

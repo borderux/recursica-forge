@@ -1,5 +1,14 @@
 import type { JsonLike } from '../resolvers/tokens'
-import { tokenColors, tokenColor, tokenColorFamilyName, tokenOpacity, tokenFont, tokenSize, token, unwrapVar } from '../css/cssVarBuilder'
+import {
+  tokenColors,
+  tokenColor,
+  tokenColorFamilyName,
+  tokenOpacity,
+  tokenFont,
+  tokenSize,
+  token,
+  unwrapVar,
+} from '../css/cssVarBuilder'
 import { buildTokenIndex } from '../resolvers/tokens'
 import { buildPaletteVars } from '../resolvers/palettes'
 import { buildLayerVars } from '../resolvers/layers'
@@ -14,13 +23,27 @@ import { findTokenByHex, tokenToCssVar } from '../css/tokenRefs'
 import { suppressCssVarEvents, clearPendingCssVars, updateCssVars } from '../css/updateCssVar'
 import { computeBundleVersion } from './versioning'
 import { readCssVar, readCssVarResolved } from '../css/readCssVar'
-import { resolveTokenReferenceToCssVar, parseTokenReference, extractBraceContent, type TokenReferenceContext } from '../utils/tokenReferenceParser'
+import {
+  resolveTokenReferenceToCssVar,
+  parseTokenReference,
+  extractBraceContent,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
 import { AAComplianceWatcher } from '../compliance/AAComplianceWatcher'
-import { updateCoreColorOnTonesForCompliance, updateCoreColorInteractiveOnToneForCompliance } from '../compliance/coreColorAaCompliance'
+import {
+  updateCoreColorOnTonesForCompliance,
+  updateCoreColorInteractiveOnToneForCompliance,
+} from '../compliance/coreColorAaCompliance'
 import { resolveCssVarToHex } from '../compliance/layerColorStepping'
 import { clearElevationColorMirror } from '../elevation/elevationModeScope'
 import { getComplianceService } from '../compliance/ComplianceService'
-import { clearStoredFonts, saveStoredFonts, getDefaultFonts, deriveFontsFromJson, populateWindowFontUrlMap } from './fontStore'
+import {
+  clearStoredFonts,
+  saveStoredFonts,
+  getDefaultFonts,
+  deriveFontsFromJson,
+  populateWindowFontUrlMap,
+} from './fontStore'
 import { buildStructuralMetadata, type StructuralMetadata } from './structuralMetadata'
 import { clearGlobalRefPreference } from '../css/globalRefInterceptor'
 import { compare, applyPatch, type Operation } from 'fast-json-patch'
@@ -31,12 +54,21 @@ import uikitImport from '../../../recursica_ui-kit.json'
 // Note: Override system removed - tokens are now the single source of truth
 
 type PaletteStore = {
-  opacity: Record<'disabled' | 'overlay' | 'text-high' | 'text-low', { token: string; value: number }>
+  opacity: Record<
+    'disabled' | 'overlay' | 'text-high' | 'text-low',
+    { token: string; value: number }
+  >
   dynamic: Array<{ key: string; title: string; defaultLevel: number; initialFamily?: string }>
   primaryLevels?: Record<string, string>
 }
 
-type ElevationControl = { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number }
+type ElevationControl = {
+  blur: number
+  spread: number
+  offsetX: number
+  offsetY: number
+  opacity: number
+}
 export type ElevationState = {
   controls: Record<'light' | 'dark', Record<string, ElevationControl>>
   colorTokens: Record<string, string>
@@ -74,13 +106,24 @@ const STORAGE_KEYS = {
 
 /** Exported for use by cssDelta and deltaToJson modules — the single source of truth for this key. */
 
-
 function isLocalStorageAvailable(): boolean {
-  try { if (typeof window === 'undefined' || !window.localStorage) return false; const k = '__ls__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true } catch { return false }
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false
+    const k = '__ls__'
+    localStorage.setItem(k, '1')
+    localStorage.removeItem(k)
+    return true
+  } catch {
+    return false
+  }
 }
 
-
-function toTitleCase(label: string): string { return (label || '').replace(/[-_/]+/g, ' ').replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()).trim() }
+function toTitleCase(label: string): string {
+  return (label || '')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase())
+    .trim()
+}
 
 function defaultPaletteStore(): PaletteStore {
   return {
@@ -95,7 +138,7 @@ function defaultPaletteStore(): PaletteStore {
       { key: 'palette-1', title: 'Palette 1', defaultLevel: 500 },
       { key: 'palette-2', title: 'Palette 500', defaultLevel: 500 },
     ],
-    primaryLevels: {}
+    primaryLevels: {},
   }
 }
 
@@ -118,12 +161,12 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
   }
 
   const result: PaletteStore['dynamic'] = []
-  
+
   // First add base palettes if they exist in JSON
   for (const b of base) {
     if (lightPalettes[b.key]) {
       const paletteObj = lightPalettes[b.key]
-      const hasSteps = Object.keys(paletteObj).some(k => !isNaN(parseInt(k, 10)))
+      const hasSteps = Object.keys(paletteObj).some((k) => !isNaN(parseInt(k, 10)))
       if (hasSteps) {
         result.push(b)
       }
@@ -137,19 +180,21 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
     const m = key.match(/^palette-(\d+)$/)
     if (m) {
       const paletteObj = lightPalettes[key]
-      const hasSteps = Object.keys(paletteObj).some(k => !isNaN(parseInt(k, 10)))
+      const hasSteps = Object.keys(paletteObj).some((k) => !isNaN(parseInt(k, 10)))
       if (hasSteps) {
         result.push({
           key,
           title: `Palette ${m[1]}`,
-          defaultLevel: 500
+          defaultLevel: 500,
         })
       }
     }
   }
 
   // Sort extras numerically
-  const extras = result.filter(r => r.key !== 'neutral' && r.key !== 'palette-1' && r.key !== 'palette-2')
+  const extras = result.filter(
+    (r) => r.key !== 'neutral' && r.key !== 'palette-1' && r.key !== 'palette-2',
+  )
   extras.sort((a, b) => {
     const numA = parseInt(a.key.split('-')[1] || '0', 10)
     const numB = parseInt(b.key.split('-')[1] || '0', 10)
@@ -157,8 +202,8 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
   })
 
   return [
-    ...result.filter(r => r.key === 'neutral' || r.key === 'palette-1' || r.key === 'palette-2'),
-    ...extras
+    ...result.filter((r) => r.key === 'neutral' || r.key === 'palette-1' || r.key === 'palette-2'),
+    ...extras,
   ]
 }
 
@@ -170,7 +215,11 @@ type Listener = () => void
  */
 function sortFontTokenObjects(tokens: JsonLike): JsonLike {
   const sorted = JSON.parse(JSON.stringify(tokens)) as JsonLike
-  const tokensRoot: any = (sorted as any)?.tokens?.font ? (sorted as any).tokens : (sorted?.font ? sorted : ((sorted as any)?.tokens || sorted || {}))
+  const tokensRoot: any = (sorted as any)?.tokens?.font
+    ? (sorted as any).tokens
+    : sorted?.font
+      ? sorted
+      : (sorted as any)?.tokens || sorted || {}
 
   if (tokensRoot.font) {
     const font = tokensRoot.font
@@ -178,8 +227,26 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
     // Define semantic ordering for each font category
     // Note: 2xs is smaller than xs, so it comes first
     const sizeOrder = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']
-    const weightOrder = ['thin', 'extra-light', 'light', 'regular', 'medium', 'semi-bold', 'bold', 'extra-bold', 'black']
-    const letterSpacingOrder = ['tightest', 'tighter', 'tight', 'default', 'wide', 'wider', 'widest']
+    const weightOrder = [
+      'thin',
+      'extra-light',
+      'light',
+      'regular',
+      'medium',
+      'semi-bold',
+      'bold',
+      'extra-bold',
+      'black',
+    ]
+    const letterSpacingOrder = [
+      'tightest',
+      'tighter',
+      'tight',
+      'default',
+      'wide',
+      'wider',
+      'widest',
+    ]
     const lineHeightOrder = ['shortest', 'shorter', 'short', 'default', 'tall', 'taller', 'tallest']
 
     const sortCategory = (category: string, order: string[]) => {
@@ -275,21 +342,25 @@ class VarsStore {
   private paletteVarsChangedTimeout: ReturnType<typeof setTimeout> | null = null
   private hasRunInitialReset: boolean = false
   private complianceScanTimeout: ReturnType<typeof setTimeout> | null = null
-  
+
   // Undo/Redo state
   private undoStack: Operation[][] = []
   private redoStack: Operation[][] = []
   private lastCommittedState: string = ''
   private commitTimeout: ReturnType<typeof setTimeout> | null = null
   private readonly UNDO_LIMIT = 50
-  
+
   /** Read-only structural metadata (what keys/palettes/layers exist) */
   public structure: StructuralMetadata | null = null
 
   private getTokensRoot(t?: any): any {
     const obj = t || this.state?.tokens
     if (!obj || typeof obj !== 'object') return {}
-    if (obj.tokens && typeof obj.tokens === 'object' && (obj.tokens.colors || obj.tokens.font || obj.tokens.sizes || obj.tokens.opacities)) {
+    if (
+      obj.tokens &&
+      typeof obj.tokens === 'object' &&
+      (obj.tokens.colors || obj.tokens.font || obj.tokens.sizes || obj.tokens.opacities)
+    ) {
       return obj.tokens
     }
     return obj
@@ -297,7 +368,9 @@ class VarsStore {
   /** The allVars map produced by the most recent recomputeAndApplyAll (for snapshotting) */
   private lastComputedVars: Record<string, string> = {}
   /** Exposes the pre-delta computed vars for clean CSS snapshotting (no stale delta pollution). */
-  public getComputedCssVars(): Record<string, string> { return { ...this.lastComputedVars } }
+  public getComputedCssVars(): Record<string, string> {
+    return { ...this.lastComputedVars }
+  }
   /**
    * Deep-cloned copy of the original uikit JSON taken at init time, before any in-place
    * mutations from updateUIKitValue. Used by handleReset to build CSS vars from the truly
@@ -343,7 +416,11 @@ class VarsStore {
         }
 
         tokensRaw = initKey(STORAGE_KEYS.editedTokens, STORAGE_KEYS.importedTokens, tokensRaw)
-        themeImportRaw = initKey(STORAGE_KEYS.editedBrand, STORAGE_KEYS.importedBrand, themeImportRaw)
+        themeImportRaw = initKey(
+          STORAGE_KEYS.editedBrand,
+          STORAGE_KEYS.importedBrand,
+          themeImportRaw,
+        )
         uikitRaw = initKey(STORAGE_KEYS.editedUikit, STORAGE_KEYS.importedUikit, uikitRaw)
 
         // Migration: the brand's per-mode container was renamed `themes` → `modes`. State
@@ -363,7 +440,11 @@ class VarsStore {
           const parsed = JSON.parse(after)
           if (isBrand) themeImportRaw = parsed
           else uikitRaw = parsed
-          try { localStorage.setItem(editedKey, after) } catch { /* noop */ }
+          try {
+            localStorage.setItem(editedKey, after)
+          } catch {
+            /* noop */
+          }
         }
         if (themeImportRaw) {
           const brandRoot = themeImportRaw.brand ?? themeImportRaw
@@ -374,7 +455,11 @@ class VarsStore {
             }
             for (const key of Object.keys(brandRoot)) delete brandRoot[key]
             Object.assign(brandRoot, rebuilt)
-            try { localStorage.setItem(STORAGE_KEYS.editedBrand, JSON.stringify(themeImportRaw)) } catch { /* noop */ }
+            try {
+              localStorage.setItem(STORAGE_KEYS.editedBrand, JSON.stringify(themeImportRaw))
+            } catch {
+              /* noop */
+            }
           }
         }
 
@@ -382,18 +467,23 @@ class VarsStore {
         // were incorrectly stored with a spurious `.color.` subgroup that doesn't exist
         // (e.g. core-colors.alert.color.tone → core-colors.alert.tone).
         if (themeImportRaw) {
-          let themeStr = typeof themeImportRaw === 'string' ? themeImportRaw : JSON.stringify(themeImportRaw)
+          let themeStr =
+            typeof themeImportRaw === 'string' ? themeImportRaw : JSON.stringify(themeImportRaw)
           const fixedStr = themeStr.replace(
             /\{brand\.modes\.(light|dark)\.palettes\.core-colors\.([^.}]+)\.color\.(tone|on-tone|interactive)\}/g,
-            '{brand.modes.$1.palettes.core-colors.$2.$3}'
+            '{brand.modes.$1.palettes.core-colors.$2.$3}',
           )
           if (fixedStr !== themeStr) {
             themeImportRaw = JSON.parse(fixedStr)
-            try { localStorage.setItem(STORAGE_KEYS.editedBrand, fixedStr) } catch { /* noop */ }
+            try {
+              localStorage.setItem(STORAGE_KEYS.editedBrand, fixedStr)
+            } catch {
+              /* noop */
+            }
           }
         }
       } catch (err) {
-        console.error("Failed to initialize storage keys", err)
+        console.error('Failed to initialize storage keys', err)
       }
     }
 
@@ -448,7 +538,7 @@ class VarsStore {
         // Store URLs in window.__fontUrlMap so ensureFontLoaded can look them up
         // synchronously before fontUtils' async module-level fontUrlMap is populated.
         if (!(window as any).__fontUrlMap) {
-          (window as any).__fontUrlMap = new Map<string, string>()
+          ;(window as any).__fontUrlMap = new Map<string, string>()
         }
         const urlMap = (window as any).__fontUrlMap as Map<string, string>
 
@@ -465,7 +555,8 @@ class VarsStore {
             if (val) {
               const cleanVal = val.replace(/^["']|["']$/g, '')
               // Access com.google.fonts as a single key, not nested properties
-              const googleFontsExt = rec?.$extensions?.['com.google.fonts'] || rec?.$extensions?.com?.google?.fonts
+              const googleFontsExt =
+                rec?.$extensions?.['com.google.fonts'] || rec?.$extensions?.com?.google?.fonts
               const url = googleFontsExt?.url
               if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
                 urlMap.set(cleanVal, url)
@@ -507,7 +598,7 @@ class VarsStore {
     complianceService.connect(
       () => this.state.tokens,
       () => this.state.theme,
-      (theme: JsonLike) => this.writeState({ theme }) // persist only — writeState never triggers recompute
+      (theme: JsonLike) => this.writeState({ theme }), // persist only — writeState never triggers recompute
     )
 
     // Compliance is read-only — it only flags issues, never modifies CSS vars or JSON.
@@ -520,10 +611,18 @@ class VarsStore {
   // initAAWatcher is no longer needed — aaWatcher is created in constructor
   // and compliance runs synchronously inside recomputeAndApplyAll().
 
-  getState(): VarsState { return this.state }
-  subscribe(listener: Listener) { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
-  private emit() { this.listeners.forEach((l) => l()) }
-
+  getState(): VarsState {
+    return this.state
+  }
+  subscribe(listener: Listener) {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+  private emit() {
+    this.listeners.forEach((l) => l())
+  }
 
   /**
    * Pure persistence: updates in-memory state and emits to React subscribers.
@@ -535,10 +634,13 @@ class VarsStore {
 
     if (this.lsAvailable) {
       try {
-        if (next.tokens) localStorage.setItem(STORAGE_KEYS.editedTokens, JSON.stringify(this.state.tokens))
-        if (next.theme) localStorage.setItem(STORAGE_KEYS.editedBrand, JSON.stringify(this.state.theme))
-        if (next.uikit) localStorage.setItem(STORAGE_KEYS.editedUikit, JSON.stringify(this.state.uikit))
-      } catch { }
+        if (next.tokens)
+          localStorage.setItem(STORAGE_KEYS.editedTokens, JSON.stringify(this.state.tokens))
+        if (next.theme)
+          localStorage.setItem(STORAGE_KEYS.editedBrand, JSON.stringify(this.state.theme))
+        if (next.uikit)
+          localStorage.setItem(STORAGE_KEYS.editedUikit, JSON.stringify(this.state.uikit))
+      } catch {}
     }
 
     // Update AA watcher if tokens or theme changed
@@ -565,13 +667,13 @@ class VarsStore {
   private commitState() {
     const currentState = this.getCommitableState()
     const currentStr = JSON.stringify(currentState)
-    
+
     if (currentStr === this.lastCommittedState) return // No changes
 
     const lastState = JSON.parse(this.lastCommittedState)
     // To undo, we go from currentState backwards to lastState
     const inversePatch = compare(currentState, lastState)
-    
+
     if (inversePatch.length > 0) {
       this.undoStack.push(inversePatch)
       if (this.undoStack.length > this.UNDO_LIMIT) {
@@ -582,51 +684,55 @@ class VarsStore {
     }
   }
 
-  public canUndo(): boolean { return this.undoStack.length > 0 }
-  public canRedo(): boolean { return this.redoStack.length > 0 }
+  public canUndo(): boolean {
+    return this.undoStack.length > 0
+  }
+  public canRedo(): boolean {
+    return this.redoStack.length > 0
+  }
 
   public undo(): boolean {
     if (!this.canUndo()) return false
-    
+
     if (this.commitTimeout) {
       clearTimeout(this.commitTimeout)
       this.commitState()
     }
-    
+
     const inversePatch = this.undoStack.pop()!
     const currentState = this.getCommitableState()
-    
+
     // Compute forward patch for redo BEFORE applying inverse
     const forwardPatch = compare(currentState, JSON.parse(this.lastCommittedState))
-    
+
     const nextState = cloneJSON(currentState)
     applyPatch(nextState, inversePatch)
-    
+
     // Calculate accurate forward patch to go from nextState to currentState
     const exactForwardPatch = compare(nextState, currentState)
     this.redoStack.push(exactForwardPatch)
-    
+
     this.applyHistoryState(nextState)
     return true
   }
 
   public redo(): boolean {
     if (!this.canRedo()) return false
-    
+
     if (this.commitTimeout) {
       clearTimeout(this.commitTimeout)
       this.commitState()
     }
-    
+
     const forwardPatch = this.redoStack.pop()!
     const currentState = this.getCommitableState()
-    
+
     const nextState = cloneJSON(currentState)
     applyPatch(nextState, forwardPatch)
-    
+
     const newInversePatch = compare(nextState, currentState)
     this.undoStack.push(newInversePatch)
-    
+
     this.applyHistoryState(nextState)
     return true
   }
@@ -634,11 +740,11 @@ class VarsStore {
   private applyHistoryState(historyState: any) {
     this.state = {
       ...this.state,
-      ...historyState
+      ...historyState,
     }
-    
+
     this.lastCommittedState = JSON.stringify(this.getCommitableState())
-    
+
     // Explicitly write to LS using normal writeState logic, but avoiding scheduleCommit
     if (this.lsAvailable) {
       try {
@@ -646,13 +752,13 @@ class VarsStore {
         localStorage.setItem(STORAGE_KEYS.editedBrand, JSON.stringify(this.state.theme))
         localStorage.setItem(STORAGE_KEYS.editedUikit, JSON.stringify(this.state.uikit))
         // Note: palettes and elevation are not persisted to LS natively in VarsStore (they're restored from other paths or derived), but tracking them in undo stack works perfectly in-memory.
-      } catch { }
+      } catch {}
     }
-    
+
     if (this.aaWatcher) {
       this.aaWatcher.updateTokensAndTheme(this.state.tokens, this.state.theme)
     }
-    
+
     // Re-derive font list from the reverted state to sync localStorage (recursica_fonts)
     const derivedFonts = deriveFontsFromJson(this.state.tokens, this.state.theme)
     saveStoredFonts(derivedFonts)
@@ -660,13 +766,15 @@ class VarsStore {
 
     this.recomputeAndApplyAll()
     this.emit()
-    
+
     // Force all components that read CSS variables from the DOM directly to re-sync
     // Defer the dispatch so the browser has a tick to update getComputedStyle
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('cssVarsReset'))
-        window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }))
+        window.dispatchEvent(
+          new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }),
+        )
       }, 50)
     }
   }
@@ -703,12 +811,15 @@ class VarsStore {
     this.complianceScanTimeout = setTimeout(() => {
       try {
         getComplianceService().runFullScan()
-      } catch { }
+      } catch {}
       this.complianceScanTimeout = null
     }, 500)
   }
 
-  public bumpVersion() { this.state = { ...this.state, version: (this.state.version || 0) + 1 }; this.emit() }
+  public bumpVersion() {
+    this.state = { ...this.state, version: (this.state.version || 0) + 1 }
+    this.emit()
+  }
 
   public deleteScale(scaleKeyToDelete: string) {
     const deletedNumStr = scaleKeyToDelete.match(/^scale-(\d+)$/)?.[1]
@@ -730,33 +841,39 @@ class VarsStore {
       for (let i = 0; i < style.length; i++) {
         if (style[i].includes(`_colors_${scaleKeyToDelete}_`)) toRemove.push(style[i])
       }
-      toRemove.forEach(p => style.removeProperty(p))
+      toRemove.forEach((p) => style.removeProperty(p))
     }
 
     let finalStateStr = JSON.stringify({
       ...stateObj,
-      tokens: { ...stateObj.tokens, tokens: { ...stateObj.tokens?.tokens, colors: colorsRoot } }
+      tokens: { ...stateObj.tokens, tokens: { ...stateObj.tokens?.tokens, colors: colorsRoot } },
     })
 
     // Renumber remaining scales to close the gap
     const remainingScales = Object.keys(colorsRoot)
-      .filter(k => k.startsWith('scale-'))
-      .map(k => parseInt(k.replace('scale-', ''), 10))
+      .filter((k) => k.startsWith('scale-'))
+      .map((k) => parseInt(k.replace('scale-', ''), 10))
       .sort((a, b) => a - b)
-    
+
     let expectedNum = 1
     for (const currentNum of remainingScales) {
       if (currentNum > expectedNum) {
         const oldKey = `scale-${String(currentNum).padStart(2, '0')}`
         const newKey = `scale-${String(expectedNum).padStart(2, '0')}`
-        
+
         // Update JSON references
-        finalStateStr = finalStateStr.replace(new RegExp(`\\{tokens\\.colors\\.${oldKey}\\.`, 'g'), `{tokens.colors.${newKey}.`)
+        finalStateStr = finalStateStr.replace(
+          new RegExp(`\\{tokens\\.colors\\.${oldKey}\\.`, 'g'),
+          `{tokens.colors.${newKey}.`,
+        )
         // Update CSS variables string
-        finalStateStr = finalStateStr.replace(new RegExp(`_colors_${oldKey}_`, 'g'), `_colors_${newKey}_`)
+        finalStateStr = finalStateStr.replace(
+          new RegExp(`_colors_${oldKey}_`, 'g'),
+          `_colors_${newKey}_`,
+        )
         // Update object keys
         finalStateStr = finalStateStr.replace(new RegExp(`"${oldKey}"`, 'g'), `"${newKey}"`)
-        
+
         // Clear old CSS vars from DOM
         if (typeof document !== 'undefined') {
           const style = document.documentElement.style
@@ -764,7 +881,7 @@ class VarsStore {
           for (let i = 0; i < style.length; i++) {
             if (style[i].includes(`_colors_${oldKey}_`)) toRemove.push(style[i])
           }
-          toRemove.forEach(p => style.removeProperty(p))
+          toRemove.forEach((p) => style.removeProperty(p))
         }
       }
       expectedNum++
@@ -781,9 +898,18 @@ class VarsStore {
 
     // 1. Replace all references to the deleted palette with the fallback palette
     let stateStr = JSON.stringify(this.state)
-    stateStr = stateStr.replace(new RegExp(`\\{brand\\.palettes\\.${paletteKeyToDelete}\\.`, 'g'), `{brand.palettes.${fallbackPaletteKey}.`)
-    stateStr = stateStr.replace(new RegExp(`\\{brand\\.modes\\.(light|dark)\\.palettes\\.${paletteKeyToDelete}\\.`, 'g'), `{brand.modes.$1.palettes.${fallbackPaletteKey}.`)
-    stateStr = stateStr.replace(new RegExp(`_palettes_${paletteKeyToDelete}_`, 'g'), `_palettes_${fallbackPaletteKey}_`)
+    stateStr = stateStr.replace(
+      new RegExp(`\\{brand\\.palettes\\.${paletteKeyToDelete}\\.`, 'g'),
+      `{brand.palettes.${fallbackPaletteKey}.`,
+    )
+    stateStr = stateStr.replace(
+      new RegExp(`\\{brand\\.modes\\.(light|dark)\\.palettes\\.${paletteKeyToDelete}\\.`, 'g'),
+      `{brand.modes.$1.palettes.${fallbackPaletteKey}.`,
+    )
+    stateStr = stateStr.replace(
+      new RegExp(`_palettes_${paletteKeyToDelete}_`, 'g'),
+      `_palettes_${fallbackPaletteKey}_`,
+    )
 
     // Clear from DOM immediately
     if (typeof document !== 'undefined') {
@@ -792,12 +918,14 @@ class VarsStore {
       for (let i = 0; i < style.length; i++) {
         if (style[i].includes(`_palettes_${paletteKeyToDelete}_`)) toRemove.push(style[i])
       }
-      toRemove.forEach(p => style.removeProperty(p))
+      toRemove.forEach((p) => style.removeProperty(p))
     }
 
     const stateObj = JSON.parse(stateStr)
     if (stateObj.palettes && stateObj.palettes.dynamic) {
-      stateObj.palettes.dynamic = stateObj.palettes.dynamic.filter((p: any) => p.key !== paletteKeyToDelete)
+      stateObj.palettes.dynamic = stateObj.palettes.dynamic.filter(
+        (p: any) => p.key !== paletteKeyToDelete,
+      )
     }
 
     const modes = stateObj.theme?.brand?.modes || stateObj.theme?.modes || stateObj.theme
@@ -823,9 +951,18 @@ class VarsStore {
         const newKey = `palette-${expectedNum}`
 
         // Update references in JSON string
-        finalStateStr = finalStateStr.replace(new RegExp(`\\{brand\\.palettes\\.${oldKey}\\.`, 'g'), `{brand.palettes.${newKey}.`)
-        finalStateStr = finalStateStr.replace(new RegExp(`\\{brand\\.modes\\.(light|dark)\\.palettes\\.${oldKey}\\.`, 'g'), `{brand.modes.$1.palettes.${newKey}.`)
-        finalStateStr = finalStateStr.replace(new RegExp(`_palettes_${oldKey}_`, 'g'), `_palettes_${newKey}_`)
+        finalStateStr = finalStateStr.replace(
+          new RegExp(`\\{brand\\.palettes\\.${oldKey}\\.`, 'g'),
+          `{brand.palettes.${newKey}.`,
+        )
+        finalStateStr = finalStateStr.replace(
+          new RegExp(`\\{brand\\.modes\\.(light|dark)\\.palettes\\.${oldKey}\\.`, 'g'),
+          `{brand.modes.$1.palettes.${newKey}.`,
+        )
+        finalStateStr = finalStateStr.replace(
+          new RegExp(`_palettes_${oldKey}_`, 'g'),
+          `_palettes_${newKey}_`,
+        )
         finalStateStr = finalStateStr.replace(new RegExp(`"${oldKey}"`, 'g'), `"${newKey}"`)
 
         // Clear old CSS vars from DOM
@@ -835,7 +972,7 @@ class VarsStore {
           for (let i = 0; i < style.length; i++) {
             if (style[i].includes(`_palettes_${oldKey}_`)) toRemove.push(style[i])
           }
-          toRemove.forEach(p => style.removeProperty(p))
+          toRemove.forEach((p) => style.removeProperty(p))
         }
       }
       expectedNum++
@@ -846,7 +983,16 @@ class VarsStore {
   }
 
   public deleteFont(fontIdToDelete: string, fallbackPositionId: string) {
-    const ORDER = ['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary']
+    const ORDER = [
+      'primary',
+      'secondary',
+      'tertiary',
+      'quaternary',
+      'quinary',
+      'senary',
+      'septenary',
+      'octonary',
+    ]
 
     // 1. Update recursica_fonts in localStorage — remove deleted, renumber kept
     const storedFontsRaw = localStorage.getItem('recursica_fonts')
@@ -857,7 +1003,7 @@ class VarsStore {
     // deletion, regardless of which font was deleted.  Remaining fonts shift down to fill gaps.
     const lastPosition = ORDER[storedFonts.length - 1]
 
-    const keptFonts = storedFonts.filter(f => f.id !== fontIdToDelete)
+    const keptFonts = storedFonts.filter((f) => f.id !== fontIdToDelete)
     keptFonts.forEach((f, newIndex) => {
       f.id = ORDER[newIndex] || `custom-${newIndex + 1}`
     })
@@ -869,7 +1015,7 @@ class VarsStore {
     let stateStr = JSON.stringify(this.state)
     stateStr = stateStr.replace(
       new RegExp(`\\{brand\\.fonts\\.${lastPosition}\\}`, 'g'),
-      `{brand.fonts.${fallbackPositionId}}`
+      `{brand.fonts.${fallbackPositionId}}`,
     )
 
     // 3. Clear CSS vars for the stale last position and the deleted font's typeface slot
@@ -882,13 +1028,12 @@ class VarsStore {
           toRemove.push(prop)
         }
       }
-      toRemove.forEach(p => style.removeProperty(p))
+      toRemove.forEach((p) => style.removeProperty(p))
     }
 
     this.writeState(JSON.parse(stateStr))
     this.syncFontsToTokens()
   }
-
 
   setTokens(next: JsonLike) {
     this.writeState({ tokens: next })
@@ -900,7 +1045,9 @@ class VarsStore {
    * Update tokens JSON in-memory WITHOUT triggering recomputeAndApplyAll.
    * Use when the CSS var is already set via updateCssVar and you only need JSON sync.
    */
-  setTokensSilent(next: JsonLike) { this.writeState({ tokens: next }) }
+  setTokensSilent(next: JsonLike) {
+    this.writeState({ tokens: next })
+  }
   setTheme(next: JsonLike) {
     this.writeState({ theme: next })
     if (!this.isRecomputing) {
@@ -912,7 +1059,9 @@ class VarsStore {
    * Use when the CSS var is already set via updateCssVar and you only need JSON sync.
    * This prevents the recompute from overwriting other CSS var changes (e.g. interactive color reset bug).
    */
-  setThemeSilent(next: JsonLike) { this.writeState({ theme: next }) }
+  setThemeSilent(next: JsonLike) {
+    this.writeState({ theme: next })
+  }
   /**
    * Get a deep clone of the current theme JSON from the store.
    * Always use this instead of cloning React state (themeJson) to ensure
@@ -920,8 +1069,8 @@ class VarsStore {
    */
 
   hasUserImportedFiles(): boolean {
-    if (!this.lsAvailable) return false;
-    return localStorage.getItem('recursica_has_imported') === 'true';
+    if (!this.lsAvailable) return false
+    return localStorage.getItem('recursica_has_imported') === 'true'
   }
 
   public getLatestThemeCopy(): any {
@@ -934,7 +1083,16 @@ class VarsStore {
       const storedFonts = JSON.parse(storedFontsRaw)
       if (!Array.isArray(storedFonts)) return
 
-      const ORDER_SET = new Set(['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary'])
+      const ORDER_SET = new Set([
+        'primary',
+        'secondary',
+        'tertiary',
+        'quaternary',
+        'quinary',
+        'senary',
+        'septenary',
+        'octonary',
+      ])
 
       // ── Tokens: rebuild typefaces + families ────────────────────────────────
       const tokens = JSON.parse(JSON.stringify(this.state.tokens))
@@ -946,48 +1104,80 @@ class VarsStore {
 
       // Build lookup from slug → existing named entry to preserve metadata (variants, $type, $extensions)
       const existingBySlug: Record<string, any> = {}
-      Object.keys(typefaces).filter(k => !k.startsWith('$') && !ORDER_SET.has(k)).forEach(k => {
-        existingBySlug[k] = JSON.parse(JSON.stringify(typefaces[k]))
-      })
+      Object.keys(typefaces)
+        .filter((k) => !k.startsWith('$') && !ORDER_SET.has(k))
+        .forEach((k) => {
+          existingBySlug[k] = JSON.parse(JSON.stringify(typefaces[k]))
+        })
       // Also handle legacy structure: ORDER keys directly on typefaces carrying real values
-      Object.keys(typefaces).filter(k => ORDER_SET.has(k)).forEach(seqKey => {
-        const entry = typefaces[seqKey]
-        if (!entry) return
-        const rawValue = entry.$value
-        if (typeof rawValue === 'string' && rawValue.startsWith('{')) return
-        let familyName = ''
-        if (Array.isArray(rawValue) && rawValue.length > 0) {
-          familyName = typeof rawValue[0] === 'string' ? rawValue[0].trim().replace(/^["']|["']$/g, '').split(',')[0].trim() : ''
-        } else if (typeof rawValue === 'string') {
-          familyName = rawValue.trim().replace(/^["']|["']$/g, '').split(',')[0].trim()
-        }
-        if (familyName) {
-          const slug = familyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-          if (!existingBySlug[slug]) existingBySlug[slug] = JSON.parse(JSON.stringify(entry))
-        }
-      })
+      Object.keys(typefaces)
+        .filter((k) => ORDER_SET.has(k))
+        .forEach((seqKey) => {
+          const entry = typefaces[seqKey]
+          if (!entry) return
+          const rawValue = entry.$value
+          if (typeof rawValue === 'string' && rawValue.startsWith('{')) return
+          let familyName = ''
+          if (Array.isArray(rawValue) && rawValue.length > 0) {
+            familyName =
+              typeof rawValue[0] === 'string'
+                ? rawValue[0]
+                    .trim()
+                    .replace(/^["']|["']$/g, '')
+                    .split(',')[0]
+                    .trim()
+                : ''
+          } else if (typeof rawValue === 'string') {
+            familyName = rawValue
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .split(',')[0]
+              .trim()
+          }
+          if (familyName) {
+            const slug = familyName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-+|-+$/g, '')
+            if (!existingBySlug[slug]) existingBySlug[slug] = JSON.parse(JSON.stringify(entry))
+          }
+        })
 
       // Clear all font entries, keep only $ metadata
-      Object.keys(typefaces).forEach(k => { if (!k.startsWith('$')) delete typefaces[k] })
-      Object.keys(families).forEach(k => { if (!k.startsWith('$')) delete families[k] })
+      Object.keys(typefaces).forEach((k) => {
+        if (!k.startsWith('$')) delete typefaces[k]
+      })
+      Object.keys(families).forEach((k) => {
+        if (!k.startsWith('$')) delete families[k]
+      })
 
       // ── Brand: rebuild fonts (primary/secondary/tertiary aliases) ────────────
       const theme = JSON.parse(JSON.stringify(this.state.theme))
       const brandRoot = (theme as any)?.brand || theme
       const levelsGroup: any = { $type: 'fontFamily' }
 
-      storedFonts.forEach(font => {
+      storedFonts.forEach((font) => {
         if (!font.id || !font.family) return
-        const slug = font.slug ||
-          font.family.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-        const cleanFamily = font.family.trim().replace(/^["']|["']$/g, '').split(',')[0].trim()
+        const slug =
+          font.slug ||
+          font.family
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+        const cleanFamily = font.family
+          .trim()
+          .replace(/^["']|["']$/g, '')
+          .split(',')[0]
+          .trim()
         const quotedName = cleanFamily.includes(' ') ? `"${cleanFamily}"` : cleanFamily
 
         // Preserve existing generic fallback from the token's array $value if not on font.category
         const existing = existingBySlug[slug] || {}
-        const existingGeneric = Array.isArray(existing.$value) && existing.$value.length > 1
-          ? existing.$value[existing.$value.length - 1]
-          : null
+        const existingGeneric =
+          Array.isArray(existing.$value) && existing.$value.length > 1
+            ? existing.$value[existing.$value.length - 1]
+            : null
         const generic = font.category || existingGeneric || 'sans-serif'
 
         // DTCG fontFamily $value: array [familyName, genericFallback]
@@ -1000,7 +1190,10 @@ class VarsStore {
         if (font.url) {
           namedEntry.$extensions = {
             ...(existing.$extensions || {}),
-            'com.google.fonts': { ...(existing.$extensions?.['com.google.fonts'] || {}), url: font.url }
+            'com.google.fonts': {
+              ...(existing.$extensions?.['com.google.fonts'] || {}),
+              url: font.url,
+            },
           }
         } else if (existing.$extensions) {
           namedEntry.$extensions = existing.$extensions
@@ -1024,18 +1217,22 @@ class VarsStore {
     }
   }
 
-
-
   /** Returns the pristine, unmodified uikit JSON (deep-cloned at init time). */
-  getPristineUikit(): JsonLike { return this.pristineUikit }
-  getPristineBrand(): JsonLike { return this.pristineBrand }
+  getPristineUikit(): JsonLike {
+    return this.pristineUikit
+  }
+  getPristineBrand(): JsonLike {
+    return this.pristineBrand
+  }
 
   /** Returns the last user-imported uikit JSON, or pristineUikit if none was ever imported. */
   getImportedUikit(): JsonLike {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedUikit)
       if (stored) return JSON.parse(stored)
-    } catch { /* noop */ }
+    } catch {
+      /* noop */
+    }
     return this.pristineUikit
   }
 
@@ -1044,7 +1241,9 @@ class VarsStore {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedBrand)
       if (stored) return JSON.parse(stored)
-    } catch { /* noop */ }
+    } catch {
+      /* noop */
+    }
     return this.pristineBrand
   }
 
@@ -1053,12 +1252,16 @@ class VarsStore {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedTokens)
       if (stored) return JSON.parse(stored)
-    } catch { /* noop */ }
+    } catch {
+      /* noop */
+    }
     return tokensImport as JsonLike
   }
 
   /** Returns the pristine, unmodified tokens JSON (bundled at build time). */
-  getPristineTokens(): JsonLike { return tokensImport as JsonLike }
+  getPristineTokens(): JsonLike {
+    return tokensImport as JsonLike
+  }
 
   /**
    * Atomically import all three JSON stores (tokens, brand, uikit) and
@@ -1077,13 +1280,20 @@ class VarsStore {
 
     if (files.brand) {
       // Rebuild elevation state from the imported brand JSON, bypass local storage overlays
-      const elevation = this.initElevationState(files.brand, files.tokens ?? this.state.tokens, true)
+      const elevation = this.initElevationState(
+        files.brand,
+        files.tokens ?? this.state.tokens,
+        true,
+      )
 
       // Sync imported palette selections into local storage so they persist properly
       if (this.lsAvailable) {
         try {
-          localStorage.setItem(STORAGE_KEYS.elevationPaletteSelections, JSON.stringify(elevation.paletteSelections))
-        } catch { }
+          localStorage.setItem(
+            STORAGE_KEYS.elevationPaletteSelections,
+            JSON.stringify(elevation.paletteSelections),
+          )
+        } catch {}
       }
 
       this.writeState({ theme: files.brand, elevation })
@@ -1100,7 +1310,7 @@ class VarsStore {
     // from the imported JSON rather than whatever was previously in localStorage.
     const importedFonts = deriveFontsFromJson(
       files.tokens ?? this.state.tokens,
-      files.brand ?? this.state.theme
+      files.brand ?? this.state.theme,
     )
     if (importedFonts.length > 0) {
       saveStoredFonts(importedFonts)
@@ -1122,34 +1332,38 @@ class VarsStore {
     // Edited keys will be re-created by writeState as the user makes changes,
     // which allows detectDirtyData to correctly identify modifications since import.
     if (this.lsAvailable) {
-      try { localStorage.setItem('recursica_has_imported', 'true') } catch {}
+      try {
+        localStorage.setItem('recursica_has_imported', 'true')
+      } catch {}
 
       if (files.tokens) {
-        try { 
+        try {
           localStorage.setItem(STORAGE_KEYS.importedTokens, JSON.stringify(files.tokens))
           localStorage.removeItem(STORAGE_KEYS.editedTokens)
-        } catch { }
+        } catch {}
       }
       if (files.brand) {
-        try { 
+        try {
           localStorage.setItem(STORAGE_KEYS.importedBrand, JSON.stringify(files.brand))
           localStorage.removeItem(STORAGE_KEYS.editedBrand)
-        } catch { }
+        } catch {}
       }
       if (files.uikit) {
-        try { 
+        try {
           localStorage.setItem(STORAGE_KEYS.importedUikit, JSON.stringify(files.uikit))
           localStorage.removeItem(STORAGE_KEYS.editedUikit)
-        } catch { }
+        } catch {}
       }
     }
 
     // Notify FontFamiliesTokens to rebuild rows and load imported font files
     if (files.tokens || files.brand) {
       try {
-        window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }))
+        window.dispatchEvent(
+          new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }),
+        )
         window.dispatchEvent(new CustomEvent('fontsImported', {}))
-      } catch { }
+      } catch {}
     }
   }
 
@@ -1179,7 +1393,9 @@ class VarsStore {
     }
   }
   /** Update UIKit without triggering recomputeAndApplyAll. Use when CSS var was already set via updateCssVar (e.g. toolbar color picker). */
-  setUiKitSilent(next: JsonLike) { this.writeState({ uikit: next }) }
+  setUiKitSilent(next: JsonLike) {
+    this.writeState({ uikit: next })
+  }
 
   /**
    * Stub. Previously replayed delta to json. Not needed anymore.
@@ -1236,10 +1452,13 @@ class VarsStore {
               if (!elevNode['$value'].spread) elevNode['$value'].spread = {}
               elevNode['$value'].spread.$type = 'number'
               elevNode['$value'].spread.$value = { value: ctrl.spread, unit: 'px' }
-              
+
               if (!elevNode['$value'].opacity) elevNode['$value'].opacity = {}
               elevNode['$value'].opacity.$type = 'number'
-              elevNode['$value'].opacity.$value = { value: Math.round(ctrl.opacity * 100), unit: 'percentage' }
+              elevNode['$value'].opacity.$value = {
+                value: Math.round(ctrl.opacity * 100),
+                unit: 'percentage',
+              }
 
               if (!elevNode['$value'].x) elevNode['$value'].x = {}
               elevNode['$value'].x.$type = 'number'
@@ -1259,7 +1478,7 @@ class VarsStore {
               if (!elevNode['$value']['x-direction']) elevNode['$value']['x-direction'] = {}
               elevNode['$value']['x-direction'].$type = 'number'
               elevNode['$value']['x-direction'].$value = dir.x === 'right' ? 1 : -1
-              
+
               if (!elevNode['$value']['y-direction']) elevNode['$value']['y-direction'] = {}
               elevNode['$value']['y-direction'].$type = 'number'
               elevNode['$value']['y-direction'].$value = dir.y === 'down' ? 1 : -1
@@ -1268,13 +1487,20 @@ class VarsStore {
         }
       }
       this.writeState({ theme: this.state.theme })
-    } catch { /* non-fatal — export will use last good state */ }
+    } catch {
+      /* non-fatal — export will use last good state */
+    }
 
     // Persist paletteSelections so they survive a browser refresh
     if (isLocalStorageAvailable()) {
       try {
-        localStorage.setItem(STORAGE_KEYS.elevationPaletteSelections, JSON.stringify(next.paletteSelections))
-      } catch { /* storage full */ }
+        localStorage.setItem(
+          STORAGE_KEYS.elevationPaletteSelections,
+          JSON.stringify(next.paletteSelections),
+        )
+      } catch {
+        /* storage full */
+      }
     }
     if (!this.isRecomputing) this.recomputeAndApplyAll()
   }
@@ -1296,53 +1522,81 @@ class VarsStore {
         const [kind, key] = rest
         // Map singular to plural for font categories
         const pluralMap: Record<string, string> = {
-          'size': 'sizes',
-          'sizes': 'sizes',
-          'weight': 'weights',
-          'weights': 'weights',
+          size: 'sizes',
+          sizes: 'sizes',
+          weight: 'weights',
+          weights: 'weights',
           'letter-spacing': 'letter-spacings',
           'letter-spacings': 'letter-spacings',
           'line-height': 'line-heights',
           'line-heights': 'line-heights',
-          'typeface': 'typefaces',
-          'typefaces': 'typefaces',
-          'cases': 'cases',
-          'decorations': 'decorations'
+          typeface: 'typefaces',
+          typefaces: 'typefaces',
+          cases: 'cases',
+          decorations: 'decorations',
         }
         const pluralKind = pluralMap[kind] || kind
         // Read the updated value from state - try plural first, then singular for backwards compatibility
-        const tokenValue = tokensRoot?.font?.[pluralKind]?.[key]?.$value || tokensRoot?.font?.[kind]?.[key]?.$value
+        const tokenValue =
+          tokensRoot?.font?.[pluralKind]?.[key]?.$value || tokensRoot?.font?.[kind]?.[key]?.$value
         if (tokenValue == null) return
 
         // Update ONLY the direct font token CSS var
         // Do NOT rebuild all typography vars - they will be updated on next full recompute
         const formatFontValue = (val: any, category: string): string | undefined => {
           if (category === 'size' || category === 'sizes') {
-            if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-              const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+            if (
+              val &&
+              typeof val === 'object' &&
+              Object.prototype.hasOwnProperty.call(val, 'value')
+            ) {
+              const num =
+                typeof (val as any).value === 'number'
+                  ? (val as any).value
+                  : Number((val as any).value)
               const unit = (val as any).unit || 'px'
               return Number.isFinite(num) ? `${num}${unit}` : undefined
             }
             const num = typeof val === 'number' ? val : Number(val)
             return Number.isFinite(num) ? `${num}px` : undefined
           } else if (category === 'letter-spacing' || category === 'letter-spacings') {
-            if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-              const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+            if (
+              val &&
+              typeof val === 'object' &&
+              Object.prototype.hasOwnProperty.call(val, 'value')
+            ) {
+              const num =
+                typeof (val as any).value === 'number'
+                  ? (val as any).value
+                  : Number((val as any).value)
               const unit = (val as any).unit || 'rem'
               return Number.isFinite(num) ? `${num}${unit}` : undefined
             }
             const num = typeof val === 'number' ? val : Number(val)
             return Number.isFinite(num) ? `${num}rem` : undefined
           } else if (category === 'line-height' || category === 'line-heights') {
-            if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-              const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+            if (
+              val &&
+              typeof val === 'object' &&
+              Object.prototype.hasOwnProperty.call(val, 'value')
+            ) {
+              const num =
+                typeof (val as any).value === 'number'
+                  ? (val as any).value
+                  : Number((val as any).value)
               const unit = (val as any).unit || 'rem'
               return Number.isFinite(num) ? `${num}${unit}` : undefined
             }
             return String(val)
           } else if (category === 'weight' || category === 'weights') {
             return String(val)
-          } else if (category === 'family' || category === 'typeface' || category === 'typefaces' || category === 'cases' || category === 'decorations') {
+          } else if (
+            category === 'family' ||
+            category === 'typeface' ||
+            category === 'typefaces' ||
+            category === 'cases' ||
+            category === 'decorations'
+          ) {
             return String(val)
           }
           return undefined
@@ -1387,7 +1641,9 @@ class VarsStore {
             if (!Number.isFinite(n)) return undefined
             const val = n <= 1 ? n : n / 100
             return String(Math.max(0, Math.min(1, val)))
-          } catch { return undefined }
+          } catch {
+            return undefined
+          }
         }
         const norm = normalize(tokenValue)
         if (norm) {
@@ -1397,7 +1653,8 @@ class VarsStore {
       } else if (category === 'colors' && rest.length >= 2) {
         const [scaleOrFamily, level] = rest
         // Preserve 000 and 1000 as-is, pad others to 3 digits
-        const normalizedLevel = level === '000' ? '000' : level === '1000' ? '1000' : String(level).padStart(3, '0')
+        const normalizedLevel =
+          level === '000' ? '000' : level === '1000' ? '1000' : String(level).padStart(3, '0')
 
         let tokenValue: any = null
         let scaleKey: string | null = null
@@ -1409,10 +1666,11 @@ class VarsStore {
         } else {
           // Alias-based reference: colors/cornflower/100
           // Find the scale that has this alias
-          scaleKey = Object.keys(tokensRoot?.colors || {}).find(key => {
-            const scale = tokensRoot?.colors?.[key]
-            return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
-          }) || null
+          scaleKey =
+            Object.keys(tokensRoot?.colors || {}).find((key) => {
+              const scale = tokensRoot?.colors?.[key]
+              return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
+            }) || null
           if (scaleKey) {
             tokenValue = tokensRoot?.colors?.[scaleKey]?.[level]?.$value
           }
@@ -1432,7 +1690,7 @@ class VarsStore {
         // This prevents accidentally updating other CSS variables
         applyCssVars(varsToUpdate, this.state.tokens)
       }
-    } catch { }
+    } catch {}
   }
 
   /**
@@ -1462,7 +1720,7 @@ class VarsStore {
         } else {
           // Alias-based reference: colors/cornflower/100
           // Find the scale that has this alias
-          const scaleKey = Object.keys(tokensRoot.colors || {}).find(key => {
+          const scaleKey = Object.keys(tokensRoot.colors || {}).find((key) => {
             const scale = tokensRoot.colors?.[key]
             return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
           })
@@ -1478,8 +1736,15 @@ class VarsStore {
         if (!tokensRoot.sizes) tokensRoot.sizes = {}
         if (!tokensRoot.sizes[key]) tokensRoot.sizes[key] = {}
         const existingSize = tokensRoot.sizes[key]?.$value
-        if (existingSize && typeof existingSize === 'object' && Object.prototype.hasOwnProperty.call(existingSize, 'value')) {
-          tokensRoot.sizes[key].$value = { value: typeof value === 'number' ? value : Number(value), unit: (existingSize as any).unit || 'px' }
+        if (
+          existingSize &&
+          typeof existingSize === 'object' &&
+          Object.prototype.hasOwnProperty.call(existingSize, 'value')
+        ) {
+          tokensRoot.sizes[key].$value = {
+            value: typeof value === 'number' ? value : Number(value),
+            unit: (existingSize as any).unit || 'px',
+          }
         } else {
           tokensRoot.sizes[key].$value = typeof value === 'number' ? value : String(value)
         }
@@ -1493,34 +1758,52 @@ class VarsStore {
         if (!tokensRoot.font) tokensRoot.font = {}
         // Map singular to plural for font categories
         const pluralMap: Record<string, string> = {
-          'size': 'sizes',
-          'sizes': 'sizes',
-          'weight': 'weights',
-          'weights': 'weights',
+          size: 'sizes',
+          sizes: 'sizes',
+          weight: 'weights',
+          weights: 'weights',
           'letter-spacing': 'letter-spacings',
           'letter-spacings': 'letter-spacings',
           'line-height': 'line-heights',
           'line-heights': 'line-heights',
-          'typeface': 'typefaces',
-          'typefaces': 'typefaces',
-          'cases': 'cases',
-          'decorations': 'decorations'
+          typeface: 'typefaces',
+          typefaces: 'typefaces',
+          cases: 'cases',
+          decorations: 'decorations',
         }
         const pluralKind = pluralMap[kind] || kind
-        if (pluralKind === 'sizes' || pluralKind === 'weights' || pluralKind === 'letter-spacings' || pluralKind === 'line-heights') {
+        if (
+          pluralKind === 'sizes' ||
+          pluralKind === 'weights' ||
+          pluralKind === 'letter-spacings' ||
+          pluralKind === 'line-heights'
+        ) {
           if (!tokensRoot.font[pluralKind]) tokensRoot.font[pluralKind] = {}
           if (!tokensRoot.font[pluralKind][key]) tokensRoot.font[pluralKind][key] = {}
           const existing = tokensRoot.font[pluralKind]?.[key]?.$value
-          if (existing && typeof existing === 'object' && Object.prototype.hasOwnProperty.call(existing, 'value')) {
+          if (
+            existing &&
+            typeof existing === 'object' &&
+            Object.prototype.hasOwnProperty.call(existing, 'value')
+          ) {
             // Preserve {value, unit} dimension object format for all font token categories that use it
             const unit = (existing as any).unit || (pluralKind === 'sizes' ? 'px' : 'rem')
-            tokensRoot.font[pluralKind][key].$value = { value: typeof value === 'number' ? value : Number(value), unit }
+            tokensRoot.font[pluralKind][key].$value = {
+              value: typeof value === 'number' ? value : Number(value),
+              unit,
+            }
           } else {
-            tokensRoot.font[pluralKind][key].$value = typeof value === 'number' ? value : String(value)
+            tokensRoot.font[pluralKind][key].$value =
+              typeof value === 'number' ? value : String(value)
           }
-        } else if (pluralKind === 'typefaces' || pluralKind === 'cases' || pluralKind === 'decorations') {
+        } else if (
+          pluralKind === 'typefaces' ||
+          pluralKind === 'cases' ||
+          pluralKind === 'decorations'
+        ) {
           if (!tokensRoot.font[pluralKind]) tokensRoot.font[pluralKind] = {}
-          tokensRoot.font[pluralKind][key] = typeof value === 'object' ? value : { $value: String(value) }
+          tokensRoot.font[pluralKind][key] =
+            typeof value === 'object' ? value : { $value: String(value) }
         }
       } else if (category === 'shadow' && rest.length >= 1) {
         const [key] = rest
@@ -1536,7 +1819,7 @@ class VarsStore {
 
       // Ensure tokens structure exists
       if (!(nextTokens as any).tokens) {
-        (nextTokens as any).tokens = tokensRoot
+        ;(nextTokens as any).tokens = tokensRoot
       }
 
       // Sort font token objects to maintain consistent order
@@ -1562,7 +1845,7 @@ class VarsStore {
           }
         } else {
           // It's an alias - find the scale key
-          const foundScaleKey = Object.keys(tokensRoot.colors || {}).find(key => {
+          const foundScaleKey = Object.keys(tokensRoot.colors || {}).find((key) => {
             const scale = tokensRoot.colors?.[key]
             return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
           })
@@ -1594,7 +1877,7 @@ class VarsStore {
           this.scheduleComplianceScan()
         }
       }
-    } catch { }
+    } catch {}
   }
 
   resetAll(toOriginal: boolean = false) {
@@ -1606,7 +1889,9 @@ class VarsStore {
     // emits font CSS vars for the default font set.  Added fonts and sequence changes
     // are both wiped because we derive from the static JSON, not from any user session state.
     saveStoredFonts(getDefaultFonts())
-    try { localStorage.removeItem(STORAGE_KEYS.elevationPaletteSelections) } catch { }
+    try {
+      localStorage.removeItem(STORAGE_KEYS.elevationPaletteSelections)
+    } catch {}
     clearElevationColorMirror()
 
     // Clear global ref preference so users are prompted again after a reset
@@ -1616,7 +1901,7 @@ class VarsStore {
     try {
       sessionStorage.removeItem('randomizer_diffs')
       sessionStorage.removeItem('randomizer_ratios')
-    } catch { }
+    } catch {}
 
     let nextTokensRaw: any = tokensImport
     let nextThemeRaw: any = themeImport
@@ -1660,22 +1945,28 @@ class VarsStore {
     // This ensures we have fresh objects that haven't been mutated in-memory
     const tokens = JSON.parse(JSON.stringify(nextTokensRaw))
     const sortedTokens = sortFontTokenObjects(tokens as any)
-    const normalizedTheme = JSON.parse(JSON.stringify(nextThemeRaw?.brand ? nextThemeRaw : { brand: nextThemeRaw }))
+    const normalizedTheme = JSON.parse(
+      JSON.stringify(nextThemeRaw?.brand ? nextThemeRaw : { brand: nextThemeRaw }),
+    )
     const uikit = JSON.parse(JSON.stringify(nextUikitRaw))
 
     // Reset localStorage to original values
     if (this.lsAvailable) {
       // Dispatch event to notify components of the reset
-      try { window.dispatchEvent(new CustomEvent('familyNamesChanged', {})) } catch { }
+      try {
+        window.dispatchEvent(new CustomEvent('familyNamesChanged', {}))
+      } catch {}
 
       // Dispatch events to notify palette components of reset
       try {
         for (const modeKey of ['light', 'dark']) {
-          window.dispatchEvent(new CustomEvent('palettePrimaryLevelChanged', {
-            detail: { allPalettes: true, mode: modeKey, reset: true }
-          }))
+          window.dispatchEvent(
+            new CustomEvent('palettePrimaryLevelChanged', {
+              detail: { allPalettes: true, mode: modeKey, reset: true },
+            }),
+          )
         }
-      } catch { }
+      } catch {}
     }
 
     // Initialize elevation state (this will create elevation tokens in sortedTokens)
@@ -1688,14 +1979,16 @@ class VarsStore {
       uikit: uikit as any,
       palettes: defaultPaletteStore(),
       elevation,
-      version: (this.state?.version || 0) + 1
+      version: (this.state?.version || 0) + 1,
     }
 
     // Ensure the DOM theme attribute is reset atomically before recomputation
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme-mode', 'light')
       document.documentElement.setAttribute('data-recursica-theme', 'light')
-      try { localStorage.setItem('recursica_theme_mode', 'light') } catch { }
+      try {
+        localStorage.setItem('recursica_theme_mode', 'light')
+      } catch {}
     }
 
     // Recompute and apply all CSS variables from clean state
@@ -1709,14 +2002,16 @@ class VarsStore {
     // Dispatch events to notify components of the reset
     try {
       window.dispatchEvent(new CustomEvent('themeReset', {}))
-      
+
       // Unconditionally trigger CSS variable update flush across the app
       window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { reset: true } }))
-      
+
       window.dispatchEvent(new CustomEvent('paletteVarsChanged', {}))
 
       // Notify font components to rebuild rows from the now-cleared recursica_fonts
-      window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }))
+      window.dispatchEvent(
+        new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }),
+      )
 
       // Dispatch palettePrimaryLevelChanged events for all palettes in both modes
       // This ensures all PaletteGrid components re-read primary levels from theme JSON
@@ -1727,7 +2022,7 @@ class VarsStore {
 
       for (const modeKey of ['light', 'dark']) {
         const palettes = modes?.[modeKey]?.palettes || {}
-        Object.keys(palettes).forEach(key => {
+        Object.keys(palettes).forEach((key) => {
           if (key !== 'core' && key !== 'core-colors') {
             allPaletteKeys.add(key)
           }
@@ -1738,31 +2033,51 @@ class VarsStore {
       for (const modeKey of ['light', 'dark']) {
         for (const paletteKey of allPaletteKeys) {
           try {
-            window.dispatchEvent(new CustomEvent('palettePrimaryLevelChanged', {
-              detail: { paletteKey, mode: modeKey, reset: true }
-            }))
-          } catch { }
+            window.dispatchEvent(
+              new CustomEvent('palettePrimaryLevelChanged', {
+                detail: { paletteKey, mode: modeKey, reset: true },
+              }),
+            )
+          } catch {}
         }
         // Also dispatch a general "all palettes" event for this mode
         try {
-          window.dispatchEvent(new CustomEvent('palettePrimaryLevelChanged', {
-            detail: { allPalettes: true, mode: modeKey, reset: true }
-          }))
-        } catch { }
+          window.dispatchEvent(
+            new CustomEvent('palettePrimaryLevelChanged', {
+              detail: { allPalettes: true, mode: modeKey, reset: true },
+            }),
+          )
+        } catch {}
       }
-    } catch { }
+    } catch {}
   }
 
-  private initElevationState(theme: any, tokens?: any, forceRebuildFromTheme = false): ElevationState {
+  private initElevationState(
+    theme: any,
+    tokens?: any,
+    forceRebuildFromTheme = false,
+  ): ElevationState {
     // Always build from theme JSON — CSS var values persist via the delta system.
-    let controls: Record<'light' | 'dark', Record<string, ElevationControl>> = { light: {}, dark: {} }
+    let controls: Record<'light' | 'dark', Record<string, ElevationControl>> = {
+      light: {},
+      dark: {},
+    }
     let colorTokens: Record<string, string> = {}
     let alphaTokens: Record<'light' | 'dark', Record<string, string>> = { light: {}, dark: {} }
-    let paletteSelections: Record<'light' | 'dark', Record<string, { paletteKey: string; level: string }>> = { light: {}, dark: {} }
+    let paletteSelections: Record<
+      'light' | 'dark',
+      Record<string, { paletteKey: string; level: string }>
+    > = { light: {}, dark: {} }
     let baseXDirection: 'left' | 'right' = 'right'
     let baseYDirection: 'up' | 'down' = 'down'
-    let directions: Record<'light' | 'dark', Record<string, { x: 'left' | 'right'; y: 'up' | 'down' }>> = { light: {}, dark: {} }
-    let shadowColorControl: { colorToken: string; alphaToken: string } = { colorToken: '', alphaToken: '' }
+    let directions: Record<
+      'light' | 'dark',
+      Record<string, { x: 'left' | 'right'; y: 'up' | 'down' }>
+    > = { light: {}, dark: {} }
+    let shadowColorControl: { colorToken: string; alphaToken: string } = {
+      colorToken: '',
+      alphaToken: '',
+    }
 
     {
       // Build defaults from theme for both modes
@@ -1830,7 +2145,6 @@ class VarsStore {
         }
       }
 
-
       const parsePaletteSelection = (s?: string): { paletteKey: string; level: string } | null => {
         if (!s) return null
         // Only parse if we have tokens available
@@ -1839,18 +2153,21 @@ class VarsStore {
         const context: TokenReferenceContext = {
           currentMode: 'light',
           tokenIndex: buildTokenIndex(tokensToUse),
-          theme: theme
+          theme: theme,
         }
         const parsed = parseTokenReference(s, context)
         if (parsed && parsed.type === 'brand') {
           const pathStr = parsed.path.join('.')
           // Target format: palettes.neutral.500.color.tone or modes.light.palettes.neutral.500.color.tone
-          const paletteFlexMatch = /^(?:modes\.[a-z0-9-]+\.)?palettes?\.([a-z0-9-]+)\.([a-z0-9-]+)(?:\.color)?\.(tone|on-tone)$/i.exec(pathStr)
-          
+          const paletteFlexMatch =
+            /^(?:modes\.[a-z0-9-]+\.)?palettes?\.([a-z0-9-]+)\.([a-z0-9-]+)(?:\.color)?\.(tone|on-tone)$/i.exec(
+              pathStr,
+            )
+
           if (paletteFlexMatch) {
             const paletteKey = paletteFlexMatch[1]
             let level = paletteFlexMatch[2]
-            
+
             // If level is 'default', try to resolve it from the theme
             if (level === 'default' || !level) {
               try {
@@ -1871,7 +2188,11 @@ class VarsStore {
                     if (defaultParsed && defaultParsed.type === 'brand') {
                       const defaultPathParts = defaultParsed.path
                       // Check if it's a palette reference: palettes.{paletteKey}.{level}
-                      if (defaultPathParts.length >= 2 && defaultPathParts[0] === 'palettes' && defaultPathParts[1] === paletteKey) {
+                      if (
+                        defaultPathParts.length >= 2 &&
+                        defaultPathParts[0] === 'palettes' &&
+                        defaultPathParts[1] === paletteKey
+                      ) {
                         level = defaultPathParts[2] || 'primary'
                       }
                     } else {
@@ -1918,11 +2239,15 @@ class VarsStore {
       }
       // Get light mode elevations for shadow color control and palette selections (these are mode-independent settings)
       const lightElevations: any = modes?.light?.elevations || {}
-      const elev1: any = lightElevations?.['elevation-1']?.['$value'] || lightElevations?.['elevation-1'] || {}
+      const elev1: any =
+        lightElevations?.['elevation-1']?.['$value'] || lightElevations?.['elevation-1'] || {}
       shadowColorControl = { colorToken: '', alphaToken: '' }
 
       // Initialize palette selections and color tokens from brand.json for each elevation, per mode
-      const initialPaletteSelections: Record<'light' | 'dark', Record<string, { paletteKey: string; level: string }>> = { light: {}, dark: {} }
+      const initialPaletteSelections: Record<
+        'light' | 'dark',
+        Record<string, { paletteKey: string; level: string }>
+      > = { light: {}, dark: {} }
       const tokensToUse = tokens || this.state?.tokens
       for (const m of ['light', 'dark'] as const) {
         const modeElevations: any = modes?.[m]?.elevations || {}
@@ -1930,7 +2255,7 @@ class VarsStore {
           const key = `elevation-${i}`
           const elev: any = modeElevations?.[key]?.['$value'] || modeElevations?.[key] || {}
           const colorRef = elev?.color?.['$value'] ?? elev?.color
-          
+
           const paletteSel = parsePaletteSelection(colorRef)
           if (paletteSel) {
             initialPaletteSelections[m][key] = paletteSel
@@ -1938,7 +2263,7 @@ class VarsStore {
             const context: TokenReferenceContext = {
               currentMode: m,
               tokenIndex: buildTokenIndex(tokensToUse),
-              theme: theme
+              theme: theme,
             }
             const parsed = parseTokenReference(colorRef, context)
             if (parsed && parsed.type === 'token') {
@@ -1956,37 +2281,56 @@ class VarsStore {
       // Initialize directions per mode from theme
       for (const mode of ['light', 'dark'] as const) {
         const modeElevations: any = modes?.[mode]?.elevations || {}
-        const modeElev1Node = modeElevations?.['elevation-1']?.['$value'] || modeElevations?.['elevation-1'] || {}
-        const modeBaseX = modeElev1Node?.['x-direction'] !== undefined ? toNumeric(modeElev1Node['x-direction']) : baseX
-        const modeBaseY = modeElev1Node?.['y-direction'] !== undefined ? toNumeric(modeElev1Node['y-direction']) : baseY
+        const modeElev1Node =
+          modeElevations?.['elevation-1']?.['$value'] || modeElevations?.['elevation-1'] || {}
+        const modeBaseX =
+          modeElev1Node?.['x-direction'] !== undefined
+            ? toNumeric(modeElev1Node['x-direction'])
+            : baseX
+        const modeBaseY =
+          modeElev1Node?.['y-direction'] !== undefined
+            ? toNumeric(modeElev1Node['y-direction'])
+            : baseY
 
         directions[mode] = {}
         for (let i = 1; i <= 4; i += 1) {
           const elevKey = `elevation-${i}`
           const elevNode = modeElevations[elevKey]?.['$value'] || modeElevations[elevKey] || {}
-          
-          const xVal = elevNode?.['x-direction'] !== undefined ? toNumeric(elevNode['x-direction']) : modeBaseX
-          const yVal = elevNode?.['y-direction'] !== undefined ? toNumeric(elevNode['y-direction']) : modeBaseY
-          
+
+          const xVal =
+            elevNode?.['x-direction'] !== undefined ? toNumeric(elevNode['x-direction']) : modeBaseX
+          const yVal =
+            elevNode?.['y-direction'] !== undefined ? toNumeric(elevNode['y-direction']) : modeBaseY
+
           directions[mode][elevKey] = {
             x: xVal >= 0 ? 'right' : 'left',
-            y: yVal >= 0 ? 'down' : 'up'
+            y: yVal >= 0 ? 'down' : 'up',
           }
         }
       }
-      paletteSelections = { light: { ...initialPaletteSelections.light }, dark: { ...initialPaletteSelections.dark } }
+      paletteSelections = {
+        light: { ...initialPaletteSelections.light },
+        dark: { ...initialPaletteSelections.dark },
+      }
       // Overlay user-customized palette selections persisted from previous sessions
       if (!forceRebuildFromTheme && isLocalStorageAvailable()) {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.elevationPaletteSelections)
           if (saved) {
-            const parsed: Record<'light' | 'dark', Record<string, { paletteKey: string; level: string }>> = JSON.parse(saved)
+            const parsed: Record<
+              'light' | 'dark',
+              Record<string, { paletteKey: string; level: string }>
+            > = JSON.parse(saved)
             if (parsed && typeof parsed === 'object') {
-              if (parsed.light && typeof parsed.light === 'object') Object.assign(paletteSelections.light, parsed.light)
-              if (parsed.dark && typeof parsed.dark === 'object') Object.assign(paletteSelections.dark, parsed.dark)
+              if (parsed.light && typeof parsed.light === 'object')
+                Object.assign(paletteSelections.light, parsed.light)
+              if (parsed.dark && typeof parsed.dark === 'object')
+                Object.assign(paletteSelections.dark, parsed.dark)
             }
           }
-        } catch { /* corrupt storage — ignore */ }
+        } catch {
+          /* corrupt storage — ignore */
+        }
       }
     }
 
@@ -2016,7 +2360,7 @@ class VarsStore {
       baseXDirection,
       baseYDirection,
       directions,
-      shadowColorControl
+      shadowColorControl,
     }
 
     // Ensure mode-specific structures exist
@@ -2086,7 +2430,12 @@ class VarsStore {
   }
 
   private readTypeChoices(): TypographyChoices {
-    try { const raw = localStorage.getItem('recursica_type_token_choices'); return raw ? JSON.parse(raw) : {} } catch { return {} }
+    try {
+      const raw = localStorage.getItem('recursica_type_token_choices')
+      return raw ? JSON.parse(raw) : {}
+    } catch {
+      return {}
+    }
   }
 
   private getCurrentMode(): 'light' | 'dark' {
@@ -2101,7 +2450,7 @@ class VarsStore {
   public switchMode(mode: 'light' | 'dark') {
     try {
       localStorage.setItem('recursica_theme_mode', mode)
-    } catch { }
+    } catch {}
     if (this.isRecomputing) {
       // A recompute is already in flight — defer one recompute so the mode
       // change is guaranteed to apply once the current recompute finishes.
@@ -2119,7 +2468,6 @@ class VarsStore {
   }
 
   public recomputeAndApplyAll() {
-
     // Prevent recursive calls - if already recomputing, skip to avoid infinite loops
     if (this.isRecomputing) {
       return
@@ -2150,7 +2498,7 @@ class VarsStore {
         '--recursica_brand_modes_light_states_link_weight',
         '--recursica_brand_modes_dark_states_link_decoration',
         '--recursica_brand_modes_dark_states_link_style',
-        '--recursica_brand_modes_dark_states_link_weight'
+        '--recursica_brand_modes_dark_states_link_weight',
       ]
       overlayVars.forEach((cssVar) => {
         document.documentElement.style.removeProperty(cssVar)
@@ -2171,7 +2519,6 @@ class VarsStore {
     let actuallyChangedVars: string[] = []
 
     try {
-
       // Tokens: expose size tokens as CSS vars under --recursica_tokens_sizes_<key>
       try {
         const tokensRoot: any = this.getTokensRoot()
@@ -2182,7 +2529,12 @@ class VarsStore {
         // Use sizes (plural) - the store now uses plural consistently
         const sizesRoot: any = tokensRoot?.sizes || {}
 
-        if (!sizesRoot || typeof sizesRoot !== 'object' || Array.isArray(sizesRoot) || Object.keys(sizesRoot).length === 0) {
+        if (
+          !sizesRoot ||
+          typeof sizesRoot !== 'object' ||
+          Array.isArray(sizesRoot) ||
+          Object.keys(sizesRoot).length === 0
+        ) {
         } else {
           const vars: Record<string, string> = {}
           const toPxString = (v: any): string | undefined => {
@@ -2216,7 +2568,7 @@ class VarsStore {
           })
           Object.assign(allVars, vars)
         }
-      } catch { }
+      } catch {}
       // Tokens: expose opacity tokens as CSS vars under --recursica_tokens_opacities_<key> (normalized 0..1)
       try {
         const tokensRoot: any = this.getTokensRoot()
@@ -2227,17 +2579,29 @@ class VarsStore {
         // Use opacities (plural) - the store now uses plural consistently
         const finalOpacityRoot: any = tokensRoot?.opacities || {}
 
-        if (!finalOpacityRoot || typeof finalOpacityRoot !== 'object' || Array.isArray(finalOpacityRoot) || Object.keys(finalOpacityRoot).length === 0) {
+        if (
+          !finalOpacityRoot ||
+          typeof finalOpacityRoot !== 'object' ||
+          Array.isArray(finalOpacityRoot) ||
+          Object.keys(finalOpacityRoot).length === 0
+        ) {
           // Skip if opacityRoot is not a valid object or is empty
         } else {
           const vars: Record<string, string> = {}
           const normalize = (v: any): string | undefined => {
             try {
-              const n = typeof v === 'number' ? v : (typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) ? Number((v as any).value) : Number(v)
+              const n =
+                typeof v === 'number'
+                  ? v
+                  : typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
+                    ? Number((v as any).value)
+                    : Number(v)
               if (!Number.isFinite(n)) return undefined
               const val = n <= 1 ? n : n / 100
               return String(Math.max(0, Math.min(1, val)))
-            } catch { return undefined }
+            } catch {
+              return undefined
+            }
           }
           Object.keys(finalOpacityRoot).forEach((short) => {
             if (short.startsWith('$')) return
@@ -2251,7 +2615,7 @@ class VarsStore {
           })
           Object.assign(allVars, vars)
         }
-      } catch { }
+      } catch {}
       // Tokens: expose color tokens as CSS vars under --recursica_tokens_colors_<scale>_<level>
       // New structure: tokens.colors.scale-XX.XXX with alias property
       try {
@@ -2272,9 +2636,10 @@ class VarsStore {
             // Emit family-name CSS var for the display name
             if (typeof alias === 'string' && alias) {
               const extName = scale.$extensions?.['com.recursica.friendlyName']
-              const displayName = (typeof extName === 'string' && extName) 
-                ? extName 
-                : alias.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+              const displayName =
+                typeof extName === 'string' && extName
+                  ? extName
+                  : alias.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
               vars[tokenColorFamilyName(scaleKey)] = displayName
             }
 
@@ -2288,7 +2653,8 @@ class VarsStore {
               if (!levelObj || typeof levelObj !== 'object') return
 
               // Preserve 000 and 1000 as-is, pad others to 3 digits
-              const normalizedLevel = lvl === '000' ? '000' : lvl === '1000' ? '1000' : String(lvl).padStart(3, '0')
+              const normalizedLevel =
+                lvl === '000' ? '000' : lvl === '1000' ? '1000' : String(lvl).padStart(3, '0')
 
               // Generate CSS vars for scale name only (no alias-based vars)
               const scaleCssVarKey = tokenColors(scaleKey, normalizedLevel)
@@ -2303,10 +2669,8 @@ class VarsStore {
           })
         }
 
-
-
         Object.assign(allVars, vars)
-      } catch { }
+      } catch {}
       // Tokens: expose font cases and decorations as CSS vars under --recursica_tokens_font_cases_<key> and --recursica_tokens_font_decorations_<key>
       try {
         const tokensRoot: any = this.getTokensRoot()
@@ -2336,7 +2700,11 @@ class VarsStore {
 
         // Generate font decorations CSS variables
         const decorationsRoot: any = fontRoot?.decorations || {}
-        if (decorationsRoot && typeof decorationsRoot === 'object' && !Array.isArray(decorationsRoot)) {
+        if (
+          decorationsRoot &&
+          typeof decorationsRoot === 'object' &&
+          !Array.isArray(decorationsRoot)
+        ) {
           const vars: Record<string, string> = {}
           Object.keys(decorationsRoot).forEach((decorationKey) => {
             if (decorationKey.startsWith('$')) return
@@ -2352,7 +2720,7 @@ class VarsStore {
           })
           Object.assign(allVars, vars)
         }
-      } catch { }
+      } catch {}
       // Tokens: expose ALL font token categories as CSS vars
       // This ensures font CSS variables are available on every page, not just the font tokens page
       try {
@@ -2367,7 +2735,7 @@ class VarsStore {
             const raw = localStorage.getItem('recursica_fonts')
             if (raw) storedFonts = JSON.parse(raw)
           }
-        } catch { }
+        } catch {}
 
         // Font typefaces (e.g., --recursica_tokens_font_typefaces_primary)
         // First, CLEAR all existing font typeface CSS vars from the DOM to remove stale deleted ones
@@ -2376,23 +2744,40 @@ class VarsStore {
           const propsToRemove: string[] = []
           for (let i = 0; i < docStyle.length; i++) {
             const prop = docStyle[i]
-            if (prop && (prop.startsWith(tokenFont('typefaces', '')) || prop.startsWith(tokenFont('families', '')))) {
+            if (
+              prop &&
+              (prop.startsWith(tokenFont('typefaces', '')) ||
+                prop.startsWith(tokenFont('families', '')))
+            ) {
               propsToRemove.push(prop)
             }
           }
-          propsToRemove.forEach(prop => docStyle.removeProperty(prop))
+          propsToRemove.forEach((prop) => docStyle.removeProperty(prop))
         }
 
         if (Array.isArray(storedFonts) && storedFonts.length > 0) {
-          const ORDER_LEVELS = new Set(['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary'])
-          storedFonts.forEach(font => {
+          const ORDER_LEVELS = new Set([
+            'primary',
+            'secondary',
+            'tertiary',
+            'quaternary',
+            'quinary',
+            'senary',
+            'septenary',
+            'octonary',
+          ])
+          storedFonts.forEach((font) => {
             if (font.id && font.family) {
               let cleanFamily = font.family.trim().replace(/^["']|["']$/g, '')
               if (cleanFamily.includes(',')) cleanFamily = cleanFamily.split(',')[0].trim()
               const quotedName = cleanFamily.includes(' ') ? `"${cleanFamily}"` : cleanFamily
               const fontStack = `${quotedName}, ${font.category || 'sans-serif'}`
-              const slug = font.slug ||
-                cleanFamily.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+              const slug =
+                font.slug ||
+                cleanFamily
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/^-+|-+$/g, '')
               // Named slug entries carry the actual font stack (raw CSS value)
               vars[tokenFont('typefaces', slug)] = fontStack
               vars[tokenFont('families', slug)] = fontStack
@@ -2410,12 +2795,23 @@ class VarsStore {
           const brandRoot: any = (this.state.theme as any)?.brand || this.state.theme
           const brandFonts: any = brandRoot?.fonts || {}
           const typefaces: any = tokensRoot?.font?.typefaces || {}
-          const ORDER_LEVELS = ['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary']
-          ORDER_LEVELS.forEach(level => {
+          const ORDER_LEVELS = [
+            'primary',
+            'secondary',
+            'tertiary',
+            'quaternary',
+            'quinary',
+            'senary',
+            'septenary',
+            'octonary',
+          ]
+          ORDER_LEVELS.forEach((level) => {
             const brandFontEntry = brandFonts[level]
             if (!brandFontEntry?.$value) return
             // Resolve alias: {tokens.font.typefaces.lexend} → slug → token entry
-            const aliasMatch = String(brandFontEntry.$value).match(/\{tokens\.font\.typefaces\.([^}]+)\}/)
+            const aliasMatch = String(brandFontEntry.$value).match(
+              /\{tokens\.font\.typefaces\.([^}]+)\}/,
+            )
             if (!aliasMatch) return
             const slug = aliasMatch[1]
             const typefaceEntry = typefaces[slug]
@@ -2427,7 +2823,11 @@ class VarsStore {
               family = typeof raw[0] === 'string' ? raw[0].trim().replace(/^["']|["']$/g, '') : ''
               if (raw[1] === 'serif' || raw[1] === 'monospace') category = raw[1]
             } else if (typeof raw === 'string') {
-              family = raw.trim().replace(/^["']|["']$/g, '').split(',')[0].trim()
+              family = raw
+                .trim()
+                .replace(/^["']|["']$/g, '')
+                .split(',')[0]
+                .trim()
             }
             if (!family) return
             const quotedName = family.includes(' ') ? `"${family}"` : family
@@ -2443,7 +2843,7 @@ class VarsStore {
         // Font weights (e.g., --recursica_tokens_font_weights_regular)
         const weights: any = fontRoot?.weights || fontRoot?.weight || {}
         if (weights && typeof weights === 'object') {
-          Object.keys(weights).forEach(key => {
+          Object.keys(weights).forEach((key) => {
             if (key.startsWith('$')) return
             const rec = weights[key]
             const val = rec?.$value !== undefined ? rec.$value : rec
@@ -2456,14 +2856,21 @@ class VarsStore {
         // Font sizes (e.g., --recursica_tokens_font_sizes_md)
         const sizes: any = fontRoot?.sizes || fontRoot?.size || {}
         if (sizes && typeof sizes === 'object') {
-          Object.keys(sizes).forEach(key => {
+          Object.keys(sizes).forEach((key) => {
             if (key.startsWith('$')) return
             const rec = sizes[key]
             const val = rec?.$value
             if (val !== undefined && val !== null) {
               // Handle {value, unit} dimension objects (DTCG format)
-              if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-                const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+              if (
+                val &&
+                typeof val === 'object' &&
+                Object.prototype.hasOwnProperty.call(val, 'value')
+              ) {
+                const num =
+                  typeof (val as any).value === 'number'
+                    ? (val as any).value
+                    : Number((val as any).value)
                 const unit = (val as any).unit || 'px'
                 if (Number.isFinite(num)) vars[tokenFont('sizes', key)] = `${num}${unit}`
               } else {
@@ -2479,15 +2886,23 @@ class VarsStore {
         }
 
         // Font letter-spacings (e.g., --recursica_tokens_font_letter-spacings_default)
-        const letterSpacings: any = fontRoot?.['letter-spacings'] || fontRoot?.['letter-spacing'] || {}
+        const letterSpacings: any =
+          fontRoot?.['letter-spacings'] || fontRoot?.['letter-spacing'] || {}
         if (letterSpacings && typeof letterSpacings === 'object') {
-          Object.keys(letterSpacings).forEach(key => {
+          Object.keys(letterSpacings).forEach((key) => {
             if (key.startsWith('$')) return
             const rec = letterSpacings[key]
             const val = rec?.$value
             if (val !== undefined && val !== null) {
-              if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-                const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+              if (
+                val &&
+                typeof val === 'object' &&
+                Object.prototype.hasOwnProperty.call(val, 'value')
+              ) {
+                const num =
+                  typeof (val as any).value === 'number'
+                    ? (val as any).value
+                    : Number((val as any).value)
                 const unit = (val as any).unit || 'rem'
                 if (Number.isFinite(num)) vars[tokenFont('letter-spacings', key)] = `${num}${unit}`
               } else {
@@ -2505,13 +2920,20 @@ class VarsStore {
         // Font line-heights (e.g., --recursica_tokens_font_line-heights_normal)
         const lineHeights: any = fontRoot?.['line-heights'] || fontRoot?.['line-height'] || {}
         if (lineHeights && typeof lineHeights === 'object') {
-          Object.keys(lineHeights).forEach(key => {
+          Object.keys(lineHeights).forEach((key) => {
             if (key.startsWith('$')) return
             const rec = lineHeights[key]
             const val = rec?.$value
             if (val !== undefined && val !== null) {
-              if (val && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, 'value')) {
-                const num = typeof (val as any).value === 'number' ? (val as any).value : Number((val as any).value)
+              if (
+                val &&
+                typeof val === 'object' &&
+                Object.prototype.hasOwnProperty.call(val, 'value')
+              ) {
+                const num =
+                  typeof (val as any).value === 'number'
+                    ? (val as any).value
+                    : Number((val as any).value)
                 const unit = (val as any).unit || 'rem'
                 if (Number.isFinite(num)) vars[tokenFont('line-heights', key)] = `${num}${unit}`
               } else {
@@ -2524,7 +2946,7 @@ class VarsStore {
         // Font styles (e.g., --recursica_tokens_font_styles_normal)
         const styles: any = fontRoot?.styles || fontRoot?.style || {}
         if (styles && typeof styles === 'object') {
-          Object.keys(styles).forEach(key => {
+          Object.keys(styles).forEach((key) => {
             if (key.startsWith('$')) return
             const rec = styles[key]
             const val = rec?.$value
@@ -2535,15 +2957,15 @@ class VarsStore {
         }
 
         Object.assign(allVars, vars)
-      } catch { }
+      } catch {}
       // Core palette colors (black/white/alert/warning/success/interactive) - read directly from theme JSON
       // Generate for both light and dark modes
       try {
-        const root: any = (this.state.theme as any)?.brand ? (this.state.theme as any).brand : this.state.theme
+        const root: any = (this.state.theme as any)?.brand
+          ? (this.state.theme as any).brand
+          : this.state.theme
         // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
         const modes = root?.modes || root
-
-
 
         const normalizeLevel = (lvl?: string): string | undefined => {
           if (!lvl) return undefined
@@ -2551,14 +2973,28 @@ class VarsStore {
           // Preserve 000 and 1000 as-is - don't normalize them
           if (s === '000') return '000'
           if (s === '1000') return '1000'
-          const allowed = new Set(['900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000', '1000'])
+          const allowed = new Set([
+            '900',
+            '800',
+            '700',
+            '600',
+            '500',
+            '400',
+            '300',
+            '200',
+            '100',
+            '050',
+            '000',
+            '1000',
+          ])
           return allowed.has(s) ? s : undefined
         }
 
         // Process both light and dark modes
         for (const mode of ['light', 'dark'] as const) {
           // Get core-colors object - it may have $value wrapper or be direct
-          const coreColorsObj: any = modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core
+          const coreColorsObj: any =
+            modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core
           // Extract the actual colors object (handle both $value wrapper and direct structure)
           const core: any = coreColorsObj?.$value || coreColorsObj || {}
 
@@ -2590,7 +3026,7 @@ class VarsStore {
             const context: TokenReferenceContext = {
               currentMode: mode,
               tokenIndex: buildTokenIndex(this.state.tokens),
-              theme: this.state.theme
+              theme: this.state.theme,
             }
             return resolveTokenReferenceToCssVar(value, context)
           }
@@ -2602,10 +3038,23 @@ class VarsStore {
             let tokenRef: string | null = null
 
             // Special handling for interactive (nested structure)
-            if (colorName === 'interactive' && coreValue && typeof coreValue === 'object' && !coreValue.$value) {
+            if (
+              colorName === 'interactive' &&
+              coreValue &&
+              typeof coreValue === 'object' &&
+              !coreValue.$value
+            ) {
               // Handle flat structure: interactive.tone, interactive.on-tone
-              const tone = coreValue.tone?.$value || coreValue.tone || coreValue.default?.tone?.$value || coreValue.default?.tone
-              const onTone = coreValue['on-tone']?.$value || coreValue['on-tone'] || coreValue.default?.['on-tone']?.$value || coreValue.default?.['on-tone']
+              const tone =
+                coreValue.tone?.$value ||
+                coreValue.tone ||
+                coreValue.default?.tone?.$value ||
+                coreValue.default?.tone
+              const onTone =
+                coreValue['on-tone']?.$value ||
+                coreValue['on-tone'] ||
+                coreValue.default?.['on-tone']?.$value ||
+                coreValue.default?.['on-tone']
 
               // Main interactive var (backward compatibility) maps to tone
               if (tone) {
@@ -2616,13 +3065,16 @@ class VarsStore {
               if (tone) {
                 const toneRef = resolveTokenRef(tone)
                 if (toneRef) {
-                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone`] = toneRef
+                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone`] =
+                    toneRef
                 }
               }
               if (onTone) {
                 const onToneRef = resolveTokenRef(onTone)
                 if (onToneRef) {
-                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_on-tone`] = onToneRef
+                  colors[
+                    `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_on-tone`
+                  ] = onToneRef
                 }
               }
             } else if (coreValue && typeof coreValue === 'object' && !coreValue.$value) {
@@ -2641,19 +3093,24 @@ class VarsStore {
               if (tone) {
                 const toneRef = resolveTokenRef(tone)
                 if (toneRef) {
-                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_tone`] = toneRef
+                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_tone`] =
+                    toneRef
                 }
               }
               if (onTone) {
                 const onToneRef = resolveTokenRef(onTone)
                 if (onToneRef) {
-                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`] = onToneRef
+                  colors[
+                    `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`
+                  ] = onToneRef
                 }
               }
               if (interactive) {
                 const interactiveRef = resolveTokenRef(interactive)
                 if (interactiveRef) {
-                  colors[`--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_interactive`] = interactiveRef
+                  colors[
+                    `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_interactive`
+                  ] = interactiveRef
                 }
               }
             } else {
@@ -2686,7 +3143,7 @@ class VarsStore {
 
           Object.assign(allVars, colors)
         }
-      } catch { }
+      } catch {}
       // Palettes - generate for both modes
       const paletteVarsLight = buildPaletteVars(this.state.tokens, this.state.theme, 'Light')
       const paletteVarsDark = buildPaletteVars(this.state.tokens, this.state.theme, 'Dark')
@@ -2695,8 +3152,20 @@ class VarsStore {
       Object.assign(allVars, allPaletteVars)
 
       // Layers (from Brand) - generate for both modes
-      const layerVarsLight = buildLayerVars(this.state.tokens, this.state.theme, 'light', undefined, allPaletteVars)
-      const layerVarsDark = buildLayerVars(this.state.tokens, this.state.theme, 'dark', undefined, allPaletteVars)
+      const layerVarsLight = buildLayerVars(
+        this.state.tokens,
+        this.state.theme,
+        'light',
+        undefined,
+        allPaletteVars,
+      )
+      const layerVarsDark = buildLayerVars(
+        this.state.tokens,
+        this.state.theme,
+        'dark',
+        undefined,
+        allPaletteVars,
+      )
       const layerVars = { ...layerVarsLight, ...layerVarsDark }
 
       Object.assign(allVars, layerVars)
@@ -2706,15 +3175,25 @@ class VarsStore {
         const dimensionVarsDark = buildDimensionVars(this.state.tokens, this.state.theme, 'dark')
         Object.assign(allVars, dimensionVarsLight)
         Object.assign(allVars, dimensionVarsDark)
-      } catch { }
+      } catch {}
 
       // ─── Compliance is read-only ───
       // Compliance no longer modifies vars in the pipeline.
 
       // UIKit components - generate for all modes during bootstrap
       try {
-        const uikitVarsLight = buildUIKitVars(this.state.tokens, this.state.theme, this.state.uikit, 'light')
-        const uikitVarsDark = buildUIKitVars(this.state.tokens, this.state.theme, this.state.uikit, 'dark')
+        const uikitVarsLight = buildUIKitVars(
+          this.state.tokens,
+          this.state.theme,
+          this.state.uikit,
+          'light',
+        )
+        const uikitVarsDark = buildUIKitVars(
+          this.state.tokens,
+          this.state.theme,
+          this.state.uikit,
+          'dark',
+        )
         uikitVars = { ...uikitVarsLight, ...uikitVarsDark }
 
         const currentMode = this.getCurrentMode()
@@ -2731,13 +3210,16 @@ class VarsStore {
         if (typeof document !== 'undefined') {
         }
 
-
-
         Object.assign(allVars, uikitVars)
-      } catch { }
+      } catch {}
       // Typography
       const typeChoices = this.readTypeChoices()
-      const { vars: typeVars, familiesToLoad } = buildTypographyVars(this.state.tokens, this.state.theme, undefined, typeChoices)
+      const { vars: typeVars, familiesToLoad } = buildTypographyVars(
+        this.state.tokens,
+        this.state.theme,
+        undefined,
+        typeChoices,
+      )
 
       Object.assign(allVars, typeVars)
 
@@ -2749,7 +3231,7 @@ class VarsStore {
             const raw = localStorage.getItem('recursica_fonts')
             if (raw) fontsForOverride = JSON.parse(raw)
           }
-        } catch { }
+        } catch {}
         if (Array.isArray(fontsForOverride) && fontsForOverride.length > 0) {
           fontsForOverride.forEach((font: any) => {
             if (font.id && font.family) {
@@ -2758,43 +3240,67 @@ class VarsStore {
               const quotedName = cleanFamily.includes(' ') ? `"${cleanFamily}"` : cleanFamily
               const fontStack = `${quotedName}, ${font.category || 'sans-serif'}`
               // Use slug as key (matches how tokens are written), NOT font.id (sequence name)
-              const slug = font.slug ||
-                cleanFamily.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+              const slug =
+                font.slug ||
+                cleanFamily
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/^-+|-+$/g, '')
               allVars[tokenFont('typefaces', slug)] = fontStack
               allVars[tokenFont('families', slug)] = fontStack
               // Brand vars must reference token vars
-              const ORDER_LEVELS = new Set(['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary'])
+              const ORDER_LEVELS = new Set([
+                'primary',
+                'secondary',
+                'tertiary',
+                'quaternary',
+                'quinary',
+                'senary',
+                'septenary',
+                'octonary',
+              ])
               if (ORDER_LEVELS.has(font.id)) {
-                allVars[`--recursica_brand_fonts_${font.id}`] = `var(${tokenFont('typefaces', slug)})`
+                allVars[`--recursica_brand_fonts_${font.id}`] =
+                  `var(${tokenFont('typefaces', slug)})`
               }
             }
           })
         }
-      } catch { }
+      } catch {}
 
       // Load fonts
       const actualFamiliesToLoad: string[] = []
       try {
-        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('recursica_fonts') : null
+        const raw =
+          typeof localStorage !== 'undefined' ? localStorage.getItem('recursica_fonts') : null
         const storedForLoad: any[] = raw ? JSON.parse(raw) : []
         storedForLoad.forEach((font: any) => {
           if (font.family) {
-            const clean = font.family.trim().replace(/^["']|["']$/g, '').split(',')[0].trim()
+            const clean = font.family
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .split(',')[0]
+              .trim()
             if (clean) actualFamiliesToLoad.push(clean)
           }
         })
-      } catch { }
-      const familiesToLoadResolved = actualFamiliesToLoad.length > 0 ? actualFamiliesToLoad : familiesToLoad.filter(f => !f.startsWith('var('))
+      } catch {}
+      const familiesToLoadResolved =
+        actualFamiliesToLoad.length > 0
+          ? actualFamiliesToLoad
+          : familiesToLoad.filter((f) => !f.startsWith('var('))
 
       if (familiesToLoadResolved.length > 0 && typeof window !== 'undefined') {
-        Promise.all(familiesToLoadResolved.map(async (family) => {
-          try {
-            const trimmed = String(family).trim()
-            if (!trimmed) return
-            const { ensureFontLoaded } = await import('../../modules/type/fontUtils')
-            await ensureFontLoaded(trimmed).catch(() => {})
-          } catch { }
-        })).catch(() => {})
+        Promise.all(
+          familiesToLoadResolved.map(async (family) => {
+            try {
+              const trimmed = String(family).trim()
+              if (!trimmed) return
+              const { ensureFontLoaded } = await import('../../modules/type/fontUtils')
+              await ensureFontLoaded(trimmed).catch(() => {})
+            } catch {}
+          }),
+        ).catch(() => {})
       }
 
       // Elevation CSS variables (apply for levels 0..4) - generate for both modes
@@ -2827,10 +3333,11 @@ class VarsStore {
                 return root?.colors?.[parts[1]]?.[parts[2]]?.$value
               }
               return undefined
-            }
+            },
           }
           const toNumber = (v: any): number => {
-            if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) return Number((v as any).value)
+            if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value'))
+              return Number((v as any).value)
             return Number(v)
           }
           const toNumeric = (ref?: any): number => {
@@ -2849,11 +3356,14 @@ class VarsStore {
             if (typeof ref === 'string') {
               const num = Number(ref)
               return Number.isFinite(num) ? num : 0
-}
+            }
             return 0
           }
 
-          const shadowColorForLevel = (level: number, paletteVars?: Record<string, string>): string => {
+          const shadowColorForLevel = (
+            level: number,
+            paletteVars?: Record<string, string>,
+          ): string => {
             const key = `elevation-${level}`
             const ctrlForLevel = this.state.elevation.controls[mode]?.[key]
             const opNorm = ctrlForLevel?.opacity ?? 0.84
@@ -2865,21 +3375,28 @@ class VarsStore {
             if (sel) {
               const paletteToneSuffix = sel.paletteKey.startsWith('core') ? '_tone' : '_color_tone'
               const paletteVarName = `--recursica_brand_modes_${mode}_palettes_${sel.paletteKey}_${sel.level}${paletteToneSuffix}`
-              const paletteVarRef = paletteVars?.[paletteVarName] ? paletteVars[paletteVarName] : `var(${paletteVarName})`
+              const paletteVarRef = paletteVars?.[paletteVarName]
+                ? paletteVars[paletteVarName]
+                : `var(${paletteVarName})`
               return colorMixWithOpacityVar(paletteVarRef, alphaRef)
             }
             const tok = this.state.elevation.colorTokens[key]
             if (!tok) return 'transparent'
-            const colorVarRef = tokenToCssVar(tok, this.state.tokens) || `var(--recursica_tokens_${tok.replace(/\//g, '_')})`
+            const colorVarRef =
+              tokenToCssVar(tok, this.state.tokens) ||
+              `var(--recursica_tokens_${tok.replace(/\//g, '_')})`
             return colorMixWithOpacityVar(colorVarRef, alphaRef)
           }
           const dirForLevel = (level: number): { x: 'left' | 'right'; y: 'up' | 'down' } => {
             const key = `elevation-${level}`
             const modeDirections = this.state.elevation.directions[mode] || {}
-            const dir = modeDirections[key] || { x: this.state.elevation.baseXDirection, y: this.state.elevation.baseYDirection }
+            const dir = modeDirections[key] || {
+              x: this.state.elevation.baseXDirection,
+              y: this.state.elevation.baseYDirection,
+            }
             return dir
           }
-          
+
           const brand: any = (this.state.theme as any)?.brand || (this.state.theme as any)
           const modes = brand?.modes || brand
           const modeElevations: any = modes?.[mode]?.elevations || {}
@@ -2930,10 +3447,17 @@ class VarsStore {
 
             const statePaletteSel = this.state.elevation.paletteSelections[mode]?.[k]
             if (statePaletteSel) {
-              const paletteToneSuffix2 = statePaletteSel.paletteKey.startsWith('core') ? '_tone' : '_color_tone'
+              const paletteToneSuffix2 = statePaletteSel.paletteKey.startsWith('core')
+                ? '_tone'
+                : '_color_tone'
               const paletteVarName = `--recursica_brand_modes_${mode}_palettes_${statePaletteSel.paletteKey}_${statePaletteSel.level}${paletteToneSuffix2}`
-              const paletteVarRef = allPaletteVars[paletteVarName] ? allPaletteVars[paletteVarName] : `var(${paletteVarName})`
-              vars[`${prefixedScope}_shadow-color`] = colorMixWithOpacityVar(paletteVarRef, alphaVarRef)
+              const paletteVarRef = allPaletteVars[paletteVarName]
+                ? allPaletteVars[paletteVarName]
+                : `var(${paletteVarName})`
+              vars[`${prefixedScope}_shadow-color`] = colorMixWithOpacityVar(
+                paletteVarRef,
+                alphaVarRef,
+              )
             } else {
               vars[`${prefixedScope}_shadow-color`] = shadowColorForLevel(i, allPaletteVars)
             }
@@ -2941,12 +3465,14 @@ class VarsStore {
             if (!hasControlsInAnyMode) {
               vars[`${prefixedScope}_blur`] = `var(${tokenSize(`elevation-${i}-blur`)})`
               vars[`${prefixedScope}_spread`] = `var(${tokenSize(`elevation-${i}-spread`)})`
-              vars[`${prefixedScope}_x-axis`] = dir.x === 'right' 
-                ? `var(${tokenSize(`elevation-${i}-offset-x`)})` 
-                : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-x`)}))`
-              vars[`${prefixedScope}_y-axis`] = dir.y === 'down' 
-                ? `var(${tokenSize(`elevation-${i}-offset-y`)})` 
-                : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-y`)}))`
+              vars[`${prefixedScope}_x-axis`] =
+                dir.x === 'right'
+                  ? `var(${tokenSize(`elevation-${i}-offset-x`)})`
+                  : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-x`)}))`
+              vars[`${prefixedScope}_y-axis`] =
+                dir.y === 'down'
+                  ? `var(${tokenSize(`elevation-${i}-offset-y`)})`
+                  : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-y`)}))`
             } else {
               vars[`${prefixedScope}_blur`] = `${blurValue}px`
               vars[`${prefixedScope}_spread`] = `${spreadValue}px`
@@ -2955,7 +3481,7 @@ class VarsStore {
             }
           }
           Object.assign(allVars, vars)
-        } catch { }
+        } catch {}
       }
 
       // Compute layer element colors (text, interactive, status) based on layer surfaces.
@@ -2965,7 +3491,7 @@ class VarsStore {
       }
 
       applyCssVars(allVars, this.state.tokens)
-      
+
       const removedVars: string[] = []
       if (typeof document !== 'undefined') {
         const style = document.documentElement.style
@@ -2975,12 +3501,14 @@ class VarsStore {
             removedVars.push(prop)
           }
         }
-        removedVars.forEach(k => document.documentElement.style.removeProperty(k))
+        removedVars.forEach((k) => document.documentElement.style.removeProperty(k))
       }
-      
-      actuallyChangedVars = Object.keys(allVars).filter(k => this.lastComputedVars[k] !== allVars[k])
+
+      actuallyChangedVars = Object.keys(allVars).filter(
+        (k) => this.lastComputedVars[k] !== allVars[k],
+      )
       actuallyChangedVars.push(...removedVars)
-      
+
       this.lastComputedVars = { ...allVars }
 
       if (typeof document !== 'undefined') {
@@ -2996,13 +3524,15 @@ class VarsStore {
       // Use requestAnimationFrame to ensure DOM updates are complete
       // Only dispatch vars that actually changed (not preserved) to prevent unnecessary re-renders
       const mergedChangedVars = Array.from(new Set([...changedUikitVars, ...actuallyChangedVars]))
-      
+
       if (mergedChangedVars.length > 0) {
         requestAnimationFrame(() => {
           try {
-            window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-              detail: { cssVars: mergedChangedVars }
-            }))
+            window.dispatchEvent(
+              new CustomEvent('cssVarsUpdated', {
+                detail: { cssVars: mergedChangedVars },
+              }),
+            )
           } catch (e) {
             // Ignore errors if window is not available (SSR)
           }
@@ -3030,7 +3560,8 @@ class VarsStore {
         // Check high and low emphasis
         const highRef = textEmphasis?.high?.$value || textEmphasis?.high
         const lowRef = textEmphasis?.low?.$value || textEmphasis?.low
-        const highEmphasis = textEmphasis?.['high-emphasis']?.$value || textEmphasis?.['high-emphasis']
+        const highEmphasis =
+          textEmphasis?.['high-emphasis']?.$value || textEmphasis?.['high-emphasis']
         const lowEmphasis = textEmphasis?.['low-emphasis']?.$value || textEmphasis?.['low-emphasis']
 
         // Check if any of these references use this opacity token
@@ -3040,11 +3571,16 @@ class VarsStore {
           return ref.includes(`opacity.${opacityKey}`) || ref.includes(`opacities.${opacityKey}`)
         }
 
-        if (checkRef(highRef) || checkRef(lowRef) || checkRef(highEmphasis) || checkRef(lowEmphasis)) {
+        if (
+          checkRef(highRef) ||
+          checkRef(lowRef) ||
+          checkRef(highEmphasis) ||
+          checkRef(lowEmphasis)
+        ) {
           return true
         }
       }
-    } catch { }
+    } catch {}
     return false
   }
 
@@ -3052,7 +3588,10 @@ class VarsStore {
    * Find all palettes that use a given color family/scale
    * Returns array of { paletteKey, mode } pairs
    */
-  private findPalettesUsingColor(scaleKey: string, familyAlias: string): Array<{ paletteKey: string; mode: 'light' | 'dark' }> {
+  private findPalettesUsingColor(
+    scaleKey: string,
+    familyAlias: string,
+  ): Array<{ paletteKey: string; mode: 'light' | 'dark' }> {
     const result: Array<{ paletteKey: string; mode: 'light' | 'dark' }> = []
     try {
       const root: any = this.state.theme?.brand ? this.state.theme.brand : this.state.theme
@@ -3062,20 +3601,34 @@ class VarsStore {
       // Check both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
         const pal: any = modes?.[mode]?.palettes || {}
-        const levels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+        const levels = [
+          '1000',
+          '900',
+          '800',
+          '700',
+          '600',
+          '500',
+          '400',
+          '300',
+          '200',
+          '100',
+          '050',
+          '000',
+        ]
 
         Object.keys(pal).forEach((paletteKey) => {
           if (paletteKey === 'core' || paletteKey === 'core-colors') return
 
           // Check a few levels to see if this palette uses the color family
-          for (const level of levels.slice(0, 4)) { // Check first 4 levels
-            const toneRef = pal[paletteKey]?.[level]?.color?.tone?.$value ||
-              pal[paletteKey]?.[level]?.color?.tone
+          for (const level of levels.slice(0, 4)) {
+            // Check first 4 levels
+            const toneRef =
+              pal[paletteKey]?.[level]?.color?.tone?.$value || pal[paletteKey]?.[level]?.color?.tone
             if (typeof toneRef === 'string') {
               const context: TokenReferenceContext = {
                 currentMode: mode,
                 tokenIndex,
-                theme: this.state.theme
+                theme: this.state.theme,
               }
               const parsed = parseTokenReference(toneRef, context)
               if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
@@ -3084,7 +3637,7 @@ class VarsStore {
                   const refScaleOrAlias = parsed.path[1]
                   if (refScaleOrAlias === scaleKey || refScaleOrAlias === familyAlias) {
                     // This palette uses this color - add it if not already added
-                    if (!result.find(r => r.paletteKey === paletteKey && r.mode === mode)) {
+                    if (!result.find((r) => r.paletteKey === paletteKey && r.mode === mode)) {
                       result.push({ paletteKey, mode })
                     }
                     break // Found it, move to next palette
@@ -3093,7 +3646,7 @@ class VarsStore {
                   const refFamily = parsed.path[1]
                   if (refFamily === familyAlias) {
                     // This palette uses this color - add it if not already added
-                    if (!result.find(r => r.paletteKey === paletteKey && r.mode === mode)) {
+                    if (!result.find((r) => r.paletteKey === paletteKey && r.mode === mode)) {
                       result.push({ paletteKey, mode })
                     }
                     break // Found it, move to next palette
@@ -3104,7 +3657,7 @@ class VarsStore {
           }
         })
       }
-    } catch { }
+    } catch {}
     return result
   }
 
@@ -3115,10 +3668,19 @@ class VarsStore {
 
       // Check both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
-        const coreColors = modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
+        const coreColors =
+          modes?.[mode]?.palettes?.['core-colors']?.$value ||
+          modes?.[mode]?.palettes?.['core-colors']
         if (!coreColors) continue
 
-        const coreColorKeys = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success', 'interactive']
+        const coreColorKeys = [
+          'high-contrast',
+          'low-contrast',
+          'alert',
+          'warning',
+          'success',
+          'interactive',
+        ]
         for (const colorKey of coreColorKeys) {
           const colorDef = coreColors[colorKey]
           if (!colorDef) continue
@@ -3129,10 +3691,17 @@ class VarsStore {
             const context: TokenReferenceContext = {
               currentMode: mode,
               tokenIndex: buildTokenIndex(this.state.tokens),
-              theme: this.state.theme
+              theme: this.state.theme,
             }
             const parsed = parseTokenReference(toneRef, context)
-            if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors' && parsed.path[1] === family && parsed.path[2] === level) {
+            if (
+              parsed &&
+              parsed.type === 'token' &&
+              parsed.path.length >= 3 &&
+              parsed.path[0] === 'colors' &&
+              parsed.path[1] === family &&
+              parsed.path[2] === level
+            ) {
               return true
             }
           }
@@ -3144,24 +3713,38 @@ class VarsStore {
             const context: TokenReferenceContext = {
               currentMode: mode,
               tokenIndex: buildTokenIndex(this.state.tokens),
-              theme: this.state.theme
+              theme: this.state.theme,
             }
             if (defaultToneRef) {
               const parsed = parseTokenReference(defaultToneRef, context)
-              if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors' && parsed.path[1] === family && parsed.path[2] === level) {
+              if (
+                parsed &&
+                parsed.type === 'token' &&
+                parsed.path.length >= 3 &&
+                parsed.path[0] === 'colors' &&
+                parsed.path[1] === family &&
+                parsed.path[2] === level
+              ) {
                 return true
               }
             }
             if (hoverToneRef) {
               const parsed = parseTokenReference(hoverToneRef, context)
-              if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors' && parsed.path[1] === family && parsed.path[2] === level) {
+              if (
+                parsed &&
+                parsed.type === 'token' &&
+                parsed.path.length >= 3 &&
+                parsed.path[0] === 'colors' &&
+                parsed.path[1] === family &&
+                parsed.path[2] === level
+              ) {
                 return true
               }
             }
           }
         }
       }
-    } catch { }
+    } catch {}
     return false
   }
 
@@ -3179,7 +3762,7 @@ class VarsStore {
         const tokenIndex = buildTokenIndex(this.state.tokens)
         const toneValue = readCssVarResolved(toneCssVar) || readCssVar(toneCssVar)
         const toneHex = toneValue
-          ? (resolveCssVarToHex(toneValue, tokenIndex) || '#000000')
+          ? resolveCssVarToHex(toneValue, tokenIndex) || '#000000'
           : '#000000'
 
         if (toneHex && toneHex !== '#000000') {
@@ -3190,8 +3773,8 @@ class VarsStore {
             toneHex,
             this.state.tokens,
             this.state.theme,
-            () => { }, // No-op - never update JSON during AA compliance
-            mode
+            () => {}, // No-op - never update JSON during AA compliance
+            mode,
           )
 
           // Update interactive on-tone with alternating pattern on interactive scale
@@ -3201,12 +3784,12 @@ class VarsStore {
             toneHex,
             this.state.tokens,
             this.state.theme,
-            () => { }, // No-op - never update JSON during AA compliance
-            mode
+            () => {}, // No-op - never update JSON during AA compliance
+            mode,
           )
         }
       }
-    } catch { }
+    } catch {}
   }
 
   /**
@@ -3223,6 +3806,7 @@ class VarsStore {
 }
 
 let singleton: VarsStore | null = null
-export function getVarsStore(): VarsStore { if (!singleton) singleton = new VarsStore(); return singleton }
-
-
+export function getVarsStore(): VarsStore {
+  if (!singleton) singleton = new VarsStore()
+  return singleton
+}

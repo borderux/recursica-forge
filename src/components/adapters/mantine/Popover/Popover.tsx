@@ -26,23 +26,19 @@ import { Popover as MantinePopover } from '@recursica/adapter-mantine-v8'
 import type { PopoverProps } from '../../common/Popover'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PopoverProps>(function Popover({
-  children,
-  content,
-  isOpen,
-  onClose,
-  withBeak = false,
-  position,
-  zIndex,
-  mantine,
-}, ref) {
+export default React.forwardRef<any, PopoverProps>(function Popover(
+  { children, content, isOpen, onClose, withBeak = false, position, zIndex, mantine },
+  ref,
+) {
   // The real Popover is a plain function component (not wrapped in React.forwardRef
   // upstream), so its exported prop type has no `ref` slot — spread `{ ref }` from an
   // `any`-typed object rather than a literal `ref={ref}` attribute to avoid a spurious
   // excess-property error while still attaching the ref at runtime for whenever upstream
   // adds support.
-  const target = children !== undefined ? <MantinePopover.Target>{children}</MantinePopover.Target> : null
-  const dropdown = content !== undefined ? <MantinePopover.Dropdown>{content}</MantinePopover.Dropdown> : null
+  const target =
+    children !== undefined ? <MantinePopover.Target>{children}</MantinePopover.Target> : null
+  const dropdown =
+    content !== undefined ? <MantinePopover.Dropdown>{content}</MantinePopover.Dropdown> : null
 
   return zIndex !== undefined ? (
     <MantinePopover
@@ -59,7 +55,14 @@ export default React.forwardRef<any, PopoverProps>(function Popover({
       {dropdown}
     </MantinePopover>
   ) : (
-    <MantinePopover opened={isOpen} onClose={onClose} withBeak={withBeak} position={position} {...mantine} {...({ ref } as any)}>
+    <MantinePopover
+      opened={isOpen}
+      onClose={onClose}
+      withBeak={withBeak}
+      position={position}
+      {...mantine}
+      {...({ ref } as any)}
+    >
       {target}
       {dropdown}
     </MantinePopover>
@@ -78,14 +81,7 @@ export default React.forwardRef<any, PopoverProps>(function Popover({
 type _Wiring = AssertWired<
   PopoverProps,
   typeof MantinePopover,
-  | 'children'
-  | 'content'
-  | 'zIndex'
-  | 'layer'
-  | 'elevation'
-  | 'className'
-  | 'style'
-  | 'mantine',
+  'children' | 'content' | 'zIndex' | 'layer' | 'elevation' | 'className' | 'style' | 'mantine',
   { isOpen: 'opened' }
 >
 const _wiringCheck: _Wiring = true

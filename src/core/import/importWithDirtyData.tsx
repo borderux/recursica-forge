@@ -4,41 +4,37 @@
  * Hook that manages JSON file import with dirty data detection and warning.
  */
 
-import { useState } from "react";
-import {
-  detectDirtyData,
-  detectJsonFileType,
-  importJsonFiles,
-} from "./jsonImport";
-import { migrateImportedJson } from "./migrateImportedJson";
-import { DirtyDataModal } from "./DirtyDataModal";
-import { ImportValidationErrorModal } from "./ImportValidationErrorModal";
-import { ImportValidationError } from "./importHydration";
+import { useState } from 'react'
+import { detectDirtyData, detectJsonFileType, importJsonFiles } from './jsonImport'
+import { migrateImportedJson } from './migrateImportedJson'
+import { DirtyDataModal } from './DirtyDataModal'
+import { ImportValidationErrorModal } from './ImportValidationErrorModal'
+import { ImportValidationError } from './importHydration'
 import {
   validateTokensJson,
   validateBrandJson,
   validateUIKitJson,
-} from "../utils/validateJsonSchemas";
-import type { JsonLike } from "../resolvers/tokens";
-import JSZip from 'jszip';
+} from '../utils/validateJsonSchemas'
+import type { JsonLike } from '../resolvers/tokens'
+import JSZip from 'jszip'
 
 export interface ImportFiles {
-  tokens?: object;
-  brand?: object;
-  uikit?: object;
+  tokens?: object
+  brand?: object
+  uikit?: object
 }
 
 export function useJsonImport() {
-  const [showDirtyModal, setShowDirtyModal] = useState(false);
-  const [filesToImport, setFilesToImport] = useState<string[]>([]);
-  const [pendingImport, setPendingImport] = useState<ImportFiles | null>(null);
-  const [selectedFiles, setSelectedFiles] = useState<ImportFiles>({});
-  const [showErrorModal, setShowErrorModal] = useState(false);
-  const [errorNodes, setErrorNodes] = useState<string[]>([]);
+  const [showDirtyModal, setShowDirtyModal] = useState(false)
+  const [filesToImport, setFilesToImport] = useState<string[]>([])
+  const [pendingImport, setPendingImport] = useState<ImportFiles | null>(null)
+  const [selectedFiles, setSelectedFiles] = useState<ImportFiles>({})
+  const [showErrorModal, setShowErrorModal] = useState(false)
+  const [errorNodes, setErrorNodes] = useState<string[]>([])
 
   const setSelectedFilesData = (files: ImportFiles) => {
-    setSelectedFiles(files);
-  };
+    setSelectedFiles(files)
+  }
 
   const executeImport = (files: ImportFiles, onSuccess?: () => void) => {
     try {
@@ -48,54 +44,50 @@ export function useJsonImport() {
       // `states.hover` is a bare opacity number rather than `{ color, opacity }`).
       const migrateForValidation = (
         file: object,
-        wrapperKey: "tokens" | "brand" | "ui-kit",
-        fileType: "tokens" | "brand" | "uikit",
+        wrapperKey: 'tokens' | 'brand' | 'ui-kit',
+        fileType: 'tokens' | 'brand' | 'uikit',
       ): JsonLike => {
-        const normalized = (file as any)?.[wrapperKey] ? file : { [wrapperKey]: file };
-        return migrateImportedJson(normalized as JsonLike, fileType);
-      };
+        const normalized = (file as any)?.[wrapperKey] ? file : { [wrapperKey]: file }
+        return migrateImportedJson(normalized as JsonLike, fileType)
+      }
       if (files.tokens) {
-        validateTokensJson(migrateForValidation(files.tokens, "tokens", "tokens"));
+        validateTokensJson(migrateForValidation(files.tokens, 'tokens', 'tokens'))
       }
       if (files.brand) {
-        validateBrandJson(migrateForValidation(files.brand, "brand", "brand"));
+        validateBrandJson(migrateForValidation(files.brand, 'brand', 'brand'))
       }
       if (files.uikit) {
-        validateUIKitJson(migrateForValidation(files.uikit, "ui-kit", "uikit"));
+        validateUIKitJson(migrateForValidation(files.uikit, 'ui-kit', 'uikit'))
       }
 
       // Determine which files are being imported
-      const fileNames: string[] = [];
-      if (files.tokens) fileNames.push("recursica_tokens.json");
-      if (files.brand) fileNames.push("recursica_brand.json");
-      if (files.uikit) fileNames.push("recursica_ui-kit.json");
+      const fileNames: string[] = []
+      if (files.tokens) fileNames.push('recursica_tokens.json')
+      if (files.brand) fileNames.push('recursica_brand.json')
+      if (files.uikit) fileNames.push('recursica_ui-kit.json')
 
       // Check for dirty data
-      const hasDirtyData = detectDirtyData();
+      const hasDirtyData = detectDirtyData()
 
       if (hasDirtyData && fileNames.length > 0) {
         // Show warning modal
-        setFilesToImport(fileNames);
-        setPendingImport(files);
-        setShowDirtyModal(true);
+        setFilesToImport(fileNames)
+        setPendingImport(files)
+        setShowDirtyModal(true)
       } else {
         // No dirty data, proceed with import
-        importJsonFiles(files);
-        if (onSuccess) onSuccess();
+        importJsonFiles(files)
+        if (onSuccess) onSuccess()
       }
     } catch (error) {
       if (error instanceof ImportValidationError) {
-        setErrorNodes(error.missingNodes);
-        setShowErrorModal(true);
+        setErrorNodes(error.missingNodes)
+        setShowErrorModal(true)
       } else {
-        alert(
-          `Import failed: ${
-            error instanceof Error ? error.message : "Invalid JSON file(s)"
-          }`,
-        );
+        alert(`Import failed: ${error instanceof Error ? error.message : 'Invalid JSON file(s)'}`)
       }
     }
-  };
+  }
 
   const handleImport = (onSuccess?: () => void) => {
     executeImport(selectedFiles, () => {
@@ -104,37 +96,33 @@ export function useJsonImport() {
   }
 
   const handleAcknowledge = (onSuccess?: () => void) => {
-    setShowDirtyModal(false);
+    setShowDirtyModal(false)
     if (pendingImport) {
       try {
-        importJsonFiles(pendingImport);
-        setPendingImport(null);
-        if (onSuccess) onSuccess();
+        importJsonFiles(pendingImport)
+        setPendingImport(null)
+        if (onSuccess) onSuccess()
       } catch (error) {
         if (error instanceof ImportValidationError) {
-          setErrorNodes(error.missingNodes);
-          setShowErrorModal(true);
+          setErrorNodes(error.missingNodes)
+          setShowErrorModal(true)
         } else {
-          alert(
-            `Import failed: ${
-              error instanceof Error ? error.message : "Invalid JSON file(s)"
-            }`,
-          );
+          alert(`Import failed: ${error instanceof Error ? error.message : 'Invalid JSON file(s)'}`)
         }
       }
     }
-  };
+  }
 
   const handleCancel = () => {
-    setShowDirtyModal(false);
-    setShowErrorModal(false);
-    setPendingImport(null);
-    setFilesToImport([]);
-  };
+    setShowDirtyModal(false)
+    setShowErrorModal(false)
+    setPendingImport(null)
+    setFilesToImport([])
+  }
 
   const clearSelectedFiles = () => {
-    setSelectedFiles({});
-  };
+    setSelectedFiles({})
+  }
 
   return {
     selectedFiles,
@@ -147,7 +135,7 @@ export function useJsonImport() {
     handleAcknowledge,
     handleCancel,
     clearSelectedFiles,
-  };
+  }
 }
 
 export function ImportDirtyDataModal({
@@ -156,12 +144,12 @@ export function ImportDirtyDataModal({
   onAcknowledge,
   onCancel,
 }: {
-  show: boolean;
-  filesToImport: string[];
-  onAcknowledge: () => void;
-  onCancel: () => void;
+  show: boolean
+  filesToImport: string[]
+  onAcknowledge: () => void
+  onCancel: () => void
 }) {
-  if (!show) return null;
+  if (!show) return null
 
   return (
     <DirtyDataModal
@@ -169,7 +157,7 @@ export function ImportDirtyDataModal({
       onAcknowledge={onAcknowledge}
       onCancel={onCancel}
     />
-  );
+  )
 }
 
 export function ImportErrorModal({
@@ -177,31 +165,23 @@ export function ImportErrorModal({
   missingNodes,
   onAcknowledge,
 }: {
-  show: boolean;
-  missingNodes: string[];
-  onAcknowledge: () => void;
+  show: boolean
+  missingNodes: string[]
+  onAcknowledge: () => void
 }) {
-  if (!show) return null;
+  if (!show) return null
 
-  return (
-    <ImportValidationErrorModal
-      missingNodes={missingNodes}
-      onAcknowledge={onAcknowledge}
-    />
-  );
+  return <ImportValidationErrorModal missingNodes={missingNodes} onAcknowledge={onAcknowledge} />
 }
-
 
 /**
  * Processes uploaded files and detects their types.
  * Supports individual .json files and .zip archives containing json files.
  */
-export async function processUploadedFilesAsync(
-  files: FileList | null,
-): Promise<ImportFiles> {
-  const result: ImportFiles = {};
+export async function processUploadedFilesAsync(files: FileList | null): Promise<ImportFiles> {
+  const result: ImportFiles = {}
 
-  if (!files || files.length === 0) return result;
+  if (!files || files.length === 0) return result
 
   const processJson = (json: object) => {
     const fileType = detectJsonFileType(json)
@@ -216,23 +196,25 @@ export async function processUploadedFilesAsync(
         // Extract JSON files from the zip archive
         const zip = await JSZip.loadAsync(file)
         const jsonPromises = Object.values(zip.files)
-          .filter(entry => !entry.dir && entry.name.endsWith('.json'))
+          .filter((entry) => !entry.dir && entry.name.endsWith('.json'))
           .map(async (entry) => {
             try {
               const text = await entry.async('text')
               processJson(JSON.parse(text))
-            } catch { /* skip malformed entries */ }
+            } catch {
+              /* skip malformed entries */
+            }
           })
         await Promise.all(jsonPromises)
       } else {
-        const text = await file.text();
+        const text = await file.text()
         processJson(JSON.parse(text))
       }
     } catch {
       // Skip malformed files
     }
-  });
+  })
 
-  await Promise.all(promises);
-  return result;
+  await Promise.all(promises)
+  return result
 }

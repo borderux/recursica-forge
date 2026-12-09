@@ -25,7 +25,11 @@ export function getFamilyName(scaleKey: string): string | undefined {
 
 function resolveTokensRoot(tokens: any): any {
   if (!tokens || typeof tokens !== 'object') return {}
-  if (tokens.tokens && typeof tokens.tokens === 'object' && (tokens.tokens.colors || tokens.tokens.font || tokens.tokens.sizes || tokens.tokens.opacities)) {
+  if (
+    tokens.tokens &&
+    typeof tokens.tokens === 'object' &&
+    (tokens.tokens.colors || tokens.tokens.font || tokens.tokens.sizes || tokens.tokens.opacities)
+  ) {
     return tokens.tokens
   }
   return tokens
@@ -70,7 +74,9 @@ export function getAllFamilyNames(tokensJson?: any): Record<string, string> {
       const cssVar = tokenColorFamilyName(scaleKey)
       const displayName = readCssVar(cssVar)
       if (displayName) {
-        const formatted = displayName.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+        const formatted = displayName
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (c: string) => c.toUpperCase())
         names[alias] = formatted
         names[scaleKey] = formatted
       } else {
@@ -142,12 +148,14 @@ export function setFamilyNameByAlias(alias: string, displayName: string, tokensJ
           store.setTokens(currentTokens)
         }
       }
-    } catch { }
+    } catch {}
   }
   // Always dispatch event so listeners update
   try {
-    window.dispatchEvent(new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }))
-  } catch { }
+    window.dispatchEvent(
+      new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+    )
+  } catch {}
 }
 
 /**
@@ -166,7 +174,7 @@ export function renameFamilyName(
   oldAlias: string,
   newAlias: string,
   displayName: string,
-  tokensJson?: any
+  tokensJson?: any,
 ): void {
   // Remove old name if it was on a different scale
   const oldScaleKey = findScaleKeyByAlias(oldAlias, tokensJson)
@@ -179,6 +187,8 @@ export function renameFamilyName(
     setFamilyName(newScaleKey, displayName)
   }
   try {
-    window.dispatchEvent(new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }))
-  } catch { }
+    window.dispatchEvent(
+      new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+    )
+  } catch {}
 }

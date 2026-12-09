@@ -28,64 +28,78 @@ export function bootstrapTheme() {
 
     const store = getVarsStore()
 
-
-
     // Load stored custom fonts (npm/git sources) and fonts from tokens on startup
     if (typeof window !== 'undefined') {
       // Use dynamic import to avoid circular dependencies
       // Import once and use all needed functions
-      import('../modules/type/fontUtils').then(async ({ loadStoredCustomFonts, loadFontsFromStore, ensureFontLoaded, ensureGoogleFontsPreconnect }) => {
-        // Ensure preconnect links are added early for performance
-        ensureGoogleFontsPreconnect()
+      import('../modules/type/fontUtils')
+        .then(
+          async ({
+            loadStoredCustomFonts,
+            loadFontsFromStore,
+            ensureFontLoaded,
+            ensureGoogleFontsPreconnect,
+          }) => {
+            // Ensure preconnect links are added early for performance
+            ensureGoogleFontsPreconnect()
 
-        // Load stored custom fonts first (async is fine, but they must load)
-        loadStoredCustomFonts().catch((error) => {
-          console.warn('[Bootstrap] Failed to load some custom fonts:', error)
-        })
+            // Load stored custom fonts first (async is fine, but they must load)
+            loadStoredCustomFonts().catch((error) => {
+              console.warn('[Bootstrap] Failed to load some custom fonts:', error)
+            })
 
-        // Load fonts from store FIRST to populate fontUrlMap
-        // This MUST complete before recomputeAndApplyAll tries to load fonts
-        await loadFontsFromStore().catch((error) => {
-          console.warn('[Bootstrap] Failed to load fonts from store:', error)
-        })
+            // Load fonts from store FIRST to populate fontUrlMap
+            // This MUST complete before recomputeAndApplyAll tries to load fonts
+            await loadFontsFromStore().catch((error) => {
+              console.warn('[Bootstrap] Failed to load fonts from store:', error)
+            })
 
-        // Now trigger recompute which will also load fonts, but fontUrlMap is already populated
-        store.recomputeAndApplyAll()
+            // Now trigger recompute which will also load fonts, but fontUrlMap is already populated
+            store.recomputeAndApplyAll()
 
-        // Listen for token override changes to load fonts automatically
-        window.addEventListener('tokenOverridesChanged', ((ev: CustomEvent) => {
-          const detail = ev.detail
-          if (!detail) return
+            // Listen for token override changes to load fonts automatically
+            window.addEventListener('tokenOverridesChanged', ((ev: CustomEvent) => {
+              const detail = ev.detail
+              if (!detail) return
 
-          // Check if a font token was changed
-          const tokenName = detail.name
-          if (tokenName && typeof tokenName === 'string' && (tokenName.startsWith('font/family/') || tokenName.startsWith('font/typeface/'))) {
-            const fontValue = detail.value
-            if (fontValue && typeof fontValue === 'string' && fontValue.trim()) {
-              ensureFontLoaded(fontValue.trim()).catch((error) => {
-                console.warn(`Failed to load font ${fontValue}:`, error)
-              })
-            }
-          }
-
-          // Also check all font values in the 'all' object
-          const all = detail.all
-          if (all && typeof all === 'object') {
-            Object.entries(all).forEach(([name, value]) => {
-              if (typeof name === 'string' && (name.startsWith('font/family/') || name.startsWith('font/typeface/'))) {
-                const fontValue = String(value || '').trim()
-                if (fontValue) {
-                  ensureFontLoaded(fontValue).catch((error) => {
+              // Check if a font token was changed
+              const tokenName = detail.name
+              if (
+                tokenName &&
+                typeof tokenName === 'string' &&
+                (tokenName.startsWith('font/family/') || tokenName.startsWith('font/typeface/'))
+              ) {
+                const fontValue = detail.value
+                if (fontValue && typeof fontValue === 'string' && fontValue.trim()) {
+                  ensureFontLoaded(fontValue.trim()).catch((error) => {
                     console.warn(`Failed to load font ${fontValue}:`, error)
                   })
                 }
               }
-            })
-          }
-        }) as EventListener)
-      }).catch((error) => {
-        console.warn('[Bootstrap] Failed to import fontUtils:', error)
-      })
+
+              // Also check all font values in the 'all' object
+              const all = detail.all
+              if (all && typeof all === 'object') {
+                Object.entries(all).forEach(([name, value]) => {
+                  if (
+                    typeof name === 'string' &&
+                    (name.startsWith('font/family/') || name.startsWith('font/typeface/'))
+                  ) {
+                    const fontValue = String(value || '').trim()
+                    if (fontValue) {
+                      ensureFontLoaded(fontValue).catch((error) => {
+                        console.warn(`Failed to load font ${fontValue}:`, error)
+                      })
+                    }
+                  }
+                })
+              }
+            }) as EventListener)
+          },
+        )
+        .catch((error) => {
+          console.warn('[Bootstrap] Failed to import fontUtils:', error)
+        })
     }
   } catch (error) {
     // Log validation errors but don't crash the app in production
@@ -97,5 +111,3 @@ export function bootstrapTheme() {
     }
   }
 }
-
-

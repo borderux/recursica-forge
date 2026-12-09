@@ -28,8 +28,9 @@ console.error = (...args: any[]) => {
   const firstArg = args[0]
   if (typeof firstArg === 'string' && firstArg.includes('not wrapped in act(...)')) {
     // Check if any argument mentions Button component (stack traces can be in any arg)
-    const allArgs = args.map(arg => String(arg)).join(' ')
-    if (allArgs.includes('Button') ||
+    const allArgs = args.map((arg) => String(arg)).join(' ')
+    if (
+      allArgs.includes('Button') ||
       allArgs.includes('at Button') ||
       allArgs.includes('Button.tsx') ||
       allArgs.includes('Button/Button.tsx') ||
@@ -40,7 +41,8 @@ console.error = (...args: any[]) => {
       allArgs.includes('Accordion.tsx') ||
       allArgs.includes('Accordion/Accordion.tsx') ||
       allArgs.includes('adapters/Accordion') ||
-      allArgs.includes('adapters/mantine/Accordion')) {
+      allArgs.includes('adapters/mantine/Accordion')
+    ) {
       // Suppress Button and Accordion component act() warnings - these are from internal useEffect hooks
       // that update state after mount (e.g., CSS variable listeners, elevation updates)
       // These are expected behavior and don't indicate test problems
@@ -55,16 +57,14 @@ import './src/components/registry/mantine'
 
 // Preload provider modules for tests to avoid lazy loading issues
 // This ensures providers are available when components try to use them
-Promise.all([
-  import('@mantine/core').catch(() => null),
-]).catch(() => {
+Promise.all([import('@mantine/core').catch(() => null)]).catch(() => {
   // Ignore errors - providers will load when needed
 })
 
 // Mock window.matchMedia for Mantine components
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -98,7 +98,7 @@ afterEach(async () => {
   document.documentElement.style.cssText = ''
 
   // Wait a tick to allow any pending async operations to complete
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
 // Global teardown to ensure all resources are cleaned up
@@ -110,7 +110,7 @@ afterAll(async () => {
   document.documentElement.style.cssText = ''
 
   // Wait for any pending operations
-  await new Promise(resolve => setTimeout(resolve, 100))
+  await new Promise((resolve) => setTimeout(resolve, 100))
 
   // Force exit if we're in a test environment (prevents hanging)
   if (process.env.NODE_ENV === 'test') {

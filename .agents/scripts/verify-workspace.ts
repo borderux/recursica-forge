@@ -95,7 +95,10 @@ function main(): number {
           JSON.parse(raw)
           console.log(`    ✅ ${relativePath} is valid JSON.`)
         } catch (je) {
-          console.error(`    ❌ ${relativePath} contains invalid JSON:`, je instanceof Error ? je.message : je)
+          console.error(
+            `    ❌ ${relativePath} contains invalid JSON:`,
+            je instanceof Error ? je.message : je,
+          )
           hasError = true
         }
       }

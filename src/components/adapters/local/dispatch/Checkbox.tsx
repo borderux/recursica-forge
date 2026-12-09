@@ -1,6 +1,6 @@
 /**
  * Checkbox Component Adapter
- * 
+ *
  * Unified Checkbox component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -32,17 +32,17 @@ export function Checkbox({
   mantine,
 }: CheckboxProps) {
   const Component = useComponent('Checkbox')
-  
+
   if (!Component) {
     // Fallback to native checkbox if component not available
     const checkboxRef = useRef<HTMLInputElement>(null)
-    
+
     useEffect(() => {
       if (checkboxRef.current) {
         checkboxRef.current.indeterminate = indeterminate
       }
     }, [indeterminate])
-    
+
     return (
       <label
         style={{
@@ -68,7 +68,7 @@ export function Checkbox({
       </label>
     )
   }
-  
+
   return (
     <Suspense fallback={<span />}>
       <Component

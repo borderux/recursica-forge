@@ -36,10 +36,7 @@
           "icon": "arrows-left-right",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
@@ -82,10 +79,7 @@
           "icon": "rows",
           "label": "Rows",
           "propertyType": "slider",
-          "range": [
-            2,
-            20
-          ],
+          "range": [2, 20],
           "step": 1
         },
         "properties.min-width": {
@@ -96,10 +90,7 @@
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
           "propertyType": "slider",
-          "range": [
-            400,
-            1000
-          ],
+          "range": [400, 1000],
           "step": 1
         }
       }

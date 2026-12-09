@@ -1,6 +1,6 @@
 /**
  * BorderGroupToolbar Component
- * 
+ *
  * A reusable toolbar for editing border properties (border-size, border-radius, optional border-color)
  * for component border groups.
  */
@@ -31,12 +31,12 @@ function getCssVarsForProp(
   componentName: string,
   selectedVariants: Record<string, string>,
   selectedLayer: string,
-  uikit: any
+  uikit: any,
 ): string[] {
   const structure = parseComponentStructure(componentName, uikit)
 
   // Find matching prop based on selected variants and layer
-  const matchingProp = structure.props.find(p => {
+  const matchingProp = structure.props.find((p) => {
     if (p.name !== propToCheck.name || p.category !== propToCheck.category) {
       return false
     }
@@ -45,11 +45,15 @@ function getCssVarsForProp(
     if (p.isVariantSpecific && p.variantProp) {
       const selectedVariant = selectedVariants[p.variantProp]
       if (selectedVariant) {
-        const variantInPath = p.path.find(pathPart => pathPart === selectedVariant)
+        const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
         if (!variantInPath) return false
       } else {
         // If no variant selected but prop is variant-specific, try to match default state
-        if ((componentName.toLowerCase() === 'text-field' || componentName.toLowerCase() === 'number-input') && p.variantProp === 'states') {
+        if (
+          (componentName.toLowerCase() === 'text-field' ||
+            componentName.toLowerCase() === 'number-input') &&
+          p.variantProp === 'states'
+        ) {
           if (!p.path.includes('default')) return false
         } else {
           return false
@@ -61,10 +65,14 @@ function getCssVarsForProp(
     if (propToCheck.isVariantSpecific && propToCheck.variantProp) {
       const selectedVariant = selectedVariants[propToCheck.variantProp]
       if (selectedVariant) {
-        const variantInPath = p.path.find(pathPart => pathPart === selectedVariant)
+        const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
         if (!variantInPath) return false
       } else {
-        if ((componentName.toLowerCase() === 'text-field' || componentName.toLowerCase() === 'number-input') && propToCheck.variantProp === 'states') {
+        if (
+          (componentName.toLowerCase() === 'text-field' ||
+            componentName.toLowerCase() === 'number-input') &&
+          propToCheck.variantProp === 'states'
+        ) {
           if (!p.path.includes('default')) return false
         } else {
           return false
@@ -74,7 +82,7 @@ function getCssVarsForProp(
 
     // Check layer matching for ANY prop that has layer-X in its path (not just colors)
     // This ensures Card borders (size category under borders.layer-X) are also filtered
-    const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+    const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
     if (layerInPath) {
       if (layerInPath !== selectedLayer) return false
     }
@@ -115,10 +123,7 @@ export default function BorderGroupToolbar({
   const { mode } = useThemeMode()
   const { tokens, uikit } = useVars()
 
-  const {
-    includeColor = false,
-    propNameMapping = {},
-  } = config
+  const { includeColor = false, propNameMapping = {} } = config
 
   const sizePropName = propNameMapping.size || 'border-size'
   const radiusPropName = propNameMapping.radius || 'border-radius'
@@ -129,11 +134,11 @@ export default function BorderGroupToolbar({
   // uikit is a reactive dep — the memo recomputes after reset or variant changes.
   const structure = useMemo(
     () => parseComponentStructure(componentName, uikit),
-    [componentName, uikit, mode]
+    [componentName, uikit, mode],
   )
 
   const borderSizeProp = useMemo(() => {
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== sizePropName.toLowerCase()) return false
       // Match variant if prop is variant-specific (works for all components including Avatar with types)
       if (p.isVariantSpecific && p.variantProp) {
@@ -142,14 +147,14 @@ export default function BorderGroupToolbar({
         if (!p.path.includes(selectedVariant)) return false
       }
       // Match layer for ANY prop that has layer-X in its path (not just colors)
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
   }, [structure, sizePropName, selectedVariants, selectedLayer, componentName])
 
   const borderRadiusProp = useMemo(() => {
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== radiusPropName.toLowerCase()) return false
       // Match variant if prop is variant-specific (works for all components including Avatar with types)
       if (p.isVariantSpecific && p.variantProp) {
@@ -158,14 +163,14 @@ export default function BorderGroupToolbar({
         if (!p.path.includes(selectedVariant)) return false
       }
       // Match layer for ANY prop that has layer-X in its path
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
   }, [structure, radiusPropName, selectedVariants, selectedLayer, componentName])
 
   const borderStyleProp = useMemo(() => {
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== stylePropName.toLowerCase()) return false
       if (p.isVariantSpecific && p.variantProp) {
         const selectedVariant = selectedVariants[p.variantProp]
@@ -180,12 +185,14 @@ export default function BorderGroupToolbar({
     if (!includeColor) return undefined
     // Check for "border-color" prop name (standardized name)
     // Also accept "border" for backward compatibility
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       const propNameLower = p.name.toLowerCase()
       // Accept "border-color" (standard) or "border" (legacy)
-      if (propNameLower !== colorPropName.toLowerCase() &&
+      if (
+        propNameLower !== colorPropName.toLowerCase() &&
         propNameLower !== 'border-color' &&
-        propNameLower !== 'border') {
+        propNameLower !== 'border'
+      ) {
         return false
       }
       if (p.category !== 'colors' && p.type !== 'color') return false
@@ -196,7 +203,11 @@ export default function BorderGroupToolbar({
         if (selectedVariant) {
           if (!p.path.includes(selectedVariant)) return false
         } else {
-          if ((componentName.toLowerCase() === 'text-field' || componentName.toLowerCase() === 'number-input') && p.variantProp === 'states') {
+          if (
+            (componentName.toLowerCase() === 'text-field' ||
+              componentName.toLowerCase() === 'number-input') &&
+            p.variantProp === 'states'
+          ) {
             if (!p.path.includes('default')) return false
           } else {
             return false
@@ -204,7 +215,7 @@ export default function BorderGroupToolbar({
         }
       }
 
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
@@ -225,10 +236,28 @@ export default function BorderGroupToolbar({
     if (componentName.toLowerCase() === 'button') {
       const cv = selectedVariants.content || 'label'
       const sv = selectedVariants.size || 'default'
-      return [buildComponentCssVarPath('Button', 'variants', 'content', cv, 'variants', 'sizes', sv, 'properties', 'border-radius')]
+      return [
+        buildComponentCssVarPath(
+          'Button',
+          'variants',
+          'content',
+          cv,
+          'variants',
+          'sizes',
+          sv,
+          'properties',
+          'border-radius',
+        ),
+      ]
     }
     if (!borderRadiusProp) return []
-    return getCssVarsForProp(borderRadiusProp, componentName, selectedVariants, selectedLayer, uikit)
+    return getCssVarsForProp(
+      borderRadiusProp,
+      componentName,
+      selectedVariants,
+      selectedLayer,
+      uikit,
+    )
   }, [borderRadiusProp, componentName, selectedVariants, selectedLayer, uikit])
 
   const borderColorCssVars = useMemo(() => {
@@ -294,25 +323,35 @@ export default function BorderGroupToolbar({
         }
       }, [borderSizeVar])
 
-      const handleChange = useCallback((val: number | [number, number]) => {
-        const numValue = typeof val === 'number' ? val : val[0]
-        const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-        setValue(clampedValue)
-        updateCssVar(borderSizeVar, `${clampedValue}px`)
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [borderSizeVar] }
-        }))
-      }, [borderSizeVar])
+      const handleChange = useCallback(
+        (val: number | [number, number]) => {
+          const numValue = typeof val === 'number' ? val : val[0]
+          const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
+          setValue(clampedValue)
+          updateCssVar(borderSizeVar, `${clampedValue}px`)
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [borderSizeVar] },
+            }),
+          )
+        },
+        [borderSizeVar],
+      )
 
-      const handleChangeCommitted = useCallback((val: number | [number, number]) => {
-        const numValue = typeof val === 'number' ? val : val[0]
-        const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-        setValue(clampedValue)
-        updateCssVar(borderSizeVar, `${clampedValue}px`)
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [borderSizeVar] }
-        }))
-      }, [borderSizeVar])
+      const handleChangeCommitted = useCallback(
+        (val: number | [number, number]) => {
+          const numValue = typeof val === 'number' ? val : val[0]
+          const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
+          setValue(clampedValue)
+          updateCssVar(borderSizeVar, `${clampedValue}px`)
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [borderSizeVar] },
+            }),
+          )
+        },
+        [borderSizeVar],
+      )
 
       return (
         <Slider
@@ -332,8 +371,8 @@ export default function BorderGroupToolbar({
           showMinMaxLabels={false}
           disabled={isAttached}
           label={
-            <Label 
-              layer="layer-1" 
+            <Label
+              layer="layer-1"
               layout="stacked"
               editIcon={finalEditIcon}
               onEditIconClick={finalOnEditIconClick}
@@ -404,15 +443,21 @@ export default function BorderGroupToolbar({
   const BorderStyleControl = useMemo(() => {
     if (!borderStyleVar) return null
 
-    const styleConfig = groupedPropsConfig?.[stylePropName] as (ToolbarPropConfig & { options?: any[] }) | undefined
+    const styleConfig = groupedPropsConfig?.[stylePropName] as
+      (ToolbarPropConfig & { options?: any[] }) | undefined
     if (!styleConfig?.options?.length) return null
 
     return () => {
       const currentValue = useCssVar(borderStyleVar, '')
-      const cleanValue = (typeof currentValue === 'string' ? currentValue : String(currentValue)).trim().replace(/^["']|["']$/g, '') ||
-        (typeof styleConfig.options![0] === 'string' ? styleConfig.options![0] : (styleConfig.options![0] as any).value ?? '')
+      const cleanValue =
+        (typeof currentValue === 'string' ? currentValue : String(currentValue))
+          .trim()
+          .replace(/^["']|["']$/g, '') ||
+        (typeof styleConfig.options![0] === 'string'
+          ? styleConfig.options![0]
+          : ((styleConfig.options![0] as any).value ?? ''))
 
-      const dropdownItems = (styleConfig.options!).map((opt: any) => {
+      const dropdownItems = styleConfig.options!.map((opt: any) => {
         if (typeof opt === 'string') {
           return { value: opt, label: toSentenceCase(opt) }
         }
@@ -430,11 +475,14 @@ export default function BorderGroupToolbar({
             items={dropdownItems}
             value={cleanValue}
             onChange={(value) => {
-              const varsToUpdate = borderStyleCssVars.length > 0 ? borderStyleCssVars : [borderStyleVar]
+              const varsToUpdate =
+                borderStyleCssVars.length > 0 ? borderStyleCssVars : [borderStyleVar]
               varsToUpdate.forEach((v) => updateCssVar(v, value))
-              window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-                detail: { cssVars: varsToUpdate }
-              }))
+              window.dispatchEvent(
+                new CustomEvent('cssVarsUpdated', {
+                  detail: { cssVars: varsToUpdate },
+                }),
+              )
             }}
             label="Style"
             layer="layer-1"
@@ -450,8 +498,7 @@ export default function BorderGroupToolbar({
   const borderSizeVisible = true
   const borderRadiusVisible = true
   const borderStyleVisible = true
-  const borderColorVisible = true ||
-    true
+  const borderColorVisible = true || true
 
   return (
     <div className="border-group-toolbar">

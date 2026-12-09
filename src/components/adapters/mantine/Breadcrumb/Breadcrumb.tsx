@@ -36,16 +36,13 @@ const SEPARATOR_ICON_NAMES = {
   arrow: 'arrow-right',
 } as const satisfies Record<NonNullable<BreadcrumbProps['separator']>, string>
 
-export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb({
-  items,
-  separator = 'slash',
-  separatorNode,
-  showHomeIcon = false,
-  layer = 'layer-0',
-  mantine,
-}, ref) {
+export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb(
+  { items, separator = 'slash', separatorNode, showHomeIcon = false, layer = 'layer-0', mantine },
+  ref,
+) {
   const SeparatorIcon = iconNameToReactComponent(SEPARATOR_ICON_NAMES[separator])
-  const separatorElement = separatorNode ?? (SeparatorIcon ? <SeparatorIcon size={14} /> : <span>/</span>)
+  const separatorElement =
+    separatorNode ?? (SeparatorIcon ? <SeparatorIcon size={14} /> : <span>/</span>)
 
   const HomeIcon = showHomeIcon ? iconNameToReactComponent('house') : null
 

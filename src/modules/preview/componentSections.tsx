@@ -53,7 +53,11 @@ type LayerOption = 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 export type Section = {
   name: string
   url: string
-  render?: (selectedLayers: Set<LayerOption>, activeState?: string, selectedVariants?: Record<string, string>) => JSX.Element
+  render?: (
+    selectedLayers: Set<LayerOption>,
+    activeState?: string,
+    selectedVariants?: Record<string, string>,
+  ) => JSX.Element
 }
 
 // Sort layers numerically by layer number
@@ -76,8 +80,19 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <SwitchItem checked={checked1} onChange={setChecked1} label="Squeak volume" layer={layer as any} />
-        <SwitchItem checked={checked2} onChange={setChecked2} label="Steal shiny object" disabled layer={layer as any} />
+        <SwitchItem
+          checked={checked1}
+          onChange={setChecked1}
+          label="Squeak volume"
+          layer={layer as any}
+        />
+        <SwitchItem
+          checked={checked2}
+          onChange={setChecked2}
+          label="Steal shiny object"
+          disabled
+          layer={layer as any}
+        />
       </div>
     )
   }
@@ -113,14 +128,38 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     }, [])
 
     // Get label text styling CSS variables using getComponentTextCssVar (for text style toolbar)
-    const labelTextFontFamilyVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'font-family'), [])
-    const labelTextFontSizeVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'font-size'), [])
-    const labelTextFontWeightVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'font-weight'), [])
-    const labelTextLetterSpacingVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'letter-spacing'), [])
-    const labelTextLineHeightVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'line-height'), [])
-    const labelTextTextDecorationVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'text-decoration'), [])
-    const labelTextTextTransformVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'text-transform'), [])
-    const labelTextFontStyleVar = React.useMemo(() => getComponentTextCssVar('Switch', 'label-text', 'font-style'), [])
+    const labelTextFontFamilyVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'font-family'),
+      [],
+    )
+    const labelTextFontSizeVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'font-size'),
+      [],
+    )
+    const labelTextFontWeightVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'font-weight'),
+      [],
+    )
+    const labelTextLetterSpacingVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'letter-spacing'),
+      [],
+    )
+    const labelTextLineHeightVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'line-height'),
+      [],
+    )
+    const labelTextTextDecorationVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'text-decoration'),
+      [],
+    )
+    const labelTextTextTransformVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'text-transform'),
+      [],
+    )
+    const labelTextFontStyleVar = React.useMemo(
+      () => getComponentTextCssVar('Switch', 'label-text', 'font-style'),
+      [],
+    )
 
     // State to force re-render when text CSS variables change
     const [textVarsUpdate, setTextVarsUpdate] = React.useState(0)
@@ -128,18 +167,26 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     // Listen for CSS variable updates from the toolbar
     React.useEffect(() => {
       const textCssVars = [
-        labelTextFontFamilyVar, labelTextFontSizeVar, labelTextFontWeightVar, labelTextLetterSpacingVar,
-        labelTextLineHeightVar, labelTextTextDecorationVar, labelTextTextTransformVar, labelTextFontStyleVar
+        labelTextFontFamilyVar,
+        labelTextFontSizeVar,
+        labelTextFontWeightVar,
+        labelTextLetterSpacingVar,
+        labelTextLineHeightVar,
+        labelTextTextDecorationVar,
+        labelTextTextTransformVar,
+        labelTextFontStyleVar,
       ]
 
       const handleCssVarUpdate = (e: Event) => {
         const detail = (e as CustomEvent).detail
         const updatedVars = detail?.cssVars || []
         // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-        const shouldUpdate = updatedVars.length === 0 || updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
+        const shouldUpdate =
+          updatedVars.length === 0 ||
+          updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
         if (shouldUpdate) {
           // Force re-render by updating state
-          setTextVarsUpdate(prev => prev + 1)
+          setTextVarsUpdate((prev) => prev + 1)
         }
       }
 
@@ -148,7 +195,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       // Also watch for direct style changes using MutationObserver
       const observer = new MutationObserver(() => {
         // Force re-render for text vars
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       })
       observer.observe(document.documentElement, {
         attributes: true,
@@ -160,8 +207,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         observer.disconnect()
       }
     }, [
-      labelTextFontFamilyVar, labelTextFontSizeVar, labelTextFontWeightVar, labelTextLetterSpacingVar,
-      labelTextLineHeightVar, labelTextTextDecorationVar, labelTextTextTransformVar, labelTextFontStyleVar
+      labelTextFontFamilyVar,
+      labelTextFontSizeVar,
+      labelTextFontWeightVar,
+      labelTextLetterSpacingVar,
+      labelTextLineHeightVar,
+      labelTextTextDecorationVar,
+      labelTextTextTransformVar,
+      labelTextFontStyleVar,
     ])
 
     // Build layer text color CSS variables
@@ -177,50 +230,115 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
 
     return (
       <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: `var(${labelSwitchGapVar}, 8px)` }}>
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: `var(${labelSwitchGapVar}, 8px)`,
+          }}
+        >
           <Switch checked={checked1} onChange={setChecked1} layer={layer as ComponentLayer} />
-          <span style={{
-            fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-            fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-            fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-            letterSpacing: labelTextLetterSpacingVar ? `var(${labelTextLetterSpacingVar})` : undefined,
-            lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-            textDecoration: labelTextTextDecorationVar ? (readCssVar(labelTextTextDecorationVar) || 'none') : 'none',
-            textTransform: labelTextTextTransformVar ? (readCssVar(labelTextTextTransformVar) || 'none') : 'none',
-            fontStyle: labelTextFontStyleVar ? (readCssVar(labelTextFontStyleVar) || 'normal') : 'normal',
-            color: `var(${layerTextColorVars.textColor})`,
-            opacity: `var(${layerTextColorVars.highEmphasis})`,
-          } as React.CSSProperties}>On</span>
+          <span
+            style={
+              {
+                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
+                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
+                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
+                letterSpacing: labelTextLetterSpacingVar
+                  ? `var(${labelTextLetterSpacingVar})`
+                  : undefined,
+                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
+                textDecoration: labelTextTextDecorationVar
+                  ? readCssVar(labelTextTextDecorationVar) || 'none'
+                  : 'none',
+                textTransform: labelTextTextTransformVar
+                  ? readCssVar(labelTextTextTransformVar) || 'none'
+                  : 'none',
+                fontStyle: labelTextFontStyleVar
+                  ? readCssVar(labelTextFontStyleVar) || 'normal'
+                  : 'normal',
+                color: `var(${layerTextColorVars.textColor})`,
+                opacity: `var(${layerTextColorVars.highEmphasis})`,
+              } as React.CSSProperties
+            }
+          >
+            On
+          </span>
         </label>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: `var(${labelSwitchGapVar}, 8px)` }}>
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: `var(${labelSwitchGapVar}, 8px)`,
+          }}
+        >
           <Switch checked={checked2} onChange={setChecked2} layer={layer as ComponentLayer} />
-          <span style={{
-            fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-            fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-            fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-            letterSpacing: labelTextLetterSpacingVar ? `var(${labelTextLetterSpacingVar})` : undefined,
-            lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-            textDecoration: labelTextTextDecorationVar ? (readCssVar(labelTextTextDecorationVar) || 'none') : 'none',
-            textTransform: labelTextTextTransformVar ? (readCssVar(labelTextTextTransformVar) || 'none') : 'none',
-            fontStyle: labelTextFontStyleVar ? (readCssVar(labelTextFontStyleVar) || 'normal') : 'normal',
-            color: `var(${layerTextColorVars.textColor})`,
-            opacity: `var(${layerTextColorVars.highEmphasis})`,
-          } as React.CSSProperties}>Off</span>
+          <span
+            style={
+              {
+                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
+                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
+                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
+                letterSpacing: labelTextLetterSpacingVar
+                  ? `var(${labelTextLetterSpacingVar})`
+                  : undefined,
+                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
+                textDecoration: labelTextTextDecorationVar
+                  ? readCssVar(labelTextTextDecorationVar) || 'none'
+                  : 'none',
+                textTransform: labelTextTextTransformVar
+                  ? readCssVar(labelTextTextTransformVar) || 'none'
+                  : 'none',
+                fontStyle: labelTextFontStyleVar
+                  ? readCssVar(labelTextFontStyleVar) || 'normal'
+                  : 'normal',
+                color: `var(${layerTextColorVars.textColor})`,
+                opacity: `var(${layerTextColorVars.highEmphasis})`,
+              } as React.CSSProperties
+            }
+          >
+            Off
+          </span>
         </label>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: `var(${labelSwitchGapVar}, 8px)` }}>
-          <Switch checked={checked3} onChange={setChecked3} disabled layer={layer as ComponentLayer} />
-          <span style={{
-            fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-            fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-            fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-            letterSpacing: labelTextLetterSpacingVar ? `var(${labelTextLetterSpacingVar})` : undefined,
-            lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-            textDecoration: labelTextTextDecorationVar ? (readCssVar(labelTextTextDecorationVar) || 'none') : 'none',
-            textTransform: labelTextTextTransformVar ? (readCssVar(labelTextTextTransformVar) || 'none') : 'none',
-            fontStyle: labelTextFontStyleVar ? (readCssVar(labelTextFontStyleVar) || 'normal') : 'normal',
-            color: `var(${layerTextColorVars.textColor})`,
-            opacity: `var(${layerTextColorVars.lowEmphasis})`,
-          } as React.CSSProperties}>Disabled</span>
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: `var(${labelSwitchGapVar}, 8px)`,
+          }}
+        >
+          <Switch
+            checked={checked3}
+            onChange={setChecked3}
+            disabled
+            layer={layer as ComponentLayer}
+          />
+          <span
+            style={
+              {
+                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
+                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
+                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
+                letterSpacing: labelTextLetterSpacingVar
+                  ? `var(${labelTextLetterSpacingVar})`
+                  : undefined,
+                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
+                textDecoration: labelTextTextDecorationVar
+                  ? readCssVar(labelTextTextDecorationVar) || 'none'
+                  : 'none',
+                textTransform: labelTextTextTransformVar
+                  ? readCssVar(labelTextTextTransformVar) || 'none'
+                  : 'none',
+                fontStyle: labelTextFontStyleVar
+                  ? readCssVar(labelTextFontStyleVar) || 'normal'
+                  : 'normal',
+                color: `var(${layerTextColorVars.textColor})`,
+                opacity: `var(${layerTextColorVars.lowEmphasis})`,
+              } as React.CSSProperties
+            }
+          >
+            Disabled
+          </span>
         </label>
       </div>
     )
@@ -326,7 +444,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         <RadioButtonItem
           label="Forbidden blade"
           checked={false}
-          onChange={() => { }}
+          onChange={() => {}}
           disabled
           layer={layer as any}
         />
@@ -369,8 +487,21 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const items = [
-          { id: 'item-1', title: 'Accordion', content: 'Replace slot with content (component instance)', open: false, divider: true },
-          { id: 'item-2', title: 'The quick brown fox jumps over the lazy dog, and as the fox gracefully landed on the other side, the lazy dog slowly opened one eye, yawned, and decided that perhaps today was the day to finally get up and chase after that clever fox who had been teasing him for so long', content: 'Replace slot with content (component instance)', open: false, divider: false },
+          {
+            id: 'item-1',
+            title: 'Accordion',
+            content: 'Replace slot with content (component instance)',
+            open: false,
+            divider: true,
+          },
+          {
+            id: 'item-2',
+            title:
+              'The quick brown fox jumps over the lazy dog, and as the fox gracefully landed on the other side, the lazy dog slowly opened one eye, yawned, and decided that perhaps today was the day to finally get up and chase after that clever fox who had been teasing him for so long',
+            content: 'Replace slot with content (component instance)',
+            open: false,
+            divider: false,
+          },
         ]
         return (
           <div style={{ width: '100%', maxWidth: 520 }}>
@@ -385,7 +516,6 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
 
-
         return (
           <div style={{ width: '100%', maxWidth: 520 }}>
             <Accordion
@@ -393,9 +523,10 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 {
                   id: 'item-1',
                   title: 'Accordion item',
-                  content: 'This demonstrates AccordionItem properties. The header uses AccordionItem colors, padding, icon-size, and icon-gap. The content uses AccordionItem content-background and content-text.',
+                  content:
+                    'This demonstrates AccordionItem properties. The header uses AccordionItem colors, padding, icon-size, and icon-gap. The content uses AccordionItem content-background and content-text.',
                   open: true,
-                  divider: false
+                  divider: false,
                 },
               ]}
               layer={layer as any}
@@ -419,15 +550,18 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 {
                   id: 'item-1',
                   title: 'The Forge Entrance',
-                  content: 'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal. Sparks fly from the ancient anvil as Zog lands, his obsidian gauntlets ringing against the forge floor.',
+                  content:
+                    'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal. Sparks fly from the ancient anvil as Zog lands, his obsidian gauntlets ringing against the forge floor.',
                   defaultOpen: true,
                   divider: true,
                   icon: CircleIcon,
                 },
                 {
                   id: 'item-2',
-                  title: 'The quick onyx goblin jumps over the lazy dwarf, muttering about a treasure map he found tucked inside an old boot at the bottom of the crystalline abyss',
-                  content: '"Down, then," Zog muttered, tightening the straps of his obsidian gauntlets. He had not come this far to turn back now.',
+                  title:
+                    'The quick onyx goblin jumps over the lazy dwarf, muttering about a treasure map he found tucked inside an old boot at the bottom of the crystalline abyss',
+                  content:
+                    '"Down, then," Zog muttered, tightening the straps of his obsidian gauntlets. He had not come this far to turn back now.',
                   defaultOpen: false,
                   divider: false,
                   icon: undefined,
@@ -454,7 +588,8 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 {
                   id: 'item-1',
                   title: 'The Forge Entrance',
-                  content: 'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal. Sparks fly from the ancient anvil as Zog lands, his obsidian gauntlets ringing against the forge floor. The air is thick with the scent of molten iron and goblin grease.',
+                  content:
+                    'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal. Sparks fly from the ancient anvil as Zog lands, his obsidian gauntlets ringing against the forge floor. The air is thick with the scent of molten iron and goblin grease.',
                   defaultOpen: true,
                   divider: true,
                   icon: CircleIcon,
@@ -462,7 +597,8 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 {
                   id: 'item-2',
                   title: 'The Thornroot Maze',
-                  content: '"Down, then," Zog muttered, tightening the straps of his obsidian gauntlets. He had not come this far—past the sleeping wyrm, through the Thornroot Maze, and over the lazy dwarf—to turn back now. The lantern\'s glow pulsed like a heartbeat, casting shifting patterns on the crystal walls.',
+                  content:
+                    '"Down, then," Zog muttered, tightening the straps of his obsidian gauntlets. He had not come this far—past the sleeping wyrm, through the Thornroot Maze, and over the lazy dwarf—to turn back now. The lantern\'s glow pulsed like a heartbeat, casting shifting patterns on the crystal walls.',
                   defaultOpen: true,
                   divider: false,
                   icon: undefined,
@@ -482,11 +618,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-            <AssistiveElement
-              variant="help"
-              text="Help message"
-              layer={layer as any}
-            />
+            <AssistiveElement variant="help" text="Help message" layer={layer as any} />
           </div>
         )
       },
@@ -522,7 +654,9 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          >
             <Avatar
               colorVariant="text-ghost"
               sizeVariant="default"
@@ -538,9 +672,39 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/badge`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 8 }}>
-          <span style={{ background: `var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_white)`, borderRadius: 999, padding: '2px 8px', fontSize: 12 }}>New</span>
-          <span style={{ background: `var(--recursica_brand_palettes_core_warning)`, color: `var(--recursica_brand_palettes_core_white)`, borderRadius: 999, padding: '2px 8px', fontSize: 12 }}>Warn</span>
-          <span style={{ background: `var(--recursica_brand_palettes_core_success)`, color: `var(--recursica_brand_palettes_core_white)`, borderRadius: 999, padding: '2px 8px', fontSize: 12 }}>Success</span>
+          <span
+            style={{
+              background: `var(--recursica_brand_palettes_core_interactive_tone)`,
+              color: `var(--recursica_brand_palettes_core_white)`,
+              borderRadius: 999,
+              padding: '2px 8px',
+              fontSize: 12,
+            }}
+          >
+            New
+          </span>
+          <span
+            style={{
+              background: `var(--recursica_brand_palettes_core_warning)`,
+              color: `var(--recursica_brand_palettes_core_white)`,
+              borderRadius: 999,
+              padding: '2px 8px',
+              fontSize: 12,
+            }}
+          >
+            Warn
+          </span>
+          <span
+            style={{
+              background: `var(--recursica_brand_palettes_core_success)`,
+              color: `var(--recursica_brand_palettes_core_white)`,
+              borderRadius: 999,
+              padding: '2px 8px',
+              fontSize: 12,
+            }}
+          >
+            Success
+          </span>
         </div>
       ),
     },
@@ -586,18 +750,30 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                   <div style={{ display: 'grid', gap: 12 }}>
                     {variants.map((variant) => (
                       <div key={variant} style={{ display: 'grid', gap: 8 }}>
-                        <h5 style={{
-                          margin: 0,
-                          fontFamily: 'var(--recursica_brand_typography_h5-font-family)',
-                          fontSize: 'var(--recursica_brand_typography_h5-font-size)',
-                          fontWeight: 'var(--recursica_brand_typography_h5-font-weight)',
-                          letterSpacing: 'var(--recursica_brand_typography_h5-font-letter-spacing)',
-                          lineHeight: 'var(--recursica_brand_typography_h5-line-height)',
-                          color: `var(${textColorVar})`,
-                          opacity: `var(${highEmphasisVar})`,
-                          textTransform: 'capitalize'
-                        }}>{variant}</h5>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <h5
+                          style={{
+                            margin: 0,
+                            fontFamily: 'var(--recursica_brand_typography_h5-font-family)',
+                            fontSize: 'var(--recursica_brand_typography_h5-font-size)',
+                            fontWeight: 'var(--recursica_brand_typography_h5-font-weight)',
+                            letterSpacing:
+                              'var(--recursica_brand_typography_h5-font-letter-spacing)',
+                            lineHeight: 'var(--recursica_brand_typography_h5-line-height)',
+                            color: `var(${textColorVar})`,
+                            opacity: `var(${highEmphasisVar})`,
+                            textTransform: 'capitalize',
+                          }}
+                        >
+                          {variant}
+                        </h5>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: 8,
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                          }}
+                        >
                           {sizes.map((size) => (
                             <Button
                               key={`${variant}-${size}`}
@@ -615,7 +791,16 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                               size={size}
                               layer={layer}
                               icon={
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
                                   <path d="M5 12h14"></path>
                                   <path d="M12 5l7 7-7 7"></path>
                                 </svg>
@@ -624,11 +809,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                               {variant} {size}
                             </Button>
                           ))}
-                          <Button
-                            variant={variant}
-                            layer={layer}
-                            disabled
-                          >
+                          <Button variant={variant} layer={layer} disabled>
                             {variant} disabled
                           </Button>
                         </div>
@@ -719,12 +900,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
-            <FileUpload
-              label="Stacked"
-              files={[]}
-              layer={layer as any}
-              layout="stacked"
-            />
+            <FileUpload label="Stacked" files={[]} layer={layer as any} layout="stacked" />
             <FileUpload
               label="Side-by-side"
               files={[]}
@@ -741,13 +917,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (_selectedLayers: Set<LayerOption>) => {
         const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
         return (
-          <div style={{
-            border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-            padding: 12,
-            borderRadius: 8,
-            background: `var(${genericLayerProperty(0, 'surface')})`,
-            boxShadow: layer1Elevation || undefined
-          }}>
+          <div
+            style={{
+              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              padding: 12,
+              borderRadius: 8,
+              background: `var(${genericLayerProperty(0, 'surface')})`,
+              boxShadow: layer1Elevation || undefined,
+            }}
+          >
             <strong>Hover card / Popover</strong>
             <div style={{ fontSize: 12, opacity: 0.75 }}>Content, beak, elevation</div>
           </div>
@@ -761,13 +939,31 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Label variant="default" layout="stacked" align="left" layer={layer as any} htmlFor="label-example-1">
+            <Label
+              variant="default"
+              layout="stacked"
+              align="left"
+              layer={layer as any}
+              htmlFor="label-example-1"
+            >
               Label
             </Label>
-            <Label variant="required" layout="stacked" align="left" layer={layer as any} htmlFor="label-example-2">
+            <Label
+              variant="required"
+              layout="stacked"
+              align="left"
+              layer={layer as any}
+              htmlFor="label-example-2"
+            >
               Label
             </Label>
-            <Label variant="optional" layout="stacked" align="left" layer={layer as any} htmlFor="label-example-3">
+            <Label
+              variant="optional"
+              layout="stacked"
+              align="left"
+              layer={layer as any}
+              htmlFor="label-example-3"
+            >
               Label
             </Label>
           </div>
@@ -783,9 +979,23 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
 
         return (
           <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-            <Link href="#" layer={layer as any}>Link</Link>
-            <Link href="#" layer={layer as any} startIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}>Link</Link>
-            <Link href="#" layer={layer as any} endIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}>Link</Link>
+            <Link href="#" layer={layer as any}>
+              Link
+            </Link>
+            <Link
+              href="#"
+              layer={layer as any}
+              startIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
+            >
+              Link
+            </Link>
+            <Link
+              href="#"
+              layer={layer as any}
+              endIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
+            >
+              Link
+            </Link>
           </div>
         )
       },
@@ -803,10 +1013,21 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Menu',
       url: `${base}/menu`,
       render: (_selectedLayers: Set<LayerOption>) => (
-        <ul style={{ listStyle: 'none', padding: 8, margin: 0, width: 200, border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 8 }}>
+        <ul
+          style={{
+            listStyle: 'none',
+            padding: 8,
+            margin: 0,
+            width: 200,
+            border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+            borderRadius: 8,
+          }}
+        >
           <li style={{ padding: 8 }}>Profile</li>
           <li style={{ padding: 8 }}>Settings</li>
-          <li style={{ padding: 8, opacity: `var(--recursica_brand_states_disabled, 0.5)` }}>Disabled</li>
+          <li style={{ padding: 8, opacity: `var(--recursica_brand_states_disabled, 0.5)` }}>
+            Disabled
+          </li>
         </ul>
       ),
     },
@@ -840,12 +1061,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             >
               Menu item
             </MenuItem>
-            <MenuItem
-              variant="disabled"
-              layer={layer as any}
-              disabled={true}
-              divider="bottom"
-            >
+            <MenuItem variant="disabled" layer={layer as any} disabled={true} divider="bottom">
               Menu item
             </MenuItem>
           </Menu>
@@ -860,17 +1076,19 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const ChevronRightIcon = iconNameToReactComponent('arrow-right')
 
         return (
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            width: '100%',
-            maxWidth: '464px',
-            padding: '8px',
-            background: 'white',
-            border: '1px solid #e0e0e0',
-            borderRadius: '4px',
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              width: '100%',
+              maxWidth: '464px',
+              padding: '8px',
+              background: 'white',
+              border: '1px solid #e0e0e0',
+              borderRadius: '4px',
+            }}
+          >
             <MenuItem
               variant="default"
               layer={layer as any}
@@ -890,12 +1108,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             >
               Menu item
             </MenuItem>
-            <MenuItem
-              variant="disabled"
-              layer={layer as any}
-              disabled={true}
-              divider="bottom"
-            >
+            <MenuItem variant="disabled" layer={layer as any} disabled={true} divider="bottom">
               Menu item
             </MenuItem>
           </div>
@@ -908,13 +1121,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (_selectedLayers: Set<LayerOption>) => {
         const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
         return (
-          <div style={{
-            border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-            padding: 12,
-            borderRadius: 8,
-            background: `var(${genericLayerProperty(0, 'surface')})`,
-            boxShadow: layer1Elevation || undefined
-          }}>
+          <div
+            style={{
+              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              padding: 12,
+              borderRadius: 8,
+              background: `var(${genericLayerProperty(0, 'surface')})`,
+              boxShadow: layer1Elevation || undefined,
+            }}
+          >
             <strong>Modal</strong>
             <div style={{ fontSize: 12, opacity: 0.75 }}>Header, body, actions</div>
           </div>
@@ -926,7 +1141,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/card`,
       render: (_selectedLayers: Set<LayerOption>) => {
         return (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 200,
+            }}
+          >
             <span>Card preview</span>
           </div>
         )
@@ -937,11 +1159,23 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/checkbox`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <label><input type="checkbox" defaultChecked /> Checked</label>
-          <label><input type="checkbox" /> Unchecked</label>
-          <label><input type="checkbox" disabled /> Disabled</label>
+          <label>
+            <input type="checkbox" defaultChecked /> Checked
+          </label>
+          <label>
+            <input type="checkbox" /> Unchecked
+          </label>
+          <label>
+            <input type="checkbox" disabled /> Disabled
+          </label>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" ref={(el) => { if (el) el.indeterminate = true }} /> Indeterminate
+            <input
+              type="checkbox"
+              ref={(el) => {
+                if (el) el.indeterminate = true
+              }}
+            />{' '}
+            Indeterminate
           </label>
         </div>
       ),
@@ -973,9 +1207,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     {
       name: 'Radio button group',
       url: `${base}/radio-button-group`,
-      render: (selectedLayers: Set<LayerOption>, _activeState?: string, selectedVariants?: Record<string, string>) => {
+      render: (
+        selectedLayers: Set<LayerOption>,
+        _activeState?: string,
+        selectedVariants?: Record<string, string>,
+      ) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
-        return <RadioButtonGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
+        return (
+          <RadioButtonGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
+        )
       },
     },
     {
@@ -983,11 +1223,54 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/chip`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 999, padding: '2px 10px' }}>Default Chip</span>
-          <span style={{ border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 999, padding: '2px 10px', cursor: 'pointer' }}>Clickable</span>
-          <span style={{ border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 999, padding: '2px 10px' }}>Deletable ✕</span>
-          <span style={{ background: `var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_white)`, borderRadius: 999, padding: '2px 10px' }}>Primary</span>
-          <span style={{ border: `1px solid var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_interactive_tone)`, borderRadius: 999, padding: '2px 10px' }}>Secondary Outlined</span>
+          <span
+            style={{
+              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              borderRadius: 999,
+              padding: '2px 10px',
+            }}
+          >
+            Default Chip
+          </span>
+          <span
+            style={{
+              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              borderRadius: 999,
+              padding: '2px 10px',
+              cursor: 'pointer',
+            }}
+          >
+            Clickable
+          </span>
+          <span
+            style={{
+              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              borderRadius: 999,
+              padding: '2px 10px',
+            }}
+          >
+            Deletable ✕
+          </span>
+          <span
+            style={{
+              background: `var(--recursica_brand_palettes_core_interactive_tone)`,
+              color: `var(--recursica_brand_palettes_core_white)`,
+              borderRadius: 999,
+              padding: '2px 10px',
+            }}
+          >
+            Primary
+          </span>
+          <span
+            style={{
+              border: `1px solid var(--recursica_brand_palettes_core_interactive_tone)`,
+              color: `var(--recursica_brand_palettes_core_interactive_tone)`,
+              borderRadius: 999,
+              padding: '2px 10px',
+            }}
+          >
+            Secondary Outlined
+          </span>
         </div>
       ),
     },
@@ -1007,18 +1290,39 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, width: 300 }}>
-          <li style={{ padding: 10, border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 8, marginBottom: 6 }}>
+          <li
+            style={{
+              padding: 10,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+              borderRadius: 8,
+              marginBottom: 6,
+            }}
+          >
             <div>List item 1</div>
             <div style={{ fontSize: 12, opacity: 0.75 }}>Secondary text</div>
           </li>
-          <li style={{ padding: 10, border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 8, marginBottom: 6 }}>
+          <li
+            style={{
+              padding: 10,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+              borderRadius: 8,
+              marginBottom: 6,
+            }}
+          >
             <div>List item 2</div>
             <div style={{ fontSize: 12, opacity: 0.75 }}>Secondary text</div>
           </li>
-          <li style={{ padding: 10, border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 8, opacity: `var(--recursica_brand_states_disabled, 0.5)` }}>
+          <li
+            style={{
+              padding: 10,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+              borderRadius: 8,
+              opacity: `var(--recursica_brand_states_disabled, 0.5)`,
+            }}
+          >
             Disabled item
-          </li >
-        </ul >
+          </li>
+        </ul>
       ),
     },
     {
@@ -1050,12 +1354,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-            <Pagination
-              total={8}
-              defaultValue={3}
-              withEdges={true}
-              layer={layer as any}
-            />
+            <Pagination total={8} defaultValue={3} withEdges={true} layer={layer as any} />
           </div>
         )
       },
@@ -1064,9 +1363,35 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Panel',
       url: `${base}/panel`,
       render: (_selectedLayers: Set<LayerOption>) => (
-        <div style={{ display: 'flex', height: 80, border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 8, overflow: 'hidden' }}>
-          <div style={{ flex: 1, background: `var(${genericLayerProperty(0, 'surface')})`, padding: 8, fontSize: 10, opacity: 0.5 }}>Main</div>
-          <div style={{ width: 80, borderLeft: `1px solid var(${genericLayerProperty(1, 'border-color')})`, background: `var(${genericLayerProperty(1, 'surface')})`, padding: 6, fontSize: 10 }}>
+        <div
+          style={{
+            display: 'flex',
+            height: 80,
+            border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+            borderRadius: 8,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              flex: 1,
+              background: `var(${genericLayerProperty(0, 'surface')})`,
+              padding: 8,
+              fontSize: 10,
+              opacity: 0.5,
+            }}
+          >
+            Main
+          </div>
+          <div
+            style={{
+              width: 80,
+              borderLeft: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+              background: `var(${genericLayerProperty(1, 'surface')})`,
+              padding: 6,
+              fontSize: 10,
+            }}
+          >
             <strong style={{ fontSize: 9 }}>Panel</strong>
             <div style={{ marginTop: 4, opacity: 0.6, fontSize: 8 }}>Content</div>
           </div>
@@ -1079,9 +1404,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/radio`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <label><input type="radio" name="r1" defaultChecked /> First</label>
-          <label><input type="radio" name="r1" /> Second</label>
-          <label style={{ opacity: `var(--recursica_brand_states_disabled, 0.5)` }}><input type="radio" name="r1" disabled /> Disabled</label>
+          <label>
+            <input type="radio" name="r1" defaultChecked /> First
+          </label>
+          <label>
+            <input type="radio" name="r1" /> Second
+          </label>
+          <label style={{ opacity: `var(--recursica_brand_states_disabled, 0.5)` }}>
+            <input type="radio" name="r1" disabled /> Disabled
+          </label>
         </div>
       ),
     },
@@ -1090,7 +1421,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/read-only-field`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'grid', gap: 8, width: 320 }}>
-          <input value="Read-only value" readOnly style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
+          <input
+            value="Read-only value"
+            readOnly
+            style={{
+              padding: 8,
+              borderRadius: 6,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+            }}
+          />
         </div>
       ),
     },
@@ -1120,8 +1459,24 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Segmented control',
       url: `${base}/segmented-control`,
       render: (_selectedLayers: Set<LayerOption>) => (
-        <div style={{ display: 'inline-flex', border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 999, overflow: 'hidden' }}>
-          <button style={{ padding: '6px 10px', background: `var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_white)`, border: 0 }}>First</button>
+        <div
+          style={{
+            display: 'inline-flex',
+            border: '1px solid var(--layers-layer-1-properties-border-color)',
+            borderRadius: 999,
+            overflow: 'hidden',
+          }}
+        >
+          <button
+            style={{
+              padding: '6px 10px',
+              background: `var(--recursica_brand_palettes_core_interactive_tone)`,
+              color: `var(--recursica_brand_palettes_core_white)`,
+              border: 0,
+            }}
+          >
+            First
+          </button>
           <button style={{ padding: '6px 10px', border: 0 }}>Second</button>
           <button style={{ padding: '6px 10px', border: 0 }}>Third</button>
         </div>
@@ -1137,15 +1492,35 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const UserIcon = iconNameToReactComponent('user')
 
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%', alignItems: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+              width: '100%',
+              alignItems: 'center',
+            }}
+          >
             <SegmentedControl
               items={[
-                { value: 'first', label: 'First', icon: HouseIcon ? <HouseIcon size={16} /> : undefined },
-                { value: 'second', label: 'Second', icon: SlidersIcon ? <SlidersIcon size={16} /> : undefined },
-                { value: 'third', label: 'Third', icon: UserIcon ? <UserIcon size={16} /> : undefined },
+                {
+                  value: 'first',
+                  label: 'First',
+                  icon: HouseIcon ? <HouseIcon size={16} /> : undefined,
+                },
+                {
+                  value: 'second',
+                  label: 'Second',
+                  icon: SlidersIcon ? <SlidersIcon size={16} /> : undefined,
+                },
+                {
+                  value: 'third',
+                  label: 'Third',
+                  icon: UserIcon ? <UserIcon size={16} /> : undefined,
+                },
               ]}
               value="first"
-              onChange={() => { }}
+              onChange={() => {}}
               orientation="horizontal"
               fullWidth={false}
               layer={layer as any}
@@ -1158,14 +1533,13 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Slider',
       url: `${base}/slider`,
       render: (selectedLayers: Set<LayerOption>) => {
-        const layer = selectedLayers.size > 0
-          ? Array.from(selectedLayers)[0] as string
-          : 'layer-0'
+        const layer =
+          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
 
         return (
           <Slider
             value={25}
-            onChange={() => { }}
+            onChange={() => {}}
             min={0}
             max={100}
             layer={layer as any}
@@ -1184,7 +1558,23 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         <ol style={{ display: 'flex', gap: 12, listStyle: 'none', padding: 0 }}>
           {['One', 'Two', 'Three'].map((s, i) => (
             <li key={s} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 24, height: 24, borderRadius: '50%', background: i === 1 ? `var(--recursica_brand_palettes_core_interactive_tone)` : `var(--recursica_brand_palettes_neutral_300_color_tone)`, color: `var(--recursica_brand_palettes_core_white)`, display: 'grid', placeItems: 'center', fontSize: 12 }}>{i + 1}</span>
+              <span
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: '50%',
+                  background:
+                    i === 1
+                      ? `var(--recursica_brand_palettes_core_interactive_tone)`
+                      : `var(--recursica_brand_palettes_neutral_300_color_tone)`,
+                  color: `var(--recursica_brand_palettes_core_white)`,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 12,
+                }}
+              >
+                {i + 1}
+              </span>
               <span>{s}</span>
             </li>
           ))}
@@ -1195,15 +1585,21 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Switch group item',
       url: `${base}/switch-group-item`,
       render: (selectedLayers: Set<LayerOption>) => {
-        const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] as string : 'layer-0'
+        const layer =
+          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
         return <SwitchItemExamples layer={layer} />
       },
     },
     {
       name: 'Switch group',
       url: `${base}/switch-group`,
-      render: (selectedLayers: Set<LayerOption>, _activeState?: string, selectedVariants?: Record<string, string>) => {
-        const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] as string : 'layer-0'
+      render: (
+        selectedLayers: Set<LayerOption>,
+        _activeState?: string,
+        selectedVariants?: Record<string, string>,
+      ) => {
+        const layer =
+          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
         return <SwitchGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
       },
     },
@@ -1220,9 +1616,32 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       url: `${base}/text-field`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'grid', gap: 8, width: 320 }}>
-          <input placeholder="Default" style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
-          <input placeholder="Disabled" disabled style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
-          <textarea placeholder="Text area" rows={3} style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
+          <input
+            placeholder="Default"
+            style={{
+              padding: 8,
+              borderRadius: 6,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+            }}
+          />
+          <input
+            placeholder="Disabled"
+            disabled
+            style={{
+              padding: 8,
+              borderRadius: 6,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+            }}
+          />
+          <textarea
+            placeholder="Text area"
+            rows={3}
+            style={{
+              padding: 8,
+              borderRadius: 6,
+              border: '1px solid var(--layers-layer-1-properties-border-color)',
+            }}
+          />
         </div>
       ),
     },
@@ -1259,7 +1678,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Timeline',
       url: `${base}/timeline`,
       render: (_selectedLayers: Set<LayerOption>) => (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 200,
+          }}
+        >
           <span>Timeline preview</span>
         </div>
       ),
@@ -1270,15 +1696,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
-          <div style={{ display: 'flex', justifyContent: 'flex-start', minHeight: 200, padding: 16 }}>
+          <div
+            style={{ display: 'flex', justifyContent: 'flex-start', minHeight: 200, padding: 16 }}
+          >
             <Timeline
               active={0}
               align="left"
               layer={layer}
-              items={[
-                { title: 'Active' },
-                { title: 'Inactive' },
-              ]}
+              items={[{ title: 'Active' }, { title: 'Inactive' }]}
             />
           </div>
         )
@@ -1292,14 +1717,22 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = layers[0] || 'layer-0'
 
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 600 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              width: '100%',
+              maxWidth: 600,
+            }}
+          >
             <Toast variant="default" layer={layer as any}>
               Default toast message
             </Toast>
-            <Toast variant="success" layer={layer as any} icon={<span>✓</span>} onClose={() => { }}>
+            <Toast variant="success" layer={layer as any} icon={<span>✓</span>} onClose={() => {}}>
               Success toast message
             </Toast>
-            <Toast variant="error" layer={layer as any} icon={<span>✕</span>} onClose={() => { }}>
+            <Toast variant="error" layer={layer as any} icon={<span>✕</span>} onClose={() => {}}>
               Error toast message
             </Toast>
           </div>
@@ -1312,36 +1745,66 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = sortLayers(Array.from(selectedLayers))[0] || 'layer-0'
         return (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 150,
-            padding: '100px 60px',
-            width: '100%',
-            maxWidth: 600,
-            justifyItems: 'center'
-          }}>
-            <Tooltip label="A default goblin, centered and above." position="top" alignment="middle" layer={layer as any} opened={true}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 150,
+              padding: '100px 60px',
+              width: '100%',
+              maxWidth: 600,
+              justifyItems: 'center',
+            }}
+          >
+            <Tooltip
+              label="A default goblin, centered and above."
+              position="top"
+              alignment="middle"
+              layer={layer as any}
+              opened={true}
+            >
               <button style={{ padding: '8px 16px' }}>Default</button>
             </Tooltip>
 
-            <Tooltip label="A curious goblin peeks from the shadows, eyes gleaming with mischief." position="top" alignment="start" layer={layer as any} opened={true}>
+            <Tooltip
+              label="A curious goblin peeks from the shadows, eyes gleaming with mischief."
+              position="top"
+              alignment="start"
+              layer={layer as any}
+              opened={true}
+            >
               <button style={{ padding: '8px 16px' }}>Top Start</button>
             </Tooltip>
 
-            <Tooltip label="Be wary of the goblin's traps." position="left" alignment="start" layer={layer as any} opened={true}>
+            <Tooltip
+              label="Be wary of the goblin's traps."
+              position="left"
+              alignment="start"
+              layer={layer as any}
+              opened={true}
+            >
               <button style={{ padding: '8px 16px' }}>Left Top</button>
             </Tooltip>
 
-            <Tooltip label="Goblins love shiny trinkets." position="right" alignment="end" layer={layer as any} opened={true}>
+            <Tooltip
+              label="Goblins love shiny trinkets."
+              position="right"
+              alignment="end"
+              layer={layer as any}
+              opened={true}
+            >
               <button style={{ padding: '8px 16px' }}>Right Bottom</button>
             </Tooltip>
 
-
-            <Tooltip label="Sneaky goblin nearby." position="bottom" alignment="end" layer={layer as any} opened={true}>
+            <Tooltip
+              label="Sneaky goblin nearby."
+              position="bottom"
+              alignment="end"
+              layer={layer as any}
+              opened={true}
+            >
               <button style={{ padding: '8px 16px' }}>Bottom End</button>
             </Tooltip>
-
           </div>
         )
       },
@@ -1405,7 +1868,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 200,
+            }}
+          >
             <span>Stepper preview</span>
           </div>
         )
@@ -1421,7 +1891,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             <Table layer={layer}>
               <TableThead>
                 <TableTr>
-                  <TableHeader style={{ width: 48 }}><CheckboxItem checked={false} onChange={() => {}} layer={layer as any} label="" /></TableHeader>
+                  <TableHeader style={{ width: 48 }}>
+                    <CheckboxItem
+                      checked={false}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableHeader>
                   <TableHeader>Element</TableHeader>
                   <TableHeader>Mass</TableHeader>
                   <TableHeader>Symbol</TableHeader>
@@ -1430,35 +1907,70 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               </TableThead>
               <TableTbody>
                 <TableTr selected>
-                  <TableCell><CheckboxItem checked={true} onChange={() => {}} layer={layer as any} label="" /></TableCell>
+                  <TableCell>
+                    <CheckboxItem
+                      checked={true}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableCell>
                   <TableCell>Carbon</TableCell>
                   <TableCell>12.011</TableCell>
                   <TableCell>C</TableCell>
                   <TableCell>6</TableCell>
                 </TableTr>
                 <TableTr>
-                  <TableCell><CheckboxItem checked={false} onChange={() => {}} layer={layer as any} label="" /></TableCell>
+                  <TableCell>
+                    <CheckboxItem
+                      checked={false}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableCell>
                   <TableCell>Nitrogen</TableCell>
                   <TableCell>14.007</TableCell>
                   <TableCell>N</TableCell>
                   <TableCell>7</TableCell>
                 </TableTr>
                 <TableTr>
-                  <TableCell><CheckboxItem checked={false} onChange={() => {}} layer={layer as any} label="" /></TableCell>
+                  <TableCell>
+                    <CheckboxItem
+                      checked={false}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableCell>
                   <TableCell>Yttrium</TableCell>
                   <TableCell>88.906</TableCell>
                   <TableCell>Y</TableCell>
                   <TableCell>39</TableCell>
                 </TableTr>
                 <TableTr>
-                  <TableCell><CheckboxItem checked={false} onChange={() => {}} layer={layer as any} label="" /></TableCell>
+                  <TableCell>
+                    <CheckboxItem
+                      checked={false}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableCell>
                   <TableCell>Barium</TableCell>
                   <TableCell>137.33</TableCell>
                   <TableCell>Ba</TableCell>
                   <TableCell>56</TableCell>
                 </TableTr>
                 <TableTr>
-                  <TableCell><CheckboxItem checked={false} onChange={() => {}} layer={layer as any} label="" /></TableCell>
+                  <TableCell>
+                    <CheckboxItem
+                      checked={false}
+                      onChange={() => {}}
+                      layer={layer as any}
+                      label=""
+                    />
+                  </TableCell>
                   <TableCell>Cerium</TableCell>
                   <TableCell>140.12</TableCell>
                   <TableCell>Ce</TableCell>
@@ -1544,17 +2056,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                     children: [
                       { value: 'froglok-riders', label: 'Froglok Riders' },
                       { value: 'bog-witches', label: 'Bog Witches' },
-                    ]
+                    ],
                   },
-                ]
+                ],
               },
               {
                 value: 'cave-creepers',
                 label: 'Cave Creepers',
-                children: [
-                  { value: 'blind-miners', label: 'Blind Miners' }
-                ]
-              }
+                children: [{ value: 'blind-miners', label: 'Blind Miners' }],
+              },
             ],
           },
           {
@@ -1562,27 +2072,43 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             label: 'Artifacts',
             children: [
               { value: 'shiny-rocks', label: 'Shiny Rocks' },
-              { value: 'stolen-spoons', label: 'Stolen Spoons' }
-            ]
+              { value: 'stolen-spoons', label: 'Stolen Spoons' },
+            ],
           },
           {
             value: 'goblin-territory',
             label: 'Territory',
           },
         ]
-        
-        return <TreePreviewComponent data={data} layer={layer} forceHover={activeState === 'hover'} />
+
+        return (
+          <TreePreviewComponent data={data} layer={layer} forceHover={activeState === 'hover'} />
+        )
       },
     },
-  ]
-    .sort((a, b) => a.name.localeCompare(b.name))
+  ].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-const TreePreviewComponent = ({ data, layer, forceHover }: { data: any; layer: any; forceHover?: boolean }) => {
+const TreePreviewComponent = ({
+  data,
+  layer,
+  forceHover,
+}: {
+  data: any
+  layer: any
+  forceHover?: boolean
+}) => {
   const [selected, setSelected] = React.useState<string[]>([])
   return (
     <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-start' }}>
-      <Tree data={data} layer={layer} style={{ width: '100%' }} selected={selected} onSelect={setSelected} forceHover={forceHover} />
+      <Tree
+        data={data}
+        layer={layer}
+        style={{ width: '100%' }}
+        selected={selected}
+        onSelect={setSelected}
+        forceHover={forceHover}
+      />
     </div>
   )
 }

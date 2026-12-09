@@ -25,7 +25,8 @@ import { DatePicker as MantineDatePicker } from '@recursica/adapter-mantine-v8'
 import type { DatePickerProps } from '../../common/DatePicker'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, DatePickerProps>(function DatePicker({
+export default React.forwardRef<any, DatePickerProps>(function DatePicker(
+  {
     value,
     defaultValue,
     onChange,
@@ -44,30 +45,32 @@ export default React.forwardRef<any, DatePickerProps>(function DatePicker({
     readOnly,
     dateFormat,
     mantine,
-}, ref) {
-    return (
-        <MantineDatePicker
-            value={value}
-            defaultValue={defaultValue}
-            onChange={(next) => onChange?.(next ? new Date(next) : null)}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            disabled={state === 'disabled'}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            name={name}
-            readOnly={readOnly}
-            valueFormat={dateFormat}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineDatePicker
+      value={value}
+      defaultValue={defaultValue}
+      onChange={(next) => onChange?.(next ? new Date(next) : null)}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      disabled={state === 'disabled'}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      name={name}
+      readOnly={readOnly}
+      valueFormat={dateFormat}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment DatePickerProps declares a prop that has
@@ -81,9 +84,22 @@ export default React.forwardRef<any, DatePickerProps>(function DatePicker({
 // Forge's `state` is a wider string than a boolean), so the literal `disabled={...}` attribute
 // is what actually gets checked.
 type _Wiring = AssertWired<
-    DatePickerProps,
-    typeof MantineDatePicker,
-    'layer' | 'disableTopBottomMargin' | 'mantine' | 'className' | 'style' | 'onChange' | 'state' | 'dateFormat' | 'layout',
-    { helpText: 'assistiveText'; errorText: 'error'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  DatePickerProps,
+  typeof MantineDatePicker,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'onChange'
+  | 'state'
+  | 'dateFormat'
+  | 'layout',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

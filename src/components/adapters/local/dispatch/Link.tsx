@@ -1,13 +1,17 @@
 /**
  * Link Component Adapter
- * 
+ *
  * Unified Link component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
 
 import { Suspense, useState, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar, buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import {
+  getComponentLevelCssVar,
+  buildComponentCssVarPath,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { getBrandStateCssVar } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
@@ -38,7 +42,7 @@ export type LinkProps = {
   /** Library-specific size */
   size?: string
   /** Force a specific visual state for preview (bypasses CSS pseudo-states) */
-  forceState?: string  // accepts custom state variant names
+  forceState?: string // accepts custom state variant names
 } & LibrarySpecificProps
 
 export function Link({
@@ -69,7 +73,7 @@ export function Link({
   const iconPositionVar = `--recursica_ui-kit_components_${componentKebab}-properties-icon-position`
 
   // Read current values from CSS variables
-  // We use direct readCssVar for immediate updates after events, 
+  // We use direct readCssVar for immediate updates after events,
   // and useCssVar to ensure we have reactive state.
   const iconPositionFromVar = useCssVar(iconPositionVar, 'end')
   const iconNameFromVar = useCssVar(iconNameVar, 'arrow-right')
@@ -82,10 +86,13 @@ export function Link({
 
   // Determine effective values with explicit normalization
   const normalizedShowIcon = (freshShowIcon || showIconFromVar || 'false').trim().toLowerCase()
-  const effectiveShowIcon = showIcon !== undefined ? showIcon : (normalizedShowIcon === 'true')
+  const effectiveShowIcon = showIcon !== undefined ? showIcon : normalizedShowIcon === 'true'
 
-  const normalizedPosition = (freshIconPosition || iconPositionFromVar || 'end').trim().toLowerCase()
-  const effectiveIconPosition = iconPosition !== undefined ? iconPosition : (normalizedPosition === 'start' ? 'start' : 'end')
+  const normalizedPosition = (freshIconPosition || iconPositionFromVar || 'end')
+    .trim()
+    .toLowerCase()
+  const effectiveIconPosition =
+    iconPosition !== undefined ? iconPosition : normalizedPosition === 'start' ? 'start' : 'end'
 
   const effectiveIconName = (freshIconName || iconNameFromVar || 'arrow-right').trim()
 
@@ -125,49 +132,220 @@ export function Link({
     const lineHeightVar = getComponentTextCssVar('Link', 'text', 'line-height')
 
     // State-variant text CSS variables (per-state)
-    const defaultFontWeightVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'font-weight')
-    const defaultTextDecorationVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'text-decoration')
-    const defaultFontStyleVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'font-style')
-    const hoverFontWeightVar = buildComponentCssVarPath('Link', 'variants', 'states', 'hover', 'properties', 'text', 'font-weight')
-    const hoverTextDecorationVar = buildComponentCssVarPath('Link', 'variants', 'states', 'hover', 'properties', 'text', 'text-decoration')
-    const hoverFontStyleVar = buildComponentCssVarPath('Link', 'variants', 'states', 'hover', 'properties', 'text', 'font-style')
+    const defaultFontWeightVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'text',
+      'font-weight',
+    )
+    const defaultTextDecorationVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'text',
+      'text-decoration',
+    )
+    const defaultFontStyleVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'text',
+      'font-style',
+    )
+    const hoverFontWeightVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'hover',
+      'properties',
+      'text',
+      'font-weight',
+    )
+    const hoverTextDecorationVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'hover',
+      'properties',
+      'text',
+      'text-decoration',
+    )
+    const hoverFontStyleVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'hover',
+      'properties',
+      'text',
+      'font-style',
+    )
 
     // State-variant text CSS variables (visited state)
-    const visitedFontWeightVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited', 'properties', 'text', 'font-weight')
-    const visitedTextDecorationVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited', 'properties', 'text', 'text-decoration')
-    const visitedFontStyleVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited', 'properties', 'text', 'font-style')
-    const visitedTextColorVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited', 'properties', 'colors', layer, 'text')
+    const visitedFontWeightVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited',
+      'properties',
+      'text',
+      'font-weight',
+    )
+    const visitedTextDecorationVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited',
+      'properties',
+      'text',
+      'text-decoration',
+    )
+    const visitedFontStyleVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited',
+      'properties',
+      'text',
+      'font-style',
+    )
+    const visitedTextColorVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited',
+      'properties',
+      'colors',
+      layer,
+      'text',
+    )
 
     // State-variant text CSS variables (visited-hover state)
-    const visitedHoverFontWeightVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited-hover', 'properties', 'text', 'font-weight')
-    const visitedHoverTextDecorationVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited-hover', 'properties', 'text', 'text-decoration')
-    const visitedHoverFontStyleVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited-hover', 'properties', 'text', 'font-style')
-    const visitedHoverTextColorVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited-hover', 'properties', 'colors', layer, 'text')
-    const visitedHoverIconColorVar = buildComponentCssVarPath('Link', 'variants', 'states', 'visited-hover', 'properties', 'colors', layer, 'icon')
+    const visitedHoverFontWeightVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited-hover',
+      'properties',
+      'text',
+      'font-weight',
+    )
+    const visitedHoverTextDecorationVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited-hover',
+      'properties',
+      'text',
+      'text-decoration',
+    )
+    const visitedHoverFontStyleVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited-hover',
+      'properties',
+      'text',
+      'font-style',
+    )
+    const visitedHoverTextColorVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited-hover',
+      'properties',
+      'colors',
+      layer,
+      'text',
+    )
+    const visitedHoverIconColorVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'visited-hover',
+      'properties',
+      'colors',
+      layer,
+      'icon',
+    )
 
     // Calculate dynamic vars - use 'default' state for base color
-    const textVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'colors', layer, 'text')
-    const textHoverVar = buildComponentCssVarPath('Link', 'variants', 'states', 'hover', 'properties', 'colors', layer, 'text')
-    const iconColorVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'colors', layer, 'icon')
+    const textVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'colors',
+      layer,
+      'text',
+    )
+    const textHoverVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'hover',
+      'properties',
+      'colors',
+      layer,
+      'text',
+    )
+    const iconColorVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'colors',
+      layer,
+      'icon',
+    )
     const iconGapVar = buildComponentCssVarPath('Link', 'properties', 'icon-text-gap')
 
     const textCssVars = [
-      fontFamilyVar, fontSizeVar, letterSpacingVar, lineHeightVar,
-      defaultFontWeightVar, defaultTextDecorationVar, defaultFontStyleVar,
-      hoverFontWeightVar, hoverTextDecorationVar, hoverFontStyleVar,
-      visitedFontWeightVar, visitedTextDecorationVar, visitedFontStyleVar, visitedTextColorVar,
-      visitedHoverFontWeightVar, visitedHoverTextDecorationVar, visitedHoverFontStyleVar, visitedHoverTextColorVar, visitedHoverIconColorVar,
-      textVar, textHoverVar, iconColorVar, iconGapVar, showIconVar, iconPositionVar, iconNameVar
+      fontFamilyVar,
+      fontSizeVar,
+      letterSpacingVar,
+      lineHeightVar,
+      defaultFontWeightVar,
+      defaultTextDecorationVar,
+      defaultFontStyleVar,
+      hoverFontWeightVar,
+      hoverTextDecorationVar,
+      hoverFontStyleVar,
+      visitedFontWeightVar,
+      visitedTextDecorationVar,
+      visitedFontStyleVar,
+      visitedTextColorVar,
+      visitedHoverFontWeightVar,
+      visitedHoverTextDecorationVar,
+      visitedHoverFontStyleVar,
+      visitedHoverTextColorVar,
+      visitedHoverIconColorVar,
+      textVar,
+      textHoverVar,
+      iconColorVar,
+      iconGapVar,
+      showIconVar,
+      iconPositionVar,
+      iconNameVar,
     ]
 
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       // Update if any text CSS var was updated
-      const shouldUpdateText = !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
+      const shouldUpdateText =
+        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
 
       if (shouldUpdateText) {
         // Force re-render by updating state
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       }
     }
 
@@ -176,7 +354,7 @@ export function Link({
     // Also watch for direct style changes using MutationObserver
     const observer = new MutationObserver(() => {
       // Force re-render for text vars
-      setTextVarsUpdate(prev => prev + 1)
+      setTextVarsUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
@@ -192,7 +370,16 @@ export function Link({
   if (!Component) {
     // Fallback to native anchor if component not available
     const iconGapVar = buildComponentCssVarPath('Link', 'properties', 'icon-text-gap')
-    const iconColorVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'colors', layer, 'icon')
+    const iconColorVar = buildComponentCssVarPath(
+      'Link',
+      'variants',
+      'states',
+      'default',
+      'properties',
+      'colors',
+      layer,
+      'icon',
+    )
 
     return (
       <a
@@ -212,13 +399,17 @@ export function Link({
         }}
       >
         {renderedStartIcon && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', color: `var(${iconColorVar})` }}>
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', color: `var(${iconColorVar})` }}
+          >
             {renderedStartIcon}
           </span>
         )}
         {children}
         {renderedEndIcon && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', color: `var(${iconColorVar})` }}>
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', color: `var(${iconColorVar})` }}
+          >
             {renderedEndIcon}
           </span>
         )}
@@ -260,12 +451,21 @@ export function Link({
 function getLinkStyles(
   layer: ComponentLayer,
   underline: 'hover' | 'always' | 'none' | undefined,
-  mode: 'light' | 'dark' = 'light'
+  mode: 'light' | 'dark' = 'light',
 ): React.CSSProperties {
   const styles: React.CSSProperties = {}
 
   // Use recursica_ui-kit.json link colors from state variants
-  const textVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'colors', layer, 'text')
+  const textVar = buildComponentCssVarPath(
+    'Link',
+    'variants',
+    'states',
+    'default',
+    'properties',
+    'colors',
+    layer,
+    'text',
+  )
 
   // Shared text properties (component level)
   const fontFamilyVar = getComponentTextCssVar('Link', 'text', 'font-family')
@@ -274,16 +474,42 @@ function getLinkStyles(
   const lineHeightVar = getComponentTextCssVar('Link', 'text', 'line-height')
 
   // State-dependent text properties (default state)
-  const fontWeightVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'font-weight')
-  const textDecorationVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'text-decoration')
-  const fontStyleVar = buildComponentCssVarPath('Link', 'variants', 'states', 'default', 'properties', 'text', 'font-style')
+  const fontWeightVar = buildComponentCssVarPath(
+    'Link',
+    'variants',
+    'states',
+    'default',
+    'properties',
+    'text',
+    'font-weight',
+  )
+  const textDecorationVar = buildComponentCssVarPath(
+    'Link',
+    'variants',
+    'states',
+    'default',
+    'properties',
+    'text',
+    'text-decoration',
+  )
+  const fontStyleVar = buildComponentCssVarPath(
+    'Link',
+    'variants',
+    'states',
+    'default',
+    'properties',
+    'text',
+    'font-style',
+  )
 
   // Apply styles using CSS variable references directly
   styles.color = `var(${textVar})`
   styles.fontWeight = `var(${fontWeightVar})`
-  styles.fontStyle = fontStyleVar ? (readCssVar(fontStyleVar) || 'normal') as any : 'normal'
+  styles.fontStyle = fontStyleVar ? ((readCssVar(fontStyleVar) || 'normal') as any) : 'normal'
 
-  const textDecorationValue = textDecorationVar ? (readCssVar(textDecorationVar) || 'underline') : 'underline'
+  const textDecorationValue = textDecorationVar
+    ? readCssVar(textDecorationVar) || 'underline'
+    : 'underline'
 
   if (underline === 'always') {
     styles.textDecoration = 'underline'

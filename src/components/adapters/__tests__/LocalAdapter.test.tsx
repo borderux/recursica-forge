@@ -25,7 +25,16 @@ describe('local adapter wiring', () => {
     const { preloadComponent } = await import('../../registry')
     await preloadComponent('local', 'Button')
     ;({ Button } = await import('../Button'))
-    const tableParts = ['Table', 'TableThead', 'TableTbody', 'TableTfoot', 'TableTr', 'TableHeader', 'TableCell', 'TableFooter'] as const
+    const tableParts = [
+      'Table',
+      'TableThead',
+      'TableTbody',
+      'TableTfoot',
+      'TableTr',
+      'TableHeader',
+      'TableCell',
+      'TableFooter',
+    ] as const
     await Promise.all(tableParts.map((name) => preloadComponent('local', name)))
     T = {
       Table: (await import('../Table')).Table,
@@ -53,14 +62,23 @@ describe('local adapter wiring', () => {
     render(
       <Providers>
         <Button>Save</Button>
-      </Providers>
+      </Providers>,
     )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument())
     expect(screen.queryByText(/not implemented|no adapter/i)).toBeNull()
   })
 
   it('renders a Table composed only from Table parts, with real sections and rows', async () => {
-    const { Table, TableThead, TableTbody, TableTfoot, TableTr, TableHeader, TableCell, TableFooter } = T
+    const {
+      Table,
+      TableThead,
+      TableTbody,
+      TableTfoot,
+      TableTr,
+      TableHeader,
+      TableCell,
+      TableFooter,
+    } = T
     const { container } = render(
       <Providers>
         <Table>
@@ -80,7 +98,7 @@ describe('local adapter wiring', () => {
             </TableTr>
           </TableTfoot>
         </Table>
-      </Providers>
+      </Providers>,
     )
     await waitFor(() => expect(screen.getByText('Total')).toBeInTheDocument())
     expect(container.querySelector('.recursica-table')).not.toBeNull()

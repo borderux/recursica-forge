@@ -15,7 +15,7 @@ import uikitJson from '../../../recursica_ui-kit.json'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 const asText = (v: unknown) => JSON.stringify(v)
 
 /** A sample of properties that exercise each way a layer value can behave. */
@@ -48,7 +48,11 @@ describe('the shipped file', () => {
   })
 
   it('passes reference validation, which expands it first', () => {
-    const results = validateReferences(clone(brandJson) as any, clone(tokensJson) as any, clone(uikitJson) as any)
+    const results = validateReferences(
+      clone(brandJson) as any,
+      clone(tokensJson) as any,
+      clone(uikitJson) as any,
+    )
     expect(results.filter((r) => !r.valid)).toEqual([])
   })
 })
@@ -66,7 +70,9 @@ describe('import', () => {
     const colors = expanded['ui-kit'].components.button.variants.styles.text.properties.colors
     expect(Object.keys(colors).sort()).toEqual([...LAYERS])
     // and each layer reads its own layer's token
-    expect(colors['layer-2']['text-color'].$value).toBe('{brand.layers.layer-2.elements.interactive.color}')
+    expect(colors['layer-2']['text-color'].$value).toBe(
+      '{brand.layers.layer-2.elements.interactive.color}',
+    )
   })
 
   it('accepts a file that was written out in full, unchanged', () => {

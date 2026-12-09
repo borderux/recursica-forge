@@ -1,6 +1,6 @@
 /**
  * AssistiveElement Component Adapter
- * 
+ *
  * Unified AssistiveElement component that renders the appropriate library implementation
  * based on the current UI kit selection.
  * Used for help text and error text in forms.
@@ -8,7 +8,11 @@
 
 import { Suspense, useState, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath, getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
@@ -34,71 +38,108 @@ export function AssistiveElement({
 }: AssistiveElementProps) {
   const Component = useComponent('AssistiveElement')
   const { mode } = useThemeMode()
-  
+
   // Get text CSS variables for reactive updates
   const textFontSizeVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-size')
   const textFontFamilyVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-family')
   const textFontWeightVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-weight')
   const textLetterSpacingVar = getComponentTextCssVar('AssistiveElement', 'text', 'letter-spacing')
   const textLineHeightVar = getComponentTextCssVar('AssistiveElement', 'text', 'line-height')
-  const textTextDecorationVar = getComponentTextCssVar('AssistiveElement', 'text', 'text-decoration')
+  const textTextDecorationVar = getComponentTextCssVar(
+    'AssistiveElement',
+    'text',
+    'text-decoration',
+  )
   const textTextTransformVar = getComponentTextCssVar('AssistiveElement', 'text', 'text-transform')
   const textFontStyleVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-style')
-  
+
   // Get CSS variables for size (needed before useEffect)
   const iconSizeVar = getComponentLevelCssVar('AssistiveElement', 'icon-size')
   const iconTextGapVar = getComponentLevelCssVar('AssistiveElement', 'icon-text-gap')
   const topMarginVar = getComponentLevelCssVar('AssistiveElement', 'top-margin')
-  
+
   // State to force re-renders when text CSS variables change
   const [, setTextVarsUpdate] = useState(0)
-  
+
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const textCssVars = [
-      textFontSizeVar, textFontFamilyVar, textFontWeightVar, textLetterSpacingVar,
-      textLineHeightVar, textTextDecorationVar, textTextTransformVar, textFontStyleVar
+      textFontSizeVar,
+      textFontFamilyVar,
+      textFontWeightVar,
+      textLetterSpacingVar,
+      textLineHeightVar,
+      textTextDecorationVar,
+      textTextTransformVar,
+      textFontStyleVar,
     ]
     const sizeCssVars = [iconTextGapVar, iconSizeVar, topMarginVar]
     const allCssVars = [...textCssVars, ...sizeCssVars]
-    
+
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       // Update if any text or size CSS var was updated
-      const shouldUpdate = !detail?.cssVars || detail.cssVars.some((cssVar: string) => allCssVars.includes(cssVar))
-      
+      const shouldUpdate =
+        !detail?.cssVars || detail.cssVars.some((cssVar: string) => allCssVars.includes(cssVar))
+
       if (shouldUpdate) {
         // Force re-render by updating state
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       }
     }
-    
+
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    
+
     // Also watch for direct style changes using MutationObserver
     const observer = new MutationObserver(() => {
       // Force re-render for text and size vars
-      setTextVarsUpdate(prev => prev + 1)
+      setTextVarsUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['style'],
     })
-    
+
     return () => {
       window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
       observer.disconnect()
     }
   }, [
-    textFontSizeVar, textFontFamilyVar, textFontWeightVar, textLetterSpacingVar,
-    textLineHeightVar, textTextDecorationVar, textTextTransformVar, textFontStyleVar,
-    iconTextGapVar, iconSizeVar, topMarginVar
+    textFontSizeVar,
+    textFontFamilyVar,
+    textFontWeightVar,
+    textLetterSpacingVar,
+    textLineHeightVar,
+    textTextDecorationVar,
+    textTextTransformVar,
+    textFontStyleVar,
+    iconTextGapVar,
+    iconSizeVar,
+    topMarginVar,
   ])
-  
+
   // Get CSS variables for colors (variant-specific)
-  const textColorVar = buildComponentCssVarPath('AssistiveElement', 'variants', 'types', variant, 'properties', 'colors', layer, 'text-color')
-  const iconColorVar = buildComponentCssVarPath('AssistiveElement', 'variants', 'types', variant, 'properties', 'colors', layer, 'icon-color')
-  
+  const textColorVar = buildComponentCssVarPath(
+    'AssistiveElement',
+    'variants',
+    'types',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'text-color',
+  )
+  const iconColorVar = buildComponentCssVarPath(
+    'AssistiveElement',
+    'variants',
+    'types',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'icon-color',
+  )
+
   if (!Component) {
     // Fallback to native HTML element
     return (
@@ -133,7 +174,9 @@ export function AssistiveElement({
             fontSize: `var(${textFontSizeVar})`,
             fontFamily: `var(${textFontFamilyVar})`,
             fontWeight: `var(${textFontWeightVar})`,
-            fontStyle: textFontStyleVar ? (readCssVar(textFontStyleVar) || 'normal') as any : 'normal',
+            fontStyle: textFontStyleVar
+              ? ((readCssVar(textFontStyleVar) || 'normal') as any)
+              : 'normal',
             letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
             lineHeight: `var(${textLineHeightVar})`,
             textDecoration: (readCssVar(textTextDecorationVar) || 'none') as any,
@@ -150,7 +193,7 @@ export function AssistiveElement({
       </div>
     )
   }
-  
+
   return (
     <Suspense fallback={<span />}>
       <Component

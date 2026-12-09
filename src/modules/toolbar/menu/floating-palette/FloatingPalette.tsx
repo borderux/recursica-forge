@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { genericLayerProperty, genericLayerText } from '../../../../core/css/cssVarBuilder'
-import { getElevationBoxShadow, parseElevationValue } from '../../../../components/utils/brandCssVars'
+import {
+  getElevationBoxShadow,
+  parseElevationValue,
+} from '../../../../components/utils/brandCssVars'
 import { getComponentLevelCssVar } from '../../../../components/utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { Button } from '../../../../components/adapters/Button'
@@ -97,17 +100,18 @@ export default function FloatingPalette({
     let changed = false
 
     // Flip above if bottom would overflow the viewport
-    const viewportBottom = (newY - scrollY) + actualHeight
+    const viewportBottom = newY - scrollY + actualHeight
     if (viewportBottom > window.innerHeight - 16) {
       const aboveY = rect.top + scrollY - actualHeight - 4
-      newY = aboveY > scrollY + 16
-        ? aboveY
-        : Math.max(scrollY + 16, scrollY + window.innerHeight - actualHeight - 16)
+      newY =
+        aboveY > scrollY + 16
+          ? aboveY
+          : Math.max(scrollY + 16, scrollY + window.innerHeight - actualHeight - 16)
       changed = true
     }
 
     // Re-check horizontal after we know the actual width
-    const viewportRight = (newX - scrollX) + actualWidth
+    const viewportRight = newX - scrollX + actualWidth
     if (viewportRight > window.innerWidth - 16) {
       newX = Math.max(scrollX + 16, rect.right + scrollX - actualWidth)
       changed = true
@@ -180,31 +184,48 @@ export default function FloatingPalette({
           cursor: draggable ? 'grab' : 'default',
         }}
       >
-        <h3 style={{
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h3-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h3-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h3-line-height)',
-          color: textColor,
-        }}>
+        <h3
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h3-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h3-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h3-line-height)',
+            color: textColor,
+          }}
+        >
           {title}
         </h3>
         <Button
           variant="text"
           size="small"
-          icon={CloseIcon
-            ? <CloseIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />
-            : undefined}
+          icon={
+            CloseIcon ? (
+              <CloseIcon
+                style={{
+                  width: 'var(--recursica_brand_dimensions_icons_default)',
+                  height: 'var(--recursica_brand_dimensions_icons_default)',
+                }}
+              />
+            ) : undefined
+          }
           onClick={onClose}
           layer="layer-3"
         />
       </div>
-      <div className="floating-palette-body" style={{ padding, display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
+      <div
+        className="floating-palette-body"
+        style={{
+          padding,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_sm)',
+        }}
+      >
         {children}
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }

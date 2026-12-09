@@ -26,7 +26,9 @@ export function writeOverrides(_next: TokenOverrides) {
 /** @deprecated — use updateToken() which tracks in the CSS delta automatically. Dispatches event only. */
 export function setOverride(name: string, value: number | string) {
   try {
-    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { name, value, all: {} } }))
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { name, value, all: {} } }),
+    )
   } catch {}
 }
 
@@ -38,12 +40,19 @@ export function clearOverrides(initialAll?: any) {
     } catch {}
 
     // Clear other ephemeral client-side state
-    try { localStorage.removeItem('recursica_type_token_choices') } catch {}
+    try {
+      localStorage.removeItem('recursica_type_token_choices')
+    } catch {}
 
     let payload: Record<string, any> = {}
     if (initialAll && typeof initialAll === 'object') {
       const maybeEntries = Object.values(initialAll as Record<string, any>)
-      if (maybeEntries.length && typeof maybeEntries[0] === 'object' && 'name' in (maybeEntries[0] as any) && 'value' in (maybeEntries[0] as any)) {
+      if (
+        maybeEntries.length &&
+        typeof maybeEntries[0] === 'object' &&
+        'name' in (maybeEntries[0] as any) &&
+        'value' in (maybeEntries[0] as any)
+      ) {
         const map: Record<string, any> = {}
         for (const e of maybeEntries as any[]) {
           if (e && typeof e.name === 'string') map[e.name] = e.value
@@ -53,6 +62,8 @@ export function clearOverrides(initialAll?: any) {
         payload = initialAll as any
       }
     }
-    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: payload, reset: true } }))
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { all: payload, reset: true } }),
+    )
   } catch {}
 }

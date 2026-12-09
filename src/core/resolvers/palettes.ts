@@ -1,10 +1,20 @@
 import type { JsonLike } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
-import { resolveTokenReferenceToCssVar, resolveTokenReferenceToValue, extractBraceContent, parseTokenReference, type TokenReferenceContext } from '../utils/tokenReferenceParser'
+import {
+  resolveTokenReferenceToCssVar,
+  resolveTokenReferenceToValue,
+  extractBraceContent,
+  parseTokenReference,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
 import { readCssVar } from '../css/readCssVar'
-import { textEmphasis as textEmphasisVar, state as stateVar, paletteCore, palette as paletteVar, tokenOpacity } from '../css/cssVarBuilder'
-
-
+import {
+  textEmphasis as textEmphasisVar,
+  state as stateVar,
+  paletteCore,
+  palette as paletteVar,
+  tokenOpacity,
+} from '../css/cssVarBuilder'
 
 export type ModeLabel = 'Light' | 'Dark'
 
@@ -30,10 +40,27 @@ function buildThemeIndex(theme: JsonLike) {
   return out
 }
 
-export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLabel): Record<string, string> {
+export function buildPaletteVars(
+  tokens: JsonLike,
+  theme: JsonLike,
+  mode: ModeLabel,
+): Record<string, string> {
   const themeIndex = buildThemeIndex(theme)
   const tokenIndex = buildTokenIndex(tokens)
-  const levels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+  const levels = [
+    '1000',
+    '900',
+    '800',
+    '700',
+    '600',
+    '500',
+    '400',
+    '300',
+    '200',
+    '100',
+    '050',
+    '000',
+  ]
   // Derive palette keys from Brand JSON (exclude 'core'); do NOT synthesize extra palettes
   const palettes = (() => {
     try {
@@ -47,41 +74,52 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     }
   })()
   const vars: Record<string, string> = {}
-  const resolveThemeRef = (ref: any): any => resolveBraceRef(ref, tokenIndex, (path) => {
-    const entry = themeIndex[`${mode}::${path}`]
-    return entry?.value
-  })
+  const resolveThemeRef = (ref: any): any =>
+    resolveBraceRef(ref, tokenIndex, (path) => {
+      const entry = themeIndex[`${mode}::${path}`]
+      return entry?.value
+    })
   const modeLower = mode.toLowerCase()
 
   // Create context for centralized token reference parser
   const context: TokenReferenceContext = {
     currentMode: mode.toLowerCase() as 'light' | 'dark',
     tokenIndex,
-    theme
+    theme,
   }
 
   // Helper function to convert opacity values to CSS variable references
   const getOpacityVar = (v: any): string => {
     // Extract $value if v is an object with $value property (e.g., { $type: "number", $value: "{tokens.opacity.smoky}" })
-    const rawValue = (v && typeof v === 'object' && '$value' in v) ? v.$value : v
+    const rawValue = v && typeof v === 'object' && '$value' in v ? v.$value : v
     // Try to resolve using centralized parser
     try {
       if (typeof rawValue === 'string') {
         const parsed = parseTokenReference(rawValue, context)
-        if (parsed && parsed.type === 'token' && parsed.path.length >= 2 && parsed.path[0] === 'opacities') {
+        if (
+          parsed &&
+          parsed.type === 'token' &&
+          parsed.path.length >= 2 &&
+          parsed.path[0] === 'opacities'
+        ) {
           const tokenName = parsed.path[1]
           // Standardize on plural 'opacities' to match tokenRefs.ts and varsStore mapping
           return `var(${tokenOpacity(tokenName)})`
         }
       }
-    } catch { }
+    } catch {}
     // If that didn't work, try resolving and checking the result
     const s = resolveBraceRef(rawValue, tokenIndex)
     if (s != null) {
       const sStr = String(s)
       // Try centralized parser on the resolved value
       const parsed = parseTokenReference(sStr, context)
-      if (parsed && parsed.type === 'token' && parsed.path.length >= 2 && parsed.path[0] === 'opacities') {
+      if (
+        parsed &&
+        parsed.type === 'token' &&
+        parsed.path.length >= 2 &&
+        parsed.path[0] === 'opacities'
+      ) {
         return `var(${tokenOpacity(parsed.path[1])})`
       }
       // numeric fallback: if we resolved to a number, use it directly
@@ -101,12 +139,13 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
   try {
     const root: any = (theme as any)?.brand ? (theme as any).brand : theme
     const modes = root?.modes || root
-    const text: any = (mode === 'Light' ? modes?.light?.['text-emphasis'] : modes?.dark?.['text-emphasis']) || {}
+    const text: any =
+      (mode === 'Light' ? modes?.light?.['text-emphasis'] : modes?.dark?.['text-emphasis']) || {}
     const high = getOpacityVar(text['high'])
     const low = getOpacityVar(text['low'])
     vars[textEmphasisVar(modeLower, 'high')] = high
     vars[textEmphasisVar(modeLower, 'low')] = low
-  } catch { }
+  } catch {}
 
   // Helper function to convert color values to CSS variable references
   const getColorVar = (v: any, depth: number = 0): string => {
@@ -116,7 +155,7 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     }
 
     // Extract $value if v is an object with $value property
-    const rawValue = (v && typeof v === 'object' && '$value' in v) ? v.$value : v
+    const rawValue = v && typeof v === 'object' && '$value' in v ? v.$value : v
 
     // Try to resolve to CSS var using centralized parser
     const cssVar = resolveTokenReferenceToCssVar(rawValue, context)
@@ -130,9 +169,15 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
         if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
           let color: string | undefined
           let refMode = parsed.mode || modeLower
-          if (pathParts.length >= 3 && (pathParts[1] === 'core-colors' || pathParts[1] === 'core')) {
+          if (
+            pathParts.length >= 3 &&
+            (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
+          ) {
             color = pathParts[2]
-          } else if (pathParts.length === 2 && (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')) {
+          } else if (
+            pathParts.length === 2 &&
+            (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')
+          ) {
             color = pathParts[1]
           }
           if (color && ['high-contrast', 'low-contrast'].includes(color.toLowerCase())) {
@@ -140,14 +185,17 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
             try {
               const root: any = (theme as any)?.brand ? (theme as any).brand : theme
               const modes = root?.modes || root
-              const coreColorsRaw: any = (refMode === 'light' ? modes?.light?.palettes?.['core-colors'] : modes?.dark?.palettes?.['core-colors']) || {}
+              const coreColorsRaw: any =
+                (refMode === 'light'
+                  ? modes?.light?.palettes?.['core-colors']
+                  : modes?.dark?.palettes?.['core-colors']) || {}
               const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
               const colorDef: any = coreColors?.[color]
               if (colorDef?.tone) {
                 // Recursively resolve the tone value (should be a token reference)
                 return getColorVar(colorDef.tone, depth + 1)
               }
-            } catch { }
+            } catch {}
             // Fallback to CSS var if resolution fails
             return `var(${paletteCore(refMode, color)})`
           }
@@ -182,7 +230,7 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     // Resolve a px/dimension value that may be either a token reference string
     // or an object of shape { value, unit } (e.g. focus margin).
     const getPxVar = (v: any): string => {
-      const raw = (v && typeof v === 'object' && '$value' in v) ? v.$value : v
+      const raw = v && typeof v === 'object' && '$value' in v ? v.$value : v
       if (raw && typeof raw === 'object' && 'value' in raw) {
         const unit = (raw as any).unit || 'px'
         return `${(raw as any).value}${unit}`
@@ -207,7 +255,8 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     const overlayOpacity = getOpacityVar(state?.overlay?.opacity)
     const overlayColor = getColorVar(state?.overlay?.color)
     // Link-only hover text treatment (literal string values: e.g. underline / italic / 700).
-    const linkVal = (v: any, fallback: string) => (v && typeof v === 'object' && '$value' in v ? String(v.$value) : fallback)
+    const linkVal = (v: any, fallback: string) =>
+      v && typeof v === 'object' && '$value' in v ? String(v.$value) : fallback
     const linkDecoration = linkVal(state?.link?.decoration, 'underline')
     const linkStyle = linkVal(state?.link?.style, 'normal')
     const linkWeight = linkVal(state?.link?.weight, '400')
@@ -227,9 +276,11 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     vars[stateVar(modeLower, 'overlay', 'color')] = overlayColor
   } catch {
     vars[stateVar(modeLower, 'disabled')] = `var(${tokenOpacity('solid')})`
-    vars[stateVar(modeLower, 'hover', 'color')] = `var(${paletteCore(modeLower, 'high-contrast', 'tone')})`
+    vars[stateVar(modeLower, 'hover', 'color')] =
+      `var(${paletteCore(modeLower, 'high-contrast', 'tone')})`
     vars[stateVar(modeLower, 'hover', 'opacity')] = `var(${tokenOpacity('mist')})`
-    vars[stateVar(modeLower, 'focus', 'color')] = `var(${paletteCore(modeLower, 'interactive', 'tone')})`
+    vars[stateVar(modeLower, 'focus', 'color')] =
+      `var(${paletteCore(modeLower, 'interactive', 'tone')})`
     vars[stateVar(modeLower, 'focus', 'border-size')] = '1px'
     vars[stateVar(modeLower, 'focus', 'margin')] = '2px'
     vars[stateVar(modeLower, 'focus', 'blur')] = '4px'
@@ -237,7 +288,8 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
     vars[stateVar(modeLower, 'link', 'style')] = 'normal'
     vars[stateVar(modeLower, 'link', 'weight')] = '400'
     vars[stateVar(modeLower, 'overlay', 'opacity')] = `var(${tokenOpacity('solid')})`
-    vars[stateVar(modeLower, 'overlay', 'color')] = `var(${paletteCore(modeLower, 'high-contrast')})`
+    vars[stateVar(modeLower, 'overlay', 'color')] =
+      `var(${paletteCore(modeLower, 'high-contrast')})`
   }
   const toLevelString = (lvl: string): string => {
     // Normalize token level to match CSS variable format
@@ -265,7 +317,9 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
         if (!palette) return []
         // Get all level keys (excluding $type, $value, etc.)
         // Include both 'primary' and 'default' - 'default' will be mapped to 'primary' for CSS vars
-        return Object.keys(palette).filter((k) => /^\d+$/.test(k) || k === 'primary' || k === 'default')
+        return Object.keys(palette).filter(
+          (k) => /^\d+$/.test(k) || k === 'primary' || k === 'default',
+        )
       } catch {
         return []
       }
@@ -312,7 +366,11 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
           const parsed = parseTokenReference(defaultRef, context)
           if (parsed && parsed.type === 'brand' && parsed.path.length >= 3) {
             // Check if it's a palette reference: palettes.{paletteKey}.{level}
-            if (parsed.path[0] === 'palettes' && parsed.path[1] === pk && /^\d+$/.test(parsed.path[2])) {
+            if (
+              parsed.path[0] === 'palettes' &&
+              parsed.path[1] === pk &&
+              /^\d+$/.test(parsed.path[2])
+            ) {
               const referencedLevel = parsed.path[2]
               toneRaw = themeIndex[`${mode}::palette/${pk}/${referencedLevel}/color/tone`]?.value
             }
@@ -345,7 +403,7 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
               if (resolvedHex && typeof resolvedHex === 'string' && resolvedHex.startsWith('#')) {
                 // Tone reference resolved to hex color instead of token — unrecoverable
               }
-            } catch { }
+            } catch {}
           }
         }
       }
@@ -367,7 +425,6 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
 
       // Always process on-tone, even if tone wasn't found (some levels might only have on-tone defined)
       {
-
         // Map on-tone to core color reference (black/white)
         // If theme JSON specifies on-tone, use it; otherwise default to black
         // AA compliance will be handled reactively in Phase 3
@@ -380,9 +437,14 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
             const parsed = parseTokenReference(defaultRef, context)
             if (parsed && parsed.type === 'brand' && parsed.path.length >= 3) {
               // Check if it's a palette reference: palettes.{paletteKey}.{level}
-              if (parsed.path[0] === 'palettes' && parsed.path[1] === pk && /^\d+$/.test(parsed.path[2])) {
+              if (
+                parsed.path[0] === 'palettes' &&
+                parsed.path[1] === pk &&
+                /^\d+$/.test(parsed.path[2])
+              ) {
                 const referencedLevel = parsed.path[2]
-                onToneRaw = themeIndex[`${mode}::palette/${pk}/${referencedLevel}/color/on-tone`]?.value
+                onToneRaw =
+                  themeIndex[`${mode}::palette/${pk}/${referencedLevel}/color/on-tone`]?.value
               }
             }
           }
@@ -397,20 +459,26 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
           // Light: high-contrast=black, low-contrast=white → #fff→low-contrast, #000→high-contrast
           // Dark:  high-contrast=white, low-contrast=black → #fff→high-contrast, #000→low-contrast
           if (sLower === '#ffffff') {
-            onToneVar = modeLower === 'dark'
-              ? `var(${paletteCore(modeLower, 'high-contrast')})`
-              : `var(${paletteCore(modeLower, 'low-contrast')})`
+            onToneVar =
+              modeLower === 'dark'
+                ? `var(${paletteCore(modeLower, 'high-contrast')})`
+                : `var(${paletteCore(modeLower, 'low-contrast')})`
           } else if (sLower === '#000000') {
-            onToneVar = modeLower === 'dark'
-              ? `var(${paletteCore(modeLower, 'low-contrast')})`
-              : `var(${paletteCore(modeLower, 'high-contrast')})`
+            onToneVar =
+              modeLower === 'dark'
+                ? `var(${paletteCore(modeLower, 'low-contrast')})`
+                : `var(${paletteCore(modeLower, 'high-contrast')})`
           } else {
             // Use centralized parser to handle all brand reference formats
             const parsed = parseTokenReference(onToneRaw, context)
             if (parsed && parsed.type === 'brand') {
               const pathParts = parsed.path
               // Check if it's a core color reference
-              if (pathParts.length >= 3 && pathParts[0] === 'palettes' && (pathParts[1] === 'core-colors' || pathParts[1] === 'core')) {
+              if (
+                pathParts.length >= 3 &&
+                pathParts[0] === 'palettes' &&
+                (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
+              ) {
                 const colorName = pathParts[pathParts.length - 1]
                 if (colorName === 'low-contrast') {
                   onToneVar = `var(${paletteCore(modeLower, 'low-contrast')})`
@@ -421,7 +489,11 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
                   const cssVar = resolveTokenReferenceToCssVar(onToneRaw, context)
                   onToneVar = cssVar || `var(${paletteCore(modeLower, 'high-contrast')})`
                 }
-              } else if (pathParts.length >= 2 && pathParts[0] === 'palettes' && (pathParts[1] === 'low-contrast' || pathParts[1] === 'high-contrast')) {
+              } else if (
+                pathParts.length >= 2 &&
+                pathParts[0] === 'palettes' &&
+                (pathParts[1] === 'low-contrast' || pathParts[1] === 'high-contrast')
+              ) {
                 // Handle {brand.palettes.white} or {brand.palettes.black}
                 const colorName = pathParts[1]
                 onToneVar = `var(${paletteCore(modeLower, colorName)})`
@@ -503,7 +575,9 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
       const existingPrimaryTone = readCssVar(primaryToneVar)
       if (existingPrimaryTone) {
         // Primary tone already exists in DOM — extract the level from the var() reference
-        const match = existingPrimaryTone.match(/var\(--recursica_brand_\w+_palettes_[^_]+_(\d{3,4})_color_tone\)/)
+        const match = existingPrimaryTone.match(
+          /var\(--recursica_brand_\w+_palettes_[^_]+_(\d{3,4})_color_tone\)/,
+        )
         if (match) {
           primaryLevel = match[1]
         }
@@ -522,7 +596,18 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
         }
       } else {
         // No DOM value — fall back to the first available numeric level from the JSON.
-        const fallbackLevels = ['500', '400', '600', '300', '700', '200', '800', '100', '900', '050']
+        const fallbackLevels = [
+          '500',
+          '400',
+          '600',
+          '300',
+          '700',
+          '200',
+          '800',
+          '100',
+          '900',
+          '050',
+        ]
         for (const level of fallbackLevels) {
           const fallbackToneVar = paletteVar(modeLower, pk, level, 'color_tone')
           if (vars[fallbackToneVar]) {
@@ -549,7 +634,10 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
   try {
     const root: any = (theme as any)?.brand ? (theme as any).brand : theme
     const modes = root?.modes || root
-    const coreColorsRaw: any = (mode === 'Light' ? modes?.light?.palettes?.['core-colors'] : modes?.dark?.palettes?.['core-colors']) || {}
+    const coreColorsRaw: any =
+      (mode === 'Light'
+        ? modes?.light?.palettes?.['core-colors']
+        : modes?.dark?.palettes?.['core-colors']) || {}
     // Handle $value wrapper: core-colors may be { $type: "color", $value: { black: {...}, interactive: {...} } }
     const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
 
@@ -609,7 +697,11 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
 
       // Interactive
       if (colorDef?.interactive) {
-        if (typeof colorDef.interactive === 'object' && !colorDef.interactive.$value && colorDef.interactive['on-tone']) {
+        if (
+          typeof colorDef.interactive === 'object' &&
+          !colorDef.interactive.$value &&
+          colorDef.interactive['on-tone']
+        ) {
           const interactiveOnToneValue = getColorVar(colorDef.interactive['on-tone'])
           vars[paletteCore(modeLower, colorKey, 'interactive', 'on-tone')] = interactiveOnToneValue
         } else if (typeof colorDef.interactive === 'object' && colorDef.interactive.$value) {
@@ -621,9 +713,7 @@ export function buildPaletteVars(tokens: JsonLike, theme: JsonLike, mode: ModeLa
         }
       }
     })
-  } catch { }
-
+  } catch {}
 
   return vars
 }
-

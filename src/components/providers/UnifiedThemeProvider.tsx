@@ -1,6 +1,6 @@
 /**
  * Unified Theme Provider
- * 
+ *
  * Wraps the app with the Mantine provider, plus the published adapter's theme provider
  * when that adapter is active.
  */
@@ -19,19 +19,21 @@ let _MantineProviderCached: React.ComponentType<{ children: ReactNode }> | null 
 
 const MantineProvider = ({ children }: { children: ReactNode }) => {
   const [Provider, setProvider] = useState<React.ComponentType<{ children: ReactNode }> | null>(
-    () => _MantineProviderCached
+    () => _MantineProviderCached,
   )
   const [isLoading, setIsLoading] = useState(!_MantineProviderCached)
 
   useEffect(() => {
     if (_MantineProviderCached) return
-    import('@mantine/core').then(({ MantineProvider: MP }) => {
-      _MantineProviderCached = MP
-      setProvider(() => MP)
-      setIsLoading(false)
-    }).catch(() => {
-      setIsLoading(false)
-    })
+    import('@mantine/core')
+      .then(({ MantineProvider: MP }) => {
+        _MantineProviderCached = MP
+        setProvider(() => MP)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        setIsLoading(false)
+      })
   }, [])
 
   // In test environment, wait for provider to load before rendering children

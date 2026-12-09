@@ -16,6 +16,6 @@ export function renderMantine(ui: ReactElement) {
       <ThemeModeProvider>
         <MantineProvider>{ui}</MantineProvider>
       </ThemeModeProvider>
-    </UiKitProvider>
+    </UiKitProvider>,
   )
 }

@@ -22,7 +22,9 @@ export default function PixelValueSliderInline({
     const resolvedValue = readCssVarResolved(targetCssVar)
     const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
     const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-    return match ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1]))) : minPixelValue
+    return match
+      ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1])))
+      : minPixelValue
   })
 
   useEffect(() => {
@@ -53,13 +55,18 @@ export default function PixelValueSliderInline({
     }
   }, [targetCssVar, minPixelValue, maxPixelValue])
 
-  const updateCssVars = useCallback((clampedValue: number) => {
-    updateCssVar(targetCssVar, `${clampedValue}px`)
-    
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-      detail: { cssVars: [targetCssVar] }
-    }))
-  }, [targetCssVar])
+  const updateCssVars = useCallback(
+    (clampedValue: number) => {
+      updateCssVar(targetCssVar, `${clampedValue}px`)
+
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [targetCssVar] },
+        }),
+      )
+    },
+    [targetCssVar],
+  )
 
   const handleChange = (newValue: number | [number, number]) => {
     const numValue = typeof newValue === 'number' ? newValue : newValue[0]
@@ -81,7 +88,9 @@ export default function PixelValueSliderInline({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-      <Label size="small" htmlFor={targetCssVar}>{label}</Label>
+      <Label size="small" htmlFor={targetCssVar}>
+        {label}
+      </Label>
       <div style={{ padding: '0 8px' }}>
         <Slider
           value={value}

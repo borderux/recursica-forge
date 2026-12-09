@@ -11,24 +11,30 @@ interface LayerSegmentedControlProps {
   className?: string
 }
 
-export default function LayerSegmentedControl({ selected, onSelect, className = '' }: LayerSegmentedControlProps) {
+export default function LayerSegmentedControl({
+  selected,
+  onSelect,
+  className = '',
+}: LayerSegmentedControlProps) {
   const { mode } = useThemeMode()
   const { theme } = useVars()
-  
+
   // Dynamically get all available layers from theme
   const layers = useMemo(() => {
     const t: any = theme
     const themeRoot: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
     const modes = themeRoot?.modes || themeRoot
     const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
-    const layerKeys = Object.keys(layersData).filter(key => /^layer-\d+$/.test(key)).sort((a, b) => {
-      const aNum = parseInt(a.replace('layer-', ''), 10)
-      const bNum = parseInt(b.replace('layer-', ''), 10)
-      return aNum - bNum
-    })
+    const layerKeys = Object.keys(layersData)
+      .filter((key) => /^layer-\d+$/.test(key))
+      .sort((a, b) => {
+        const aNum = parseInt(a.replace('layer-', ''), 10)
+        const bNum = parseInt(b.replace('layer-', ''), 10)
+        return aNum - bNum
+      })
     return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3'] // Fallback for initial load
   }, [theme, mode])
-  
+
   const LayerIcon = iconNameToReactComponent('square-3-stack-3d')
 
   const getSelectedIndex = () => {
@@ -40,7 +46,7 @@ export default function LayerSegmentedControl({ selected, onSelect, className = 
     <div className={`layer-segmented-control ${className}`}>
       {LayerIcon && <LayerIcon className="layer-segmented-control-icon" />}
       <span className="layer-segmented-control-label">Layer</span>
-      <div 
+      <div
         className="layer-segmented-control-buttons"
         style={{
           border: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
@@ -56,7 +62,7 @@ export default function LayerSegmentedControl({ selected, onSelect, className = 
               className={`layer-segmented-control-button ${isSelected ? 'selected' : ''}`}
               onClick={() => onSelect(layer)}
               style={{
-                background: isSelected 
+                background: isSelected
                   ? `var(${genericLayerProperty(1, 'surface')})`
                   : 'transparent',
                 color: isSelected
@@ -83,4 +89,3 @@ export default function LayerSegmentedControl({ selected, onSelect, className = 
     </div>
   )
 }
-

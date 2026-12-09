@@ -3,7 +3,6 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { h2Style } from './typographyStyles'
 
-
 interface LabelPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", layout: "stacked" }
   selectedLayer: string // e.g., "layer-0"

@@ -1,8 +1,8 @@
-import { useThemeMode } from "../../../theme/ThemeModeContext"
+import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { getVarsStore } from '../../../../core/store/varsStore'
 /**
  * WidthGroupToolbar Component
- * 
+ *
  * A reusable toolbar for editing width properties (min-width, max-width, optional min-height)
  * for component width groups.
  */
@@ -46,11 +46,7 @@ export default function WidthGroupToolbar({
   config = {},
   onClose,
 }: WidthGroupToolbarProps) {
-  const {
-    includeHeight = false,
-    includeMaxHeight = false,
-    propNameMapping = {},
-  } = config
+  const { includeHeight = false, includeMaxHeight = false, propNameMapping = {} } = config
 
   const minWidthPropName = propNameMapping.min || 'min-width'
   const maxWidthPropName = propNameMapping.max || 'max-width'
@@ -67,7 +63,7 @@ export default function WidthGroupToolbar({
   // prefer the candidate whose path matches the most selected variant values — otherwise edits
   // land on the base prop nothing reads.
   const findDimensionProp = (propName: string) => {
-    const candidates = structure.props.filter(p => {
+    const candidates = structure.props.filter((p) => {
       if (p.name.toLowerCase() !== propName.toLowerCase()) return false
       if (p.isVariantSpecific && p.variantProp) {
         const selectedVariant = selectedVariants[p.variantProp]
@@ -77,22 +73,30 @@ export default function WidthGroupToolbar({
       return true
     })
     if (candidates.length <= 1) return candidates[0]
-    const specificity = (p: typeof candidates[number]) =>
-      Object.values(selectedVariants).filter(v => v && p.path.includes(v)).length
+    const specificity = (p: (typeof candidates)[number]) =>
+      Object.values(selectedVariants).filter((v) => v && p.path.includes(v)).length
     return [...candidates].sort((a, b) => specificity(b) - specificity(a))[0]
   }
 
-  const minWidthProp = useMemo(() => findDimensionProp(minWidthPropName),
-    [structure, minWidthPropName, selectedVariants])
+  const minWidthProp = useMemo(
+    () => findDimensionProp(minWidthPropName),
+    [structure, minWidthPropName, selectedVariants],
+  )
 
-  const maxWidthProp = useMemo(() => findDimensionProp(maxWidthPropName),
-    [structure, maxWidthPropName, selectedVariants])
+  const maxWidthProp = useMemo(
+    () => findDimensionProp(maxWidthPropName),
+    [structure, maxWidthPropName, selectedVariants],
+  )
 
-  const minHeightProp = useMemo(() => includeHeight ? findDimensionProp(minHeightPropName) : undefined,
-    [structure, minHeightPropName, includeHeight, selectedVariants])
+  const minHeightProp = useMemo(
+    () => (includeHeight ? findDimensionProp(minHeightPropName) : undefined),
+    [structure, minHeightPropName, includeHeight, selectedVariants],
+  )
 
-  const maxHeightProp = useMemo(() => includeMaxHeight ? findDimensionProp(maxHeightPropName) : undefined,
-    [structure, maxHeightPropName, includeMaxHeight, selectedVariants])
+  const maxHeightProp = useMemo(
+    () => (includeMaxHeight ? findDimensionProp(maxHeightPropName) : undefined),
+    [structure, maxHeightPropName, includeMaxHeight, selectedVariants],
+  )
 
   // Get CSS variables
   const minWidthVar = minWidthProp?.cssVar || ''
@@ -146,84 +150,92 @@ export default function WidthGroupToolbar({
     if (!minWidthVar) return null
     const range = getWidthSliderRange('min-width', componentName)
 
-      return () => {
-        const { uikit } = useVars()
-        const globalRef = useGlobalRefControl(minWidthVar, uikit)
+    return () => {
+      const { uikit } = useVars()
+      const globalRef = useGlobalRefControl(minWidthVar, uikit)
 
-        const [value, setValue] = useState(() => {
+      const [value, setValue] = useState(() => {
+        const currentValue = readCssVar(minWidthVar)
+        const resolvedValue = readCssVarResolved(minWidthVar)
+        const valueStr = resolvedValue || currentValue || '0px'
+        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+        return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
+      })
+
+      useEffect(() => {
+        const handleUpdate = () => {
           const currentValue = readCssVar(minWidthVar)
           const resolvedValue = readCssVarResolved(minWidthVar)
           const valueStr = resolvedValue || currentValue || '0px'
           const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-          return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
-        })
-
-        useEffect(() => {
-          const handleUpdate = () => {
-            const currentValue = readCssVar(minWidthVar)
-            const resolvedValue = readCssVarResolved(minWidthVar)
-            const valueStr = resolvedValue || currentValue || '0px'
-            const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-            if (match) {
-              setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
-            }
+          if (match) {
+            setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
           }
-          window.addEventListener('cssVarsUpdated', handleUpdate)
-          window.addEventListener('cssVarsReset', handleUpdate)
-          return () => {
-            window.removeEventListener('cssVarsUpdated', handleUpdate)
-            window.removeEventListener('cssVarsReset', handleUpdate)
-          }
-        }, [minWidthVar, range])
+        }
+        window.addEventListener('cssVarsUpdated', handleUpdate)
+        window.addEventListener('cssVarsReset', handleUpdate)
+        return () => {
+          window.removeEventListener('cssVarsUpdated', handleUpdate)
+          window.removeEventListener('cssVarsReset', handleUpdate)
+        }
+      }, [minWidthVar, range])
 
-        const handleChange = useCallback((val: number | [number, number]) => {
+      const handleChange = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           document.documentElement.style.setProperty(minWidthVar, `${clampedValue}px`)
-        }, [minWidthVar, range])
+        },
+        [minWidthVar, range],
+      )
 
-        const handleChangeCommitted = useCallback((val: number | [number, number]) => {
+      const handleChangeCommitted = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           updateCssVar(minWidthVar, `${clampedValue}px`)
-          window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [minWidthVar] }
-          }))
-        }, [minWidthVar, range])
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [minWidthVar] },
+            }),
+          )
+        },
+        [minWidthVar, range],
+      )
 
-        return (
-          <Slider
-            value={value}
-            onChange={handleChange}
-            onChangeCommitted={handleChangeCommitted}
-            min={range.min}
-            max={range.max}
-            step={1}
-            layer="layer-1"
-            layout="stacked"
-            showInput={false}
-            showValueLabel={true}
-            valueLabel={(val) => `${Math.round(val)}px`}
-            minLabel={`${range.min}px`}
-            maxLabel={`${range.max}px`}
-            showMinMaxLabels={false}
-            disabled={globalRef.isAttached}
-            label={
-              <Label 
-                layer="layer-1" 
-                layout="stacked"
-                editIcon={globalRef.editIcon}
-                onEditIconClick={globalRef.handleGlobeClick}
-                editIconTitle={globalRef.editIconTitle}
-              >
-                Min width
-              </Label>
-            }
-          />
-        )
-      }
+      return (
+        <Slider
+          value={value}
+          onChange={handleChange}
+          onChangeCommitted={handleChangeCommitted}
+          min={range.min}
+          max={range.max}
+          step={1}
+          layer="layer-1"
+          layout="stacked"
+          showInput={false}
+          showValueLabel={true}
+          valueLabel={(val) => `${Math.round(val)}px`}
+          minLabel={`${range.min}px`}
+          maxLabel={`${range.max}px`}
+          showMinMaxLabels={false}
+          disabled={globalRef.isAttached}
+          label={
+            <Label
+              layer="layer-1"
+              layout="stacked"
+              editIcon={globalRef.editIcon}
+              onEditIconClick={globalRef.handleGlobeClick}
+              editIconTitle={globalRef.editIconTitle}
+            >
+              Min width
+            </Label>
+          }
+        />
+      )
+    }
   }, [minWidthVar, componentName, getWidthSliderRange])
 
   // Max Width Control
@@ -231,84 +243,92 @@ export default function WidthGroupToolbar({
     if (!maxWidthVar) return null
     const range = getWidthSliderRange('max-width', componentName)
 
-      return () => {
-        const { uikit } = useVars()
-        const globalRef = useGlobalRefControl(maxWidthVar, uikit)
+    return () => {
+      const { uikit } = useVars()
+      const globalRef = useGlobalRefControl(maxWidthVar, uikit)
 
-        const [value, setValue] = useState(() => {
+      const [value, setValue] = useState(() => {
+        const currentValue = readCssVar(maxWidthVar)
+        const resolvedValue = readCssVarResolved(maxWidthVar)
+        const valueStr = resolvedValue || currentValue || '0px'
+        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+        return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
+      })
+
+      useEffect(() => {
+        const handleUpdate = () => {
           const currentValue = readCssVar(maxWidthVar)
           const resolvedValue = readCssVarResolved(maxWidthVar)
           const valueStr = resolvedValue || currentValue || '0px'
           const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-          return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
-        })
-
-        useEffect(() => {
-          const handleUpdate = () => {
-            const currentValue = readCssVar(maxWidthVar)
-            const resolvedValue = readCssVarResolved(maxWidthVar)
-            const valueStr = resolvedValue || currentValue || '0px'
-            const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-            if (match) {
-              setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
-            }
+          if (match) {
+            setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
           }
-          window.addEventListener('cssVarsUpdated', handleUpdate)
-          window.addEventListener('cssVarsReset', handleUpdate)
-          return () => {
-            window.removeEventListener('cssVarsUpdated', handleUpdate)
-            window.removeEventListener('cssVarsReset', handleUpdate)
-          }
-        }, [maxWidthVar, range])
+        }
+        window.addEventListener('cssVarsUpdated', handleUpdate)
+        window.addEventListener('cssVarsReset', handleUpdate)
+        return () => {
+          window.removeEventListener('cssVarsUpdated', handleUpdate)
+          window.removeEventListener('cssVarsReset', handleUpdate)
+        }
+      }, [maxWidthVar, range])
 
-        const handleChange = useCallback((val: number | [number, number]) => {
+      const handleChange = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           document.documentElement.style.setProperty(maxWidthVar, `${clampedValue}px`)
-        }, [maxWidthVar, range])
+        },
+        [maxWidthVar, range],
+      )
 
-        const handleChangeCommitted = useCallback((val: number | [number, number]) => {
+      const handleChangeCommitted = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           updateCssVar(maxWidthVar, `${clampedValue}px`)
-          window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [maxWidthVar] }
-          }))
-        }, [maxWidthVar, range])
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [maxWidthVar] },
+            }),
+          )
+        },
+        [maxWidthVar, range],
+      )
 
-        return (
-          <Slider
-            value={value}
-            onChange={handleChange}
-            onChangeCommitted={handleChangeCommitted}
-            min={range.min}
-            max={range.max}
-            step={1}
-            layer="layer-1"
-            layout="stacked"
-            showInput={false}
-            showValueLabel={true}
-            valueLabel={(val) => `${Math.round(val)}px`}
-            minLabel={`${range.min}px`}
-            maxLabel={`${range.max}px`}
-            showMinMaxLabels={false}
-            disabled={globalRef.isAttached}
-            label={
-              <Label 
-                layer="layer-1" 
-                layout="stacked"
-                editIcon={globalRef.editIcon}
-                onEditIconClick={globalRef.handleGlobeClick}
-                editIconTitle={globalRef.editIconTitle}
-              >
-                Max width
-              </Label>
-            }
-          />
-        )
-      }
+      return (
+        <Slider
+          value={value}
+          onChange={handleChange}
+          onChangeCommitted={handleChangeCommitted}
+          min={range.min}
+          max={range.max}
+          step={1}
+          layer="layer-1"
+          layout="stacked"
+          showInput={false}
+          showValueLabel={true}
+          valueLabel={(val) => `${Math.round(val)}px`}
+          minLabel={`${range.min}px`}
+          maxLabel={`${range.max}px`}
+          showMinMaxLabels={false}
+          disabled={globalRef.isAttached}
+          label={
+            <Label
+              layer="layer-1"
+              layout="stacked"
+              editIcon={globalRef.editIcon}
+              onEditIconClick={globalRef.handleGlobeClick}
+              editIconTitle={globalRef.editIconTitle}
+            >
+              Max width
+            </Label>
+          }
+        />
+      )
+    }
   }, [maxWidthVar, componentName, getWidthSliderRange])
 
   // Min Height Control
@@ -316,84 +336,92 @@ export default function WidthGroupToolbar({
     if (!includeHeight || !minHeightVar) return null
     const range = getWidthSliderRange('min-height', componentName)
 
-      return () => {
-        const { uikit } = useVars()
-        const globalRef = useGlobalRefControl(minHeightVar, uikit)
+    return () => {
+      const { uikit } = useVars()
+      const globalRef = useGlobalRefControl(minHeightVar, uikit)
 
-        const [value, setValue] = useState(() => {
+      const [value, setValue] = useState(() => {
+        const currentValue = readCssVar(minHeightVar)
+        const resolvedValue = readCssVarResolved(minHeightVar)
+        const valueStr = resolvedValue || currentValue || '0px'
+        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+        return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
+      })
+
+      useEffect(() => {
+        const handleUpdate = () => {
           const currentValue = readCssVar(minHeightVar)
           const resolvedValue = readCssVarResolved(minHeightVar)
           const valueStr = resolvedValue || currentValue || '0px'
           const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-          return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
-        })
-
-        useEffect(() => {
-          const handleUpdate = () => {
-            const currentValue = readCssVar(minHeightVar)
-            const resolvedValue = readCssVarResolved(minHeightVar)
-            const valueStr = resolvedValue || currentValue || '0px'
-            const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-            if (match) {
-              setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
-            }
+          if (match) {
+            setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
           }
-          window.addEventListener('cssVarsUpdated', handleUpdate)
-          window.addEventListener('cssVarsReset', handleUpdate)
-          return () => {
-            window.removeEventListener('cssVarsUpdated', handleUpdate)
-            window.removeEventListener('cssVarsReset', handleUpdate)
-          }
-        }, [minHeightVar, range])
+        }
+        window.addEventListener('cssVarsUpdated', handleUpdate)
+        window.addEventListener('cssVarsReset', handleUpdate)
+        return () => {
+          window.removeEventListener('cssVarsUpdated', handleUpdate)
+          window.removeEventListener('cssVarsReset', handleUpdate)
+        }
+      }, [minHeightVar, range])
 
-        const handleChange = useCallback((val: number | [number, number]) => {
+      const handleChange = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           document.documentElement.style.setProperty(minHeightVar, `${clampedValue}px`)
-        }, [minHeightVar, range])
+        },
+        [minHeightVar, range],
+      )
 
-        const handleChangeCommitted = useCallback((val: number | [number, number]) => {
+      const handleChangeCommitted = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           updateCssVar(minHeightVar, `${clampedValue}px`)
-          window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [minHeightVar] }
-          }))
-        }, [minHeightVar, range])
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [minHeightVar] },
+            }),
+          )
+        },
+        [minHeightVar, range],
+      )
 
-        return (
-          <Slider
-            value={value}
-            onChange={handleChange}
-            onChangeCommitted={handleChangeCommitted}
-            min={range.min}
-            max={range.max}
-            step={1}
-            layer="layer-1"
-            layout="stacked"
-            showInput={false}
-            showValueLabel={true}
-            valueLabel={(val) => `${Math.round(val)}px`}
-            minLabel={`${range.min}px`}
-            maxLabel={`${range.max}px`}
-            showMinMaxLabels={false}
-            disabled={globalRef.isAttached}
-            label={
-              <Label 
-                layer="layer-1" 
-                layout="stacked"
-                editIcon={globalRef.editIcon}
-                onEditIconClick={globalRef.handleGlobeClick}
-                editIconTitle={globalRef.editIconTitle}
-              >
-                Min height
-              </Label>
-            }
-          />
-        )
-      }
+      return (
+        <Slider
+          value={value}
+          onChange={handleChange}
+          onChangeCommitted={handleChangeCommitted}
+          min={range.min}
+          max={range.max}
+          step={1}
+          layer="layer-1"
+          layout="stacked"
+          showInput={false}
+          showValueLabel={true}
+          valueLabel={(val) => `${Math.round(val)}px`}
+          minLabel={`${range.min}px`}
+          maxLabel={`${range.max}px`}
+          showMinMaxLabels={false}
+          disabled={globalRef.isAttached}
+          label={
+            <Label
+              layer="layer-1"
+              layout="stacked"
+              editIcon={globalRef.editIcon}
+              onEditIconClick={globalRef.handleGlobeClick}
+              editIconTitle={globalRef.editIconTitle}
+            >
+              Min height
+            </Label>
+          }
+        />
+      )
+    }
   }, [minHeightVar, includeHeight, componentName, getWidthSliderRange])
 
   // Check visibility from toolbar config
@@ -406,87 +434,97 @@ export default function WidthGroupToolbar({
   const MaxHeightControl = useMemo(() => {
     if (!includeMaxHeight || !maxHeightVar) return null
     const configProp = groupedPropsConfig?.['max-height']
-    const range = configProp?.range ? { min: configProp.range[0], max: configProp.range[1] } : getWidthSliderRange('max-height', componentName)
+    const range = configProp?.range
+      ? { min: configProp.range[0], max: configProp.range[1] }
+      : getWidthSliderRange('max-height', componentName)
     const stepValue = configProp?.step || 10
 
-      return () => {
-        const { uikit } = useVars()
-        const globalRef = useGlobalRefControl(maxHeightVar, uikit)
+    return () => {
+      const { uikit } = useVars()
+      const globalRef = useGlobalRefControl(maxHeightVar, uikit)
 
-        const [value, setValue] = useState(() => {
+      const [value, setValue] = useState(() => {
+        const currentValue = readCssVar(maxHeightVar)
+        const resolvedValue = readCssVarResolved(maxHeightVar)
+        const valueStr = resolvedValue || currentValue || '0px'
+        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+        return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
+      })
+
+      useEffect(() => {
+        const handleUpdate = () => {
           const currentValue = readCssVar(maxHeightVar)
           const resolvedValue = readCssVarResolved(maxHeightVar)
           const valueStr = resolvedValue || currentValue || '0px'
           const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-          return match ? Math.max(range.min, Math.min(range.max, parseFloat(match[1]))) : range.min
-        })
-
-        useEffect(() => {
-          const handleUpdate = () => {
-            const currentValue = readCssVar(maxHeightVar)
-            const resolvedValue = readCssVarResolved(maxHeightVar)
-            const valueStr = resolvedValue || currentValue || '0px'
-            const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-            if (match) {
-              setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
-            }
+          if (match) {
+            setValue(Math.max(range.min, Math.min(range.max, parseFloat(match[1]))))
           }
-          window.addEventListener('cssVarsUpdated', handleUpdate)
-          window.addEventListener('cssVarsReset', handleUpdate)
-          return () => {
-            window.removeEventListener('cssVarsUpdated', handleUpdate)
-            window.removeEventListener('cssVarsReset', handleUpdate)
-          }
-        }, [maxHeightVar, range])
+        }
+        window.addEventListener('cssVarsUpdated', handleUpdate)
+        window.addEventListener('cssVarsReset', handleUpdate)
+        return () => {
+          window.removeEventListener('cssVarsUpdated', handleUpdate)
+          window.removeEventListener('cssVarsReset', handleUpdate)
+        }
+      }, [maxHeightVar, range])
 
-        const handleChange = useCallback((val: number | [number, number]) => {
+      const handleChange = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           document.documentElement.style.setProperty(maxHeightVar, `${clampedValue}px`)
-        }, [maxHeightVar, range])
+        },
+        [maxHeightVar, range],
+      )
 
-        const handleChangeCommitted = useCallback((val: number | [number, number]) => {
+      const handleChangeCommitted = useCallback(
+        (val: number | [number, number]) => {
           const numValue = typeof val === 'number' ? val : val[0]
           const clampedValue = Math.max(range.min, Math.min(range.max, Math.round(numValue)))
           setValue(clampedValue)
           updateCssVar(maxHeightVar, `${clampedValue}px`)
-          window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [maxHeightVar] }
-          }))
-        }, [maxHeightVar, range])
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [maxHeightVar] },
+            }),
+          )
+        },
+        [maxHeightVar, range],
+      )
 
-        return (
-          <Slider
-            value={value}
-            onChange={handleChange}
-            onChangeCommitted={handleChangeCommitted}
-            min={range.min}
-            max={range.max}
-            step={stepValue}
-            layer="layer-1"
-            layout="stacked"
-            showInput={false}
-            showValueLabel={true}
-            valueLabel={(val) => `${Math.round(val)}px`}
-            minLabel={`${range.min}px`}
-            maxLabel={`${range.max}px`}
-            showMinMaxLabels={false}
-            disabled={globalRef.isAttached}
-            label={
-              <Label 
-                layer="layer-1" 
-                layout="stacked"
-                editIcon={globalRef.editIcon}
-                onEditIconClick={globalRef.handleGlobeClick}
-                editIconTitle={globalRef.editIconTitle}
-              >
-                Max height
-              </Label>
-            }
-          />
-        )
-      }
+      return (
+        <Slider
+          value={value}
+          onChange={handleChange}
+          onChangeCommitted={handleChangeCommitted}
+          min={range.min}
+          max={range.max}
+          step={stepValue}
+          layer="layer-1"
+          layout="stacked"
+          showInput={false}
+          showValueLabel={true}
+          valueLabel={(val) => `${Math.round(val)}px`}
+          minLabel={`${range.min}px`}
+          maxLabel={`${range.max}px`}
+          showMinMaxLabels={false}
+          disabled={globalRef.isAttached}
+          label={
+            <Label
+              layer="layer-1"
+              layout="stacked"
+              editIcon={globalRef.editIcon}
+              onEditIconClick={globalRef.handleGlobeClick}
+              editIconTitle={globalRef.editIconTitle}
+            >
+              Max height
+            </Label>
+          }
+        />
+      )
+    }
   }, [maxHeightVar, includeMaxHeight, componentName, getWidthSliderRange, groupedPropsConfig])
 
   return (

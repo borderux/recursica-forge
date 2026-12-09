@@ -3,12 +3,21 @@ import { useRef, useState, useEffect, useMemo } from 'react'
 import { readCssVar, readCssVarResolved, isVarInChain } from '../../core/css/readCssVar'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { tokenColor, parseBrandCssVar, extractColorToken, extractColorTokenFromColorMix, unwrapVar } from '../../core/css/cssVarBuilder'
+import {
+  tokenColor,
+  parseBrandCssVar,
+  extractColorToken,
+  extractColorTokenFromColorMix,
+  unwrapVar,
+} from '../../core/css/cssVarBuilder'
 import { contrastRatio } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { ColorTriggerControl } from './ColorTriggerControl'
-import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../components/utils/cssVarNames'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+} from '../../components/utils/cssVarNames'
 import { useGlobalRefControl } from '../../core/css/globalRefInterceptor'
 import './PaletteColorControl.css'
 
@@ -64,7 +73,8 @@ export default function PaletteColorControl({
   const globalRef = useGlobalRefControl(targetCssVar, uikit)
   const isAttached = globalRef.isAttached
   const finalEditIcon = editIcon !== undefined ? editIcon : globalRef.editIcon
-  const finalOnEditIconClick = onEditIconClick !== undefined ? onEditIconClick : globalRef.handleGlobeClick
+  const finalOnEditIconClick =
+    onEditIconClick !== undefined ? onEditIconClick : globalRef.handleGlobeClick
   const finalEditIconTitle = editIconTitle !== undefined ? editIconTitle : globalRef.editIconTitle
 
   // Get available palette keys and levels for token-to-palette mapping
@@ -82,7 +92,7 @@ export default function PaletteColorControl({
           staticPalettes.push(k)
         }
       })
-    } catch { }
+    } catch {}
     return Array.from(new Set([...dynamic, ...staticPalettes]))
   }, [palettes, themeJson, mode])
 
@@ -94,7 +104,8 @@ export default function PaletteColorControl({
         const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
         // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
         const modes = root?.modes || root
-        const paletteData: any = modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk]
+        const paletteData: any =
+          modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk]
         if (paletteData) {
           const levels = Object.keys(paletteData).filter((k) => /^(\d{2,4}|000|1000)$/.test(k))
           levels.sort((a, b) => {
@@ -104,9 +115,22 @@ export default function PaletteColorControl({
           })
           levelsByPalette[pk] = levels
         }
-      } catch { }
+      } catch {}
       if (!levelsByPalette[pk]) {
-        levelsByPalette[pk] = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+        levelsByPalette[pk] = [
+          '1000',
+          '900',
+          '800',
+          '700',
+          '600',
+          '500',
+          '400',
+          '300',
+          '200',
+          '100',
+          '050',
+          '000',
+        ]
       }
     })
     return levelsByPalette
@@ -119,7 +143,10 @@ export default function PaletteColorControl({
   }
 
   // Helper to find palette swatch that matches a token hex
-  const findPaletteForToken = (tokenFamily: string, tokenLevel: string): { paletteKey: string; level: string } | null => {
+  const findPaletteForToken = (
+    tokenFamily: string,
+    tokenLevel: string,
+  ): { paletteKey: string; level: string } | null => {
     const tokenCssVar = tokenColor(tokenFamily, tokenLevel)
     const tokenHex = readCssVarResolved(tokenCssVar)
     if (!tokenHex || !/^#[0-9a-f]{6}$/i.test(tokenHex)) return null
@@ -152,7 +179,11 @@ export default function PaletteColorControl({
   }
 
   // Helper to recursively follow CSS variable chain to find palette/token references
-  const findPaletteInChain = (cssVarName: string, depth: number = 0, visited: Set<string> = new Set()): string | null => {
+  const findPaletteInChain = (
+    cssVarName: string,
+    depth: number = 0,
+    visited: Set<string> = new Set(),
+  ): string | null => {
     if (depth > 5) return null // Prevent infinite loops
     if (visited.has(cssVarName)) return null // Prevent circular references
     visited.add(cssVarName)
@@ -184,7 +215,8 @@ export default function PaletteColorControl({
       const innerVarMatch = trimmed.match(/var\s*\(\s*(--[^)]+)\s*\)/)
       if (innerVarMatch) {
         const innerParsed = parseBrandCssVar(innerVarMatch[1])
-        if (innerParsed && (innerParsed.type === 'palette' || innerParsed.type === 'core-color')) return trimmed
+        if (innerParsed && (innerParsed.type === 'palette' || innerParsed.type === 'core-color'))
+          return trimmed
       }
       // Check for token refs inside color-mix
       const colorMixToken = extractColorTokenFromColorMix(trimmed)
@@ -212,7 +244,7 @@ export default function PaletteColorControl({
       if (debounceTimer) clearTimeout(debounceTimer)
       debounceTimer = setTimeout(() => {
         // Force re-computation of display label + swatch when the underlying value changes.
-        setRefreshKey(prev => prev + 1)
+        setRefreshKey((prev) => prev + 1)
       }, 16) // ~1 frame at 60fps
     }
 
@@ -228,7 +260,7 @@ export default function PaletteColorControl({
       }
 
       // Otherwise only refresh when one of our CSS vars (or something in its resolve chain) changed.
-      if (!relevantVars.some(v => isVarInChain(v, updatedVars))) {
+      if (!relevantVars.some((v) => isVarInChain(v, updatedVars))) {
         return
       }
       scheduleRefresh()
@@ -285,13 +317,27 @@ export default function PaletteColorControl({
       if (brandParsed && brandParsed.type === 'core-color') {
         const coreKey = brandParsed.path
         // Handle interactive colors (path segments joined by _)
-        if (coreKey === 'interactive' || coreKey === 'interactive_tone' || coreKey === 'interactive-tone') {
+        if (
+          coreKey === 'interactive' ||
+          coreKey === 'interactive_tone' ||
+          coreKey === 'interactive-tone'
+        ) {
           return 'Core / Interactive'
         }
-        if (coreKey === 'interactive_hover_tone' || coreKey === 'interactive-hover-tone' || coreKey === 'interactive-hover' || coreKey === 'interactive_hover') {
+        if (
+          coreKey === 'interactive_hover_tone' ||
+          coreKey === 'interactive-hover-tone' ||
+          coreKey === 'interactive-hover' ||
+          coreKey === 'interactive_hover'
+        ) {
           return 'Core / Interactive / Hover'
         }
-        const formattedCore = formatPaletteName(coreKey.replace(/_/g, '-').replace(/-on-tone$/, '').replace(/-tone$/, ''))
+        const formattedCore = formatPaletteName(
+          coreKey
+            .replace(/_/g, '-')
+            .replace(/-on-tone$/, '')
+            .replace(/-tone$/, ''),
+        )
         return `Core / ${formattedCore}`
       }
       if (brandParsed && brandParsed.type === 'palette') {
@@ -320,13 +366,20 @@ export default function PaletteColorControl({
 
           // PRIORITY 1: Check core colors FIRST (before regular palettes)
           const coreColorKeys = [
-            'high-contrast', 'high-contrast-tone',
-            'low-contrast', 'low-contrast-tone',
-            'interactive-default-tone', 'interactive-default',
-            'interactive-hover-tone', 'interactive-hover',
-            'alert-tone', 'alert',
-            'warning-tone', 'warning',
-            'success-tone', 'success'
+            'high-contrast',
+            'high-contrast-tone',
+            'low-contrast',
+            'low-contrast-tone',
+            'interactive-default-tone',
+            'interactive-default',
+            'interactive-hover-tone',
+            'interactive-hover',
+            'alert-tone',
+            'alert',
+            'warning-tone',
+            'warning',
+            'success-tone',
+            'success',
           ]
           for (const coreKey of coreColorKeys) {
             const coreCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${coreKey.replace(/-tone$/, '_tone')}`
@@ -367,7 +420,8 @@ export default function PaletteColorControl({
                 if (level === 'default') {
                   return formattedPalette
                 }
-                const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+                const displayLevel =
+                  level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
                 return `${formattedPalette} / ${displayLevel}`
               }
             }
@@ -486,13 +540,20 @@ export default function PaletteColorControl({
 
         // PRIORITY 1: Check core colors FIRST (before regular palettes)
         const coreColorKeys = [
-          'high-contrast', 'high-contrast-tone',
-          'low-contrast', 'low-contrast-tone',
-          'interactive-default-tone', 'interactive-default',
-          'interactive-hover-tone', 'interactive-hover',
-          'alert-tone', 'alert',
-          'warning-tone', 'warning',
-          'success-tone', 'success'
+          'high-contrast',
+          'high-contrast-tone',
+          'low-contrast',
+          'low-contrast-tone',
+          'interactive-default-tone',
+          'interactive-default',
+          'interactive-hover-tone',
+          'interactive-hover',
+          'alert-tone',
+          'alert',
+          'warning-tone',
+          'warning',
+          'success-tone',
+          'success',
         ]
         for (const coreKey of coreColorKeys) {
           const coreCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${coreKey.replace(/-tone$/, '_tone')}`
@@ -531,15 +592,29 @@ export default function PaletteColorControl({
       const brandParsed = parseBrandCssVar(paletteValue)
       if (brandParsed && brandParsed.type === 'core-color') {
         const coreKey = brandParsed.path
-        if (coreKey === 'interactive' || coreKey === 'interactive_tone' || coreKey === 'interactive-tone') {
+        if (
+          coreKey === 'interactive' ||
+          coreKey === 'interactive_tone' ||
+          coreKey === 'interactive-tone'
+        ) {
           setDisplayLabel('Core / Interactive')
           return
         }
-        if (coreKey === 'interactive_hover_tone' || coreKey === 'interactive-hover-tone' || coreKey === 'interactive-hover' || coreKey === 'interactive_hover') {
+        if (
+          coreKey === 'interactive_hover_tone' ||
+          coreKey === 'interactive-hover-tone' ||
+          coreKey === 'interactive-hover' ||
+          coreKey === 'interactive_hover'
+        ) {
           setDisplayLabel('Core / Interactive / Hover')
           return
         }
-        const formattedCore = formatPaletteName(coreKey.replace(/_/g, '-').replace(/-on-tone$/, '').replace(/-tone$/, ''))
+        const formattedCore = formatPaletteName(
+          coreKey
+            .replace(/_/g, '-')
+            .replace(/-on-tone$/, '')
+            .replace(/-tone$/, ''),
+        )
         setDisplayLabel(`Core / ${formattedCore}`)
         return
       }
@@ -552,7 +627,9 @@ export default function PaletteColorControl({
           } else if (level === 'hover') {
             setDisplayLabel('Core / Interactive / Hover')
           } else {
-            setDisplayLabel(`Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`)
+            setDisplayLabel(
+              `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
+            )
           }
           return
         }
@@ -581,13 +658,20 @@ export default function PaletteColorControl({
 
           // PRIORITY 1: Check core colors FIRST (before regular palettes)
           const coreColorKeys = [
-            'high-contrast', 'high-contrast-tone',
-            'low-contrast', 'low-contrast-tone',
-            'interactive-default-tone', 'interactive-default',
-            'interactive-hover-tone', 'interactive-hover',
-            'alert-tone', 'alert',
-            'warning-tone', 'warning',
-            'success-tone', 'success'
+            'high-contrast',
+            'high-contrast-tone',
+            'low-contrast',
+            'low-contrast-tone',
+            'interactive-default-tone',
+            'interactive-default',
+            'interactive-hover-tone',
+            'interactive-hover',
+            'alert-tone',
+            'alert',
+            'warning-tone',
+            'warning',
+            'success-tone',
+            'success',
           ]
           for (const coreKey of coreColorKeys) {
             const coreCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${coreKey.replace(/-tone$/, '_tone')}`
@@ -622,7 +706,9 @@ export default function PaletteColorControl({
                   } else if (level === 'hover') {
                     setDisplayLabel('Core / Interactive / Hover')
                   } else {
-                    setDisplayLabel(`Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`)
+                    setDisplayLabel(
+                      `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
+                    )
                   }
                   return
                 }
@@ -630,7 +716,8 @@ export default function PaletteColorControl({
                 if (level === 'default') {
                   setDisplayLabel(formattedPalette)
                 } else {
-                  const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+                  const displayLevel =
+                    level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
                   setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
                 }
                 return
@@ -731,7 +818,9 @@ export default function PaletteColorControl({
                 } else if (level === 'hover') {
                   setDisplayLabel('Core / Interactive / Hover')
                 } else {
-                  setDisplayLabel(`Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`)
+                  setDisplayLabel(
+                    `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
+                  )
                 }
                 return
               }
@@ -739,7 +828,8 @@ export default function PaletteColorControl({
               if (level === 'default') {
                 setDisplayLabel(formattedPalette)
               } else {
-                const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+                const displayLevel =
+                  level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
                 setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
               }
               return
@@ -833,8 +923,16 @@ export default function PaletteColorControl({
     if (!el) return
     try {
       // If multiple CSS vars are provided, pass them all to the picker
-      const cssVarsToUpdate = targetCssVars && targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-        ; (window as any).openPalettePicker(el, targetCssVar, cssVarsToUpdate, undefined, undefined, onSelectProp)
+      const cssVarsToUpdate =
+        targetCssVars && targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
+      ;(window as any).openPalettePicker(
+        el,
+        targetCssVar,
+        cssVarsToUpdate,
+        undefined,
+        undefined,
+        onSelectProp,
+      )
     } catch (err) {
       console.error('Failed to open palette picker:', err)
     }
@@ -851,7 +949,9 @@ export default function PaletteColorControl({
   const resolvedSwatchColor = useMemo(() => {
     if (isColorNull) return 'transparent'
     const hex = readCssVarResolved(displayCssVar, 10)
-    return hex && /^#[0-9a-f]{3,8}$/i.test(hex.trim()) ? hex.trim() : `var(${displayCssVar}, transparent)`
+    return hex && /^#[0-9a-f]{3,8}$/i.test(hex.trim())
+      ? hex.trim()
+      : `var(${displayCssVar}, transparent)`
   }, [displayCssVar, isColorNull, refreshKey, mode])
 
   // Use the same border style as the overlay swatches
@@ -866,11 +966,13 @@ export default function PaletteColorControl({
       const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
       const modes = root?.modes || root
       const layersData: any = modes?.[modeLower]?.layers || modes?.[modeLower]?.layer || {}
-      const layerKeys = Object.keys(layersData).filter(key => /^layer-\d+$/.test(key)).sort((a, b) => {
-        const aNum = parseInt(a.replace('layer-', ''), 10)
-        const bNum = parseInt(b.replace('layer-', ''), 10)
-        return bNum - aNum // Sort descending to get highest first
-      })
+      const layerKeys = Object.keys(layersData)
+        .filter((key) => /^layer-\d+$/.test(key))
+        .sort((a, b) => {
+          const aNum = parseInt(a.replace('layer-', ''), 10)
+          const bNum = parseInt(b.replace('layer-', ''), 10)
+          return bNum - aNum // Sort descending to get highest first
+        })
       return layerKeys.length > 0 ? layerKeys[0].replace('layer-', '') : '3'
     } catch {
       return '3'
@@ -1019,4 +1121,3 @@ export default function PaletteColorControl({
     </>
   )
 }
-

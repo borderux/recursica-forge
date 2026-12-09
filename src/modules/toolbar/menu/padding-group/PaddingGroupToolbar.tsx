@@ -1,7 +1,7 @@
-import { useThemeMode } from "../../../theme/ThemeModeContext"
+import { useThemeMode } from '../../../theme/ThemeModeContext'
 /**
  * PaddingGroupToolbar Component
- * 
+ *
  * A reusable toolbar for editing padding properties.
  * Handles both:
  * - Single padding prop (e.g., Accordion)
@@ -38,28 +38,34 @@ export default function PaddingGroupToolbar({
   config = {},
   onClose,
 }: PaddingGroupToolbarProps) {
-  const {
-    propNameMapping = {},
-  } = config
+  const { propNameMapping = {} } = config
 
   const horizontalPropName = propNameMapping.horizontal || 'horizontal-padding'
   const verticalPropName = propNameMapping.vertical || 'vertical-padding'
 
   // Determine if this is a single padding prop or grouped padding props
   const hasGroupedProps = groupedPropsConfig && Object.keys(groupedPropsConfig).length > 0
-  const hasHorizontal = groupedPropsConfig && ('horizontal-padding' in groupedPropsConfig || 'padding-horizontal' in groupedPropsConfig)
-  const hasVertical = groupedPropsConfig && ('vertical-padding' in groupedPropsConfig || 'padding-vertical' in groupedPropsConfig)
+  const hasHorizontal =
+    groupedPropsConfig &&
+    ('horizontal-padding' in groupedPropsConfig || 'padding-horizontal' in groupedPropsConfig)
+  const hasVertical =
+    groupedPropsConfig &&
+    ('vertical-padding' in groupedPropsConfig || 'padding-vertical' in groupedPropsConfig)
   const isSinglePadding = !hasGroupedProps || (!hasHorizontal && !hasVertical)
 
   // Standard prop names handled explicitly — anything else is an "extra" prop
   const standardPropNames = new Set([
-    'padding', 'horizontal-padding', 'padding-horizontal',
-    'vertical-padding', 'padding-vertical', 'top-bottom-margin',
+    'padding',
+    'horizontal-padding',
+    'padding-horizontal',
+    'vertical-padding',
+    'padding-vertical',
+    'top-bottom-margin',
   ])
 
   // Extra grouped props: any in groupedPropsConfig that aren't standard
   const extraPropNames = groupedPropsConfig
-    ? Object.keys(groupedPropsConfig).filter(k => !standardPropNames.has(k) && true)
+    ? Object.keys(groupedPropsConfig).filter((k) => !standardPropNames.has(k) && true)
     : []
 
   // Find padding-related props from component structure
@@ -74,13 +80,18 @@ export default function PaddingGroupToolbar({
       return prop
     }
     // Otherwise find it
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       if (p.name.toLowerCase() !== 'padding') return false
       if (p.isVariantSpecific && p.variantProp) {
         // Map JSON structure key to toolbar variant key
-        const variantKey = p.variantProp === 'sizes' ? 'size' :
-                           p.variantProp === 'styles' ? 'style' :
-                           p.variantProp === 'layouts' ? 'layout' : p.variantProp
+        const variantKey =
+          p.variantProp === 'sizes'
+            ? 'size'
+            : p.variantProp === 'styles'
+              ? 'style'
+              : p.variantProp === 'layouts'
+                ? 'layout'
+                : p.variantProp
         const selectedVariant = selectedVariants[variantKey]
         if (!selectedVariant) return false
         if (!p.path.includes(selectedVariant)) return false
@@ -92,19 +103,26 @@ export default function PaddingGroupToolbar({
   // Horizontal padding prop (for grouped padding)
   const horizontalPaddingProp = useMemo(() => {
     if (isSinglePadding) return undefined
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       const propNameLower = p.name.toLowerCase()
       // Handle variations: "horizontal-padding", "padding-horizontal"
-      if (propNameLower !== horizontalPropName.toLowerCase() &&
+      if (
+        propNameLower !== horizontalPropName.toLowerCase() &&
         propNameLower !== 'padding-horizontal' &&
-        propNameLower !== 'horizontal-padding') {
+        propNameLower !== 'horizontal-padding'
+      ) {
         return false
       }
       if (p.isVariantSpecific && p.variantProp) {
         // Map JSON structure key to toolbar variant key
-        const variantKey = p.variantProp === 'sizes' ? 'size' :
-                           p.variantProp === 'styles' ? 'style' :
-                           p.variantProp === 'layouts' ? 'layout' : p.variantProp
+        const variantKey =
+          p.variantProp === 'sizes'
+            ? 'size'
+            : p.variantProp === 'styles'
+              ? 'style'
+              : p.variantProp === 'layouts'
+                ? 'layout'
+                : p.variantProp
         const selectedVariant = selectedVariants[variantKey]
         if (!selectedVariant) return false
         if (!p.path.includes(selectedVariant)) return false
@@ -116,19 +134,26 @@ export default function PaddingGroupToolbar({
   // Vertical padding prop (for grouped padding)
   const verticalPaddingProp = useMemo(() => {
     if (isSinglePadding) return undefined
-    return structure.props.find(p => {
+    return structure.props.find((p) => {
       const propNameLower = p.name.toLowerCase()
       // Handle variations: "vertical-padding", "padding-vertical"
-      if (propNameLower !== verticalPropName.toLowerCase() &&
+      if (
+        propNameLower !== verticalPropName.toLowerCase() &&
         propNameLower !== 'padding-vertical' &&
-        propNameLower !== 'vertical-padding') {
+        propNameLower !== 'vertical-padding'
+      ) {
         return false
       }
       if (p.isVariantSpecific && p.variantProp) {
         // Map JSON structure key to toolbar variant key
-        const variantKey = p.variantProp === 'sizes' ? 'size' :
-                           p.variantProp === 'styles' ? 'style' :
-                           p.variantProp === 'layouts' ? 'layout' : p.variantProp
+        const variantKey =
+          p.variantProp === 'sizes'
+            ? 'size'
+            : p.variantProp === 'styles'
+              ? 'style'
+              : p.variantProp === 'layouts'
+                ? 'layout'
+                : p.variantProp
         const selectedVariant = selectedVariants[variantKey]
         if (!selectedVariant) return false
         if (!p.path.includes(selectedVariant)) return false
@@ -141,7 +166,7 @@ export default function PaddingGroupToolbar({
   // Find ALL top-bottom-margin props (both stacked and side-by-side)
   const topBottomMarginProps = useMemo(() => {
     if (isSinglePadding) return []
-    const allMarginProps = structure.props.filter(p => {
+    const allMarginProps = structure.props.filter((p) => {
       const propNameLower = p.name.toLowerCase()
       if (propNameLower !== 'top-bottom-margin') {
         return false
@@ -162,10 +187,8 @@ export default function PaddingGroupToolbar({
 
   // Check visibility from toolbar config
   const paddingVisible = !groupedPropsConfig || true
-  const horizontalVisible = true ||
-    true
-  const verticalVisible = true ||
-    true
+  const horizontalVisible = true || true
+  const verticalVisible = true || true
   const topBottomMarginVisible = !!groupedPropsConfig?.['top-bottom-margin'] && true
 
   // Render single padding control
@@ -209,23 +232,28 @@ export default function PaddingGroupToolbar({
           />
         </div>
       )}
-      {topBottomMarginProps.length > 0 && topBottomMarginVisible && topBottomMarginProps.map((marginProp) => {
-        // Extract layout variant from path (e.g., "stacked" or "side-by-side")
-        const layoutVariant = marginProp.path.find(p => p === 'stacked' || p === 'side-by-side') || 'stacked'
-        const layoutLabel = layoutVariant === 'side-by-side' ? 'Side-by-side' : 'Stacked'
-        return (
-          <div key={marginProp.cssVar} className="padding-group-control">
-            <BrandDimensionSliderInline
-              targetCssVar={marginProp.cssVar}
-              label={`Top and bottom margin (${layoutLabel})`}
-              dimensionCategory="general"
-              layer="layer-1"
-            />
-          </div>
+      {topBottomMarginProps.length > 0 &&
+        topBottomMarginVisible &&
+        topBottomMarginProps.map((marginProp) => {
+          // Extract layout variant from path (e.g., "stacked" or "side-by-side")
+          const layoutVariant =
+            marginProp.path.find((p) => p === 'stacked' || p === 'side-by-side') || 'stacked'
+          const layoutLabel = layoutVariant === 'side-by-side' ? 'Side-by-side' : 'Stacked'
+          return (
+            <div key={marginProp.cssVar} className="padding-group-control">
+              <BrandDimensionSliderInline
+                targetCssVar={marginProp.cssVar}
+                label={`Top and bottom margin (${layoutLabel})`}
+                dimensionCategory="general"
+                layer="layer-1"
+              />
+            </div>
+          )
+        })}
+      {extraPropNames.map((propName) => {
+        const extraProp = structure.props.find(
+          (p) => p.name.toLowerCase() === propName.toLowerCase(),
         )
-      })}
-      {extraPropNames.map(propName => {
-        const extraProp = structure.props.find(p => p.name.toLowerCase() === propName.toLowerCase())
         if (!extraProp?.cssVar) return null
         const label = groupedPropsConfig?.[propName]?.label || propName
         return (

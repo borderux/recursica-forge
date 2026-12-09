@@ -88,7 +88,9 @@ export function getOnTonePreference(): OnTonePreference {
   try {
     const stored = localStorage.getItem(PREFERENCE_KEY)
     if (stored === 'always-update' || stored === 'never-update') return stored
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   return 'ask'
 }
 
@@ -99,11 +101,17 @@ export function setOnTonePreference(pref: OnTonePreference): void {
     } else {
       localStorage.setItem(PREFERENCE_KEY, pref)
     }
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 }
 
 export function clearOnTonePreference(): void {
-  try { localStorage.removeItem(PREFERENCE_KEY) } catch { /* noop */ }
+  try {
+    localStorage.removeItem(PREFERENCE_KEY)
+  } catch {
+    /* noop */
+  }
 }
 
 // ─── Ref helpers ──────────────────────────────────────────────────────────────
@@ -140,7 +148,7 @@ function toOnToneRef(toneRef: string): string | null {
 
 /** 'icon-color' → 'Icon Color', 'text-hover' → 'Text Hover' */
 export function formatPropLabel(key: string): string {
-  return key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  return key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 /**
@@ -148,7 +156,7 @@ export function formatPropLabel(key: string): string {
  * ['text', 'text hover', 'icon color'] → 'text, text hover, and icon color'
  */
 export function formatSiblingList(siblings: OnToneSibling[]): string {
-  const labels = siblings.map(s => formatPropLabel(s.propertyKey).toLowerCase())
+  const labels = siblings.map((s) => formatPropLabel(s.propertyKey).toLowerCase())
   if (labels.length === 0) return ''
   if (labels.length === 1) return labels[0]
   if (labels.length === 2) return `${labels[0]} and ${labels[1]}`
@@ -167,7 +175,9 @@ export function formatSiblingList(siblings: OnToneSibling[]): string {
  *       layerKey: 'layer-0',
  *       propKey: 'background-color' }
  */
-function parseLayerColorVar(cssVar: string): { prefix: string; layerKey: string; propKey: string } | null {
+function parseLayerColorVar(
+  cssVar: string,
+): { prefix: string; layerKey: string; propKey: string } | null {
   // Match the layer-N_propKey suffix
   const m = cssVar.match(/^(.*_properties_colors_(layer-\d+)_)(.+)$/)
   if (!m) return null
@@ -256,7 +266,10 @@ export function checkForOnToneConflict(
   const layerNodePath = layerPath.slice(0, -1)
   let layerNode: any = uikit
   for (const seg of layerNodePath) {
-    if (!layerNode || typeof layerNode !== 'object') { layerNode = null; break }
+    if (!layerNode || typeof layerNode !== 'object') {
+      layerNode = null
+      break
+    }
     layerNode = layerNode[seg]
   }
   if (!layerNode || typeof layerNode !== 'object') return
@@ -275,7 +288,7 @@ export function checkForOnToneConflict(
     .map(regionOf)
     .filter((p): p is string => !!p)
   const foregroundRegion = (key: string): string =>
-    regionPrefixes.find(p => key === p || key.startsWith(`${p}-`)) || ''
+    regionPrefixes.find((p) => key === p || key.startsWith(`${p}-`)) || ''
 
   // Collect foreground siblings that should be offered the new background's on-tone.
   // A sibling qualifies when EITHER:
@@ -287,7 +300,7 @@ export function checkForOnToneConflict(
     if (key === parsed.propKey) continue // skip the background being changed
     if (key.startsWith('$')) continue
     if (/background/.test(key)) continue // other backgrounds aren't foregrounds
-    if (/opacity/.test(key)) continue    // non-colour props
+    if (/opacity/.test(key)) continue // non-colour props
 
     const entryVal = (entry as any)?.$value
     if (typeof entryVal !== 'string') continue
@@ -324,7 +337,7 @@ export function checkForOnToneConflict(
   // Build a human-readable label for the changed property
   const compMatch = cssVarName.match(/components_([^_]+)/)
   const compName = compMatch
-    ? compMatch[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+    ? compMatch[1].replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     : 'Component'
   const propLabel = formatPropLabel(parsed.propKey)
 
@@ -341,7 +354,10 @@ export function checkForOnToneConflict(
   pendingConflict = conflict
 
   if (immediate) {
-    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null }
+    if (debounceTimer) {
+      clearTimeout(debounceTimer)
+      debounceTimer = null
+    }
     window.dispatchEvent(new CustomEvent('onToneConflict', { detail: conflict }))
     pendingConflict = null
     return
@@ -363,10 +379,7 @@ export function checkForOnToneConflict(
  * Called by the modal to apply the user's decision. The modal prompts on every change,
  * so there is no persisted preference to record here.
  */
-export function resolveOnToneConflict(
-  decision: 'update' | 'skip',
-  conflict: OnToneConflict,
-): void {
+export function resolveOnToneConflict(decision: 'update' | 'skip', conflict: OnToneConflict): void {
   if (decision === 'update') {
     applyOnToneUpdates(conflict)
   }
@@ -395,7 +408,10 @@ function applyOnToneUpdates(conflict: OnToneConflict): void {
   for (const sibling of conflict.siblings) {
     // Write to DOM and sync JSON — noGlobalRefCheck=true prevents the global ref
     // interceptor from also firing on these sibling writes.
-    updateCssVar(sibling.cssVarName, cssVarValue, undefined, { noGlobalRefCheck: true, noOnToneCheck: true })
+    updateCssVar(sibling.cssVarName, cssVarValue, undefined, {
+      noGlobalRefCheck: true,
+      noOnToneCheck: true,
+    })
     updatedVars.push(sibling.cssVarName)
   }
 

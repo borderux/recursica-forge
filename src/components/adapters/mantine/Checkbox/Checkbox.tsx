@@ -14,25 +14,21 @@ import { Checkbox as MantineCheckbox } from '@recursica/adapter-mantine-v8'
 import type { CheckboxProps } from '../../common/Checkbox'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CheckboxProps>(function Checkbox({
-    checked,
-    indeterminate,
-    onChange,
-    disabled,
-    label,
-    mantine,
-}, ref) {
-    return (
-        <MantineCheckbox
-            checked={checked}
-            indeterminate={indeterminate}
-            onChange={(event) => onChange(event.currentTarget.checked)}
-            disabled={disabled}
-            label={label}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<any, CheckboxProps>(function Checkbox(
+  { checked, indeterminate, onChange, disabled, label, mantine },
+  ref,
+) {
+  return (
+    <MantineCheckbox
+      checked={checked}
+      indeterminate={indeterminate}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+      disabled={disabled}
+      label={label}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment CheckboxProps declares a prop with no real,
@@ -41,8 +37,8 @@ export default React.forwardRef<any, CheckboxProps>(function Checkbox({
 // here would be a false positive — that adaptation is exactly what the literal `onChange={...}`
 // attribute above already type-checks on its own.
 type _Wiring = AssertWired<
-    CheckboxProps,
-    typeof MantineCheckbox,
-    'layer' | 'mantine' | 'className' | 'style' | 'onChange'
+  CheckboxProps,
+  typeof MantineCheckbox,
+  'layer' | 'mantine' | 'className' | 'style' | 'onChange'
 >
 const _wiringCheck: _Wiring = true

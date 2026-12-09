@@ -7,12 +7,12 @@ import { Button } from '../Button'
 import { readCssVar } from '../../../core/css/readCssVar'
 
 // TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-  // assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-  // or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-  describe.skip('Button CSS Variables', () => {
+// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
+// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
+describe.skip('Button CSS Variables', () => {
   beforeEach(async () => {
     document.documentElement.style.cssText = ''
-    await new Promise(resolve => setTimeout(resolve, 200))
+    await new Promise((resolve) => setTimeout(resolve, 200))
   })
 
   afterEach(() => {
@@ -24,26 +24,29 @@ import { readCssVar } from '../../../core/css/readCssVar'
     return render(
       <UiKitProvider>
         <ThemeModeProvider>
-          <UnifiedThemeProvider>
-            {ui}
-          </UnifiedThemeProvider>
+          <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </ThemeModeProvider>
-      </UiKitProvider>
+      </UiKitProvider>,
     )
   }
 
   // Helper to wait for button component to load (not Suspense fallback)
   // Note: waitFor already uses act() internally, so we don't wrap it
   const waitForButton = async (container: HTMLElement, expectedText?: string) => {
-    return await waitFor(() => {
-      const btn = container.querySelector('button')
-      if (!btn) throw new Error('Button not found')
-      // Wait for actual button content if expected text provided
-      if (expectedText && !btn.textContent?.includes(expectedText)) {
-        throw new Error(`Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`)
-      }
-      return btn
-    }, { timeout: 30000 })
+    return await waitFor(
+      () => {
+        const btn = container.querySelector('button')
+        if (!btn) throw new Error('Button not found')
+        // Wait for actual button content if expected text provided
+        if (expectedText && !btn.textContent?.includes(expectedText)) {
+          throw new Error(
+            `Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`,
+          )
+        }
+        return btn
+      },
+      { timeout: 30000 },
+    )
   }
 
   describe('CSS Variable Definitions', () => {
@@ -51,11 +54,13 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="solid" size="default" layer="layer-0">Test</Button>
+          <Button variant="solid" size="default" layer="layer-0">
+            Test
+          </Button>,
         )
         container = result.container
         // Wait a bit for useEffect hooks to complete
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Test')
       expect(button).toBeInTheDocument()
@@ -70,10 +75,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="solid" size="small" layer="layer-0">Test</Button>
+          <Button variant="solid" size="small" layer="layer-0">
+            Test
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Test')
       expect(button).toBeInTheDocument()
@@ -90,11 +97,13 @@ import { readCssVar } from '../../../core/css/readCssVar'
         let unmount: () => void
         await act(async () => {
           const result = renderWithProviders(
-            <Button variant="solid" size="default" layer={layer}>Test</Button>
+            <Button variant="solid" size="default" layer={layer}>
+              Test
+            </Button>,
           )
           container = result.container
           unmount = result.unmount
-          await new Promise(resolve => setTimeout(resolve, 0))
+          await new Promise((resolve) => setTimeout(resolve, 0))
         })
         const button = await waitForButton(container!, 'Test')
         expect(button).toBeInTheDocument()
@@ -107,14 +116,16 @@ import { readCssVar } from '../../../core/css/readCssVar'
 
   describe('Component-Level CSS Variables', () => {
     it('sets --button-icon-size when icon is provided', { timeout: 60000 }, async () => {
-      const TestIcon = () => <svg><circle /></svg>
+      const TestIcon = () => (
+        <svg>
+          <circle />
+        </svg>
+      )
       let container: HTMLElement
       await act(async () => {
-        const result = renderWithProviders(
-          <Button icon={<TestIcon />}>With Icon</Button>
-        )
+        const result = renderWithProviders(<Button icon={<TestIcon />}>With Icon</Button>)
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'With Icon')
       expect(button).toBeInTheDocument()
@@ -125,14 +136,16 @@ import { readCssVar } from '../../../core/css/readCssVar'
     })
 
     it('sets --button-icon-text-gap when icon and children are provided', async () => {
-      const TestIcon = () => <svg><circle /></svg>
+      const TestIcon = () => (
+        <svg>
+          <circle />
+        </svg>
+      )
       let container: HTMLElement
       await act(async () => {
-        const result = renderWithProviders(
-          <Button icon={<TestIcon />}>With Icon</Button>
-        )
+        const result = renderWithProviders(<Button icon={<TestIcon />}>With Icon</Button>)
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'With Icon')
       expect(button).toBeInTheDocument()
@@ -147,7 +160,7 @@ import { readCssVar } from '../../../core/css/readCssVar'
       await act(async () => {
         const result = renderWithProviders(<Button>Test</Button>)
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Test')
       expect(button).toBeInTheDocument()
@@ -162,23 +175,26 @@ import { readCssVar } from '../../../core/css/readCssVar'
     it('handles missing CSS variables gracefully', async () => {
       // Remove a CSS variable to test fallback behavior
       await act(async () => {
-        document.documentElement.style.removeProperty('--recursica_ui-kit_components_button_color_layer-0_variant_solid_background')
+        document.documentElement.style.removeProperty(
+          '--recursica_ui-kit_components_button_color_layer-0_variant_solid_background',
+        )
       })
 
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="solid" layer="layer-0">Test</Button>
+          <Button variant="solid" layer="layer-0">
+            Test
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Test')
 
       // Should still render even if CSS variable is missing
       expect(button).toBeInTheDocument()
     })
-
   })
 
   describe('Variant-Specific CSS Variables', () => {
@@ -186,10 +202,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="solid" layer="layer-0">Solid</Button>
+          <Button variant="solid" layer="layer-0">
+            Solid
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Solid')
       expect(button).toBeInTheDocument()
@@ -199,10 +217,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="outline" layer="layer-0">Outline</Button>
+          <Button variant="outline" layer="layer-0">
+            Outline
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Outline')
       expect(button).toBeInTheDocument()
@@ -212,10 +232,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="text" layer="layer-0">Text</Button>
+          <Button variant="text" layer="layer-0">
+            Text
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Text')
       expect(button).toBeInTheDocument()
@@ -227,10 +249,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button size="default" layer="layer-0">Default</Button>
+          <Button size="default" layer="layer-0">
+            Default
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Default')
       expect(button).toBeInTheDocument()
@@ -240,10 +264,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button size="small" layer="layer-0">Small</Button>
+          <Button size="small" layer="layer-0">
+            Small
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Small')
       expect(button).toBeInTheDocument()
@@ -257,10 +283,12 @@ import { readCssVar } from '../../../core/css/readCssVar'
       let container: HTMLElement
       await act(async () => {
         const result = renderWithProviders(
-          <Button variant="solid" size="default" layer="layer-0">Test</Button>
+          <Button variant="solid" size="default" layer="layer-0">
+            Test
+          </Button>,
         )
         container = result.container
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
       const button = await waitForButton(container!, 'Test')
       expect(button).toBeInTheDocument()
@@ -273,4 +301,3 @@ import { readCssVar } from '../../../core/css/readCssVar'
     })
   })
 })
-

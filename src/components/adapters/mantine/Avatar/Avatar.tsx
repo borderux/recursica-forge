@@ -33,33 +33,29 @@ import type { AssertWired } from '../../common/wiringCheck'
  *  translated to the real Avatar's style-only `variant`. Mirrors the default-to-"solid"
  *  behavior in utils/getComponentColorVars.ts; 'image' has no real style equivalent. */
 function resolveAvatarVariant(
-    colorVariant: AvatarProps['colorVariant']
+  colorVariant: AvatarProps['colorVariant'],
 ): 'solid' | 'outline' | 'ghost' | undefined {
-    if (!colorVariant || colorVariant === 'image') return undefined
-    return colorVariant.endsWith('-ghost') ? 'ghost' : 'solid'
+  if (!colorVariant || colorVariant === 'image') return undefined
+  return colorVariant.endsWith('-ghost') ? 'ghost' : 'solid'
 }
 
-export default React.forwardRef<any, AvatarProps>(function Avatar({
-    src,
-    alt,
-    fallback,
-    colorVariant,
-    sizeVariant,
-    mantine,
-}, ref) {
-    const isIconContent = colorVariant?.startsWith('icon') ?? false
-    return (
-        <MantineAvatar
-            src={src}
-            alt={alt}
-            icon={isIconContent ? fallback : undefined}
-            children={isIconContent ? undefined : fallback}
-            variant={resolveAvatarVariant(colorVariant)}
-            size={sizeVariant}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<any, AvatarProps>(function Avatar(
+  { src, alt, fallback, colorVariant, sizeVariant, mantine },
+  ref,
+) {
+  const isIconContent = colorVariant?.startsWith('icon') ?? false
+  return (
+    <MantineAvatar
+      src={src}
+      alt={alt}
+      icon={isIconContent ? fallback : undefined}
+      children={isIconContent ? undefined : fallback}
+      variant={resolveAvatarVariant(colorVariant)}
+      size={sizeVariant}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment AvatarProps declares a prop with no real,
@@ -68,9 +64,9 @@ export default React.forwardRef<any, AvatarProps>(function Avatar({
 // why `colorVariant` is a reshape, not a straight rename), so checking their untranslated
 // shape here would be a false positive.
 type _Wiring = AssertWired<
-    AvatarProps,
-    typeof MantineAvatar,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'fallback' | 'colorVariant',
-    { sizeVariant: 'size' }
+  AvatarProps,
+  typeof MantineAvatar,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'fallback' | 'colorVariant',
+  { sizeVariant: 'size' }
 >
 const _wiringCheck: _Wiring = true

@@ -70,7 +70,7 @@ export interface StructuralMetadata {
 export function buildStructuralMetadata(
   tokens: JsonLike,
   brand: JsonLike,
-  uikit: JsonLike
+  uikit: JsonLike,
 ): StructuralMetadata {
   return {
     tokenKeys: extractTokenKeys(tokens),
@@ -121,7 +121,9 @@ function extractTokenKeys(tokens: JsonLike): TokenKeys {
 
   const fontSizeKeys = keysOf(fontRoot.sizes || fontRoot.size)
   const fontWeightKeys = keysOf(fontRoot.weights || fontRoot.weight)
-  const fontTypefaceKeys = keysOf(fontRoot.typefaces || fontRoot.typeface || fontRoot.families || fontRoot.family)
+  const fontTypefaceKeys = keysOf(
+    fontRoot.typefaces || fontRoot.typeface || fontRoot.families || fontRoot.family,
+  )
   const fontLetterSpacingKeys = keysOf(fontRoot['letter-spacings'] || fontRoot['letter-spacing'])
   const fontLineHeightKeys = keysOf(fontRoot['line-heights'] || fontRoot['line-height'])
   const fontCaseKeys = keysOf(fontRoot.cases || fontRoot.case)
@@ -179,7 +181,14 @@ function extractBrandStructure(brand: JsonLike): BrandStructure {
 
   // Supply default core keys if none found
   if (corePaletteKeys.length === 0) {
-    corePaletteKeys.push('high-contrast', 'low-contrast', 'alert', 'warning', 'success', 'interactive')
+    corePaletteKeys.push(
+      'high-contrast',
+      'low-contrast',
+      'alert',
+      'warning',
+      'success',
+      'interactive',
+    )
   }
 
   // Layers — count from light mode

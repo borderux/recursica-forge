@@ -67,9 +67,20 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
     jsonValue = resolvedRef
     // cssVarToRef strips `modes.{mode}.` from brand refs. Re-inject it so the stored
     // $value correctly points to the mode-specific path in the JSON (unless it is a global reference like dimensions or typography).
-    if (path.length > 2 && path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark')) {
+    if (
+      path.length > 2 &&
+      path[0] === 'brand' &&
+      path[1] === 'modes' &&
+      (path[2] === 'light' || path[2] === 'dark')
+    ) {
       const mode = path[2]
-      if (typeof jsonValue === 'string' && jsonValue.startsWith('{brand.') && !jsonValue.startsWith('{brand.modes.') && !jsonValue.startsWith('{brand.dimensions.') && !jsonValue.startsWith('{brand.typography.')) {
+      if (
+        typeof jsonValue === 'string' &&
+        jsonValue.startsWith('{brand.') &&
+        !jsonValue.startsWith('{brand.modes.') &&
+        !jsonValue.startsWith('{brand.dimensions.') &&
+        !jsonValue.startsWith('{brand.typography.')
+      ) {
         jsonValue = jsonValue.replace('{brand.', `{brand.modes.${mode}.`)
       }
     }
@@ -83,9 +94,10 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
     // onUpdate handler, with the correct `{brand.modes.<mode>.elevations.<name>}`, and that
     // happened to land after this one. Any caller without that second write — or a change in
     // ordering — would persist the malformed value.
-    const mode = (path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark'))
-      ? path[2]
-      : null
+    const mode =
+      path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark')
+        ? path[2]
+        : null
     if (!mode) return false
     jsonValue = `{brand.modes.${mode}.elevations.${value.trim()}}`
   } else if (value.includes('var(')) {
@@ -117,14 +129,21 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
   const finalKey = path[path.length - 1]
 
   // If current is a composite token (e.g., typography or shadow), its sub-properties are stored inside its $value object.
-  const isCompositeToken = current && typeof current === 'object' &&
-                           (current.$type === 'typography' || current.$type === 'shadow') &&
-                           current.$value && typeof current.$value === 'object'
+  const isCompositeToken =
+    current &&
+    typeof current === 'object' &&
+    (current.$type === 'typography' || current.$type === 'shadow') &&
+    current.$value &&
+    typeof current.$value === 'object'
 
   if (isCompositeToken) {
     const targetParent = current.$value
-    
-    if (targetParent[finalKey] && typeof targetParent[finalKey] === 'object' && '$value' in targetParent[finalKey]) {
+
+    if (
+      targetParent[finalKey] &&
+      typeof targetParent[finalKey] === 'object' &&
+      '$value' in targetParent[finalKey]
+    ) {
       const hasUnitObject =
         targetParent[finalKey].$value &&
         typeof targetParent[finalKey].$value === 'object' &&
@@ -142,7 +161,11 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
     } else {
       targetParent[finalKey] = jsonValue
     }
-  } else if (current[finalKey] && typeof current[finalKey] === 'object' && '$value' in current[finalKey]) {
+  } else if (
+    current[finalKey] &&
+    typeof current[finalKey] === 'object' &&
+    '$value' in current[finalKey]
+  ) {
     const hasUnitObject =
       current[finalKey].$value &&
       typeof current[finalKey].$value === 'object' &&

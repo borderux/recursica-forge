@@ -12,24 +12,11 @@ import { Loader as MantineLoader } from '@recursica/adapter-mantine-v8'
 import type { LoaderProps } from '../../common/Loader'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LoaderProps>(function Loader({
-    size,
-    mantine,
-}, ref) {
-    return (
-        <MantineLoader
-            size={size}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<any, LoaderProps>(function Loader({ size, mantine }, ref) {
+  return <MantineLoader size={size} {...mantine} ref={ref} />
 })
 
 // Compile-time only — fails the build the moment LoaderProps declares a prop with no real,
 // type-compatible home on the real Loader.
-type _Wiring = AssertWired<
-    LoaderProps,
-    typeof MantineLoader,
-    'mantine' | 'className' | 'style'
->
+type _Wiring = AssertWired<LoaderProps, typeof MantineLoader, 'mantine' | 'className' | 'style'>
 const _wiringCheck: _Wiring = true

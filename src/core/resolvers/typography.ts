@@ -1,6 +1,11 @@
 import type { JsonLike } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
-import { extractBraceContent, parseTokenReference, resolveTokenReferenceToCssVar, type TokenReferenceContext } from '../utils/tokenReferenceParser'
+import {
+  extractBraceContent,
+  parseTokenReference,
+  resolveTokenReferenceToCssVar,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
 import { brandTypography, tokenFont } from '../css/cssVarBuilder'
 
 // Dynamically import fontUtils to avoid circular dependencies
@@ -9,16 +14,18 @@ let fontUtilsImportPromise: Promise<void> | null = null
 
 // Initialize the import promise once
 if (typeof window !== 'undefined') {
-  fontUtilsImportPromise = import('../../modules/type/fontUtils').then(module => {
-    getCachedFontFamilyName = module.getCachedFontFamilyName
-  }).catch(() => {
-    // Fallback: provide a simple function that returns just the font name
-    getCachedFontFamilyName = (name: string) => {
-      if (!name || !name.trim()) return name
-      const trimmed = name.trim()
-      return trimmed.includes(' ') ? `"${trimmed}"` : trimmed
-    }
-  })
+  fontUtilsImportPromise = import('../../modules/type/fontUtils')
+    .then((module) => {
+      getCachedFontFamilyName = module.getCachedFontFamilyName
+    })
+    .catch(() => {
+      // Fallback: provide a simple function that returns just the font name
+      getCachedFontFamilyName = (name: string) => {
+        if (!name || !name.trim()) return name
+        const trimmed = name.trim()
+        return trimmed.includes(' ') ? `"${trimmed}"` : trimmed
+      }
+    })
 }
 
 // Helper function to safely get cached font family name
@@ -31,7 +38,7 @@ function safeGetCachedFontFamilyName(name: string): string {
   // If the value contains a comma, treat as a CSS font stack:
   // quote the font name part if needed, preserve the generic family keyword
   if (trimmed.includes(',')) {
-    const [fontPart, ...rest] = trimmed.split(',').map(s => s.trim())
+    const [fontPart, ...rest] = trimmed.split(',').map((s) => s.trim())
     const clean = fontPart.replace(/^["']|["']$/g, '')
     const quotedName = clean.includes(' ') ? `"${clean}"` : clean
     return `${quotedName}, ${rest.join(', ')}`
@@ -40,16 +47,25 @@ function safeGetCachedFontFamilyName(name: string): string {
   return clean.includes(' ') ? `"${clean}"` : clean
 }
 
-export type TypographyChoices = Record<string, { family?: string; size?: string; weight?: string; spacing?: string; lineHeight?: string }>
+export type TypographyChoices = Record<
+  string,
+  { family?: string; size?: string; weight?: string; spacing?: string; lineHeight?: string }
+>
 
-export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides: Record<string, any> | undefined, choices: TypographyChoices | undefined): { vars: Record<string, string>; familiesToLoad: string[] } {
+export function buildTypographyVars(
+  tokens: JsonLike,
+  theme: JsonLike,
+  overrides: Record<string, any> | undefined,
+  choices: TypographyChoices | undefined,
+): { vars: Record<string, string>; familiesToLoad: string[] } {
   const tokenIndex = buildTokenIndex(tokens)
   const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
   const ttyp: any = troot?.typography || {}
   // The styles are whatever the brand defines, so adding or removing one is a data change, not a
   // code change. Falls back to the original list only for a brand with no typography at all.
   const PREFIXES = Object.keys(ttyp).filter((k) => !k.startsWith('$'))
-  if (PREFIXES.length === 0) PREFIXES.push('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'caption', 'overline')
+  if (PREFIXES.length === 0)
+    PREFIXES.push('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'caption', 'overline')
   const usedFamilies = new Set<string>()
   const vars: Record<string, string> = {}
   const readChoices = choices || {}
@@ -63,20 +79,20 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
 
   // Map of category names to their plural forms
   const pluralMap: Record<string, string> = {
-    'size': 'sizes',
-    'sizes': 'sizes',
-    'weight': 'weights',
-    'weights': 'weights',
+    size: 'sizes',
+    sizes: 'sizes',
+    weight: 'weights',
+    weights: 'weights',
     'letter-spacing': 'letter-spacings',
     'letter-spacings': 'letter-spacings',
     'line-height': 'line-heights',
     'line-heights': 'line-heights',
-    'typeface': 'typefaces',
-    'typefaces': 'typefaces',
-    'cases': 'cases',
-    'decorations': 'decorations',
-    'styles': 'styles',
-    'family': 'family' // Keep family as-is
+    typeface: 'typefaces',
+    typefaces: 'typefaces',
+    cases: 'cases',
+    decorations: 'decorations',
+    styles: 'styles',
+    family: 'family', // Keep family as-is
   }
 
   // Emit CSS variables for font tokens so Brand can reference them via var(--recursica_tokens_font_*)
@@ -122,7 +138,8 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
           } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
             const val: any = (raw as any).value
             const unit: any = (raw as any).unit
-            if (typeof val === 'number') valueStr = unit ? `${val}${unit}` : (unitHint ? `${val}${unitHint}` : String(val))
+            if (typeof val === 'number')
+              valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
             else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
           }
         }
@@ -132,7 +149,10 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
         // 2. Override is explicitly null/empty (user deleted it)
         // 3. No value found (neither override nor token has a value)
         if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-          if (overrideValue === null || (overrideValue !== undefined && String(overrideValue).trim() === '')) {
+          if (
+            overrideValue === null ||
+            (overrideValue !== undefined && String(overrideValue).trim() === '')
+          ) {
             return
           }
           if (!valueStr) {
@@ -152,16 +172,16 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
         }
       })
     }
-    emitCategory('family')            // string font-family stack
-    emitCategory('typefaces')         // specific font family name (plural)
-    emitCategory('sizes', 'px')       // numeric → px (plural)
-    emitCategory('weights')            // numeric or named (plural)
-    emitCategory('letter-spacings')       // (plural) — unit is carried by the token dimension
-    emitCategory('line-heights')      // unitless or string (plural)
-    emitCategory('cases')             // text case values
-    emitCategory('decorations')       // text decoration values
-    emitCategory('styles')            // font style values
-  } catch { }
+    emitCategory('family') // string font-family stack
+    emitCategory('typefaces') // specific font family name (plural)
+    emitCategory('sizes', 'px') // numeric → px (plural)
+    emitCategory('weights') // numeric or named (plural)
+    emitCategory('letter-spacings') // (plural) — unit is carried by the token dimension
+    emitCategory('line-heights') // unitless or string (plural)
+    emitCategory('cases') // text case values
+    emitCategory('decorations') // text decoration values
+    emitCategory('styles') // font style values
+  } catch {}
 
   // Also emit CSS variables from overrides for font families/typefaces
   // This ensures custom-added font families and overridden values get CSS variables
@@ -207,7 +227,7 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
         }
       }
     })
-  } catch { }
+  } catch {}
 
   const getFontToken = (path: string): any => {
     // Allow overrides of font tokens using the same flat key naming used elsewhere
@@ -217,7 +237,12 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       if (!kind || !key) return undefined
       return `font/${kind}/${key}`
     })()
-    if (name && effectiveOverrides && Object.prototype.hasOwnProperty.call(effectiveOverrides, name)) return effectiveOverrides[name]
+    if (
+      name &&
+      effectiveOverrides &&
+      Object.prototype.hasOwnProperty.call(effectiveOverrides, name)
+    )
+      return effectiveOverrides[name]
     return tokenIndex.get(`font/${parts[0]}/${parts[1]}`)
   }
 
@@ -228,7 +253,8 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       if (Object.prototype.hasOwnProperty.call(anyV, 'value')) {
         const val: any = anyV.value
         const unit: any = anyV.unit
-        if (typeof val === 'number') return unit ? `${val}${unit}` : (unitIfNumber ? `${val}${unitIfNumber}` : String(val))
+        if (typeof val === 'number')
+          return unit ? `${val}${unit}` : unitIfNumber ? `${val}${unitIfNumber}` : String(val)
         return unit ? `${val}${unit}` : String(val)
       }
       return String(anyV)
@@ -240,7 +266,10 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
   const familyTokens: Record<string, string> = (() => {
     const src: any = (tokens as any)?.tokens?.font?.family || {}
     const map: Record<string, string> = {}
-    Object.keys(src).forEach((short) => { const val = String(src[short]?.$value || ''); if (val) map[short] = val })
+    Object.keys(src).forEach((short) => {
+      const val = String(src[short]?.$value || '')
+      if (val) map[short] = val
+    })
     return map
   })()
   const findOverrideForFamilyLiteral = (literal?: string): string | undefined => {
@@ -252,9 +281,20 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
     return typeof ov === 'string' && ov.trim() ? ov : undefined
   }
 
-  const extractTokenRef = (ref: any): { category: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height' | 'brand-fonts'; suffix: string } | null => {
+  const extractTokenRef = (
+    ref: any,
+  ): {
+    category:
+      'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height' | 'brand-fonts'
+    suffix: string
+  } | null => {
     try {
-      const s = typeof ref === 'string' ? ref.trim() : (ref && typeof ref === 'object') ? String(((ref as any).$value ?? (ref as any).value) || '').trim() : ''
+      const s =
+        typeof ref === 'string'
+          ? ref.trim()
+          : ref && typeof ref === 'object'
+            ? String(((ref as any).$value ?? (ref as any).value) || '').trim()
+            : ''
       if (!s) return null
       const inner = extractBraceContent(s) || s
 
@@ -263,24 +303,33 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       if (brandFontsMatch) return { category: 'brand-fonts', suffix: brandFontsMatch[1] }
 
       // Map of categories to their plural forms for matching
-      const catMap: Array<{ singular: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height'; plural: string }> = [
+      const catMap: Array<{
+        singular: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height'
+        plural: string
+      }> = [
         { singular: 'family', plural: 'families' },
         { singular: 'typeface', plural: 'typefaces' },
         { singular: 'size', plural: 'sizes' },
         { singular: 'weight', plural: 'weights' },
         { singular: 'letter-spacing', plural: 'letter-spacings' },
-        { singular: 'line-height', plural: 'line-heights' }
+        { singular: 'line-height', plural: 'line-heights' },
       ]
       for (const { singular, plural } of catMap) {
         // Try both singular and plural forms (e.g., tokens.font.typeface.primary or tokens.font.typefaces.primary)
-        const re = new RegExp(`^(?:tokens|token)\\.font\\.(?:${singular}|${plural})\\.([a-z0-9\\-_]+)$`, 'i')
+        const re = new RegExp(
+          `^(?:tokens|token)\\.font\\.(?:${singular}|${plural})\\.([a-z0-9\\-_]+)$`,
+          'i',
+        )
         const m = inner.match(re)
         if (m) return { category: singular, suffix: m[1] }
-        const varRe = new RegExp(`^var\\(\\s*--tokens-font-(?:${singular}|${plural})-([a-z0-9\\-_]+)\\s*\\)\\s*$`, 'i')
+        const varRe = new RegExp(
+          `^var\\(\\s*--tokens-font-(?:${singular}|${plural})-([a-z0-9\\-_]+)\\s*\\)\\s*$`,
+          'i',
+        )
         const mv = s.match(varRe)
         if (mv) return { category: singular, suffix: mv[1] }
       }
-    } catch { }
+    } catch {}
     return null
   }
 
@@ -288,12 +337,17 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
     try {
       if (typeof ref === 'string') {
         const parsed = parseTokenReference(ref)
-        if (parsed && parsed.type === 'token' && parsed.path.length >= 2 && parsed.path[0] === 'font') {
+        if (
+          parsed &&
+          parsed.type === 'token' &&
+          parsed.path.length >= 2 &&
+          parsed.path[0] === 'font'
+        ) {
           const path = parsed.path.slice(1).join('/')
           return getFontToken(path)
         }
       }
-    } catch { }
+    } catch {}
     return resolveBraceRef(ref, tokenIndex)
   }
 
@@ -307,11 +361,11 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       try {
         const context: TokenReferenceContext = {
           theme,
-          currentMode: 'light'
+          currentMode: 'light',
         }
         const cssVar = resolveTokenReferenceToCssVar(valStr, context)
         if (cssVar) return cssVar
-      } catch { }
+      } catch {}
     }
 
     // If it's already a CSS variable, return as-is
@@ -322,7 +376,10 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
     // Otherwise, try to find token by matching value
     try {
       const pluralCategory = pluralMap[category] || category
-      const src: any = (tokens as any)?.tokens?.font?.[pluralCategory] || (tokens as any)?.tokens?.font?.[category] || {}
+      const src: any =
+        (tokens as any)?.tokens?.font?.[pluralCategory] ||
+        (tokens as any)?.tokens?.font?.[category] ||
+        {}
       for (const [key, token] of Object.entries(src)) {
         if (key.startsWith('$')) continue
         const tokenVal = (token as any)?.['$value']
@@ -331,12 +388,17 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
           return `var(--recursica_tokens_font_${pluralCategory}_${key})`
         }
       }
-    } catch { }
+    } catch {}
     return null
   }
 
   PREFIXES.forEach((p) => {
-    const mapKey: Record<string, string> = { 'subtitle-1': 'subtitle', 'subtitle-2': 'subtitle-small', 'body-1': 'body', 'body-2': 'body-small' }
+    const mapKey: Record<string, string> = {
+      'subtitle-1': 'subtitle',
+      'subtitle-2': 'subtitle-small',
+      'body-1': 'body',
+      'body-2': 'body-small',
+    }
     const brandKey = mapKey[p] || p
     // Choices were stored under the old numbered names (body-1, subtitle-1), so look there too.
     const legacyKey = Object.keys(mapKey).find((k) => mapKey[k] === brandKey)
@@ -347,7 +409,7 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
 
     const familyFromChoice = (() => {
       const v = (ch as any).family
-      return (typeof v === 'string' && v.trim()) ? v : undefined
+      return typeof v === 'string' && v.trim() ? v : undefined
     })()
     const familyResolvedFromTokenRef = (() => {
       const v: any = spec?.fontFamily
@@ -376,55 +438,117 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
     const defaultSpacing = (() => getFontToken('letter-spacing/default') ?? 0)()
     const defaultLineHeight = (() => getFontToken('line-height/default') ?? 'normal')()
 
-    const family = familyFromChoice ?? familyResolvedFromTokenRef ?? findOverrideForFamilyLiteral(spec?.fontFamily) ?? resolveTokenRef(spec?.fontFamily) ?? spec?.fontFamily ?? defaultFamily
+    const family =
+      familyFromChoice ??
+      familyResolvedFromTokenRef ??
+      findOverrideForFamilyLiteral(spec?.fontFamily) ??
+      resolveTokenRef(spec?.fontFamily) ??
+      spec?.fontFamily ??
+      defaultFamily
     const sizeChoice = ch.size ? getFontToken(`size/${ch.size}`) : undefined
-    const size = (sizeChoice != null ? sizeChoice : (resolveTokenRef(spec?.fontSize) ?? spec?.fontSize ?? defaultSize))
+    const size =
+      sizeChoice != null
+        ? sizeChoice
+        : (resolveTokenRef(spec?.fontSize) ?? spec?.fontSize ?? defaultSize)
     const weightChoice = ch.weight ? getFontToken(`weight/${ch.weight}`) : undefined
-    const weight = (weightChoice != null ? weightChoice : (resolveTokenRef(spec?.fontWeight ?? spec?.weight) ?? (spec?.fontWeight ?? spec?.weight) ?? defaultWeight))
+    const weight =
+      weightChoice != null
+        ? weightChoice
+        : (resolveTokenRef(spec?.fontWeight ?? spec?.weight) ??
+          spec?.fontWeight ??
+          spec?.weight ??
+          defaultWeight)
     const spacingChoice = ch.spacing ? getFontToken(`letter-spacing/${ch.spacing}`) : undefined
-    const spacing = (spacingChoice != null ? spacingChoice : (resolveTokenRef(spec?.letterSpacing) ?? spec?.letterSpacing ?? defaultSpacing))
-    const lineHeightChoice = (ch as any).lineHeight ? getFontToken(`line-height/${(ch as any).lineHeight}`) : undefined
-    const lineHeight = (lineHeightChoice != null ? lineHeightChoice : (resolveTokenRef(spec?.lineHeight) ?? spec?.lineHeight ?? defaultLineHeight))
+    const spacing =
+      spacingChoice != null
+        ? spacingChoice
+        : (resolveTokenRef(spec?.letterSpacing) ?? spec?.letterSpacing ?? defaultSpacing)
+    const lineHeightChoice = (ch as any).lineHeight
+      ? getFontToken(`line-height/${(ch as any).lineHeight}`)
+      : undefined
+    const lineHeight =
+      lineHeightChoice != null
+        ? lineHeightChoice
+        : (resolveTokenRef(spec?.lineHeight) ?? spec?.lineHeight ?? defaultLineHeight)
 
     const styleChoice = (ch as any).style ? getFontToken(`styles/${(ch as any).style}`) : undefined
-    const style = (styleChoice != null ? styleChoice : (resolveTokenRef(spec?.fontStyle) ?? spec?.fontStyle ?? 'normal'))
+    const style =
+      styleChoice != null
+        ? styleChoice
+        : (resolveTokenRef(spec?.fontStyle) ?? spec?.fontStyle ?? 'normal')
 
-    const transformChoice = (ch as any).transform ? getFontToken(`cases/${(ch as any).transform}`) : undefined
+    const transformChoice = (ch as any).transform
+      ? getFontToken(`cases/${(ch as any).transform}`)
+      : undefined
     const transformValue = spec?.textTransform ?? spec?.textCase ?? spec?.textcase
-    const transform = (transformChoice != null ? transformChoice : (resolveTokenRef(transformValue) ?? transformValue ?? 'none'))
+    const transform =
+      transformChoice != null
+        ? transformChoice
+        : (resolveTokenRef(transformValue) ?? transformValue ?? 'none')
 
-    const decorationChoice = (ch as any).decoration ? getFontToken(`decorations/${(ch as any).decoration}`) : undefined
-    const decoration = (decorationChoice != null ? decorationChoice : (resolveTokenRef(spec?.textDecoration) ?? spec?.textDecoration ?? 'none'))
+    const decorationChoice = (ch as any).decoration
+      ? getFontToken(`decorations/${(ch as any).decoration}`)
+      : undefined
+    const decoration =
+      decorationChoice != null
+        ? decorationChoice
+        : (resolveTokenRef(spec?.textDecoration) ?? spec?.textDecoration ?? 'none')
 
     // Prefer token references where possible - always try to extract from spec first
-    const familyToken = extractTokenRef(spec?.fontFamily) || (familyFromChoice ? extractTokenRef(familyFromChoice) : null)
+    const familyToken =
+      extractTokenRef(spec?.fontFamily) ||
+      (familyFromChoice ? extractTokenRef(familyFromChoice) : null)
     // For choices, construct token reference directly from the choice key
-    const sizeToken = extractTokenRef(spec?.fontSize) || (sizeChoice != null ? { category: 'size' as const, suffix: ch.size } : null)
-    const weightToken = extractTokenRef(spec?.fontWeight ?? spec?.weight) || (weightChoice != null ? { category: 'weight' as const, suffix: ch.weight } : null)
-    const spacingToken = extractTokenRef(spec?.letterSpacing) || (spacingChoice != null ? { category: 'letter-spacing' as const, suffix: ch.spacing } : null)
-    const lineHeightToken = extractTokenRef(spec?.lineHeight) || (lineHeightChoice != null ? { category: 'line-height' as const, suffix: (ch as any).lineHeight } : null)
-    const styleToken = extractTokenRef(spec?.fontStyle) || (styleChoice != null ? { category: 'styles' as any, suffix: (ch as any).style } : null)
-    const transformToken = extractTokenRef(spec?.textTransform) || (transformChoice != null ? { category: 'cases' as any, suffix: (ch as any).transform } : null)
-    const decorationToken = extractTokenRef(spec?.textDecoration) || (decorationChoice != null ? { category: 'decorations' as any, suffix: (ch as any).decoration } : null)
+    const sizeToken =
+      extractTokenRef(spec?.fontSize) ||
+      (sizeChoice != null ? { category: 'size' as const, suffix: ch.size } : null)
+    const weightToken =
+      extractTokenRef(spec?.fontWeight ?? spec?.weight) ||
+      (weightChoice != null ? { category: 'weight' as const, suffix: ch.weight } : null)
+    const spacingToken =
+      extractTokenRef(spec?.letterSpacing) ||
+      (spacingChoice != null ? { category: 'letter-spacing' as const, suffix: ch.spacing } : null)
+    const lineHeightToken =
+      extractTokenRef(spec?.lineHeight) ||
+      (lineHeightChoice != null
+        ? { category: 'line-height' as const, suffix: (ch as any).lineHeight }
+        : null)
+    const styleToken =
+      extractTokenRef(spec?.fontStyle) ||
+      (styleChoice != null ? { category: 'styles' as any, suffix: (ch as any).style } : null)
+    const transformToken =
+      extractTokenRef(spec?.textTransform) ||
+      (transformChoice != null ? { category: 'cases' as any, suffix: (ch as any).transform } : null)
+    const decorationToken =
+      extractTokenRef(spec?.textDecoration) ||
+      (decorationChoice != null
+        ? { category: 'decorations' as any, suffix: (ch as any).decoration }
+        : null)
 
     // Helper to find token by value for fallback
-    const findTokenByValue = (value: any, category: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height'): string | null => {
+    const findTokenByValue = (
+      value: any,
+      category: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height',
+    ): string | null => {
       if (value == null) return null
       const valStr = String(value).trim()
       if (!valStr) return null
       try {
         // Map singular category to plural for token lookup
         const categoryToPlural: Record<string, string> = {
-          'family': 'families',
-          'typeface': 'typefaces',
-          'size': 'sizes',
-          'weight': 'weights',
+          family: 'families',
+          typeface: 'typefaces',
+          size: 'sizes',
+          weight: 'weights',
           'letter-spacing': 'letter-spacings',
-          'line-height': 'line-heights'
+          'line-height': 'line-heights',
         }
         const pluralCategory = categoryToPlural[category] || category
         // Try plural form first, then singular for backwards compatibility
-        const src: any = (tokens as any)?.tokens?.font?.[pluralCategory] || (tokens as any)?.tokens?.font?.[category] || {}
+        const src: any =
+          (tokens as any)?.tokens?.font?.[pluralCategory] ||
+          (tokens as any)?.tokens?.font?.[category] ||
+          {}
         for (const [key, token] of Object.entries(src)) {
           if (key.startsWith('$')) continue
           const tokenVal = (token as any)?.['$value']
@@ -443,7 +567,7 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
             return `var(--recursica_tokens_font_${pluralCategory}_${key})`
           }
         }
-      } catch { }
+      } catch {}
       return null
     }
 
@@ -451,12 +575,12 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
     const shortPrefix = brandPrefix
     // Map singular category to plural form for CSS var names
     const categoryToPlural: Record<string, string> = {
-      'family': 'families',
-      'typeface': 'typefaces',
-      'size': 'sizes',
-      'weight': 'weights',
+      family: 'families',
+      typeface: 'typefaces',
+      size: 'sizes',
+      weight: 'weights',
       'letter-spacing': 'letter-spacings',
-      'line-height': 'line-heights'
+      'line-height': 'line-heights',
     }
     // Always generate font-family CSS var, even if family is null (use default)
     // Helper to resolve token reference to actual value
@@ -500,14 +624,17 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       // Fallback to default token reference - ensure we always have a font-family
       const defaultFamilyToken = getFontToken('typeface/primary') ?? getFontToken('family/primary')
       if (defaultFamilyToken) {
-        const defaultToken = findTokenByValue(defaultFamilyToken, 'typeface') || findTokenByValue(defaultFamilyToken, 'family')
+        const defaultToken =
+          findTokenByValue(defaultFamilyToken, 'typeface') ||
+          findTokenByValue(defaultFamilyToken, 'family')
         if (defaultToken) {
           const resolvedValue = resolveTokenRefToValue(defaultToken)
           vars[`${brandPrefix}font-family`] = resolvedValue
           vars[`${shortPrefix}font-family`] = resolvedValue
         } else {
           // Last resort: use typefaces-primary or families-primary token directly
-          const primaryTypefaceToken = findTokenByValue('primary', 'typeface') || findTokenByValue('primary', 'family')
+          const primaryTypefaceToken =
+            findTokenByValue('primary', 'typeface') || findTokenByValue('primary', 'family')
           if (primaryTypefaceToken) {
             const resolvedValue = resolveTokenRefToValue(primaryTypefaceToken)
             vars[`${brandPrefix}font-family`] = resolvedValue
@@ -516,7 +643,8 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
         }
       } else {
         // Absolute last resort: try to find any typeface token
-        const anyTypefaceToken = findTokenByValue('primary', 'typeface') || findTokenByValue('primary', 'family')
+        const anyTypefaceToken =
+          findTokenByValue('primary', 'typeface') || findTokenByValue('primary', 'family')
         if (anyTypefaceToken) {
           const resolvedValue = resolveTokenRefToValue(anyTypefaceToken)
           vars[`${brandPrefix}font-family`] = resolvedValue
@@ -525,7 +653,8 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       }
     }
     if (typeof family === 'string' && family.trim()) usedFamilies.add(family)
-    else if (brandVal && typeof brandVal === 'string' && !brandVal.startsWith('var(')) usedFamilies.add(String(brandVal))
+    else if (brandVal && typeof brandVal === 'string' && !brandVal.startsWith('var('))
+      usedFamilies.add(String(brandVal))
     if (size != null) {
       const brandVal = sizeToken
         ? `var(--recursica_tokens_font_${categoryToPlural[sizeToken.category] || sizeToken.category}_${sizeToken.suffix})`
@@ -576,8 +705,10 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
         vars[`${shortPrefix}font-letter-spacing`] = brandVal
       } else {
         // Fallback to default token reference
-        vars[`${brandPrefix}font-letter-spacing`] = 'var(--recursica_tokens_font_letter-spacings_default)'
-        vars[`${shortPrefix}font-letter-spacing`] = 'var(--recursica_tokens_font_letter-spacings_default)'
+        vars[`${brandPrefix}font-letter-spacing`] =
+          'var(--recursica_tokens_font_letter-spacings_default)'
+        vars[`${shortPrefix}font-letter-spacing`] =
+          'var(--recursica_tokens_font_letter-spacings_default)'
       }
     }
     if (lineHeight != null) {
@@ -615,14 +746,19 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       } else {
         brandVal = findTokenByCategoryAndValue(transform, 'cases')
         // If still not found and transform is a token reference string, try to resolve it directly
-        if (!brandVal && typeof transform === 'string' && transform.trim().startsWith('{') && transform.trim().endsWith('}')) {
+        if (
+          !brandVal &&
+          typeof transform === 'string' &&
+          transform.trim().startsWith('{') &&
+          transform.trim().endsWith('}')
+        ) {
           try {
             const context: TokenReferenceContext = {
               theme,
-              currentMode: 'light'
+              currentMode: 'light',
             }
             brandVal = resolveTokenReferenceToCssVar(transform.trim(), context)
-          } catch { }
+          } catch {}
         }
       }
       if (brandVal) {
@@ -640,14 +776,19 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
       } else {
         brandVal = findTokenByCategoryAndValue(decoration, 'decorations')
         // If still not found and decoration is a token reference string, try to resolve it directly
-        if (!brandVal && typeof decoration === 'string' && decoration.trim().startsWith('{') && decoration.trim().endsWith('}')) {
+        if (
+          !brandVal &&
+          typeof decoration === 'string' &&
+          decoration.trim().startsWith('{') &&
+          decoration.trim().endsWith('}')
+        ) {
           try {
             const context: TokenReferenceContext = {
               theme,
-              currentMode: 'light'
+              currentMode: 'light',
             }
             brandVal = resolveTokenReferenceToCssVar(decoration.trim(), context)
-          } catch { }
+          } catch {}
         }
       }
       if (brandVal) {
@@ -664,5 +805,3 @@ export function buildTypographyVars(tokens: JsonLike, theme: JsonLike, overrides
 
   return { vars, familiesToLoad: Array.from(usedFamilies) }
 }
-
-

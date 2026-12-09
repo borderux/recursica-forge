@@ -1,6 +1,6 @@
 /**
  * Mantine Toast Implementation
- * 
+ *
  * Mantine-specific Toast component that uses CSS variables for theming.
  * Uses Mantine's Paper component as the base for toast styling.
  */
@@ -8,8 +8,16 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Paper } from '@mantine/core'
 import type { ToastProps as AdapterToastProps } from '../dispatch/Toast'
-import { getComponentLevelCssVar, getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { getElevationBoxShadow, extractElevationMode, parseElevationValue } from '../../../utils/brandCssVars'
+import {
+  getComponentLevelCssVar,
+  getComponentTextCssVar,
+  buildComponentCssVarPath,
+} from '../../../utils/cssVarNames'
+import {
+  getElevationBoxShadow,
+  extractElevationMode,
+  parseElevationValue,
+} from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { Button } from '../dispatch/Button'
@@ -31,15 +39,51 @@ export default function Toast({
 }: AdapterToastProps) {
   const { mode } = useThemeMode()
   const CloseIcon = iconNameToReactComponent('x-mark')
-  
+
   // Use recursica_ui-kit.json toast colors for standard layers
-  const toastBgVar = buildComponentCssVarPath('Toast', 'variants', 'styles', variant, 'properties', 'colors', layer, 'background-color')
-  const toastTextVar = buildComponentCssVarPath('Toast', 'variants', 'styles', variant, 'properties', 'colors', layer, 'text-color')
+  const toastBgVar = buildComponentCssVarPath(
+    'Toast',
+    'variants',
+    'styles',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'background-color',
+  )
+  const toastTextVar = buildComponentCssVarPath(
+    'Toast',
+    'variants',
+    'styles',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'text-color',
+  )
   // Button color from recursica_ui-kit.json
-  const toastButtonVar = buildComponentCssVarPath('Toast', 'variants', 'styles', variant, 'properties', 'colors', layer, 'button')
+  const toastButtonVar = buildComponentCssVarPath(
+    'Toast',
+    'variants',
+    'styles',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'button',
+  )
   // Border color is per-style (each style variant defines its own), mirroring bg/text/button.
-  const toastBorderColorVar = buildComponentCssVarPath('Toast', 'variants', 'styles', variant, 'properties', 'colors', layer, 'border-color')
-  
+  const toastBorderColorVar = buildComponentCssVarPath(
+    'Toast',
+    'variants',
+    'styles',
+    variant,
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+
   // Get component-level CSS variables (these are under toast.properties in recursica_ui-kit.json)
   const verticalPaddingVar = getComponentLevelCssVar('Toast', 'vertical-padding')
   const horizontalPaddingVar = getComponentLevelCssVar('Toast', 'horizontal-padding')
@@ -50,7 +94,7 @@ export default function Toast({
   const minHeightVar = getComponentLevelCssVar('Toast', 'min-height')
   const iconVar = getComponentLevelCssVar('Toast', 'icon')
   const spacingVar = getComponentLevelCssVar('Toast', 'spacing')
-  
+
   // Get text style CSS variables
   const textFontFamilyVar = getComponentTextCssVar('Toast', 'text', 'font-family')
   const textFontSizeVar = getComponentTextCssVar('Toast', 'text', 'font-size')
@@ -60,7 +104,7 @@ export default function Toast({
   const textDecorationVar = getComponentTextCssVar('Toast', 'text', 'text-decoration')
   const textTransformVar = getComponentTextCssVar('Toast', 'text', 'text-transform')
   const textFontStyleVar = getComponentTextCssVar('Toast', 'text', 'font-style')
-  
+
   // Reactivity for text style CSS variables
   const [textVarsUpdate, setTextVarsUpdate] = useState(0)
   useEffect(() => {
@@ -74,48 +118,60 @@ export default function Toast({
       textTransformVar,
       textFontStyleVar,
     ].filter(Boolean) as string[]
-    
+
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       const updatedVars = detail?.cssVars || []
-      const shouldUpdate = updatedVars.length === 0 || updatedVars.some((v: string) => textCssVars.includes(v))
-      
+      const shouldUpdate =
+        updatedVars.length === 0 || updatedVars.some((v: string) => textCssVars.includes(v))
+
       if (shouldUpdate) {
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       }
     }
-    
+
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    
+
     const observer = new MutationObserver(() => {
-      setTextVarsUpdate(prev => prev + 1)
+      setTextVarsUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['style'],
     })
-    
+
     return () => {
       window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
       observer.disconnect()
     }
-  }, [textFontFamilyVar, textFontSizeVar, textFontWeightVar, textLetterSpacingVar, textLineHeightVar, textDecorationVar, textTransformVar, textFontStyleVar])
-  
+  }, [
+    textFontFamilyVar,
+    textFontSizeVar,
+    textFontWeightVar,
+    textLetterSpacingVar,
+    textLineHeightVar,
+    textDecorationVar,
+    textTransformVar,
+    textFontStyleVar,
+  ])
+
   // Read elevation CSS variable and extract mode from it (reactive)
   const elevationVar = useMemo(() => {
     return buildComponentCssVarPath('Toast', 'properties', 'elevation', mode)
   }, [mode])
-  
+
   const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
     const value = readCssVar(elevationVar)
     return value ? parseElevationValue(value) : undefined
   })
-  
-  const [elevationModeFromVar, setElevationModeFromVar] = useState<'light' | 'dark' | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return extractElevationMode(value, elevationVar)
-  })
-  
+
+  const [elevationModeFromVar, setElevationModeFromVar] = useState<'light' | 'dark' | undefined>(
+    () => {
+      const value = readCssVar(elevationVar)
+      return extractElevationMode(value, elevationVar)
+    },
+  )
+
   // Re-read elevation when elevationVar changes
   useEffect(() => {
     const value = readCssVar(elevationVar)
@@ -124,7 +180,7 @@ export default function Toast({
     setElevationFromVar(parsed)
     setElevationModeFromVar(extractedMode)
   }, [elevationVar, mode])
-  
+
   // Listen for CSS variable updates
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
@@ -137,9 +193,9 @@ export default function Toast({
         setElevationModeFromVar(extractedMode)
       }
     }
-    
+
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    
+
     const observer = new MutationObserver(() => {
       const value = readCssVar(elevationVar)
       const parsed = value ? parseElevationValue(value) : undefined
@@ -151,22 +207,22 @@ export default function Toast({
       attributes: true,
       attributeFilter: ['style'],
     })
-    
+
     return () => {
       window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
       observer.disconnect()
     }
   }, [elevationVar])
-  
+
   const elevationModeToUse = elevationModeFromVar ?? mode
-  
+
   // Use elevation from CSS variable if available, otherwise use prop
   const componentElevation = elevation ?? elevationFromVar
-  
+
   // Build box-shadow from elevation CSS variables if set (and not elevation-0)
   // Use the mode from the CSS variable if available, otherwise use current mode
   const boxShadow = getElevationBoxShadow(elevationModeToUse, componentElevation)
-  
+
   const mantineProps = {
     className,
     style: {
@@ -192,36 +248,32 @@ export default function Toast({
     ...mantine,
     ...props,
   }
-  
+
   return (
     <Paper {...mantineProps} className={`recursica-toast ${className || ''}`}>
       <div className="recursica-toast-content">
-        {icon && (
-          <span className="recursica-toast-icon">
-            {icon}
-          </span>
-        )}
-        <span className="recursica-toast-message" style={{
-          fontFamily: textFontFamilyVar ? `var(${textFontFamilyVar})` : undefined,
-          fontSize: textFontSizeVar ? `var(${textFontSizeVar})` : undefined,
-          fontWeight: textFontWeightVar ? `var(${textFontWeightVar})` : undefined,
-          letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
-          lineHeight: textLineHeightVar ? `var(${textLineHeightVar})` : undefined,
-          textDecoration: textDecorationVar ? `var(${textDecorationVar})` : undefined,
-          textTransform: textTransformVar ? `var(${textTransformVar})` as React.CSSProperties['textTransform'] : undefined,
-          fontStyle: textFontStyleVar ? `var(${textFontStyleVar})` : undefined,
-        }}>{children}</span>
-        {action && (
-          <span className="recursica-toast-action">{action}</span>
-        )}
+        {icon && <span className="recursica-toast-icon">{icon}</span>}
+        <span
+          className="recursica-toast-message"
+          style={{
+            fontFamily: textFontFamilyVar ? `var(${textFontFamilyVar})` : undefined,
+            fontSize: textFontSizeVar ? `var(${textFontSizeVar})` : undefined,
+            fontWeight: textFontWeightVar ? `var(${textFontWeightVar})` : undefined,
+            letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
+            lineHeight: textLineHeightVar ? `var(${textLineHeightVar})` : undefined,
+            textDecoration: textDecorationVar ? `var(${textDecorationVar})` : undefined,
+            textTransform: textTransformVar
+              ? (`var(${textTransformVar})` as React.CSSProperties['textTransform'])
+              : undefined,
+            fontStyle: textFontStyleVar ? `var(${textFontStyleVar})` : undefined,
+          }}
+        >
+          {children}
+        </span>
+        {action && <span className="recursica-toast-action">{action}</span>}
         {onClose && (
           <span className="recursica-toast-action">
-            <Button
-              variant="text"
-              size="small"
-              layer={layer}
-              onClick={onClose}
-            >
+            <Button variant="text" size="small" layer={layer} onClick={onClose}>
               {CloseIcon ? <CloseIcon style={{ width: 16, height: 16 }} /> : '×'}
             </Button>
           </span>

@@ -10,64 +10,76 @@ import uikitJson from '../../../recursica_ui-kit.json'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { toCssVarName } from '../../components/utils/cssVarNames'
-import { genericLayerProperty, genericLayerText, parseTokenCssVar } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  parseTokenCssVar,
+} from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
 
 /**
  * Extracts all CSS variables for a component from recursica_ui-kit.json
  */
-function getComponentCssVars(componentName: string, mode: 'light' | 'dark'): Array<{ path: string; cssVar: string; value: any; type: string }> {
+function getComponentCssVars(
+  componentName: string,
+  mode: 'light' | 'dark',
+): Array<{ path: string; cssVar: string; value: any; type: string }> {
   const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
   const uikitRoot: any = uikitJson
   const components = uikitRoot?.['ui-kit']?.components || {}
   const component = components[componentKey]
-  
+
   if (!component) return []
-  
+
   const vars: Array<{ path: string; cssVar: string; value: any; type: string }> = []
-  
+
   function traverse(obj: any, prefix: string[]): void {
     if (obj == null || typeof obj !== 'object') return
-    
+
     Object.entries(obj).forEach(([key, value]) => {
       if (key.startsWith('$')) return
-      
+
       const currentPath = [...prefix, key]
-      
+
       if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
         // Build the path: components.button.color.layer-0.background-solid
         const fullPath = ['components', componentKey, ...currentPath].join('.')
         const cssVar = toCssVarName(fullPath, mode)
         const type = (value as any).$type
         const rawValue = (value as any).$value
-        
+
         // Handle dimension type: extract value and unit
         let extractedValue: any = rawValue
-        if (type === 'dimension' && rawValue && typeof rawValue === 'object' && 'value' in rawValue) {
+        if (
+          type === 'dimension' &&
+          rawValue &&
+          typeof rawValue === 'object' &&
+          'value' in rawValue
+        ) {
           // For dimension type, extract the value (which may be a number or token reference)
           extractedValue = rawValue.value
         }
-        
+
         vars.push({
           path: currentPath.join('.'),
           cssVar,
           value: extractedValue,
-          type: type
+          type: type,
         })
       } else {
         traverse(value, currentPath)
       }
     })
   }
-  
+
   traverse(component, [])
   return vars
 }
 
 function toTitleCase(str: string): string {
-  return str.replace(/[-_]/g, ' ').replace(/\w\S*/g, (txt) => 
-    txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase()
-  )
+  return str
+    .replace(/[-_]/g, ' ')
+    .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase())
 }
 
 interface ComponentCssVarsPanelProps {
@@ -76,41 +88,46 @@ interface ComponentCssVarsPanelProps {
   onClose: () => void
 }
 
-export default function ComponentCssVarsPanel({ open, componentName, onClose }: ComponentCssVarsPanelProps) {
+export default function ComponentCssVarsPanel({
+  open,
+  componentName,
+  onClose,
+}: ComponentCssVarsPanelProps) {
   const { tokens: tokensJson } = useVars()
   const [updateKey, setUpdateKey] = useState(0)
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set())
-  
+
   const { mode } = useThemeMode()
   const componentVars = useMemo(() => {
     return getComponentCssVars(componentName, mode)
   }, [componentName, mode])
-  
+
   // Group vars by category and subcategory, and derive section headers
   const { groupedVars, sectionHeaders, otherVars } = useMemo(() => {
     const grouped: Record<string, Record<string, typeof componentVars>> = {}
     const headers: Record<string, string> = {}
     const otherVars: typeof componentVars = []
-    
-    componentVars.forEach(v => {
+
+    componentVars.forEach((v) => {
       const pathParts = v.path.split('.')
       const category = pathParts[0]
-      
+
       // Derive section header from category (e.g., "color" -> "Layers", "size" -> "Size")
       if (!headers[category]) {
         headers[category] = toTitleCase(category)
       }
-      
+
       if (pathParts.length >= 2) {
         const subcategory = pathParts[1]
-        
+
         // Check if this is a grouping pattern (layer-*, or size variant)
         const isLayerGroup = category === 'color' && subcategory.startsWith('layer-')
-        const isSizeGroup = category === 'size' && 
-          subcategory !== 'border-radius' && 
-          subcategory !== 'border-radius-no-text' && 
+        const isSizeGroup =
+          category === 'size' &&
+          subcategory !== 'border-radius' &&
+          subcategory !== 'border-radius-no-text' &&
           subcategory !== 'max-width'
-        
+
         if (isLayerGroup || isSizeGroup) {
           if (!grouped[category]) grouped[category] = {}
           if (!grouped[category][subcategory]) grouped[category][subcategory] = []
@@ -118,16 +135,16 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
           return
         }
       }
-      
+
       // Other vars (properties at root level, or other categories)
       otherVars.push(v)
     })
-    
+
     return { groupedVars: grouped, sectionHeaders: headers, otherVars }
   }, [componentVars])
-  
+
   const toggleAccordion = (key: string) => {
-    setOpenAccordions(prev => {
+    setOpenAccordions((prev) => {
       const next = new Set(prev)
       if (next.has(key)) {
         next.delete(key)
@@ -137,26 +154,36 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
       return next
     })
   }
-  
+
   // Get available size tokens for sliders (exclude elevation tokens - those are only in brand, not tokens)
   const availableSizeTokens = useMemo(() => {
     const tokens: Array<{ name: string; value: number; label: string }> = []
     try {
       const src: any = (tokensJson as any)?.tokens?.size || {}
-      Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-')).forEach((k) => {
-        const raw = src[k]?.$value
-        const v = (raw && typeof raw === 'object' && typeof raw.value !== 'undefined') ? raw.value : raw
-        const num = typeof v === 'number' ? v : Number(v)
-        if (Number.isFinite(num)) {
-          const baseLabel = k.replace('-', '.')
-          const label = baseLabel === 'none' ? 'None' : baseLabel === 'default' ? 'Default' : baseLabel.endsWith('x') ? baseLabel : `${baseLabel}x`
-          tokens.push({ name: `size/${k}`, value: num, label })
-        }
-      })
+      Object.keys(src)
+        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+        .forEach((k) => {
+          const raw = src[k]?.$value
+          const v =
+            raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+          const num = typeof v === 'number' ? v : Number(v)
+          if (Number.isFinite(num)) {
+            const baseLabel = k.replace('-', '.')
+            const label =
+              baseLabel === 'none'
+                ? 'None'
+                : baseLabel === 'default'
+                  ? 'Default'
+                  : baseLabel.endsWith('x')
+                    ? baseLabel
+                    : `${baseLabel}x`
+            tokens.push({ name: `size/${k}`, value: num, label })
+          }
+        })
     } catch {}
     return tokens.sort((a, b) => a.value - b.value)
   }, [tokensJson])
-  
+
   // Extract token name from CSS var value (e.g., "var(--recursica_tokens_sizes_md)" -> "size/md")
   const extractTokenFromCssVar = (cssValue: string): string | null => {
     if (!cssValue) return null
@@ -164,56 +191,73 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
     if (parsed && parsed.type === 'size') return `size/${parsed.key}`
     return null
   }
-  
+
   const handleRevertAll = () => {
     componentVars.forEach(({ cssVar }) => {
       removeCssVar(cssVar)
     })
-    setUpdateKey(k => k + 1)
+    setUpdateKey((k) => k + 1)
   }
   const CloseIcon = iconNameToReactComponent('x-mark')
-  
+
   return (
-    <div 
+    <div
       aria-hidden={!open}
       data-recursica-layer="2"
-      style={{ 
-        position: 'fixed', 
-        top: 0, 
-        right: 0, 
-        height: '100vh', 
-        width: '320px', 
-        background: `var(${genericLayerProperty(2, 'surface')})`, 
-        borderLeft: `1px solid var(${genericLayerProperty(2, 'border-color')})`, 
-        boxShadow: `var(--recursica_brand_elevations_elevation-3-shadow-color)`, 
-        transform: open ? 'translateX(0)' : 'translateX(100%)', 
-        transition: 'transform 200ms ease', 
-        zIndex: 10000, 
-        padding: 12, 
-        overflowY: 'auto' 
+      style={{
+        position: 'fixed',
+        top: 0,
+        right: 0,
+        height: '100vh',
+        width: '320px',
+        background: `var(${genericLayerProperty(2, 'surface')})`,
+        borderLeft: `1px solid var(${genericLayerProperty(2, 'border-color')})`,
+        boxShadow: `var(--recursica_brand_elevations_elevation-3-shadow-color)`,
+        transform: open ? 'translateX(0)' : 'translateX(100%)',
+        transition: 'transform 200ms ease',
+        zIndex: 10000,
+        padding: 12,
+        overflowY: 'auto',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <h2 style={{ 
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-          color: `var(${genericLayerText(0, 'color')})`,
-        }}>{componentName}</h2>
-        <Button 
-          onClick={onClose} 
-          variant="text" 
-          layer="layer-2" 
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 8,
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+            color: `var(${genericLayerText(0, 'color')})`,
+          }}
+        >
+          {componentName}
+        </h2>
+        <Button
+          onClick={onClose}
+          variant="text"
+          layer="layer-2"
           aria-label="Close"
           icon={CloseIcon ? <CloseIcon /> : undefined}
         />
       </div>
-      
+
       {componentVars.length === 0 ? (
-        <div style={{ padding: 24, textAlign: 'center', color: `var(${genericLayerText(0, 'low-emphasis')})` }}>
+        <div
+          style={{
+            padding: 24,
+            textAlign: 'center',
+            color: `var(${genericLayerText(0, 'low-emphasis')})`,
+          }}
+        >
           No CSS variables found for {componentName}
         </div>
       ) : (
@@ -222,7 +266,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
           {Object.entries(groupedVars).map(([category, subcategories]) => {
             const sectionHeader = sectionHeaders[category]
             const categoryKey = category
-            
+
             return (
               <div key={category} style={{ display: 'grid', gap: 8 }}>
                 <h3 style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>{sectionHeader}</h3>
@@ -230,13 +274,13 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                   const accordionKey = `${categoryKey}-${subcategory}`
                   const isOpen = openAccordions.has(accordionKey)
                   const subcategoryLabel = toTitleCase(subcategory)
-                  
+
                   // Determine if this is a color category (use PaletteColorControl) or size (use TokenSlider)
                   const isColor = category === 'color'
-                  
+
                   return (
-                    <details 
-                      key={subcategory} 
+                    <details
+                      key={subcategory}
                       open={isOpen}
                       onToggle={(e) => {
                         const target = e.currentTarget
@@ -246,7 +290,11 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                           toggleAccordion(accordionKey)
                         }
                       }}
-                      style={{ border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 6, overflow: 'hidden' }}
+                      style={{
+                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                        borderRadius: 6,
+                        overflow: 'hidden',
+                      }}
                     >
                       <summary
                         style={{
@@ -258,7 +306,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
-                          userSelect: 'none'
+                          userSelect: 'none',
                         }}
                       >
                         <span>{subcategoryLabel}</span>
@@ -268,7 +316,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                         {vars.map(({ path, cssVar, value, type }) => {
                           const currentValue = readCssVar(cssVar)
                           const propertyName = toTitleCase(path.split('.').pop() || path)
-                          
+
                           if (isColor) {
                             return (
                               <PaletteColorControl
@@ -281,19 +329,26 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                               />
                             )
                           }
-                          
+
                           // Size category - check if it's a dimension or numeric type
                           const isDimension = type === 'dimension'
                           const isNumeric = type === 'px' || type === 'number' || isDimension
-                          
+
                           if (isNumeric && availableSizeTokens.length > 0) {
-                            const sortedTokens = [...availableSizeTokens].sort((a, b) => (a.value || 0) - (b.value || 0))
-                            const currentTokenName = extractTokenFromCssVar(currentValue || '') || undefined
-                            const currentIdx = sortedTokens.findIndex(t => t.name === currentTokenName) || 0
-                            const getValueLabel = useCallback((value: number) => {
-                              const token = sortedTokens[Math.round(value)]
-                              return token?.label || token?.name || String(value)
-                            }, [sortedTokens])
+                            const sortedTokens = [...availableSizeTokens].sort(
+                              (a, b) => (a.value || 0) - (b.value || 0),
+                            )
+                            const currentTokenName =
+                              extractTokenFromCssVar(currentValue || '') || undefined
+                            const currentIdx =
+                              sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
+                            const getValueLabel = useCallback(
+                              (value: number) => {
+                                const token = sortedTokens[Math.round(value)]
+                                return token?.label || token?.name || String(value)
+                              },
+                              [sortedTokens],
+                            )
                             const minToken = sortedTokens[0]
                             const maxToken = sortedTokens[sortedTokens.length - 1]
                             return (
@@ -305,8 +360,11 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                                   const token = sortedTokens[Math.round(idx)]
                                   if (token) {
                                     const tokenKey = token.name.replace('size/', '')
-                                    updateCssVar(cssVar, `var(--recursica_tokens_sizes_${tokenKey})`)
-                                    setUpdateKey(k => k + 1)
+                                    updateCssVar(
+                                      cssVar,
+                                      `var(--recursica_tokens_sizes_${tokenKey})`,
+                                    )
+                                    setUpdateKey((k) => k + 1)
                                   }
                                 }}
                                 min={0}
@@ -319,26 +377,30 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                                 valueLabel={getValueLabel}
                                 minLabel={minToken?.label || 'Xs'}
                                 maxLabel={maxToken?.label || 'Xl'}
-                                label={<Label layer="layer-3" layout="stacked">{propertyName}</Label>}
+                                label={
+                                  <Label layer="layer-3" layout="stacked">
+                                    {propertyName}
+                                  </Label>
+                                }
                               />
                             )
                           }
-                          
+
                           return (
                             <label key={cssVar} style={{ display: 'grid', gap: 4 }}>
                               <span style={{ fontSize: 12, opacity: 0.7 }}>{propertyName}</span>
                               <input
-                                type={(typeof value === 'number') ? 'number' : 'text'}
+                                type={typeof value === 'number' ? 'number' : 'text'}
                                 value={currentValue || ''}
                                 onChange={(e) => {
                                   updateCssVar(cssVar, e.target.value)
-                                  setUpdateKey(k => k + 1)
+                                  setUpdateKey((k) => k + 1)
                                 }}
                                 placeholder={`Enter value (type: ${type})`}
-                                style={{ 
-                                  padding: '6px 8px', 
-                                  border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, 
-                                  borderRadius: 6 
+                                style={{
+                                  padding: '6px 8px',
+                                  border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                                  borderRadius: 6,
                                 }}
                               />
                             </label>
@@ -351,7 +413,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
               </div>
             )
           })}
-          
+
           {/* Other vars (non-color, non-size, or size root-level properties) */}
           {otherVars.length > 0 && (
             <div style={{ display: 'grid', gap: 8 }}>
@@ -360,7 +422,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                 const propertyName = toTitleCase(path.split('.').pop() || path)
                 const isColor = type === 'color'
                 const isNumeric = type === 'px' || type === 'number' || type === 'dimension'
-                
+
                 if (isColor) {
                   return (
                     <PaletteColorControl
@@ -373,15 +435,20 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                     />
                   )
                 }
-                
+
                 if (isNumeric && availableSizeTokens.length > 0) {
-                  const sortedTokens = [...availableSizeTokens].sort((a, b) => (a.value || 0) - (b.value || 0))
+                  const sortedTokens = [...availableSizeTokens].sort(
+                    (a, b) => (a.value || 0) - (b.value || 0),
+                  )
                   const currentTokenName = extractTokenFromCssVar(currentValue || '') || undefined
-                  const currentIdx = sortedTokens.findIndex(t => t.name === currentTokenName) || 0
-                  const getValueLabel = useCallback((value: number) => {
-                    const token = sortedTokens[Math.round(value)]
-                    return token?.label || token?.name || String(value)
-                  }, [sortedTokens])
+                  const currentIdx = sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
+                  const getValueLabel = useCallback(
+                    (value: number) => {
+                      const token = sortedTokens[Math.round(value)]
+                      return token?.label || token?.name || String(value)
+                    },
+                    [sortedTokens],
+                  )
                   const minToken = sortedTokens[0]
                   const maxToken = sortedTokens[sortedTokens.length - 1]
                   return (
@@ -394,7 +461,7 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                         if (token) {
                           const tokenKey = token.name.replace('size/', '')
                           updateCssVar(cssVar, `var(--recursica_tokens_sizes_${tokenKey})`)
-                          setUpdateKey(k => k + 1)
+                          setUpdateKey((k) => k + 1)
                         }
                       }}
                       min={0}
@@ -407,26 +474,30 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
                       valueLabel={getValueLabel}
                       minLabel={minToken?.label || 'Xs'}
                       maxLabel={maxToken?.label || 'Xl'}
-                      label={<Label layer="layer-3" layout="stacked">{propertyName}</Label>}
+                      label={
+                        <Label layer="layer-3" layout="stacked">
+                          {propertyName}
+                        </Label>
+                      }
                     />
                   )
                 }
-                
+
                 return (
                   <label key={cssVar} style={{ display: 'grid', gap: 4 }}>
                     <span style={{ fontSize: 12, opacity: 0.7 }}>{propertyName}</span>
                     <input
-                      type={(typeof value === 'number') ? 'number' : 'text'}
+                      type={typeof value === 'number' ? 'number' : 'text'}
                       value={currentValue || ''}
                       onChange={(e) => {
                         updateCssVar(cssVar, e.target.value)
-                        setUpdateKey(k => k + 1)
+                        setUpdateKey((k) => k + 1)
                       }}
                       placeholder={`Enter value (type: ${type})`}
-                      style={{ 
-                        padding: '6px 8px', 
-                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, 
-                        borderRadius: 6 
+                      style={{
+                        padding: '6px 8px',
+                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                        borderRadius: 6,
                       }}
                     />
                   </label>
@@ -434,16 +505,12 @@ export default function ComponentCssVarsPanel({ open, componentName, onClose }: 
               })}
             </div>
           )}
-          
+
           <div>
-            <ResetButton
-              onReset={() => handleRevertAll()}
-              layer="layer-2"
-            />
+            <ResetButton onReset={() => handleRevertAll()} layer="layer-2" />
           </div>
         </div>
       )}
     </div>
   )
 }
-

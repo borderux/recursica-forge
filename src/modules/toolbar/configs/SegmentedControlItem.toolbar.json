@@ -3,10 +3,7 @@
     "selection-states": {
       "icon": "check-square",
       "label": "Item state",
-      "options": [
-        "selected",
-        "unselected"
-      ]
+      "options": ["selected", "unselected"]
     }
   },
   "properties": {
@@ -40,10 +37,7 @@
           "icon": "arrows-left-right",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
@@ -73,10 +67,7 @@
         "properties.height": {
           "icon": "arrows-up-down",
           "label": "Height",
-          "range": [
-            0,
-            100
-          ],
+          "range": [0, 100],
           "step": 1
         },
         "properties.icon-size": {

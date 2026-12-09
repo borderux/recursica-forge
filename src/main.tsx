@@ -20,7 +20,9 @@ initFocusModality()
 // Lazy load pages to split code chunks
 const PalettesPage = React.lazy(() => import('./modules/palettes/PalettesPage'))
 const CorePropertiesPage = React.lazy(() => import('./modules/core/CorePropertiesPage'))
-const TypeAndBreakpointsPage = React.lazy(() => import('./modules/breakpoints/TypeAndBreakpointsPage'))
+const TypeAndBreakpointsPage = React.lazy(
+  () => import('./modules/breakpoints/TypeAndBreakpointsPage'),
+)
 const BreakpointWindowPage = React.lazy(() => import('./modules/breakpoints/BreakpointWindowPage'))
 const PreviewPage = React.lazy(() => import('./modules/preview/PreviewPage'))
 const ComponentDetailPage = React.lazy(() => import('./modules/preview/ComponentDetailPage'))
@@ -33,7 +35,9 @@ const StatesPage = React.lazy(() => import('./modules/theme/StatesPage'))
 const CompliancePage = React.lazy(() => import('./modules/compliance/CompliancePage'))
 
 const RandomizerResultsPage = import.meta.env.DEV
-  ? React.lazy(() => import('./modules/dev/RandomizerResults').then((m) => ({ default: m.RandomizerResults })))
+  ? React.lazy(() =>
+      import('./modules/dev/RandomizerResults').then((m) => ({ default: m.RandomizerResults })),
+    )
   : null
 
 // Initialize component registries
@@ -49,8 +53,10 @@ if (import.meta.env.DEV) {
 if (typeof window !== 'undefined') {
   window.addEventListener('error', (event) => {
     // Suppress Chrome extension async response errors (harmless)
-    if (event.message?.includes('message channel closed') ||
-      event.message?.includes('asynchronous response')) {
+    if (
+      event.message?.includes('message channel closed') ||
+      event.message?.includes('asynchronous response')
+    ) {
       event.preventDefault()
       return false
     }
@@ -58,8 +64,10 @@ if (typeof window !== 'undefined') {
 
   // Also catch unhandled promise rejections from extensions
   window.addEventListener('unhandledrejection', (event) => {
-    if (event.reason?.message?.includes('message channel closed') ||
-      event.reason?.message?.includes('asynchronous response')) {
+    if (
+      event.reason?.message?.includes('message channel closed') ||
+      event.reason?.message?.includes('asynchronous response')
+    ) {
       event.preventDefault()
     }
   })
@@ -76,67 +84,86 @@ bootstrapTheme()
 
 // CSS variables are now seeded and managed by VarsProvider
 
-const router = createBrowserRouter([
-  {
-    path: '/breakpoint-window/:name',
-    element: <React.Suspense fallback={null}><BreakpointWindowPage /></React.Suspense>,
-  },
-  {
-    element: <Layout />,
-    children: [
-      { path: '/', element: <Navigate to="/tokens" replace /> },
-      { path: '/tokens', element: <TokensPage /> },
-      { path: '/tokens/font', element: <TokensPage /> },
-      { path: '/tokens/opacity', element: <TokensPage /> },
-      {
-        path: '/components',
-        element: <PreviewPage />,
-        children: [
-          { index: true, element: <Navigate to="/components/accordion" replace /> },
-          { path: 'popover', element: <Navigate to="/components/hover-card" replace /> },
-          { path: ':componentName', element: <ComponentDetailPage /> },
-        ],
-      },
-      { path: '/uikit', element: <Navigate to="/components" replace /> },
-      { path: '/palettes', element: <Navigate to="/theme/palettes" replace /> },
-      { path: '/type', element: <Navigate to="/theme/type" replace /> },
-      { path: '/layers', element: <Navigate to="/theme/layers" replace /> },
-      { path: '/elevation', element: <Navigate to="/theme/elevations" replace /> },
-      { path: '/auth/callback', element: <AuthCallbackPage /> },
-      {
-        path: '/theme',
-        element: <ThemePage />,
-        children: [
-          { path: '', element: <Navigate to="/theme/core-properties" replace /> },
-          { path: 'core-properties', element: <CorePropertiesPage /> },
-          { path: 'type', element: <TypeAndBreakpointsPage /> },
-          { path: 'palettes', element: <PalettesPage /> },
-          { path: 'elevations', element: <ElevationsPage /> },
-          { path: 'layers', element: <LayersPage /> },
-          { path: 'dimensions', element: <DimensionsPage /> },
-          { path: 'breakpoints', element: <Navigate to="/theme/type" replace /> },
-          { path: 'states', element: <StatesPage /> },
-          { path: 'compliance', element: <CompliancePage /> },
-        ],
-      },
-      { path: '/random', element: <Navigate to="/tokens" state={{ showRandom: true }} replace /> },
-      { path: '*', element: <NotFoundPage /> },
+const router = createBrowserRouter(
+  [
+    {
+      path: '/breakpoint-window/:name',
+      element: (
+        <React.Suspense fallback={null}>
+          <BreakpointWindowPage />
+        </React.Suspense>
+      ),
+    },
+    {
+      element: <Layout />,
+      children: [
+        { path: '/', element: <Navigate to="/tokens" replace /> },
+        { path: '/tokens', element: <TokensPage /> },
+        { path: '/tokens/font', element: <TokensPage /> },
+        { path: '/tokens/opacity', element: <TokensPage /> },
+        {
+          path: '/components',
+          element: <PreviewPage />,
+          children: [
+            { index: true, element: <Navigate to="/components/accordion" replace /> },
+            { path: 'popover', element: <Navigate to="/components/hover-card" replace /> },
+            { path: ':componentName', element: <ComponentDetailPage /> },
+          ],
+        },
+        { path: '/uikit', element: <Navigate to="/components" replace /> },
+        { path: '/palettes', element: <Navigate to="/theme/palettes" replace /> },
+        { path: '/type', element: <Navigate to="/theme/type" replace /> },
+        { path: '/layers', element: <Navigate to="/theme/layers" replace /> },
+        { path: '/elevation', element: <Navigate to="/theme/elevations" replace /> },
+        { path: '/auth/callback', element: <AuthCallbackPage /> },
+        {
+          path: '/theme',
+          element: <ThemePage />,
+          children: [
+            { path: '', element: <Navigate to="/theme/core-properties" replace /> },
+            { path: 'core-properties', element: <CorePropertiesPage /> },
+            { path: 'type', element: <TypeAndBreakpointsPage /> },
+            { path: 'palettes', element: <PalettesPage /> },
+            { path: 'elevations', element: <ElevationsPage /> },
+            { path: 'layers', element: <LayersPage /> },
+            { path: 'dimensions', element: <DimensionsPage /> },
+            { path: 'breakpoints', element: <Navigate to="/theme/type" replace /> },
+            { path: 'states', element: <StatesPage /> },
+            { path: 'compliance', element: <CompliancePage /> },
+          ],
+        },
+        {
+          path: '/random',
+          element: <Navigate to="/tokens" state={{ showRandom: true }} replace />,
+        },
+        { path: '*', element: <NotFoundPage /> },
 
-      ...(import.meta.env.DEV && RandomizerResultsPage
-        ? [{ path: '/dev/random', element: <React.Suspense fallback={null}><RandomizerResultsPage /></React.Suspense> }]
-        : []),
-    ],
-  },
-], {
-  future: {
-    v7_startTransition: true,
-    v7_relativeSplatPath: true,
-    v7_fetcherPersist: true,
-    v7_normalizeFormMethod: true,
-    v7_partialHydration: true,
-    v7_skipActionErrorRevalidation: true,
-  },
-} as any)
+        ...(import.meta.env.DEV && RandomizerResultsPage
+          ? [
+              {
+                path: '/dev/random',
+                element: (
+                  <React.Suspense fallback={null}>
+                    <RandomizerResultsPage />
+                  </React.Suspense>
+                ),
+              },
+            ]
+          : []),
+      ],
+    },
+  ],
+  {
+    future: {
+      v7_startTransition: true,
+      v7_relativeSplatPath: true,
+      v7_fetcherPersist: true,
+      v7_normalizeFormMethod: true,
+      v7_partialHydration: true,
+      v7_skipActionErrorRevalidation: true,
+    },
+  } as any,
+)
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

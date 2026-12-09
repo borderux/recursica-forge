@@ -26,7 +26,8 @@ import type { CheckboxGroupProps } from '../../common/CheckboxGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup({
+export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
+  {
     children,
     value,
     onChange,
@@ -40,28 +41,30 @@ export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
     labelAlign,
     labelSize,
     mantine,
-}, ref) {
-    return (
-        <MantineCheckboxGroup
-            value={value}
-            onChange={onChange}
-            label={label}
-            description={description}
-            assistiveText={helpText}
-            error={errorText}
-            required={required}
-            labelOptionalText={optional}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            {...mantine}
-            ref={ref}
-        >
-            <SelectionGroupContext.Provider value={{ group: 'CheckboxGroup', value, onChange }}>
-                {children}
-            </SelectionGroupContext.Provider>
-        </MantineCheckboxGroup>
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineCheckboxGroup
+      value={value}
+      onChange={onChange}
+      label={label}
+      description={description}
+      assistiveText={helpText}
+      error={errorText}
+      required={required}
+      labelOptionalText={optional}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      {...mantine}
+      ref={ref}
+    >
+      <SelectionGroupContext.Provider value={{ group: 'CheckboxGroup', value, onChange }}>
+        {children}
+      </SelectionGroupContext.Provider>
+    </MantineCheckboxGroup>
+  )
 })
 
 // Compile-time only — fails the build the moment CheckboxGroupProps declares a prop with no
@@ -72,20 +75,14 @@ export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
 // the real `formLayout` union — the ternary above is the actual translation. `orientation` is a
 // genuine adapter gap — see file header.
 type _Wiring = AssertWired<
-    CheckboxGroupProps,
-    typeof MantineCheckboxGroup,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'children'
-    | 'layout'
-    | 'orientation',
-    {
-        helpText: 'assistiveText'
-        errorText: 'error'
-        optional: 'labelOptionalText'
-        labelAlign: 'labelAlignment'
-    }
+  CheckboxGroupProps,
+  typeof MantineCheckboxGroup,
+  'layer' | 'mantine' | 'className' | 'style' | 'children' | 'layout' | 'orientation',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

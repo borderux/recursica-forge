@@ -17,9 +17,7 @@ import { itDom } from '../../../test-utils/conditionalTests'
 
 describe('Table Component (Adapter)', () => {
   beforeAll(async () => {
-    await Promise.all([
-      import('@mantine/core'),
-    ])
+    await Promise.all([import('@mantine/core')])
     await preloadComponent('mantine', 'Table')
     await preloadComponent('mantine', 'TableCell')
     await preloadComponent('mantine', 'TableThead')
@@ -38,21 +36,22 @@ describe('Table Component (Adapter)', () => {
     return render(
       <UiKitProvider>
         <ThemeModeProvider>
-          <UnifiedThemeProvider>
-            {ui}
-          </UnifiedThemeProvider>
+          <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </ThemeModeProvider>
-      </UiKitProvider>
+      </UiKitProvider>,
     )
   }
 
   const waitForTable = async (container: HTMLElement) => {
-    return await waitFor(() => {
-      // `table`, not `.recursica-table`: that class only exists on the local adapter's Table.
-      const el = container.querySelector('table')
-      if (!el) throw new Error('Table not found')
-      return el
-    }, { timeout: 90000 })
+    return await waitFor(
+      () => {
+        // `table`, not `.recursica-table`: that class only exists on the local adapter's Table.
+        const el = container.querySelector('table')
+        if (!el) throw new Error('Table not found')
+        return el
+      },
+      { timeout: 90000 },
+    )
   }
 
   it('renders table and table cells', async () => {
@@ -70,15 +69,19 @@ describe('Table Component (Adapter)', () => {
             <TableCell>Row 1 Col 2</TableCell>
           </TableTr>
         </TableTbody>
-      </Table>
+      </Table>,
     )
     await waitForTable(container)
     expect(screen.getByText('Header 1')).toBeInTheDocument()
     expect(screen.getByText('Row 1 Col 1')).toBeInTheDocument()
     // Cells must sit in real sections, with nothing (no LayerScope div, no error marker)
     // between the row and its cells.
-    expect(screen.getByText('Header 1').closest('th')?.parentElement?.parentElement?.tagName).toBe('THEAD')
-    expect(screen.getByText('Row 1 Col 1').closest('td')?.parentElement?.parentElement?.tagName).toBe('TBODY')
+    expect(screen.getByText('Header 1').closest('th')?.parentElement?.parentElement?.tagName).toBe(
+      'THEAD',
+    )
+    expect(
+      screen.getByText('Row 1 Col 1').closest('td')?.parentElement?.parentElement?.tagName,
+    ).toBe('TBODY')
     expect(container.querySelector('[data-adapter-error]')).toBeNull()
   }, 120000)
 
@@ -87,23 +90,29 @@ describe('Table Component (Adapter)', () => {
       <Table layer="layer-1">
         <TableThead>
           <TableTr>
-            <TableHeader layer="layer-1" sorted="asc">Name</TableHeader>
+            <TableHeader layer="layer-1" sorted="asc">
+              Name
+            </TableHeader>
             <TableHeader layer="layer-1">Loot</TableHeader>
           </TableTr>
         </TableThead>
         <TableTbody>
           <TableTr selected>
             <TableCell layer="layer-1">Zog</TableCell>
-            <TableCell layer="layer-1" variant="currency">12 GP</TableCell>
+            <TableCell layer="layer-1" variant="currency">
+              12 GP
+            </TableCell>
           </TableTr>
         </TableTbody>
         <TableTfoot>
           <TableTr>
             <TableFooter layer="layer-1">Total</TableFooter>
-            <TableFooter layer="layer-1" variant="currency">12 GP</TableFooter>
+            <TableFooter layer="layer-1" variant="currency">
+              12 GP
+            </TableFooter>
           </TableTr>
         </TableTfoot>
-      </Table>
+      </Table>,
     )
     await waitForTable(container)
     // Table parts skip LayerScope, so each cell's parent is the row itself (no wrapper div).

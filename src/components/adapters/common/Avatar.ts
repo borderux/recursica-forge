@@ -17,7 +17,8 @@ export type AvatarProps = {
    * wrapper maps these values onto the real component's own scale internally). Not intended
    * to widen to expose every native value.
    */
-  colorVariant?: 'text' | 'text-solid' | 'text-ghost' | 'icon' | 'icon-solid' | 'icon-ghost' | 'image'
+  colorVariant?:
+    'text' | 'text-solid' | 'text-ghost' | 'icon' | 'icon-solid' | 'icon-ghost' | 'image'
   sizeVariant?: 'small' | 'default' | 'large'
   layer?: ComponentLayer
   elevation?: string // e.g., "elevation-0", "elevation-1", etc.

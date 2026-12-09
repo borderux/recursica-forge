@@ -75,7 +75,7 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
       // Ignore whatever props/children a dispatcher passes through — there's no real
       // component underneath to receive them, just the "not implemented" box.
       const Fallback = React.forwardRef<unknown, any>(() =>
-        React.createElement(NoAdapterImplementation, { componentName })
+        React.createElement(NoAdapterImplementation, { componentName }),
       )
       Fallback.displayName = `NoAdapterImplementation(${componentName})`
       return Fallback as unknown as React.ComponentType<T>
@@ -127,11 +127,7 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
         : element
 
       // Contain render-time throws so one prop-contract mismatch can't blank the route.
-      return React.createElement(
-        AdapterErrorBoundary,
-        { componentName },
-        layered
-      )
+      return React.createElement(AdapterErrorBoundary, { componentName }, layered)
     })
     Wrapper.displayName = `AdapterWrapper(${componentName})`
 

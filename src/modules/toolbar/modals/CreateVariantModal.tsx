@@ -15,7 +15,12 @@ import { Modal } from '../../../components/adapters/Modal'
 import { TextField } from '../../../components/adapters/TextField'
 import { Dropdown } from '../../../components/adapters/Dropdown'
 import type { DropdownItem } from '../../../components/adapters/Dropdown'
-import { validateVariantName, validateAxisName, axisToCategoryKey, normalizeVariantName } from '../../../core/uikit/createVariantInUIKit'
+import {
+  validateVariantName,
+  validateAxisName,
+  axisToCategoryKey,
+  normalizeVariantName,
+} from '../../../core/uikit/createVariantInUIKit'
 import { toSentenceCase } from '../utils/componentToolbarUtils'
 
 export interface CreateVariantModalProps {
@@ -79,18 +84,26 @@ export function CreateVariantModal({
   }
 
   const handleConfirm = () => {
-    const resolvedAxis = showAxisField ? axisToCategoryKey(customAxisName) : axisToCategoryKey(axisName)
+    const resolvedAxis = showAxisField
+      ? axisToCategoryKey(customAxisName)
+      : axisToCategoryKey(axisName)
     const axisErr = showAxisField ? validateAxisName(customAxisName, existingAxisNames) : null
     const nameErr = validateVariantName(newName, existingVariantNames)
 
-    if (axisErr) { setAxisError(axisErr); return }
-    if (nameErr) { setNameError(nameErr); return }
+    if (axisErr) {
+      setAxisError(axisErr)
+      return
+    }
+    if (nameErr) {
+      setNameError(nameErr)
+      return
+    }
 
     onConfirm(resolvedAxis, sourceVariant, normalizeVariantName(newName))
     onClose()
   }
 
-  const sourceItems: DropdownItem[] = existingVariantNames.map(v => ({
+  const sourceItems: DropdownItem[] = existingVariantNames.map((v) => ({
     value: v,
     label: toSentenceCase(v),
   }))
@@ -112,7 +125,13 @@ export function CreateVariantModal({
       secondaryActionLabel="Cancel"
       onSecondaryAction={onClose}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_md)' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_md)',
+        }}
+      >
         {showAxisField && (
           <TextField
             label="Axis name"

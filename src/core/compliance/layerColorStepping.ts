@@ -22,7 +22,6 @@ function getCachedTokenIndex(tokens: any): TokenIndex {
   return cached
 }
 
-
 /**
  * Traces a CSS var to find the terminal --recursica_tokens_colors_* token reference.
  * Follows var() chain: brand → palette → token. Returns the token family/level
@@ -62,7 +61,7 @@ function getVarFallback(value: string): string | null {
   if (!value) return null
   const trimmed = value.trim()
   if (!trimmed.startsWith('var(')) return null
-  
+
   // Find the first comma at the top level of parentheses
   let depth = 0
   for (let i = 0; i < trimmed.length; i++) {
@@ -80,7 +79,11 @@ function getVarFallback(value: string): string | null {
 /**
  * Resolves a CSS variable to its hex value, following var() references recursively
  */
-export function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex | Map<string, any>, depth = 0): string | null {
+export function resolveCssVarToHex(
+  cssVar: string,
+  tokenIndex: TokenIndex | Map<string, any>,
+  depth = 0,
+): string | null {
   if (depth > 10) return null
   try {
     const trimmed = cssVar.trim()
@@ -125,7 +128,7 @@ export function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex | Map<
         return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
       }
     }
-  } catch { }
+  } catch {}
   return null
 }
 
@@ -133,7 +136,10 @@ export function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex | Map<
  * Finds the color family and level for a given hex value in tokens
  * Returns scale keys (e.g., "scale-01") instead of aliases, since recursica_brand.json doesn't use aliases
  */
-export function findColorFamilyAndLevel(hex: string, tokens: JsonLike): { family: string; level: string } | null {
+export function findColorFamilyAndLevel(
+  hex: string,
+  tokens: JsonLike,
+): { family: string; level: string } | null {
   const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
 
   // Search through new colors structure (colors.scale-XX.level)
@@ -147,7 +153,9 @@ export function findColorFamilyAndLevel(hex: string, tokens: JsonLike): { family
       if (level === 'alias') continue
       const tokenValue = (value as any)?.$value || value
       if (typeof tokenValue === 'string') {
-        const tokenHex = tokenValue.startsWith('#') ? tokenValue.toLowerCase() : `#${tokenValue.toLowerCase()}`
+        const tokenHex = tokenValue.startsWith('#')
+          ? tokenValue.toLowerCase()
+          : `#${tokenValue.toLowerCase()}`
         if (tokenHex === normalizedHex) {
           // Return scale key directly, not alias
           return { family: scaleKey, level }
@@ -167,7 +175,7 @@ export function findColorFamilyAndLevel(hex: string, tokens: JsonLike): { family
 export function getSteppedColor(
   hex: string,
   direction: 'darker' | 'lighter',
-  tokens: JsonLike
+  tokens: JsonLike,
 ): string | null {
   const found = findColorFamilyAndLevel(hex, tokens)
   if (!found) return null
@@ -205,7 +213,7 @@ export function getSteppedColor(
  */
 export function getAllFamilyColors(
   hex: string,
-  tokens: JsonLike
+  tokens: JsonLike,
 ): { hex: string; family: string; level: string }[] {
   const found = findColorFamilyAndLevel(hex, tokens)
   if (!found) return []
@@ -218,7 +226,7 @@ export function getAllFamilyColors(
  */
 export function getAllFamilyColorsByKey(
   family: string,
-  tokens: JsonLike
+  tokens: JsonLike,
 ): { hex: string; family: string; level: string }[] {
   const tokenIndex = getCachedTokenIndex(tokens)
   const results: { hex: string; family: string; level: string }[] = []
@@ -247,7 +255,7 @@ export function stepUntilAACompliant(
   direction: 'darker' | 'lighter',
   tokens: JsonLike,
   maxSteps: number = 10,
-  triedOpposite: boolean = false
+  triedOpposite: boolean = false,
 ): string {
   const AA = 4.5
   let currentHex = startHex
@@ -300,7 +308,10 @@ function colorDistance(hex1: string, hex2: string): number {
  * Finds the closest matching color token for a given hex value
  * Returns scale keys (e.g., "scale-01") instead of aliases, since recursica_brand.json doesn't use aliases
  */
-function findClosestColorToken(hex: string, tokens: JsonLike): { family: string; level: string } | null {
+function findClosestColorToken(
+  hex: string,
+  tokens: JsonLike,
+): { family: string; level: string } | null {
   const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
   let closest: { family: string; level: string; distance: number } | null = null
 
@@ -314,7 +325,9 @@ function findClosestColorToken(hex: string, tokens: JsonLike): { family: string;
       if (level === 'alias') continue
       const tokenValue = (value as any)?.$value || value
       if (typeof tokenValue === 'string') {
-        const tokenHex = tokenValue.startsWith('#') ? tokenValue.toLowerCase() : `#${tokenValue.toLowerCase()}`
+        const tokenHex = tokenValue.startsWith('#')
+          ? tokenValue.toLowerCase()
+          : `#${tokenValue.toLowerCase()}`
         const distance = colorDistance(normalizedHex, tokenHex)
         if (!closest || distance < closest.distance) {
           // Return scale key directly, not alias

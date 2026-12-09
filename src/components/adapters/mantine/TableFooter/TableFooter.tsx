@@ -21,18 +21,27 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableFooterProps } from '../../common/TableFooter'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableFooterProps>(function TableFooter({ children, variant, disabled, colSpan, mantine }, ref) {
-    return (
-        <Table.Td ref={ref} variant={variant as 'default' | 'currency' | undefined} disabled={disabled} colSpan={colSpan} {...mantine}>
-            {children}
-        </Table.Td>
-    )
+export default React.forwardRef<any, TableFooterProps>(function TableFooter(
+  { children, variant, disabled, colSpan, mantine },
+  ref,
+) {
+  return (
+    <Table.Td
+      ref={ref}
+      variant={variant as 'default' | 'currency' | undefined}
+      disabled={disabled}
+      colSpan={colSpan}
+      {...mantine}
+    >
+      {children}
+    </Table.Td>
+  )
 })
 
 // `variant` is excluded: Forge's wider `string` is narrowed with a cast above.
 type _Wiring = AssertWired<
-    TableFooterProps,
-    typeof Table.Td,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant'
+  TableFooterProps,
+  typeof Table.Td,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant'
 >
 const _wiringCheck: _Wiring = true

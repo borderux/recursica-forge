@@ -18,21 +18,15 @@ export default function MenuHeader({
 }: MenuHeaderProps) {
   return (
     <div className={`menu-header-section ${className}`}>
-      <button
-        className="menu-header"
-        onClick={onClick}
-      >
+      <button className="menu-header" onClick={onClick}>
         <div className="menu-header-content">
           {Icon && <Icon className="menu-header-icon" />}
           <span className="menu-header-title">{title}</span>
         </div>
         <div className="menu-header-right">
-          {selectedValue && (
-            <span className="menu-header-selected-value">{selectedValue}</span>
-          )}
+          {selectedValue && <span className="menu-header-selected-value">{selectedValue}</span>}
         </div>
       </button>
     </div>
   )
 }
-

@@ -1,19 +1,18 @@
 /**
  * Mantine Switch Implementation
- * 
+ *
  * Mantine-specific Switch component that uses CSS variables for theming.
  */
 
 import { useState, useEffect } from 'react'
 import { Switch as MantineSwitch } from '@mantine/core'
 import type { SwitchProps as AdapterSwitchProps } from '../dispatch/Switch'
-import { getComponentLevelCssVar , buildComponentCssVarPath } from '../../../utils/cssVarNames'
+import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Switch.css'
-
 
 export default function Switch({
   checked,
@@ -30,16 +29,26 @@ export default function Switch({
 }: AdapterSwitchProps) {
   const { mode } = useThemeMode()
   const [updateKey, setUpdateKey] = useState(0)
-  
+
   // Force re-render when mode changes to update CSS variable references
   useEffect(() => {
-    setUpdateKey(prev => prev + 1)
+    setUpdateKey((prev) => prev + 1)
   }, [mode])
-  
+
   // Use getComponentCssVar to build CSS var names - matches what toolbar uses
   // These will be mode-aware because buildComponentCssVarPath reads mode from document
   // Colors now nested under variants.selection-states.<sel>.properties.colors.<layer>
-  const selColor = (sel: string, prop: string) => buildComponentCssVarPath('Switch', 'variants', 'selection-states', sel, 'properties', 'colors', layer, prop)
+  const selColor = (sel: string, prop: string) =>
+    buildComponentCssVarPath(
+      'Switch',
+      'variants',
+      'selection-states',
+      sel,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
   const thumbSelectedVar = selColor('selected', 'thumb-color')
   const thumbUnselectedVar = selColor('unselected', 'thumb-color')
   const trackSelectedVar = selColor('selected', 'track-color')
@@ -52,34 +61,42 @@ export default function Switch({
   const thumbHeightVar = buildComponentCssVarPath('Switch', 'properties', 'thumb-height')
   const thumbWidthVar = buildComponentCssVarPath('Switch', 'properties', 'thumb-width')
   const trackWidthVar = buildComponentCssVarPath('Switch', 'properties', 'track-width')
-  const trackInnerPaddingVar = buildComponentCssVarPath('Switch', 'properties', 'track-inner-padding')
+  const trackInnerPaddingVar = buildComponentCssVarPath(
+    'Switch',
+    'properties',
+    'track-inner-padding',
+  )
   const thumbIconSizeVar = buildComponentCssVarPath('Switch', 'properties', 'thumb-icon-size')
   // Hardcode checkmark and x-mark for switch thumb state (as requested by user)
   const ThumbIconSelected = iconNameToReactComponent('check')
   const ThumbIconUnselected = iconNameToReactComponent('x-mark')
-  
+
   const thumbElevationVar = buildComponentCssVarPath('Switch', 'properties', 'thumb-elevation')
   const trackElevationVar = buildComponentCssVarPath('Switch', 'properties', 'track-elevation')
-  
+
   // Reactively read thumb and track elevation from CSS variables
   const [thumbElevationFromVar, setThumbElevationFromVar] = useState<string | undefined>(() => {
     if (!thumbElevationVar) return undefined
     const value = readCssVar(thumbElevationVar)
     return value ? parseElevationValue(value) : undefined
   })
-  
+
   const [trackElevationFromVar, setTrackElevationFromVar] = useState<string | undefined>(() => {
     if (!trackElevationVar) return undefined
     const value = readCssVar(trackElevationVar)
     return value ? parseElevationValue(value) : undefined
   })
-  
+
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       // Update if these CSS vars were updated or if no specific vars were specified
-      if (!detail?.cssVars || detail.cssVars.includes(thumbElevationVar) || detail.cssVars.includes(trackElevationVar)) {
+      if (
+        !detail?.cssVars ||
+        detail.cssVars.includes(thumbElevationVar) ||
+        detail.cssVars.includes(trackElevationVar)
+      ) {
         if (thumbElevationVar) {
           const value = readCssVar(thumbElevationVar)
           setThumbElevationFromVar(value ? parseElevationValue(value) : undefined)
@@ -90,9 +107,9 @@ export default function Switch({
         }
       }
     }
-    
+
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    
+
     // Also watch for direct style changes using MutationObserver
     const observer = new MutationObserver(() => {
       if (thumbElevationVar) {
@@ -108,25 +125,26 @@ export default function Switch({
       attributes: true,
       attributeFilter: ['style'],
     })
-    
+
     return () => {
       window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
       observer.disconnect()
     }
   }, [thumbElevationVar, trackElevationVar])
-  
+
   // Determine track elevation to apply - prioritize prop, then recursica_ui-kit.json
   const trackElevationBoxShadow = getElevationBoxShadow(mode, elevation ?? trackElevationFromVar)
-  
+
   // Determine thumb elevation from recursica_ui-kit.json
   const thumbElevationBoxShadow = getElevationBoxShadow(mode, thumbElevationFromVar)
-  
+
   // Calculate track height: thumb height + 2 * track inner padding
   const trackHeight = `calc(var(${thumbHeightVar}) + 2 * var(${trackInnerPaddingVar}))`
-  
+
   // Read resolved values for Mantine internal variables to avoid undefined references
-  const thumbBorderRadiusValue = readCssVarResolved(thumbBorderRadiusVar) || readCssVar(thumbBorderRadiusVar) || '0px'
-  
+  const thumbBorderRadiusValue =
+    readCssVarResolved(thumbBorderRadiusVar) || readCssVar(thumbBorderRadiusVar) || '0px'
+
   return (
     <MantineSwitch
       key={`switch-${mode}-${updateKey}`}
@@ -134,9 +152,25 @@ export default function Switch({
       onChange={(e) => onChange(e.currentTarget.checked)}
       disabled={disabled}
       thumbIcon={
-        checked
-          ? (ThumbIconSelected ? <ThumbIconSelected style={{ width: `var(${thumbIconSizeVar})`, height: `var(${thumbIconSizeVar})`, color: `var(${iconSelectedVar})` }} /> : null)
-          : (ThumbIconUnselected ? <ThumbIconUnselected style={{ width: `var(${thumbIconSizeVar})`, height: `var(${thumbIconSizeVar})`, color: `var(${iconUnselectedVar})` }} /> : null)
+        checked ? (
+          ThumbIconSelected ? (
+            <ThumbIconSelected
+              style={{
+                width: `var(${thumbIconSizeVar})`,
+                height: `var(${thumbIconSizeVar})`,
+                color: `var(${iconSelectedVar})`,
+              }}
+            />
+          ) : null
+        ) : ThumbIconUnselected ? (
+          <ThumbIconUnselected
+            style={{
+              width: `var(${thumbIconSizeVar})`,
+              height: `var(${thumbIconSizeVar})`,
+              color: `var(${iconUnselectedVar})`,
+            }}
+          />
+        ) : null
       }
       className={className}
       style={{
@@ -169,4 +203,3 @@ export default function Switch({
     />
   )
 }
-

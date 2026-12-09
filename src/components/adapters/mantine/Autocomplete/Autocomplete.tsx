@@ -31,7 +31,8 @@ import { AutoComplete as MantineAutocomplete } from '@recursica/adapter-mantine-
 import type { AutocompleteProps } from '../../common/Autocomplete'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AutocompleteProps>(function Autocomplete({
+export default React.forwardRef<any, AutocompleteProps>(function Autocomplete(
+  {
     items,
     value,
     onChange,
@@ -49,37 +50,39 @@ export default React.forwardRef<any, AutocompleteProps>(function Autocomplete({
     id,
     zIndex,
     mantine,
-}, ref) {
-    const data = items.map((item) => ({
-        value: item.value,
-        label: typeof item.label === 'string' ? item.label : undefined,
-        disabled: item.disabled,
-        leadingIcon: item.leadingIconType === 'none' ? undefined : (item.icon ?? item.leadingIcon),
-        supportingText: item.supportingText,
-    }))
+  },
+  ref,
+) {
+  const data = items.map((item) => ({
+    value: item.value,
+    label: typeof item.label === 'string' ? item.label : undefined,
+    disabled: item.disabled,
+    leadingIcon: item.leadingIconType === 'none' ? undefined : (item.icon ?? item.leadingIcon),
+    supportingText: item.supportingText,
+  }))
 
-    return (
-        <MantineAutocomplete
-            data={data}
-            value={value}
-            onChange={onChange}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            comboboxProps={zIndex !== undefined ? { zIndex } : undefined}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineAutocomplete
+      data={data}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      comboboxProps={zIndex !== undefined ? { zIndex } : undefined}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment AutocompleteProps declares a prop with no
@@ -95,19 +98,26 @@ export default React.forwardRef<any, AutocompleteProps>(function Autocomplete({
 // confirmed no real equivalent exists (no state-like field on RecursicaAutocompleteProps;
 // controlMinWidth/controlMaxWidth are Omitted from the real type, same gap as TextField's).
 type _Wiring = AssertWired<
-    AutocompleteProps,
-    typeof MantineAutocomplete,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'items'
-    | 'zIndex'
-    | 'defaultValue'
-    | 'layout'
-    | 'state'
-    | 'minWidth',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'leftSection'; trailingIcon: 'rightSection'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  AutocompleteProps,
+  typeof MantineAutocomplete,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'items'
+  | 'zIndex'
+  | 'defaultValue'
+  | 'layout'
+  | 'state'
+  | 'minWidth',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

@@ -29,7 +29,9 @@ export default function BreakpointWindowPage() {
   const grids = useMemo(() => readGrids(themeJson), [themeJson])
   const styles = useMemo(() => readStyles(themeJson), [themeJson])
   const scale = useMemo(() => readSizeScale(tokensJson), [tokensJson])
-  const [viewport, setViewport] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth))
+  const [viewport, setViewport] = useState(() =>
+    typeof window === 'undefined' ? 0 : window.innerWidth,
+  )
 
   const edges = useMemo(() => {
     const values = new Set<number>()
@@ -65,10 +67,10 @@ export default function BreakpointWindowPage() {
   }, [edges])
 
   const grid =
-    coveringRange(grids, viewport)
-    ?? grids.find((g) => g.name === 'default')
-    ?? grids.find((g) => g.name === name)
-    ?? grids[0]
+    coveringRange(grids, viewport) ??
+    grids.find((g) => g.name === 'default') ??
+    grids.find((g) => g.name === name) ??
+    grids[0]
 
   // An edit in the editor window lands in localStorage; reload so the whole var pipeline reruns
   // against it. Debounced, because a drag writes several times in a row.
@@ -92,11 +94,13 @@ export default function BreakpointWindowPage() {
   if (!grid) return null
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: `var(${genericLayerProperty(0, 'surface')})`,
-      color: text,
-    }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        background: `var(${genericLayerProperty(0, 'surface')})`,
+        color: text,
+      }}
+    >
       <GridPreview
         grid={grid}
         styles={styles}

@@ -49,14 +49,22 @@ type RealPropsOf<C> = C extends ComponentType<infer P> ? P : never
  *  renames rather than passing through unchanged. */
 type RenameMap<ForgeProps> = Partial<Record<keyof ForgeProps, string>>
 
-type CheckKey<ForgeProps, RealProps, K extends keyof ForgeProps, R extends RenameMap<ForgeProps>> =
-  K extends keyof R
-    ? R[K] extends keyof RealProps
-      ? [ForgeProps[K]] extends [RealProps[R[K]]] ? never : K // renamed to a real field, but the type doesn't match
-      : K // renamed to a name the real component doesn't actually have
-    : K extends keyof RealProps
-      ? [ForgeProps[K]] extends [RealProps[K]] ? never : K // same name, but the type doesn't match
-      : K // no real field under this name at all
+type CheckKey<
+  ForgeProps,
+  RealProps,
+  K extends keyof ForgeProps,
+  R extends RenameMap<ForgeProps>,
+> = K extends keyof R
+  ? R[K] extends keyof RealProps
+    ? [ForgeProps[K]] extends [RealProps[R[K]]]
+      ? never
+      : K // renamed to a real field, but the type doesn't match
+    : K // renamed to a name the real component doesn't actually have
+  : K extends keyof RealProps
+    ? [ForgeProps[K]] extends [RealProps[K]]
+      ? never
+      : K // same name, but the type doesn't match
+    : K // no real field under this name at all
 
 type UnwiredKeys<ForgeProps, RealProps, R extends RenameMap<ForgeProps>> = {
   [K in keyof ForgeProps]-?: CheckKey<ForgeProps, RealProps, K, R>
@@ -73,6 +81,7 @@ export type AssertWired<
   RealComponent,
   Ignore extends string = never,
   Rename extends RenameMap<ForgeProps> = {},
-> = Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore> extends never
-  ? true
-  : Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore>
+> =
+  Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore> extends never
+    ? true
+    : Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore>

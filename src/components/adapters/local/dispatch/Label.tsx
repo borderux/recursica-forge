@@ -1,6 +1,6 @@
 /**
  * Label Component Adapter
- * 
+ *
  * Unified Label component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -10,19 +10,23 @@ import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { useComponent } from '../../../hooks/useComponent'
 import { Button } from './Button'
 import { Tooltip } from './Tooltip'
-import { getComponentLevelCssVar, buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import {
+  getComponentLevelCssVar,
+  buildComponentCssVarPath,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 function isButtonOrHasClick(node: React.ReactNode): boolean {
   if (!React.isValidElement(node)) return false
-  
+
   const props = node.props as any
   if (!props) return false
 
   if (props.onClick !== undefined) return true
-  
+
   const type = node.type
   if (
     type === 'button' ||
@@ -50,7 +54,7 @@ export type LabelProps = {
   htmlFor?: string
   variant?: 'default' | 'required' | 'optional'
   size?: 'default' | 'small'
-  layout?: string  // accepts custom layout variant names
+  layout?: string // accepts custom layout variant names
   align?: 'left' | 'right'
   layer?: ComponentLayer
   className?: string
@@ -96,10 +100,22 @@ export function Label({
   const optionalFontSizeVar = getComponentTextCssVar('Label', 'optional-text', 'font-size')
   const optionalFontFamilyVar = getComponentTextCssVar('Label', 'optional-text', 'font-family')
   const optionalFontWeightVar = getComponentTextCssVar('Label', 'optional-text', 'font-weight')
-  const optionalLetterSpacingVar = getComponentTextCssVar('Label', 'optional-text', 'letter-spacing')
+  const optionalLetterSpacingVar = getComponentTextCssVar(
+    'Label',
+    'optional-text',
+    'letter-spacing',
+  )
   const optionalLineHeightVar = getComponentTextCssVar('Label', 'optional-text', 'line-height')
-  const optionalTextDecorationVar = getComponentTextCssVar('Label', 'optional-text', 'text-decoration')
-  const optionalTextTransformVar = getComponentTextCssVar('Label', 'optional-text', 'text-transform')
+  const optionalTextDecorationVar = getComponentTextCssVar(
+    'Label',
+    'optional-text',
+    'text-decoration',
+  )
+  const optionalTextTransformVar = getComponentTextCssVar(
+    'Label',
+    'optional-text',
+    'text-transform',
+  )
   const optionalTextOpacityVar = getComponentLevelCssVar('Label', 'optional-text-opacity')
 
   // State to force re-renders when text CSS variables change
@@ -109,34 +125,62 @@ export function Label({
   // Width is nested: variants.layouts.{layout}.variants.sizes.{size}.properties.width
   let widthVar: string | undefined
   const effectiveSize = size || 'default'
-  widthVar = buildComponentCssVarPath('Label', 'variants', 'layouts', layout, 'variants', 'sizes', effectiveSize, 'properties', 'width')
+  widthVar = buildComponentCssVarPath(
+    'Label',
+    'variants',
+    'layouts',
+    layout,
+    'variants',
+    'sizes',
+    effectiveSize,
+    'properties',
+    'width',
+  )
   const labelWidthVar = getComponentLevelCssVar('Label', 'label-width')
   const effectiveWidthVar = widthVar || labelWidthVar
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const textCssVars = [
-      labelFontSizeVar, labelFontFamilyVar, labelFontWeightVar, labelLetterSpacingVar,
-      labelLineHeightVar, labelTextDecorationVar, labelTextTransformVar, labelFontStyleVar,
-      optionalFontSizeVar, optionalFontFamilyVar, optionalFontWeightVar, optionalLetterSpacingVar,
-      optionalLineHeightVar, optionalTextDecorationVar, optionalTextTransformVar,
-      optionalTextOpacityVar
+      labelFontSizeVar,
+      labelFontFamilyVar,
+      labelFontWeightVar,
+      labelLetterSpacingVar,
+      labelLineHeightVar,
+      labelTextDecorationVar,
+      labelTextTransformVar,
+      labelFontStyleVar,
+      optionalFontSizeVar,
+      optionalFontFamilyVar,
+      optionalFontWeightVar,
+      optionalLetterSpacingVar,
+      optionalLineHeightVar,
+      optionalTextDecorationVar,
+      optionalTextTransformVar,
+      optionalTextOpacityVar,
     ]
 
     // Include width CSS vars in the update check
-    const widthCssVars = effectiveWidthVar ? [effectiveWidthVar, widthVar, labelWidthVar].filter(Boolean) : []
+    const widthCssVars = effectiveWidthVar
+      ? [effectiveWidthVar, widthVar, labelWidthVar].filter(Boolean)
+      : []
     const allCssVars = [...textCssVars, ...widthCssVars]
 
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       // Update if any text or width CSS var was updated
-      const shouldUpdate = !detail?.cssVars || detail.cssVars.some((cssVar: string) =>
-        allCssVars.includes(cssVar) || cssVar.includes('label') || cssVar.includes('components-label')
-      )
+      const shouldUpdate =
+        !detail?.cssVars ||
+        detail.cssVars.some(
+          (cssVar: string) =>
+            allCssVars.includes(cssVar) ||
+            cssVar.includes('label') ||
+            cssVar.includes('components-label'),
+        )
 
       if (shouldUpdate) {
         // Force re-render by updating state
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       }
     }
 
@@ -145,7 +189,7 @@ export function Label({
     // Also watch for direct style changes using MutationObserver
     const observer = new MutationObserver(() => {
       // Force re-render for text and width vars
-      setTextVarsUpdate(prev => prev + 1)
+      setTextVarsUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
@@ -157,12 +201,27 @@ export function Label({
       observer.disconnect()
     }
   }, [
-    labelFontSizeVar, labelFontFamilyVar, labelFontWeightVar, labelLetterSpacingVar,
-    labelLineHeightVar, labelTextDecorationVar, labelTextTransformVar, labelFontStyleVar,
-    optionalFontSizeVar, optionalFontFamilyVar, optionalFontWeightVar, optionalLetterSpacingVar,
-    optionalLineHeightVar, optionalTextDecorationVar, optionalTextTransformVar,
+    labelFontSizeVar,
+    labelFontFamilyVar,
+    labelFontWeightVar,
+    labelLetterSpacingVar,
+    labelLineHeightVar,
+    labelTextDecorationVar,
+    labelTextTransformVar,
+    labelFontStyleVar,
+    optionalFontSizeVar,
+    optionalFontFamilyVar,
+    optionalFontWeightVar,
+    optionalLetterSpacingVar,
+    optionalLineHeightVar,
+    optionalTextDecorationVar,
+    optionalTextTransformVar,
     optionalTextOpacityVar,
-    effectiveWidthVar, widthVar, labelWidthVar, effectiveSize, layout
+    effectiveWidthVar,
+    widthVar,
+    labelWidthVar,
+    effectiveSize,
+    layout,
   ])
 
   // Determine variant based on required prop if not explicitly set
@@ -170,10 +229,17 @@ export function Label({
 
   // Get CSS variables for colors
   // Text color and asterisk color are at component level, not variant-specific
-  const textColorVar = buildComponentCssVarPath('Label', 'properties', 'colors', layer, 'text-color')
-  const asteriskColorVar = styleVariant === 'required'
-    ? buildComponentCssVarPath('Label', 'properties', 'colors', layer, 'asterisk-color')
-    : undefined
+  const textColorVar = buildComponentCssVarPath(
+    'Label',
+    'properties',
+    'colors',
+    layer,
+    'text-color',
+  )
+  const asteriskColorVar =
+    styleVariant === 'required'
+      ? buildComponentCssVarPath('Label', 'properties', 'colors', layer, 'asterisk-color')
+      : undefined
 
   // Get CSS variables for text emphasis opacity
   const highEmphasisOpacityVar = `--recursica_brand_text-emphasis_high`
@@ -182,25 +248,40 @@ export function Label({
   const requiredIndicatorGapVar = getComponentLevelCssVar('Label', 'required-indicator-gap')
   const optionalTextGapVar = getComponentLevelCssVar('Label', 'label-optional-text-gap')
   const editIconGapVar = getComponentLevelCssVar('Label', 'edit-icon-gap')
-  const finalEditIconGap = editIconGap !== undefined
-    ? (typeof editIconGap === 'number' ? `${editIconGap}px` : editIconGap)
-    : `var(${editIconGapVar})`
-
+  const finalEditIconGap =
+    editIconGap !== undefined
+      ? typeof editIconGap === 'number'
+        ? `${editIconGap}px`
+        : editIconGap
+      : `var(${editIconGapVar})`
 
   // Handle boolean editIcon
-  const EditIconComp = editIcon === true ? iconNameToReactComponent('pencil') || iconNameToReactComponent('edit') : null
-  const finalEditIcon = editIcon === true
-    ? (EditIconComp ? <EditIconComp style={{ width: '16px', height: '16px' }} /> : null)
-    : editIcon as React.ReactNode
-
-
+  const EditIconComp =
+    editIcon === true
+      ? iconNameToReactComponent('pencil') || iconNameToReactComponent('edit')
+      : null
+  const finalEditIcon =
+    editIcon === true ? (
+      EditIconComp ? (
+        <EditIconComp style={{ width: '16px', height: '16px' }} />
+      ) : null
+    ) : (
+      (editIcon as React.ReactNode)
+    )
 
   // Get CSS variables for layout-specific spacing
   // Get CSS variables for layout-specific spacing
   let layoutStyles: Record<string, string> = {}
 
   if (layout === 'side-by-side') {
-    const minHeightVar = buildComponentCssVarPath('Label', 'variants', 'layouts', 'side-by-side', 'properties', 'min-height')
+    const minHeightVar = buildComponentCssVarPath(
+      'Label',
+      'variants',
+      'layouts',
+      'side-by-side',
+      'properties',
+      'min-height',
+    )
     // Use min-height so the label can grow with content
     layoutStyles.minHeight = `var(${minHeightVar})`
     // Use flexbox to center content vertically
@@ -214,7 +295,14 @@ export function Label({
   } else {
     // 'stacked' and any custom layout variant are treated as stacked-like: read the layout's own
     // bottom-padding generically so a user-created layout variant reflects its edited value.
-    const bottomPaddingVar = buildComponentCssVarPath('Label', 'variants', 'layouts', layout, 'properties', 'bottom-padding')
+    const bottomPaddingVar = buildComponentCssVarPath(
+      'Label',
+      'variants',
+      'layouts',
+      layout,
+      'properties',
+      'bottom-padding',
+    )
     layoutStyles.paddingBottom = `var(${bottomPaddingVar})`
   }
 
@@ -241,11 +329,13 @@ export function Label({
           fontSize: `var(${labelFontSizeVar})`,
           fontFamily: `var(${labelFontFamilyVar})`,
           fontWeight: `var(${labelFontWeightVar})`,
-          fontStyle: labelFontStyleVar ? `var(${labelFontStyleVar})` as any : 'normal',
+          fontStyle: labelFontStyleVar ? (`var(${labelFontStyleVar})` as any) : 'normal',
           letterSpacing: labelLetterSpacingVar ? `var(${labelLetterSpacingVar})` : undefined,
           lineHeight: `var(${labelLineHeightVar})`,
-          textDecoration: labelTextDecorationVar ? `var(${labelTextDecorationVar})` as any : 'none',
-          textTransform: labelTextTransformVar ? `var(${labelTextTransformVar})` as any : 'none',
+          textDecoration: labelTextDecorationVar
+            ? (`var(${labelTextDecorationVar})` as any)
+            : 'none',
+          textTransform: labelTextTransformVar ? (`var(${labelTextTransformVar})` as any) : 'none',
           textAlign: align,
           opacity: `var(${highEmphasisOpacityVar})`,
           ...layoutStyles,
@@ -253,16 +343,34 @@ export function Label({
         }}
       >
         {styleVariant === 'optional' ? (
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: layout === 'side-by-side'
-              ? (align === 'right' ? 'flex-end' : 'flex-start')
-              : (align === 'right' ? 'flex-end' : 'stretch'),
-            gap: optionalTextGapVar ? `var(${optionalTextGapVar})` : undefined,
-          }}>
-            <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: align, padding: '0.15em 0' }}>{children}</span>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems:
+                layout === 'side-by-side'
+                  ? align === 'right'
+                    ? 'flex-end'
+                    : 'flex-start'
+                  : align === 'right'
+                    ? 'flex-end'
+                    : 'stretch',
+              gap: optionalTextGapVar ? `var(${optionalTextGapVar})` : undefined,
+            }}
+          >
+            <span
+              style={{
+                display: 'block',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                textAlign: align,
+                padding: '0.15em 0',
+              }}
+            >
+              {children}
+            </span>
             <span
               style={{
                 display: 'block',
@@ -271,10 +379,16 @@ export function Label({
                 fontFamily: `var(${optionalFontFamilyVar})`,
                 fontWeight: `var(${optionalFontWeightVar})`,
                 fontStyle: 'normal',
-                letterSpacing: optionalLetterSpacingVar ? `var(${optionalLetterSpacingVar})` : undefined,
+                letterSpacing: optionalLetterSpacingVar
+                  ? `var(${optionalLetterSpacingVar})`
+                  : undefined,
                 lineHeight: `var(${optionalLineHeightVar})`,
-                textDecoration: optionalTextDecorationVar ? `var(${optionalTextDecorationVar})` as any : 'none',
-                textTransform: optionalTextTransformVar ? `var(${optionalTextTransformVar})` as any : 'none',
+                textDecoration: optionalTextDecorationVar
+                  ? (`var(${optionalTextDecorationVar})` as any)
+                  : 'none',
+                textTransform: optionalTextTransformVar
+                  ? (`var(${optionalTextTransformVar})` as any)
+                  : 'none',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -286,14 +400,26 @@ export function Label({
             </span>
           </div>
         ) : (
-          <span style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: align === 'right' ? 'flex-end' : 'flex-start',
-            width: '100%',
-            gap: finalEditIcon ? finalEditIconGap : 0
-          }}>
-            <span style={{ display: 'inline-block', verticalAlign: 'middle', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: align, padding: '0.15em 0' }}>
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: align === 'right' ? 'flex-end' : 'flex-start',
+              width: '100%',
+              gap: finalEditIcon ? finalEditIconGap : 0,
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                verticalAlign: 'middle',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                textAlign: align,
+                padding: '0.15em 0',
+              }}
+            >
               {children}
               {styleVariant === 'required' && (
                 <span
@@ -312,10 +438,23 @@ export function Label({
                   finalEditIcon
                 ) : editIconTitle ? (
                   <Tooltip label={editIconTitle} withinPortal zIndex={10000}>
-                    <Button variant="text" size="small" icon={finalEditIcon} layer={layer} onClick={onEditIconClick} />
+                    <Button
+                      variant="text"
+                      size="small"
+                      icon={finalEditIcon}
+                      layer={layer}
+                      onClick={onEditIconClick}
+                    />
                   </Tooltip>
                 ) : (
-                  <Button variant="text" size="small" icon={finalEditIcon} layer={layer} onClick={onEditIconClick} title={editIconTitle} />
+                  <Button
+                    variant="text"
+                    size="small"
+                    icon={finalEditIcon}
+                    layer={layer}
+                    onClick={onEditIconClick}
+                    title={editIconTitle}
+                  />
                 )}
               </span>
             )}
@@ -350,4 +489,3 @@ export function Label({
     </Suspense>
   )
 }
-

@@ -20,13 +20,10 @@ import {
 import type { AccordionAdapterProps } from '../../common/Accordion'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AccordionAdapterProps>(function Accordion({
-  items,
-  allowMultiple,
-  openItems,
-  onOpenItemsChange,
-  mantine,
-}, ref) {
+export default React.forwardRef<any, AccordionAdapterProps>(function Accordion(
+  { items, allowMultiple, openItems, onOpenItemsChange, mantine },
+  ref,
+) {
   // The real Accordion is a plain function component (not wrapped in React.forwardRef
   // upstream), so its exported prop type has no `ref` slot — spread `{ ref }` from an
   // `any`-typed object rather than a literal `ref={ref}` attribute to avoid a spurious
@@ -45,7 +42,12 @@ export default React.forwardRef<any, AccordionAdapterProps>(function Accordion({
       {items.map((item) => {
         const ItemIcon = item.icon
         return (
-          <MantineAccordionItem key={item.id} value={item.id} divider={item.divider} disabled={item.disabled}>
+          <MantineAccordionItem
+            key={item.id}
+            value={item.id}
+            divider={item.divider}
+            disabled={item.disabled}
+          >
             <AccordionControl leftIcon={ItemIcon ? <ItemIcon /> : undefined}>
               {item.title}
             </AccordionControl>

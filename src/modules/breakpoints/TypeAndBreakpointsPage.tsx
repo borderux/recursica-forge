@@ -16,7 +16,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
-import { genericLayerProperty, genericLayerText, palette, paletteCore, tokenOpacity } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  palette,
+  paletteCore,
+  tokenOpacity,
+} from '../../core/css/cssVarBuilder'
 import { Checkbox } from '../../components/adapters/Checkbox'
 import { Button } from '../../components/adapters/Button'
 import { TextField } from '../../components/adapters/TextField'
@@ -58,7 +64,10 @@ export type Grid = {
 }
 
 /** A breakpoint's range as plain numbers; an open end reads as 0 or Infinity. */
-export const rangeOf = (g: Grid): [number, number] => [g.minWidth ?? 0, g.maxWidth ?? Number.POSITIVE_INFINITY]
+export const rangeOf = (g: Grid): [number, number] => [
+  g.minWidth ?? 0,
+  g.maxWidth ?? Number.POSITIVE_INFINITY,
+]
 
 /**
  * A breakpoint is defined by one width: its edge. Below the base grid that edge is a ceiling, above
@@ -135,7 +144,8 @@ export const rangeLabel = (g: Grid): string => {
 export const directionOf = (g: Grid): 'down' | 'base' | 'up' =>
   g.name === DEFAULT_GRID ? 'base' : g.maxWidth != null ? 'down' : 'up'
 
-export const unwrap = (node: any) => (node && typeof node === 'object' && '$value' in node ? node.$value : node)
+export const unwrap = (node: any) =>
+  node && typeof node === 'object' && '$value' in node ? node.$value : node
 const numOf = (node: any, fallback: number) => {
   const n = Number(unwrap(node))
   return Number.isFinite(n) ? n : fallback
@@ -182,15 +192,20 @@ export function readGrids(themeJson: any): Grid[] {
   const rank = (g: Grid) => (directionOf(g) === 'down' ? -1 : directionOf(g) === 'base' ? 0 : 1)
   return grids.sort((a, b) => {
     if (rank(a) !== rank(b)) return rank(a) - rank(b)
-    return (a.maxWidth ?? a.minWidth ?? 0) - (b.maxWidth ?? b.minWidth ?? 0)  // by ceiling, else floor
+    return (a.maxWidth ?? a.minWidth ?? 0) - (b.maxWidth ?? b.minWidth ?? 0) // by ceiling, else floor
   })
 }
 
 const SAMPLE_KEY = 'recursica_type_sample_text'
-const DEFAULT_SAMPLE = 'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
+const DEFAULT_SAMPLE =
+  'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
 export function readSampleText(): string {
-  try { return localStorage.getItem(SAMPLE_KEY) || DEFAULT_SAMPLE } catch { return DEFAULT_SAMPLE }
+  try {
+    return localStorage.getItem(SAMPLE_KEY) || DEFAULT_SAMPLE
+  } catch {
+    return DEFAULT_SAMPLE
+  }
 }
 
 export type Style = { key: string; label: string; prefix: string; tag: string }
@@ -230,7 +245,11 @@ const KNOWN_ORDER = Object.keys(KNOWN)
 
 /** The key a typed name becomes. */
 const slugOf = (name: string) =>
-  name.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 
 const titleCase = (key: string) =>
   key.replace(/[-_]+/g, ' ').replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1))
@@ -244,9 +263,7 @@ export function readStyles(themeJson: any): Style[] {
       key,
       label: KNOWN[key]?.label ?? titleCase(key),
       prefix: key,
-      tag: KNOWN[key]?.tag
-        ?? typography[key]?.$extensions?.[ELEMENT_EXT]?.element
-        ?? 'p',
+      tag: KNOWN[key]?.tag ?? typography[key]?.$extensions?.[ELEMENT_EXT]?.element ?? 'p',
     }))
     .sort((a, b) => {
       const ai = KNOWN_ORDER.indexOf(a.key)
@@ -260,7 +277,10 @@ export function readStyles(themeJson: any): Style[] {
 
 /** `{tokens.font.sizes.4xl}` → `var(--recursica_tokens_font_sizes_4xl)`. */
 const refToVar = (ref: string) =>
-  `var(--recursica_${ref.replace(/^\{|\}$/g, '').split('.').join('_')})`
+  `var(--recursica_${ref
+    .replace(/^\{|\}$/g, '')
+    .split('.')
+    .join('_')})`
 
 /** Which CSS property each typography sub-property drives. */
 const CSS_PROP: Record<TypeProp, keyof React.CSSProperties> = {
@@ -342,12 +362,12 @@ export default function TypeAndBreakpointsPage() {
   useEffect(() => {
     if (!typeMenuOpen) return
     const onOutside = (e: MouseEvent) => {
-      if (typeMenuRef.current && !typeMenuRef.current.contains(e.target as Node)) setTypeMenuOpen(false)
+      if (typeMenuRef.current && !typeMenuRef.current.contains(e.target as Node))
+        setTypeMenuOpen(false)
     }
     document.addEventListener('mousedown', onOutside)
     return () => document.removeEventListener('mousedown', onOutside)
   }, [typeMenuOpen])
-
 
   // CSS vars change outside React; re-render so the samples reflect the current values.
   useEffect(() => {
@@ -361,7 +381,10 @@ export default function TypeAndBreakpointsPage() {
   }, [])
 
   useEffect(() => {
-    const close = () => { setSelectedStyles([]); setGridPanelOpen(false) }
+    const close = () => {
+      setSelectedStyles([])
+      setGridPanelOpen(false)
+    }
     window.addEventListener('closeAllPickersAndPanels', close)
     return () => window.removeEventListener('closeAllPickersAndPanels', close)
   }, [])
@@ -398,11 +421,15 @@ export default function TypeAndBreakpointsPage() {
         if (entry['column-gutter'] === undefined) entry['column-gutter'] = legacy
         delete entry[LEGACY_GUTTER]
       }
-      if (patch.maxWidth != null) entry['max-width'] = { $type: 'number', $value: clampEdge(patch.maxWidth) }
-      if (patch.minWidth != null) entry['min-width'] = { $type: 'number', $value: clampEdge(patch.minWidth) }
+      if (patch.maxWidth != null)
+        entry['max-width'] = { $type: 'number', $value: clampEdge(patch.maxWidth) }
+      if (patch.minWidth != null)
+        entry['min-width'] = { $type: 'number', $value: clampEdge(patch.minWidth) }
       if (patch.columns !== undefined) entry.columns = { $type: 'number', $value: patch.columns }
-      if (patch.rowGutter !== undefined) entry['row-gutter'] = { $type: 'number', $value: patch.rowGutter }
-      if (patch.columnGutter !== undefined) entry['column-gutter'] = { $type: 'number', $value: patch.columnGutter }
+      if (patch.rowGutter !== undefined)
+        entry['row-gutter'] = { $type: 'number', $value: patch.rowGutter }
+      if (patch.columnGutter !== undefined)
+        entry['column-gutter'] = { $type: 'number', $value: patch.columnGutter }
       if (patch.margin !== undefined) entry.margin = { $type: 'number', $value: patch.margin }
       brand['layout-grids'][name] = entry
       // Moving one edge moves the neighbour's imputed bound with it, so the ladder stays
@@ -442,7 +469,10 @@ export default function TypeAndBreakpointsPage() {
       if (!brand['layout-grids']) brand['layout-grids'] = {}
       brand['layout-grids'][name] = {
         [up ? 'min-width' : 'max-width']: { $type: 'number', $value: width },
-        columns: { $type: 'number', $value: up ? (base?.columns ?? 6) : Math.max(2, Math.round((base?.columns ?? 6) / 2)) },
+        columns: {
+          $type: 'number',
+          $value: up ? (base?.columns ?? 6) : Math.max(2, Math.round((base?.columns ?? 6) / 2)),
+        },
         'row-gutter': { $type: 'number', $value: base?.rowGutter || scale[2]?.ref || '' },
         'column-gutter': { $type: 'number', $value: base?.columnGutter || scale[2]?.ref || '' },
         margin: { $type: 'number', $value: base?.margin || scale[2]?.ref || '' },
@@ -477,8 +507,13 @@ export default function TypeAndBreakpointsPage() {
    * order is rebuilt so the tab does not jump to the end of the list.
    */
   const renameBreakpoint = (from: string, to: string) => {
-    const name = to.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-    if (!name || name === DEFAULT_GRID || name === from || grids.some((g) => g.name === name)) return
+    const name = to
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    if (!name || name === DEFAULT_GRID || name === from || grids.some((g) => g.name === name))
+      return
     commitTheme((brand) => {
       const rekey = (group: any) => {
         if (!group?.[from]) return
@@ -510,14 +545,20 @@ export default function TypeAndBreakpointsPage() {
   const saveSample = () => {
     const next = sampleDraft.trim()
     if (!next) return
-    try { localStorage.setItem(SAMPLE_KEY, next) } catch {}
+    try {
+      localStorage.setItem(SAMPLE_KEY, next)
+    } catch {}
     setSample(next)
     setSampleOpen(false)
   }
 
   /** A new style copies the body style, so it starts from something real rather than blank. */
   const addStyle = () => {
-    const key = newStyle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    const key = newStyle
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
     if (!key || styles.some((x) => x.key === key)) return
     commitTheme((brand) => {
       // Start from the style that already uses this element, so the new one is a sane variant of it.
@@ -540,9 +581,14 @@ export default function TypeAndBreakpointsPage() {
   const onAccent = 'var(--recursica_brand_palettes_core-colors_interactive_on-tone)'
 
   const PlusIcon = iconNameToReactComponent('plus')
-  const plusIcon = PlusIcon
-    ? <PlusIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />
-    : null
+  const plusIcon = PlusIcon ? (
+    <PlusIcon
+      style={{
+        width: 'var(--recursica_brand_dimensions_icons_default)',
+        height: 'var(--recursica_brand_dimensions_icons_default)',
+      }}
+    />
+  ) : null
 
   const panelCard: React.CSSProperties = {
     background: `var(${genericLayerProperty(0, 'surface')})`,
@@ -564,55 +610,99 @@ export default function TypeAndBreakpointsPage() {
 
         {/* The breakpoints, in a panel of their own */}
         <div data-recursica-layer="0" style={{ ...panelCard, marginBottom: 32 }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            gap: 12, flexWrap: 'wrap',
-            paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-            paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-            paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-            paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-            borderBottom: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+              paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+              borderBottom: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
+            }}
+          >
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               {grids.map((g) => {
                 const active = g.name === selectedBp
                 return (
-                  <button key={g.name} onClick={() => { setSelectedBp(g.name); setSelectedStyles([]) }}
+                  <button
+                    key={g.name}
+                    onClick={() => {
+                      setSelectedBp(g.name)
+                      setSelectedStyles([])
+                    }}
                     style={{
-                      padding: '8px 14px', borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
+                      padding: '8px 14px',
+                      borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
                       border: `1px solid ${active ? accent : 'transparent'}`,
                       background: active ? accent : 'transparent',
                       color: active ? onAccent : text,
-                      cursor: 'pointer', font: 'inherit', fontSize: 14, textTransform: 'capitalize',
-                    }}>
-                    {g.name}{g.name !== DEFAULT_GRID
-                      ? ` (${rangeLabel(g)})`
-                      : ''}
+                      cursor: 'pointer',
+                      font: 'inherit',
+                      fontSize: 14,
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {g.name}
+                    {g.name !== DEFAULT_GRID ? ` (${rangeLabel(g)})` : ''}
                   </button>
                 )
               })}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Button variant="outline" size="small" icon={plusIcon} layer="layer-0"
-                onClick={() => { setNewName(''); setNewWidth(''); setAdding(true) }}>Add breakpoint</Button>
-              <Button size="small" layer="layer-0"
-                onClick={() => { setGridPanelOpen(true); setSelectedStyles([]) }}>Edit grid</Button>
+              <Button
+                variant="outline"
+                size="small"
+                icon={plusIcon}
+                layer="layer-0"
+                onClick={() => {
+                  setNewName('')
+                  setNewWidth('')
+                  setAdding(true)
+                }}
+              >
+                Add breakpoint
+              </Button>
+              <Button
+                size="small"
+                layer="layer-0"
+                onClick={() => {
+                  setGridPanelOpen(true)
+                  setSelectedStyles([])
+                }}
+              >
+                Edit grid
+              </Button>
               <div ref={menuRef} style={{ position: 'relative' }}>
-                  <Button
-                    variant="text"
-                    size="small"
-                    layer="layer-0"
-                    icon={<DotsThreeOutline size={16} weight="fill" />}
-                    onClick={() => setMenuOpen((prev) => !prev)}
-                  />
+                <Button
+                  variant="text"
+                  size="small"
+                  layer="layer-0"
+                  icon={<DotsThreeOutline size={16} weight="fill" />}
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                />
                 {menuOpen && (
-                  <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 100 }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      right: 0,
+                      marginTop: 4,
+                      zIndex: 100,
+                    }}
+                  >
                     <Menu layer="layer-1">
                       <MenuItem
                         layer="layer-1"
                         leadingIcon={<ArrowSquareOut size={14} />}
                         leadingIconType="icon"
-                        onClick={() => { openInWindow(); setMenuOpen(false) }}
+                        onClick={() => {
+                          openInWindow()
+                          setMenuOpen(false)
+                        }}
                       >
                         Open window
                       </MenuItem>
@@ -622,7 +712,11 @@ export default function TypeAndBreakpointsPage() {
                           layer="layer-1"
                           leadingIcon={<PencilSimple size={14} />}
                           leadingIconType="icon"
-                          onClick={() => { setRenameTo(selectedBp); setRenaming(selectedBp); setMenuOpen(false) }}
+                          onClick={() => {
+                            setRenameTo(selectedBp)
+                            setRenaming(selectedBp)
+                            setMenuOpen(false)
+                          }}
                         >
                           Rename breakpoint
                         </MenuItem>
@@ -632,7 +726,10 @@ export default function TypeAndBreakpointsPage() {
                           layer="layer-1"
                           leadingIcon={<Trash size={14} />}
                           leadingIconType="icon"
-                          onClick={() => { setConfirmDelete(selectedBp); setMenuOpen(false) }}
+                          onClick={() => {
+                            setConfirmDelete(selectedBp)
+                            setMenuOpen(false)
+                          }}
                         >
                           Delete
                         </MenuItem>
@@ -644,26 +741,46 @@ export default function TypeAndBreakpointsPage() {
             </div>
           </div>
 
-        {/* Preview — the grid at this breakpoint, with headings set into it */}
-        {grid && (
-          <div>
-            <GridPreview
-              grid={grid}
-              styles={styles}
-              scale={scale}
-              themeJson={themeJson}
-              mode={mode}
-            />
-          </div>
-        )}
+          {/* Preview — the grid at this breakpoint, with headings set into it */}
+          {grid && (
+            <div>
+              <GridPreview
+                grid={grid}
+                styles={styles}
+                scale={scale}
+                themeJson={themeJson}
+                mode={mode}
+              />
+            </div>
+          )}
         </div>
 
         {/* Type styles for this breakpoint */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+            marginBottom: 16,
+          }}
+        >
           <h2 style={{ ...styleOf('h2'), margin: 0 }}>Type</h2>
           <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <Button variant="outline" size="small" icon={plusIcon} layer="layer-0"
-              onClick={() => { setNewStyle(''); setNewStyleTag('p'); setStyleModalOpen(true) }}>Add type style</Button>
+            <Button
+              variant="outline"
+              size="small"
+              icon={plusIcon}
+              layer="layer-0"
+              onClick={() => {
+                setNewStyle('')
+                setNewStyleTag('p')
+                setStyleModalOpen(true)
+              }}
+            >
+              Add type style
+            </Button>
             <div ref={typeMenuRef} style={{ position: 'relative' }}>
               <Button
                 variant="text"
@@ -673,13 +790,19 @@ export default function TypeAndBreakpointsPage() {
                 onClick={() => setTypeMenuOpen((prev) => !prev)}
               />
               {typeMenuOpen && (
-                <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 100 }}>
+                <div
+                  style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 100 }}
+                >
                   <Menu layer="layer-1">
                     <MenuItem
                       layer="layer-1"
                       leadingIcon={<PencilSimple size={14} />}
                       leadingIconType="icon"
-                      onClick={() => { setSampleDraft(sample); setSampleOpen(true); setTypeMenuOpen(false) }}
+                      onClick={() => {
+                        setSampleDraft(sample)
+                        setSampleOpen(true)
+                        setTypeMenuOpen(false)
+                      }}
                     >
                       Edit sample text
                     </MenuItem>
@@ -698,7 +821,8 @@ export default function TypeAndBreakpointsPage() {
               setGridPanelOpen(false)
               setSelectedStyles((prev) => {
                 const set = new Set(prev)
-                if (on) set.add(s.prefix); else set.delete(s.prefix)
+                if (on) set.add(s.prefix)
+                else set.delete(s.prefix)
                 return Array.from(set)
               })
             }
@@ -737,7 +861,13 @@ export default function TypeAndBreakpointsPage() {
                 {(() => {
                   const Tag = s.tag as any
                   return (
-                    <Tag style={styleOf(s.prefix, { themeJson, breakpoint: selectedBp, styleKey: s.key })}>
+                    <Tag
+                      style={styleOf(s.prefix, {
+                        themeJson,
+                        breakpoint: selectedBp,
+                        styleKey: s.key,
+                      })}
+                    >
                       {s.label} – {sample}
                     </Tag>
                   )
@@ -760,12 +890,16 @@ export default function TypeAndBreakpointsPage() {
         onSecondaryAction={() => setSampleDraft(DEFAULT_SAMPLE)}
         layer="layer-0"
       >
-        {sampleOpen && <Textarea
-          value={sampleDraft}
-          onChange={(e: any) => setSampleDraft(typeof e === 'string' ? e : e?.target?.value ?? '')}
-          layer="layer-1"
-          disableTopBottomMargin
-        />}
+        {sampleOpen && (
+          <Textarea
+            value={sampleDraft}
+            onChange={(e: any) =>
+              setSampleDraft(typeof e === 'string' ? e : (e?.target?.value ?? ''))
+            }
+            layer="layer-1"
+            disableTopBottomMargin
+          />
+        )}
       </Modal>
 
       <Modal
@@ -773,19 +907,23 @@ export default function TypeAndBreakpointsPage() {
         onClose={() => setRenaming(null)}
         title="Rename breakpoint"
         primaryActionLabel="Rename"
-        onPrimaryAction={() => { if (renaming) renameBreakpoint(renaming, renameTo) }}
+        onPrimaryAction={() => {
+          if (renaming) renameBreakpoint(renaming, renameTo)
+        }}
         primaryActionDisabled={!renameTo.trim() || renameTo.trim() === renaming}
         showSecondaryButton
         secondaryActionLabel="Cancel"
         onSecondaryAction={() => setRenaming(null)}
         layer="layer-0"
       >
-        {renaming && <TextField
-          label="Name"
-          value={renameTo}
-          onChange={(e: any) => setRenameTo(typeof e === 'string' ? e : e?.target?.value ?? '')}
-          layer="layer-1"
-        />}
+        {renaming && (
+          <TextField
+            label="Name"
+            value={renameTo}
+            onChange={(e: any) => setRenameTo(typeof e === 'string' ? e : (e?.target?.value ?? ''))}
+            layer="layer-1"
+          />
+        )}
       </Modal>
 
       <Modal
@@ -813,31 +951,43 @@ export default function TypeAndBreakpointsPage() {
         title="New breakpoint"
         primaryActionLabel="Create"
         onPrimaryAction={addBreakpoint}
-        primaryActionDisabled={!newName.trim() || !(Number(newWidth) > 0) || !!widthConflict || !!nameConflict}
+        primaryActionDisabled={
+          !newName.trim() || !(Number(newWidth) > 0) || !!widthConflict || !!nameConflict
+        }
         showSecondaryButton
         secondaryActionLabel="Cancel"
         onSecondaryAction={() => setAdding(false)}
         layer="layer-0"
       >
-        {adding && <><TextField
-          label="Name"
-          placeholder="e.g. mobile"
-          errorText={nameConflict ? `${nameConflict} already exists` : undefined}
-          value={newName}
-          onChange={(e: any) => setNewName(typeof e === 'string' ? e : e?.target?.value ?? '')}
-          layer="layer-1"
-        />
-        <TextField
-          label="Width (px)"
-          placeholder="e.g. 480"
-          errorText={widthConflict ? `${widthConflict.name} already ends at ${edgeOf(widthConflict)}px` : undefined}
-          value={newWidth}
-          onChange={(e: any) => {
-            const raw = typeof e === 'string' ? e : e?.target?.value ?? ''
-            setNewWidth(raw.replace(/[^0-9]/g, ''))
-          }}
-          layer="layer-1"
-        /></>}
+        {adding && (
+          <>
+            <TextField
+              label="Name"
+              placeholder="e.g. mobile"
+              errorText={nameConflict ? `${nameConflict} already exists` : undefined}
+              value={newName}
+              onChange={(e: any) =>
+                setNewName(typeof e === 'string' ? e : (e?.target?.value ?? ''))
+              }
+              layer="layer-1"
+            />
+            <TextField
+              label="Width (px)"
+              placeholder="e.g. 480"
+              errorText={
+                widthConflict
+                  ? `${widthConflict.name} already ends at ${edgeOf(widthConflict)}px`
+                  : undefined
+              }
+              value={newWidth}
+              onChange={(e: any) => {
+                const raw = typeof e === 'string' ? e : (e?.target?.value ?? '')
+                setNewWidth(raw.replace(/[^0-9]/g, ''))
+              }}
+              layer="layer-1"
+            />
+          </>
+        )}
       </Modal>
 
       <Modal
@@ -852,30 +1002,38 @@ export default function TypeAndBreakpointsPage() {
         onSecondaryAction={() => setStyleModalOpen(false)}
         layer="layer-0"
       >
-        {styleModalOpen && <><TextField
-          label="Name"
-          placeholder="e.g. lead"
-          value={newStyle}
-          onChange={(e: any) => setNewStyle(typeof e === 'string' ? e : e?.target?.value ?? '')}
-          layer="layer-1"
-        />
-        <Dropdown
-          label="Applies to"
-          items={ELEMENT_OPTIONS}
-          value={newStyleTag}
-          onChange={(v) => setNewStyleTag(v || 'p')}
-          layer="layer-1"
-          zIndex={10001}
-        /></>}
+        {styleModalOpen && (
+          <>
+            <TextField
+              label="Name"
+              placeholder="e.g. lead"
+              value={newStyle}
+              onChange={(e: any) =>
+                setNewStyle(typeof e === 'string' ? e : (e?.target?.value ?? ''))
+              }
+              layer="layer-1"
+            />
+            <Dropdown
+              label="Applies to"
+              items={ELEMENT_OPTIONS}
+              value={newStyleTag}
+              onChange={(v) => setNewStyleTag(v || 'p')}
+              layer="layer-1"
+              zIndex={10001}
+            />
+          </>
+        )}
       </Modal>
 
       <TypeStylePanel
         open={selectedStyles.length > 0}
         selectedPrefixes={selectedStyles}
         breakpoint={isDefault ? undefined : selectedBp}
-        title={`${selectedStyles.length === 1
-          ? (styles.find((x) => x.prefix === selectedStyles[0])?.label || 'Type')
-          : 'Multiple'}${isDefault ? '' : ` · ${selectedBp}`}`}
+        title={`${
+          selectedStyles.length === 1
+            ? styles.find((x) => x.prefix === selectedStyles[0])?.label || 'Type'
+            : 'Multiple'
+        }${isDefault ? '' : ` · ${selectedBp}`}`}
         onClose={() => setSelectedStyles([])}
       />
 

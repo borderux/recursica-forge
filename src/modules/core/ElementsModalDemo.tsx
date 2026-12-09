@@ -8,7 +8,15 @@ import { iconNameToReactComponent } from '../components/iconUtils'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
-import { tokenOpacity, layerProperty, layerText, elevation, state, textEmphasis, paletteCore } from '../../core/css/cssVarBuilder'
+import {
+  tokenOpacity,
+  layerProperty,
+  layerText,
+  elevation,
+  state,
+  textEmphasis,
+  paletteCore,
+} from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
 
 export default function ElementsModalDemo() {
@@ -17,7 +25,10 @@ export default function ElementsModalDemo() {
   const modeLower = mode.toLowerCase()
 
   // Helper to persist an opacity token reference to the theme JSON (updates BOTH modes)
-  const persistToThemeJson = (path: 'text-emphasis-high' | 'text-emphasis-low' | 'state-disabled', tokenKey: string) => {
+  const persistToThemeJson = (
+    path: 'text-emphasis-high' | 'text-emphasis-low' | 'state-disabled',
+    tokenKey: string,
+  ) => {
     if (!theme) return
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
@@ -112,7 +123,8 @@ export default function ElementsModalDemo() {
         const resolvedNum = parseFloat(resolvedValue)
         if (!isNaN(resolvedNum)) {
           const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-          const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+          const src =
+            (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
           for (const [key, val] of Object.entries(src)) {
             if (key.startsWith('$')) continue
             const v = (val as any)?.$value
@@ -124,7 +136,7 @@ export default function ElementsModalDemo() {
           }
         }
       }
-    } catch { }
+    } catch {}
     return null
   }
 
@@ -135,13 +147,13 @@ export default function ElementsModalDemo() {
   }
 
   const [selectedHigh, setSelectedHigh] = useState(() =>
-    getCurrentSelection(textEmphasis(modeLower, 'high'))
+    getCurrentSelection(textEmphasis(modeLower, 'high')),
   )
   const [selectedLow, setSelectedLow] = useState(() =>
-    getCurrentSelection(textEmphasis(modeLower, 'low'))
+    getCurrentSelection(textEmphasis(modeLower, 'low')),
   )
   const [selectedDisabled, setSelectedDisabled] = useState(() =>
-    getCurrentSelection(state(modeLower, 'disabled'))
+    getCurrentSelection(state(modeLower, 'disabled')),
   )
 
   // Listen for opacity changes and update dropdown values
@@ -188,28 +200,36 @@ export default function ElementsModalDemo() {
   }
 
   return (
-    <div style={{
-      backgroundColor: `var(${layerProperty(modeLower, 1, 'surface')})`,
-      border: `1px solid var(${layerProperty(modeLower, 1, 'border-color')})`,
-      borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
-      padding: `var(${layerProperty(modeLower, 1, 'padding')})`,
-      position: 'relative',
-    }}>
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-      }}>
-        <h2 style={{
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-          color: `var(${layerText(modeLower, 1, 'color')})`,
-        }}>Elements</h2>
+    <div
+      style={{
+        backgroundColor: `var(${layerProperty(modeLower, 1, 'surface')})`,
+        border: `1px solid var(${layerProperty(modeLower, 1, 'border-color')})`,
+        borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
+        padding: `var(${layerProperty(modeLower, 1, 'padding')})`,
+        position: 'relative',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+            color: `var(${layerText(modeLower, 1, 'color')})`,
+          }}
+        >
+          Elements
+        </h2>
         <div ref={editOverlayButtonRef}>
           <Button
             variant="outline"
@@ -219,7 +239,12 @@ export default function ElementsModalDemo() {
               if (editOverlayButtonRef.current && (window as any).openPalettePicker) {
                 const overlayColorVar = state(modeLower, 'overlay', 'color')
                 const overlayOpacityVar = state(modeLower, 'overlay', 'opacity')
-                  ; (window as any).openPalettePicker(editOverlayButtonRef.current, overlayColorVar, undefined, overlayOpacityVar)
+                ;(window as any).openPalettePicker(
+                  editOverlayButtonRef.current,
+                  overlayColorVar,
+                  undefined,
+                  overlayOpacityVar,
+                )
               }
             }}
           >
@@ -229,82 +254,96 @@ export default function ElementsModalDemo() {
       </div>
 
       {/* Modal demo area */}
-      <div style={{
-        position: 'relative',
-        width: '100%',
-        minHeight: '400px',
-        backgroundColor: `var(${layerProperty(modeLower, 0, 'surface')})`,
-        border: `1px solid var(${layerProperty(modeLower, 0, 'border-color')})`,
-        borderRadius: `var(${layerProperty(modeLower, 0, 'border-radius')})`,
-        padding: `var(${layerProperty(modeLower, 0, 'padding')})`,
-        overflow: 'hidden',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          minHeight: '400px',
+          backgroundColor: `var(${layerProperty(modeLower, 0, 'surface')})`,
+          border: `1px solid var(${layerProperty(modeLower, 0, 'border-color')})`,
+          borderRadius: `var(${layerProperty(modeLower, 0, 'border-radius')})`,
+          padding: `var(${layerProperty(modeLower, 0, 'padding')})`,
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         {/* Checkerboard background */}
         <div style={checkerboardStyle} />
 
         {/* Overlay */}
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundColor: `var(${state(modeLower, 'overlay', 'color')})`,
-          opacity: `var(${state(modeLower, 'overlay', 'opacity')})`,
-          zIndex: 1,
-        }} />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: `var(${state(modeLower, 'overlay', 'color')})`,
+            opacity: `var(${state(modeLower, 'overlay', 'opacity')})`,
+            zIndex: 1,
+          }}
+        />
 
         {/* Modal */}
-        <div style={{
-          position: 'relative',
-          width: '550px',
-          maxWidth: '90%',
-          minHeight: '400px',
-          backgroundColor: `var(${layerProperty(modeLower, 3, 'surface')})`,
-          border: `1px solid var(${layerProperty(modeLower, 3, 'border-color')})`,
-          borderRadius: `var(${layerProperty(modeLower, 3, 'border-radius')})`,
-          padding: 'var(--recursica_brand_dimensions_general_xl)',
-          boxShadow: `var(${elevation(modeLower, 4, 'x-axis')}) var(${elevation(modeLower, 4, 'y-axis')}) var(${elevation(modeLower, 4, 'blur')}) var(${elevation(modeLower, 4, 'spread')}) var(${elevation(modeLower, 4, 'shadow-color')})`,
-          zIndex: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
-        }}>
-          {/* Modal header */}
-          <div style={{
+        <div
+          style={{
+            position: 'relative',
+            width: '550px',
+            maxWidth: '90%',
+            minHeight: '400px',
+            backgroundColor: `var(${layerProperty(modeLower, 3, 'surface')})`,
+            border: `1px solid var(${layerProperty(modeLower, 3, 'border-color')})`,
+            borderRadius: `var(${layerProperty(modeLower, 3, 'border-radius')})`,
+            padding: 'var(--recursica_brand_dimensions_general_xl)',
+            boxShadow: `var(${elevation(modeLower, 4, 'x-axis')}) var(${elevation(modeLower, 4, 'y-axis')}) var(${elevation(modeLower, 4, 'blur')}) var(${elevation(modeLower, 4, 'spread')}) var(${elevation(modeLower, 4, 'shadow-color')})`,
+            zIndex: 2,
             display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}>
-            <h3 style={{
-              margin: 0,
-              fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
-              fontSize: 'var(--recursica_brand_typography_h3-font-size)',
-              fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
-              color: `var(${layerText(modeLower, 3, 'color')})`,
-            }}>
+            flexDirection: 'column',
+            gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          }}
+        >
+          {/* Modal header */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <h3
+              style={{
+                margin: 0,
+                fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
+                fontSize: 'var(--recursica_brand_typography_h3-font-size)',
+                fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
+                color: `var(${layerText(modeLower, 3, 'color')})`,
+              }}
+            >
               Modal title
             </h3>
             {XIcon && (
-              <div style={{
-                width: '24px',
-                height: '24px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: `var(${paletteCore(modeLower, 'interactive', 'tone')})`,
-                cursor: 'default', // Can't be closed
-              }}>
+              <div
+                style={{
+                  width: '24px',
+                  height: '24px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: `var(${paletteCore(modeLower, 'interactive', 'tone')})`,
+                  cursor: 'default', // Can't be closed
+                }}
+              >
                 <XIcon style={{ width: '16px', height: '16px' }} />
               </div>
             )}
           </div>
 
           {/* Emphasis tabs */}
-          <div style={{
-            display: 'flex',
-            gap: 'var(--recursica_brand_dimensions_general_sm)',
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--recursica_brand_dimensions_general_sm)',
+            }}
+          >
             {[
               { label: 'High emphasis', opacityVar: textEmphasis(modeLower, 'high') },
               { label: 'Low emphasis', opacityVar: textEmphasis(modeLower, 'low') },
@@ -317,9 +356,8 @@ export default function ElementsModalDemo() {
                   padding: `var(--recursica_brand_dimensions_general_sm) var(--recursica_brand_dimensions_general_md)`,
                   border: `1px solid var(${layerProperty(modeLower, 1, 'border-color')})`,
                   borderRadius: '999px', // Fully rounded pill shape
-                  backgroundColor: index === 0
-                    ? `var(${layerProperty(modeLower, 1, 'surface')})`
-                    : 'transparent',
+                  backgroundColor:
+                    index === 0 ? `var(${layerProperty(modeLower, 1, 'surface')})` : 'transparent',
                   color: `var(${layerText(modeLower, 1, 'color')})`,
                   opacity: `var(${item.opacityVar})`,
                   fontFamily: 'var(--recursica_brand_typography_body-font-family)',
@@ -337,22 +375,27 @@ export default function ElementsModalDemo() {
           </div>
 
           {/* Dropdowns */}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--recursica_brand_dimensions_gutters_vertical)',
+            }}
+          >
             <Dropdown
               label="High emphasis text / icons"
-              items={opacityOptions.map(o => ({ value: o.key, label: o.label }))}
+              items={opacityOptions.map((o) => ({ value: o.key, label: o.label }))}
               value={selectedHigh}
               onChange={(val) => {
-                const option = opacityOptions.find(o => o.key === val)
+                const option = opacityOptions.find((o) => o.key === val)
                 if (option) {
                   const tokenKey = option.key
                   const opacityCssVar = tokenOpacity(tokenKey)
                   updateCssVar(textEmphasis(modeLower, 'high'), `var(${opacityCssVar})`)
-                  updateCssVar(`--recursica_brand_modes_${otherMode}_text-emphasis_high`, `var(${opacityCssVar})`)
+                  updateCssVar(
+                    `--recursica_brand_modes_${otherMode}_text-emphasis_high`,
+                    `var(${opacityCssVar})`,
+                  )
                   persistToThemeJson('text-emphasis-high', tokenKey)
                   setSelectedHigh(val)
                 }
@@ -365,15 +408,18 @@ export default function ElementsModalDemo() {
 
             <Dropdown
               label="Low emphasis text / icons"
-              items={opacityOptions.map(o => ({ value: o.key, label: o.label }))}
+              items={opacityOptions.map((o) => ({ value: o.key, label: o.label }))}
               value={selectedLow}
               onChange={(val) => {
-                const option = opacityOptions.find(o => o.key === val)
+                const option = opacityOptions.find((o) => o.key === val)
                 if (option) {
                   const tokenKey = option.key
                   const opacityCssVar = tokenOpacity(tokenKey)
                   updateCssVar(textEmphasis(modeLower, 'low'), `var(${opacityCssVar})`)
-                  updateCssVar(`--recursica_brand_modes_${otherMode}_text-emphasis_low`, `var(${opacityCssVar})`)
+                  updateCssVar(
+                    `--recursica_brand_modes_${otherMode}_text-emphasis_low`,
+                    `var(${opacityCssVar})`,
+                  )
                   persistToThemeJson('text-emphasis-low', tokenKey)
                   setSelectedLow(val)
                 }
@@ -386,10 +432,10 @@ export default function ElementsModalDemo() {
 
             <Dropdown
               label="Disabled interactive elements"
-              items={opacityOptions.map(o => ({ value: o.key, label: o.label }))}
+              items={opacityOptions.map((o) => ({ value: o.key, label: o.label }))}
               value={selectedDisabled}
               onChange={(val) => {
-                const option = opacityOptions.find(o => o.key === val)
+                const option = opacityOptions.find((o) => o.key === val)
                 if (option) {
                   const tokenKey = option.key
                   const opacityCssVar = tokenOpacity(tokenKey)
@@ -406,22 +452,42 @@ export default function ElementsModalDemo() {
             />
 
             {/* Reset button */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+              }}
+            >
               <ResetButton
                 onReset={() => {
                   const defaultHighToken = 'solid'
                   const defaultLowToken = 'smoky'
                   const defaultDisabledToken = 'ghost'
-                  updateCssVar(textEmphasis(modeLower, 'high'), `var(--recursica_tokens_opacities_${defaultHighToken})`)
-                  updateCssVar(textEmphasis(modeLower, 'low'), `var(--recursica_tokens_opacities_${defaultLowToken})`)
-                  updateCssVar(state(modeLower, 'disabled'), `var(--recursica_tokens_opacities_${defaultDisabledToken})`)
-                  updateCssVar(textEmphasis(otherMode, 'high'), `var(--recursica_tokens_opacities_${defaultHighToken})`)
-                  updateCssVar(textEmphasis(otherMode, 'low'), `var(--recursica_tokens_opacities_${defaultLowToken})`)
-                  updateCssVar(state(otherMode, 'disabled'), `var(--recursica_tokens_opacities_${defaultDisabledToken})`)
+                  updateCssVar(
+                    textEmphasis(modeLower, 'high'),
+                    `var(--recursica_tokens_opacities_${defaultHighToken})`,
+                  )
+                  updateCssVar(
+                    textEmphasis(modeLower, 'low'),
+                    `var(--recursica_tokens_opacities_${defaultLowToken})`,
+                  )
+                  updateCssVar(
+                    state(modeLower, 'disabled'),
+                    `var(--recursica_tokens_opacities_${defaultDisabledToken})`,
+                  )
+                  updateCssVar(
+                    textEmphasis(otherMode, 'high'),
+                    `var(--recursica_tokens_opacities_${defaultHighToken})`,
+                  )
+                  updateCssVar(
+                    textEmphasis(otherMode, 'low'),
+                    `var(--recursica_tokens_opacities_${defaultLowToken})`,
+                  )
+                  updateCssVar(
+                    state(otherMode, 'disabled'),
+                    `var(--recursica_tokens_opacities_${defaultDisabledToken})`,
+                  )
                   persistToThemeJson('text-emphasis-high', defaultHighToken)
                   persistToThemeJson('text-emphasis-low', defaultLowToken)
                   persistToThemeJson('state-disabled', defaultDisabledToken)

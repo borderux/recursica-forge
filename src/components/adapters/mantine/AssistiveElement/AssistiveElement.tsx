@@ -17,22 +17,15 @@ import { AssistiveElement as MantineAssistiveElement } from '@recursica/adapter-
 import type { AssistiveElementProps } from '../../common/AssistiveElement'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AssistiveElementProps>(function AssistiveElement({
-    text,
-    variant,
-    id,
-    mantine,
-}, ref) {
-    return (
-        <MantineAssistiveElement
-            id={id}
-            assistiveVariant={variant}
-            {...mantine}
-            ref={ref}
-        >
-            {text}
-        </MantineAssistiveElement>
-    )
+export default React.forwardRef<any, AssistiveElementProps>(function AssistiveElement(
+  { text, variant, id, mantine },
+  ref,
+) {
+  return (
+    <MantineAssistiveElement id={id} assistiveVariant={variant} {...mantine} ref={ref}>
+      {text}
+    </MantineAssistiveElement>
+  )
 })
 
 // Compile-time only — fails the build the moment AssistiveElementProps declares a prop with
@@ -42,8 +35,8 @@ export default React.forwardRef<any, AssistiveElementProps>(function AssistiveEl
 // `icon` is excluded with no rename: confirmed no real slot for a caller-supplied icon node
 // exists (only the boolean `assistiveWithIcon` toggle for the component's own fixed icon).
 type _Wiring = AssertWired<
-    AssistiveElementProps,
-    typeof MantineAssistiveElement,
-    'layer' | 'mantine' | 'className' | 'style' | 'text' | 'variant' | 'icon'
+  AssistiveElementProps,
+  typeof MantineAssistiveElement,
+  'layer' | 'mantine' | 'className' | 'style' | 'text' | 'variant' | 'icon'
 >
 const _wiringCheck: _Wiring = true

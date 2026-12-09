@@ -25,7 +25,8 @@ import { NumberInput as MantineNumberInput } from '@recursica/adapter-mantine-v8
 import type { NumberInputProps } from '../../common/NumberInput'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, NumberInputProps>(function NumberInput({
+export default React.forwardRef<any, NumberInputProps>(function NumberInput(
+  {
     value,
     defaultValue,
     onChange,
@@ -51,37 +52,39 @@ export default React.forwardRef<any, NumberInputProps>(function NumberInput({
     autoFocus,
     readOnly,
     mantine,
-}, ref) {
-    return (
-        <MantineNumberInput
-            value={value}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            onKeyDown={onKeyDown}
-            onBlur={onBlur}
-            onClick={onClick}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            name={name}
-            min={min === undefined ? undefined : Number(min)}
-            max={max === undefined ? undefined : Number(max)}
-            step={step === undefined ? undefined : Number(step)}
-            autoFocus={autoFocus}
-            readOnly={readOnly}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineNumberInput
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      onClick={onClick}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      name={name}
+      min={min === undefined ? undefined : Number(min)}
+      max={max === undefined ? undefined : Number(max)}
+      step={step === undefined ? undefined : Number(step)}
+      autoFocus={autoFocus}
+      readOnly={readOnly}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment NumberInputProps declares a prop with no
@@ -93,19 +96,26 @@ export default React.forwardRef<any, NumberInputProps>(function NumberInput({
 // translation. `state` and `minWidth` are excluded with no rename and no adaptation:
 // confirmed no real equivalent exists for either (see header).
 type _Wiring = AssertWired<
-    NumberInputProps,
-    typeof MantineNumberInput,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'min'
-    | 'max'
-    | 'step'
-    | 'layout'
-    | 'state'
-    | 'minWidth',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'leftSection'; trailingIcon: 'rightSection'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  NumberInputProps,
+  typeof MantineNumberInput,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'layout'
+  | 'state'
+  | 'minWidth',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

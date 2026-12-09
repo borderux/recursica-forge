@@ -26,13 +26,21 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     const list: Array<{ name: string; value: number }> = []
     try {
       // Support both plural (sizes) and singular (size) for backwards compatibility
-      const src: any = (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
-      Object.keys(src).filter((k) => !k.startsWith('$')).forEach((k) => {
-        const v = src[k]?.$value
-        const num = typeof v === 'number' ? v : (typeof v === 'object' && v && typeof v.value === 'number' ? v.value : Number(v))
-        if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
-      })
-    } catch { }
+      const src: any =
+        (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
+      Object.keys(src)
+        .filter((k) => !k.startsWith('$'))
+        .forEach((k) => {
+          const v = src[k]?.$value
+          const num =
+            typeof v === 'number'
+              ? v
+              : typeof v === 'object' && v && typeof v.value === 'number'
+                ? v.value
+                : Number(v)
+          if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
+        })
+    } catch {}
     return list
   }, [tokensJson])
 
@@ -51,9 +59,15 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   const getVal = (name: string): number => {
     const key = name.replace('font/size/', '')
     try {
-      const v = (tokensJson as any)?.tokens?.font?.sizes?.[key]?.$value ||
+      const v =
+        (tokensJson as any)?.tokens?.font?.sizes?.[key]?.$value ||
         (tokensJson as any)?.tokens?.font?.size?.[key]?.$value
-      const num = typeof v === 'number' ? v : (typeof v === 'object' && v && typeof v.value === 'number' ? v.value : Number(v))
+      const num =
+        typeof v === 'number'
+          ? v
+          : typeof v === 'object' && v && typeof v.value === 'number'
+            ? v.value
+            : Number(v)
       return Number.isFinite(num) ? num : 16
     } catch {
       return 16
@@ -102,9 +116,14 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   }
 
   const scaleByDefault = autoScale
-  const toTitle = (s: string) => (s || '').replace(/[-_/]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()).trim()
+  const toTitle = (s: string) =>
+    (s || '')
+      .replace(/[-_/]+/g, ' ')
+      .replace(/\b\w/g, (m) => m.toUpperCase())
+      .trim()
 
-  const exampleText = "The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal."
+  const exampleText =
+    'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
@@ -119,24 +138,30 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
         const isLast = index === items.length - 1
 
         return (
-          <div key={it.name} style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto 1fr 350px',
-            gap: 0,
-            alignItems: 'stretch',
-          }}>
-            <label htmlFor={it.name} style={{
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-              minWidth: 60,
-              paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 0,
-              display: 'flex',
-              alignItems: 'center',
-            }}>
+          <div
+            key={it.name}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'auto 1fr 350px',
+              gap: 0,
+              alignItems: 'stretch',
+            }}
+          >
+            <label
+              htmlFor={it.name}
+              style={{
+                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                minWidth: 60,
+                paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 0,
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
               {label}
             </label>
             <div
@@ -155,21 +180,24 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
                 alignItems: 'center',
                 overflow: 'visible',
                 minWidth: 0,
-              }}>
+              }}
+            >
               {exampleText}
             </div>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 'var(--recursica_brand_dimensions_general_default)',
-              borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
-              paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              width: '350px',
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 'var(--recursica_brand_dimensions_general_default)',
+                borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
+                paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                width: '350px',
+              }}
+            >
               <Slider
                 min={8}
                 max={120}
@@ -187,7 +215,8 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
                 layer="layer-1"
                 layout="stacked"
                 showMinMaxInput={true}
-                valueLabel={(val: number) => `${Math.round(val)}px`} />
+                valueLabel={(val: number) => `${Math.round(val)}px`}
+              />
             </div>
           </div>
         )
@@ -195,4 +224,3 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     </div>
   )
 }
-

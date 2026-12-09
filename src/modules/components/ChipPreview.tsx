@@ -34,17 +34,14 @@ export default function ChipPreview({
     moonstone: false,
     mithril: true,
   })
-  const toggle = (key: string) =>
-    setSelected((prev) => ({ ...prev, [key]: !prev[key] }))
+  const toggle = (key: string) => setSelected((prev) => ({ ...prev, [key]: !prev[key] }))
 
   // For built-in states, keep the rich demo: unselected + selected shown together, with the
   // Error tab overlaying the error colours, driven by the real checked/error props. For a
   // custom state, every chip renders that state via the `variant` escape hatch so its property
   // edits are reflected in the preview.
   const chipStateProps = (isSelected: boolean) =>
-    isBuiltInState
-      ? { checked: isSelected, error: isError }
-      : { variant: selectedState }
+    isBuiltInState ? { checked: isSelected, error: isError } : { variant: selectedState }
 
   // Determine the actual layer to use
   const actualLayer = useMemo(() => {
@@ -61,11 +58,7 @@ export default function ChipPreview({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-start' }}>
       {/* Default (non-selectable) chips — not interactive, no selection toggle */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip
-          {...chipStateProps(false)}
-          layer={actualLayer}
-          elevation={componentElevation}
-        >
+        <Chip {...chipStateProps(false)} layer={actualLayer} elevation={componentElevation}>
           Obsidian
         </Chip>
         <Chip

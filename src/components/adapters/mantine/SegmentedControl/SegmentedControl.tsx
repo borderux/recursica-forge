@@ -34,17 +34,20 @@ import { SegmentedControl as MantineSegmentedControl } from '@recursica/adapter-
 import type { SegmentedControlAdapterProps } from '../../common/SegmentedControl'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SegmentedControlAdapterProps>(function SegmentedControl({
-  items,
-  value,
-  defaultValue,
-  onChange,
-  orientation,
-  fullWidth,
-  disabled,
-  showLabel = true,
-  mantine,
-}, ref) {
+export default React.forwardRef<any, SegmentedControlAdapterProps>(function SegmentedControl(
+  {
+    items,
+    value,
+    defaultValue,
+    onChange,
+    orientation,
+    fullWidth,
+    disabled,
+    showLabel = true,
+    mantine,
+  },
+  ref,
+) {
   const data = items.map((item) => ({
     value: item.value,
     label: item.label,

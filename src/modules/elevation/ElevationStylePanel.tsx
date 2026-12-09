@@ -34,11 +34,10 @@ function useStoredOpacity(
 ): number {
   if (!levelsArr.length || !elevation) return 84
   const key = `elevation-${levelsArr[0]}`
-  const ctrl = elevation.controls?.[(mode as 'light' | 'dark')]?.[key]
+  const ctrl = elevation.controls?.[mode as 'light' | 'dark']?.[key]
   if (ctrl?.opacity != null) return Math.round(ctrl.opacity * 100)
   return 84
 }
-
 
 export type ElevationControl = {
   blur: number
@@ -67,7 +66,11 @@ export default function ElevationStylePanel({
   elevationControls: Record<string, ElevationControl>
   availableSizeTokens: SizeToken[]
   shadowColorControl: { alphaToken: string; colorToken: string }
-  updateElevationControlsBatch: (elevationKeys: string[], property: 'blur' | 'spread' | 'offsetX' | 'offsetY' | 'opacity', value: number) => void
+  updateElevationControlsBatch: (
+    elevationKeys: string[],
+    property: 'blur' | 'spread' | 'offsetX' | 'offsetY' | 'opacity',
+    value: number,
+  ) => void
   getDirectionForLevel: (elevationKey: string) => { x: 'left' | 'right'; y: 'up' | 'down' }
   setXDirectionForSelected: (dir: 'left' | 'right') => void
   setYDirectionForSelected: (dir: 'up' | 'down') => void
@@ -85,12 +88,16 @@ export default function ElevationStylePanel({
 
   const firstKey = levelsArr.length ? `elevation-${levelsArr[0]}` : ''
   const firstCtrl = firstKey ? elevationControls[firstKey] : undefined
-  const firstDir = firstKey ? getDirectionForLevel(firstKey) : { x: 'right' as const, y: 'down' as const }
+  const firstDir = firstKey
+    ? getDirectionForLevel(firstKey)
+    : { x: 'right' as const, y: 'down' as const }
 
   const committedBlur = firstCtrl?.blur ?? 0
   const committedSpread = firstCtrl?.spread ?? 0
-  const committedOffsetX = firstDir.x === 'right' ? (firstCtrl?.offsetX ?? 0) : -(firstCtrl?.offsetX ?? 0)
-  const committedOffsetY = firstDir.y === 'down' ? (firstCtrl?.offsetY ?? 0) : -(firstCtrl?.offsetY ?? 0)
+  const committedOffsetX =
+    firstDir.x === 'right' ? (firstCtrl?.offsetX ?? 0) : -(firstCtrl?.offsetX ?? 0)
+  const committedOffsetY =
+    firstDir.y === 'down' ? (firstCtrl?.offsetY ?? 0) : -(firstCtrl?.offsetY ?? 0)
 
   const statePaletteSel = usePaletteSelection(levelsArr, elevation, mode)
   const committedOpacity = useStoredOpacity(levelsArr, elevation, mode)
@@ -154,143 +161,179 @@ export default function ElevationStylePanel({
   // Reads directly from valuesRef.current which every handler writes to
   // synchronously before calling this function, so it is never stale.
 
-  const applyFactory = React.useCallback((changedProp: 'blur' | 'spread' | 'offsetX' | 'offsetY' | 'opacity') => {
-    const v = valuesRef.current
+  const applyFactory = React.useCallback(
+    (changedProp: 'blur' | 'spread' | 'offsetX' | 'offsetY' | 'opacity') => {
+      const v = valuesRef.current
 
-    for (const lvl of levelsArr) {
-      if (lvl === 0) continue
-      const key = `elevation-${lvl}`
-      const ctrl = elevationControls[key]
-      const dir = getDirectionForLevel(key)
+      for (const lvl of levelsArr) {
+        if (lvl === 0) continue
+        const key = `elevation-${lvl}`
+        const ctrl = elevationControls[key]
+        const dir = getDirectionForLevel(key)
 
-      // For each prop, use the changed value from valuesRef; use each elevation's
-      // own committed value for all other props so multi-selection only edits one prop.
-      const blur     = changedProp === 'blur'    ? v.blur    : (ctrl?.blur    ?? 0)
-      const spread   = changedProp === 'spread'  ? v.spread  : (ctrl?.spread  ?? 0)
-      // offsetX/Y are stored as unsigned magnitude; the panel shows a signed value.
-      // The committed signed value is direction-dependent.
-      const rawOffsetX = ctrl?.offsetX ?? 0
-      const rawOffsetY = ctrl?.offsetY ?? 0
-      const committedSignedX = dir.x === 'right' ? rawOffsetX : -rawOffsetX
-      const committedSignedY = dir.y === 'down'  ? rawOffsetY : -rawOffsetY
-      const offsetX  = changedProp === 'offsetX' ? v.offsetX  : committedSignedX
-      const offsetY  = changedProp === 'offsetY' ? v.offsetY  : committedSignedY
-      const opacityNormalized = changedProp === 'opacity'
-        ? Math.max(0, Math.min(1, v.opacity / 100))
-        : Math.max(0, Math.min(1, (ctrl?.opacity ?? 0.84)))
+        // For each prop, use the changed value from valuesRef; use each elevation's
+        // own committed value for all other props so multi-selection only edits one prop.
+        const blur = changedProp === 'blur' ? v.blur : (ctrl?.blur ?? 0)
+        const spread = changedProp === 'spread' ? v.spread : (ctrl?.spread ?? 0)
+        // offsetX/Y are stored as unsigned magnitude; the panel shows a signed value.
+        // The committed signed value is direction-dependent.
+        const rawOffsetX = ctrl?.offsetX ?? 0
+        const rawOffsetY = ctrl?.offsetY ?? 0
+        const committedSignedX = dir.x === 'right' ? rawOffsetX : -rawOffsetX
+        const committedSignedY = dir.y === 'down' ? rawOffsetY : -rawOffsetY
+        const offsetX = changedProp === 'offsetX' ? v.offsetX : committedSignedX
+        const offsetY = changedProp === 'offsetY' ? v.offsetY : committedSignedY
+        const opacityNormalized =
+          changedProp === 'opacity'
+            ? Math.max(0, Math.min(1, v.opacity / 100))
+            : Math.max(0, Math.min(1, ctrl?.opacity ?? 0.84))
 
-      applyElevationShadow([lvl], mode, {
-        blur,
-        spread,
-        offsetX,
-        offsetY,
-        opacityNormalized,
-        paletteKey:   v.paletteKey,
-        paletteLevel: v.paletteLevel,
-      })
-    }
-  }, [levelsArr, mode, elevationControls, getDirectionForLevel])
+        applyElevationShadow([lvl], mode, {
+          blur,
+          spread,
+          offsetX,
+          offsetY,
+          opacityNormalized,
+          paletteKey: v.paletteKey,
+          paletteLevel: v.paletteLevel,
+        })
+      }
+    },
+    [levelsArr, mode, elevationControls, getDirectionForLevel],
+  )
 
   // ─── Blur ────────────────────────────────────────────────────────────────────
 
-  const handleBlurChange = React.useCallback((value: number) => {
-    valuesRef.current.blur = value
-    setLocalBlur(value)
-    applyFactory('blur')
-  }, [applyFactory])
+  const handleBlurChange = React.useCallback(
+    (value: number) => {
+      valuesRef.current.blur = value
+      setLocalBlur(value)
+      applyFactory('blur')
+    },
+    [applyFactory],
+  )
 
-  const handleBlurChangeCommitted = React.useCallback((value: number) => {
-    valuesRef.current.blur = value
-    setLocalBlur(null)
-    applyFactory('blur')
-    const keys = levelsArr.map(lvl => `elevation-${lvl}`)
-    updateElevationControlsBatch(keys, 'blur', value)
-  }, [levelsArr, applyFactory, updateElevationControlsBatch])
+  const handleBlurChangeCommitted = React.useCallback(
+    (value: number) => {
+      valuesRef.current.blur = value
+      setLocalBlur(null)
+      applyFactory('blur')
+      const keys = levelsArr.map((lvl) => `elevation-${lvl}`)
+      updateElevationControlsBatch(keys, 'blur', value)
+    },
+    [levelsArr, applyFactory, updateElevationControlsBatch],
+  )
 
   // ─── Spread ──────────────────────────────────────────────────────────────────
 
-  const handleSpreadChange = React.useCallback((value: number) => {
-    valuesRef.current.spread = value
-    setLocalSpread(value)
-    applyFactory('spread')
-  }, [applyFactory])
+  const handleSpreadChange = React.useCallback(
+    (value: number) => {
+      valuesRef.current.spread = value
+      setLocalSpread(value)
+      applyFactory('spread')
+    },
+    [applyFactory],
+  )
 
-  const handleSpreadChangeCommitted = React.useCallback((value: number) => {
-    valuesRef.current.spread = value
-    setLocalSpread(null)
-    applyFactory('spread')
-    const keys = levelsArr.map(lvl => `elevation-${lvl}`)
-    updateElevationControlsBatch(keys, 'spread', value)
-  }, [levelsArr, applyFactory, updateElevationControlsBatch])
+  const handleSpreadChangeCommitted = React.useCallback(
+    (value: number) => {
+      valuesRef.current.spread = value
+      setLocalSpread(null)
+      applyFactory('spread')
+      const keys = levelsArr.map((lvl) => `elevation-${lvl}`)
+      updateElevationControlsBatch(keys, 'spread', value)
+    },
+    [levelsArr, applyFactory, updateElevationControlsBatch],
+  )
 
   // ─── Offset X ────────────────────────────────────────────────────────────────
 
-  const handleOffsetXChange = React.useCallback((value: number) => {
-    valuesRef.current.offsetX = value
-    setLocalOffsetX(value)
-    applyFactory('offsetX')
-  }, [applyFactory])
+  const handleOffsetXChange = React.useCallback(
+    (value: number) => {
+      valuesRef.current.offsetX = value
+      setLocalOffsetX(value)
+      applyFactory('offsetX')
+    },
+    [applyFactory],
+  )
 
-  const handleOffsetXChangeCommitted = React.useCallback((value: number) => {
-    valuesRef.current.offsetX = value
-    setLocalOffsetX(null)
-    applyFactory('offsetX')
-    const keys = levelsArr.map(lvl => `elevation-${lvl}`)
-    updateElevationControlsBatch(keys, 'offsetX', value)
-  }, [levelsArr, applyFactory, updateElevationControlsBatch])
+  const handleOffsetXChangeCommitted = React.useCallback(
+    (value: number) => {
+      valuesRef.current.offsetX = value
+      setLocalOffsetX(null)
+      applyFactory('offsetX')
+      const keys = levelsArr.map((lvl) => `elevation-${lvl}`)
+      updateElevationControlsBatch(keys, 'offsetX', value)
+    },
+    [levelsArr, applyFactory, updateElevationControlsBatch],
+  )
 
   // ─── Offset Y ────────────────────────────────────────────────────────────────
 
-  const handleOffsetYChange = React.useCallback((value: number) => {
-    valuesRef.current.offsetY = value
-    setLocalOffsetY(value)
-    applyFactory('offsetY')
-  }, [applyFactory])
+  const handleOffsetYChange = React.useCallback(
+    (value: number) => {
+      valuesRef.current.offsetY = value
+      setLocalOffsetY(value)
+      applyFactory('offsetY')
+    },
+    [applyFactory],
+  )
 
-  const handleOffsetYChangeCommitted = React.useCallback((value: number) => {
-    valuesRef.current.offsetY = value
-    setLocalOffsetY(null)
-    applyFactory('offsetY')
-    const keys = levelsArr.map(lvl => `elevation-${lvl}`)
-    updateElevationControlsBatch(keys, 'offsetY', value)
-  }, [levelsArr, applyFactory, updateElevationControlsBatch])
+  const handleOffsetYChangeCommitted = React.useCallback(
+    (value: number) => {
+      valuesRef.current.offsetY = value
+      setLocalOffsetY(null)
+      applyFactory('offsetY')
+      const keys = levelsArr.map((lvl) => `elevation-${lvl}`)
+      updateElevationControlsBatch(keys, 'offsetY', value)
+    },
+    [levelsArr, applyFactory, updateElevationControlsBatch],
+  )
 
   // ─── Opacity ─────────────────────────────────────────────────────────────────
 
-  const handleOpacityChange = React.useCallback((value: number) => {
-    valuesRef.current.opacity = value
-    setLocalOpacity(value)
-    applyFactory('opacity')
-  }, [applyFactory])
+  const handleOpacityChange = React.useCallback(
+    (value: number) => {
+      valuesRef.current.opacity = value
+      setLocalOpacity(value)
+      applyFactory('opacity')
+    },
+    [applyFactory],
+  )
 
-  const handleOpacityChangeCommitted = React.useCallback((value: number) => {
-    valuesRef.current.opacity = value
-    setLocalOpacity(null)
-    applyFactory('opacity')
-    const keys = levelsArr.map(lvl => `elevation-${lvl}`)
-    updateElevationControlsBatch(keys, 'opacity', value / 100)
-  }, [levelsArr, applyFactory, updateElevationControlsBatch])
+  const handleOpacityChangeCommitted = React.useCallback(
+    (value: number) => {
+      valuesRef.current.opacity = value
+      setLocalOpacity(null)
+      applyFactory('opacity')
+      const keys = levelsArr.map((lvl) => `elevation-${lvl}`)
+      updateElevationControlsBatch(keys, 'opacity', value / 100)
+    },
+    [levelsArr, applyFactory, updateElevationControlsBatch],
+  )
 
   // ─── Shadow color CSS var helpers ────────────────────────────────────────────
 
-  const getShadowColorCssVar = React.useCallback((level: number): string =>
-    `--recursica_brand_modes_${mode}_elevations_elevation-${level}_shadow-color`,
-    [mode])
+  const getShadowColorCssVar = React.useCallback(
+    (level: number): string =>
+      `--recursica_brand_modes_${mode}_elevations_elevation-${level}_shadow-color`,
+    [mode],
+  )
 
   // ─── Panel chrome ────────────────────────────────────────────────────────────
 
   const panelTitle = (() => {
     if (levelsArr.length === 0) return 'Elevation'
     if (levelsArr.length === 1) return `Elevation ${levelsArr[0]}`
-    const list = levelsArr.slice().sort((a, b) => a - b).join(', ')
+    const list = levelsArr
+      .slice()
+      .sort((a, b) => a - b)
+      .join(', ')
     return `Elevations ${list}`
   })()
 
   const panelFooter = (
-    <ResetButton
-      onReset={() => revertSelected(new Set(selectedLevels))}
-      layer="layer-0"
-    />
+    <ResetButton onReset={() => revertSelected(new Set(selectedLevels))} layer="layer-0" />
   )
 
   return (
@@ -304,15 +347,22 @@ export default function ElevationStylePanel({
       zIndex={10000}
       layer="layer-0"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})` }}>
-
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})`,
+        }}
+      >
         {/* Blur */}
         <div style={{ width: '100%', margin: 0, padding: 0 }}>
           <Slider
             key={`blur-${firstKey}-${committedBlur}`}
             value={activeBlur}
             onChange={(val) => handleBlurChange(typeof val === 'number' ? val : val[0])}
-            onChangeCommitted={(val) => handleBlurChangeCommitted(typeof val === 'number' ? val : val[0])}
+            onChangeCommitted={(val) =>
+              handleBlurChangeCommitted(typeof val === 'number' ? val : val[0])
+            }
             min={0}
             max={200}
             step={1}
@@ -322,7 +372,11 @@ export default function ElevationStylePanel({
             showValueLabel={true}
             showMinMaxLabels={false}
             valueLabel={(val) => `${val}px`}
-            label={<Label layer="layer-3" layout="stacked">Blur</Label>}
+            label={
+              <Label layer="layer-3" layout="stacked">
+                Blur
+              </Label>
+            }
           />
         </div>
 
@@ -332,7 +386,9 @@ export default function ElevationStylePanel({
             key={`spread-${firstKey}-${committedSpread}`}
             value={activeSpread}
             onChange={(val) => handleSpreadChange(typeof val === 'number' ? val : val[0])}
-            onChangeCommitted={(val) => handleSpreadChangeCommitted(typeof val === 'number' ? val : val[0])}
+            onChangeCommitted={(val) =>
+              handleSpreadChangeCommitted(typeof val === 'number' ? val : val[0])
+            }
             min={0}
             max={200}
             step={1}
@@ -342,7 +398,11 @@ export default function ElevationStylePanel({
             showValueLabel={true}
             showMinMaxLabels={false}
             valueLabel={(val) => `${val}px`}
-            label={<Label layer="layer-3" layout="stacked">Spread</Label>}
+            label={
+              <Label layer="layer-3" layout="stacked">
+                Spread
+              </Label>
+            }
           />
         </div>
 
@@ -352,7 +412,9 @@ export default function ElevationStylePanel({
             key={`offsetX-${firstKey}-${committedOffsetX}`}
             value={activeOffsetX}
             onChange={(val) => handleOffsetXChange(typeof val === 'number' ? val : val[0])}
-            onChangeCommitted={(val) => handleOffsetXChangeCommitted(typeof val === 'number' ? val : val[0])}
+            onChangeCommitted={(val) =>
+              handleOffsetXChangeCommitted(typeof val === 'number' ? val : val[0])
+            }
             min={-50}
             max={50}
             step={1}
@@ -362,7 +424,11 @@ export default function ElevationStylePanel({
             showValueLabel={true}
             showMinMaxLabels={false}
             valueLabel={(val) => `${val}px`}
-            label={<Label layer="layer-3" layout="stacked">Offset X</Label>}
+            label={
+              <Label layer="layer-3" layout="stacked">
+                Offset X
+              </Label>
+            }
           />
         </div>
 
@@ -372,7 +438,9 @@ export default function ElevationStylePanel({
             key={`offsetY-${firstKey}-${committedOffsetY}`}
             value={activeOffsetY}
             onChange={(val) => handleOffsetYChange(typeof val === 'number' ? val : val[0])}
-            onChangeCommitted={(val) => handleOffsetYChangeCommitted(typeof val === 'number' ? val : val[0])}
+            onChangeCommitted={(val) =>
+              handleOffsetYChangeCommitted(typeof val === 'number' ? val : val[0])
+            }
             min={-50}
             max={50}
             step={1}
@@ -382,7 +450,11 @@ export default function ElevationStylePanel({
             showValueLabel={true}
             showMinMaxLabels={false}
             valueLabel={(val) => `${val}px`}
-            label={<Label layer="layer-3" layout="stacked">Offset Y</Label>}
+            label={
+              <Label layer="layer-3" layout="stacked">
+                Offset Y
+              </Label>
+            }
           />
         </div>
 
@@ -391,7 +463,9 @@ export default function ElevationStylePanel({
           <Slider
             value={activeOpacity}
             onChange={(val) => handleOpacityChange(typeof val === 'number' ? val : val[0])}
-            onChangeCommitted={(val) => handleOpacityChangeCommitted(typeof val === 'number' ? val : val[0])}
+            onChangeCommitted={(val) =>
+              handleOpacityChangeCommitted(typeof val === 'number' ? val : val[0])
+            }
             min={0}
             max={100}
             step={1}
@@ -401,27 +475,44 @@ export default function ElevationStylePanel({
             showValueLabel={true}
             showMinMaxLabels={false}
             valueLabel={(val) => `${val}%`}
-            label={<Label layer="layer-3" layout="stacked">Opacity</Label>}
+            label={
+              <Label layer="layer-3" layout="stacked">
+                Opacity
+              </Label>
+            }
           />
         </div>
 
         {/* Shadow color picker + light/dark mirror toggle */}
-        <div style={{ width: '100%', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div
+          style={{
+            width: '100%',
+            margin: 0,
+            padding: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
           <PaletteColorControl
             label="Shadow Color"
-            targetCssVar={levelsArr.length > 0 ? getShadowColorCssVar(levelsArr[0]) : getShadowColorCssVar(1)}
-            targetCssVars={levelsArr.length > 0 ? levelsArr.map(lvl => getShadowColorCssVar(lvl)) : [getShadowColorCssVar(1)]}
-            currentValueCssVar={statePaletteSel
-              ? `--recursica_brand_modes_${mode}_palettes_${statePaletteSel.paletteKey}_${statePaletteSel.paletteLevel}${statePaletteSel.paletteKey.startsWith('core') ? '_tone' : '_color_tone'}`
-              : undefined}
+            targetCssVar={
+              levelsArr.length > 0 ? getShadowColorCssVar(levelsArr[0]) : getShadowColorCssVar(1)
+            }
+            targetCssVars={
+              levelsArr.length > 0
+                ? levelsArr.map((lvl) => getShadowColorCssVar(lvl))
+                : [getShadowColorCssVar(1)]
+            }
+            currentValueCssVar={
+              statePaletteSel
+                ? `--recursica_brand_modes_${mode}_palettes_${statePaletteSel.paletteKey}_${statePaletteSel.paletteLevel}${statePaletteSel.paletteKey.startsWith('core') ? '_tone' : '_color_tone'}`
+                : undefined
+            }
             onSelect={onShadowColorSelect}
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Switch
-              checked={colorMirrorEnabled}
-              onChange={onToggleColorMirror}
-              layer="layer-0"
-            />
+            <Switch checked={colorMirrorEnabled} onChange={onToggleColorMirror} layer="layer-0" />
             <label
               onClick={onToggleColorMirror}
               style={{

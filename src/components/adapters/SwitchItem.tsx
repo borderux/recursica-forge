@@ -26,4 +26,6 @@ function SharedSwitchItem(props: SwitchItemProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const SwitchItem = (isLocalAdapter ? LocalSwitchItem : SharedSwitchItem) as typeof SharedSwitchItem
+export const SwitchItem = (
+  isLocalAdapter ? LocalSwitchItem : SharedSwitchItem
+) as typeof SharedSwitchItem

@@ -1,23 +1,35 @@
 /**
  * Centralized Token Reference Parser
- * 
+ *
  * Handles parsing of token references from recursica_brand.json and recursica_ui-kit.json
  * Supports multiple formats:
  * - {tokens.color.family.level}
  * - {brand.palettes...} (theme-agnostic, uses current mode from context)
  * - {brand.layers...} (theme-agnostic, uses current mode from context)
  * - {ui-kit...}
- * 
+ *
  * All brand references are theme-agnostic and use the current mode from context.
  * Theme should never be specified in the reference itself.
- * 
+ *
  * This utility centralizes all token reference parsing logic to ensure
  * consistency and make structural changes easier to manage.
  */
 
 import type { JsonLike } from '../resolvers/tokens'
 import type { TokenIndex } from '../resolvers/tokens'
-import { brandTypography, brandDimensions, layerProperty, layerText, layerInteractive, layerElement, paletteCore, palette as paletteVar, textEmphasis as textEmphasisVar, state as stateVar, elevation as elevationVar } from '../css/cssVarBuilder'
+import {
+  brandTypography,
+  brandDimensions,
+  layerProperty,
+  layerText,
+  layerInteractive,
+  layerElement,
+  paletteCore,
+  palette as paletteVar,
+  textEmphasis as textEmphasisVar,
+  state as stateVar,
+  elevation as elevationVar,
+} from '../css/cssVarBuilder'
 
 export type ParsedTokenReference = {
   type: 'token' | 'brand' | 'ui-kit' | 'unknown'
@@ -55,14 +67,14 @@ export function extractBraceContent(value: any): string | null {
   let inner = trimmed.slice(1, -1).trim()
 
   // Normalize spaces to dots and clean up the reference
-  // Handle cases like "{brand modes light palettes neutral.100. color tone}" 
+  // Handle cases like "{brand modes light palettes neutral.100. color tone}"
   // → "{brand.modes.light.palettes.neutral.100.color.tone}"
   // Also handle spaces around dots: "{ui-kit .0 . globals}" → "{ui-kit.0.globals}"
   inner = inner
-    .replace(/\s*\.\s*/g, '.')  // Remove spaces around dots first
-    .replace(/\s+/g, '.')        // Replace remaining spaces with dots
-    .replace(/\.+/g, '.')         // Collapse multiple dots to single dot
-    .replace(/^\.|\.$/g, '')      // Remove leading/trailing dots
+    .replace(/\s*\.\s*/g, '.') // Remove spaces around dots first
+    .replace(/\s+/g, '.') // Replace remaining spaces with dots
+    .replace(/\.+/g, '.') // Collapse multiple dots to single dot
+    .replace(/^\.|\.$/g, '') // Remove leading/trailing dots
 
   return inner || null
 }
@@ -72,7 +84,7 @@ export function extractBraceContent(value: any): string | null {
  */
 export function parseTokenReference(
   value: any,
-  context?: TokenReferenceContext
+  context?: TokenReferenceContext,
 ): ParsedTokenReference | null {
   const inner = extractBraceContent(value)
   if (!inner) return null
@@ -81,21 +93,27 @@ export function parseTokenReference(
 
   // Token references: {tokens.color.family.level} or {token.color.family.level}
   if (/^(tokens?|token)\./i.test(inner)) {
-    const path = inner.replace(/^(tokens?|token)\./i, '').split('.').filter(Boolean)
+    const path = inner
+      .replace(/^(tokens?|token)\./i, '')
+      .split('.')
+      .filter(Boolean)
     return {
       type: 'token',
       path,
-      resolvedPath: path.join('/')
+      resolvedPath: path.join('/'),
     }
   }
 
   // UIKit references: {ui-kit.*} or {ui-kit.*}
   if (/^ui-kit\./i.test(inner)) {
-    const path = inner.replace(/^ui-kit\./i, '').split('.').filter(Boolean)
+    const path = inner
+      .replace(/^ui-kit\./i, '')
+      .split('.')
+      .filter(Boolean)
     return {
       type: 'ui-kit',
       path,
-      resolvedPath: inner
+      resolvedPath: inner,
     }
   }
 
@@ -114,27 +132,27 @@ export function parseTokenReference(
     const parts = normalized.split('.').filter(Boolean)
 
     // Extract path parts (skip "brand" prefix)
-    const pathParts = parts.length > 0 && parts[0].toLowerCase() === 'brand'
-      ? parts.slice(1)
-      : parts
+    const pathParts =
+      parts.length > 0 && parts[0].toLowerCase() === 'brand' ? parts.slice(1) : parts
 
     // Build resolved path with current mode for internal use
-    const resolvedPath = pathParts.length > 0
-      ? `brand.modes.${currentMode}.${pathParts.join('.')}`
-      : `brand.modes.${currentMode}`
+    const resolvedPath =
+      pathParts.length > 0
+        ? `brand.modes.${currentMode}.${pathParts.join('.')}`
+        : `brand.modes.${currentMode}`
 
     return {
       type: 'brand',
       path: pathParts,
       mode: currentMode,
-      resolvedPath
+      resolvedPath,
     }
   }
 
   return {
     type: 'unknown',
     path: inner.split('.').filter(Boolean),
-    resolvedPath: inner
+    resolvedPath: inner,
   }
 }
 
@@ -144,7 +162,7 @@ export function parseTokenReference(
  */
 export function resolveTokenReferenceToCssVar(
   value: any,
-  context: TokenReferenceContext
+  context: TokenReferenceContext,
 ): string | null {
   const parsed = parseTokenReference(value, context)
   if (!parsed) return null
@@ -163,8 +181,8 @@ export function resolveTokenReferenceToCssVar(
 
     // Normalize singular category names to plural to match JSON structure
     const singularToPlural: Record<string, string> = {
-      'size': 'sizes',
-      'opacity': 'opacities',
+      size: 'sizes',
+      opacity: 'opacities',
     }
     if (segments.length >= 1 && singularToPlural[segments[0]]) {
       segments[0] = singularToPlural[segments[0]]
@@ -174,14 +192,14 @@ export function resolveTokenReferenceToCssVar(
 
   // UIKit references → CSS UIKit variables
   if (parsed.type === 'ui-kit') {
-    // Handle UIKit self-references: 
+    // Handle UIKit self-references:
     // - {ui-kit.0.globals.form.*} (with mode number)
     // - {ui-kit.components.chip.properties.*} (without mode number)
     // Normalize "ui-kit0" → "ui-kit.0" and ensure proper dot separation
     let normalized = parsed.resolvedPath || parsed.path.join('.')
     normalized = normalized
       .replace(/^ui-kit(\d+)/i, 'ui-kit.$1') // Fix "ui-kit0" → "ui-kit.0"
-      .replace(/\.+/g, '.')  // Collapse multiple dots
+      .replace(/\.+/g, '.') // Collapse multiple dots
       .replace(/^\.|\.$/g, '') // Remove leading/trailing dots
 
     const parts = normalized.split('.').filter(Boolean)
@@ -213,7 +231,7 @@ export function resolveTokenReferenceToCssVar(
 
     // Generate CSS var name by joining with underscores (escape underscores in segments)
     const pathParts = uikitPath.split('.').filter(Boolean)
-    const escapedParts = pathParts.map(seg => seg.replace(/_/g, '__'))
+    const escapedParts = pathParts.map((seg) => seg.replace(/_/g, '__'))
 
     // For both globals and component references, include mode prefix to match toCssVarName behavior
     // This ensures references like {ui-kit.globals.form.field.colors.disabled}
@@ -324,14 +342,19 @@ export function resolveTokenReferenceToCssVar(
 
     // Layer element references: layers.layer-0.elements.text.color
     // Special handling for text.emphasis.low/high → brand-level text emphasis
-    const layerElementEmphasisMatch = /^layers?\.(?:layer-)?(\d+)\.elements?\.text\.emphasis\.(low|high)$/i.exec(pathParts.join('.'))
+    const layerElementEmphasisMatch =
+      /^layers?\.(?:layer-)?(\d+)\.elements?\.text\.emphasis\.(low|high)$/i.exec(
+        pathParts.join('.'),
+      )
     if (layerElementEmphasisMatch) {
       const [, , emphasis] = layerElementEmphasisMatch
       // Text emphasis is stored at brand level, not layer-specific
       return `var(${textEmphasisVar(mode, emphasis.toLowerCase())})`
     }
 
-    const layerElementMatch = /^layers?\.(?:layer-)?(\d+)\.elements?\.(.+)$/i.exec(pathParts.join('.'))
+    const layerElementMatch = /^layers?\.(?:layer-)?(\d+)\.elements?\.(.+)$/i.exec(
+      pathParts.join('.'),
+    )
     if (layerElementMatch) {
       const layerNum = layerElementMatch[1]
       let elementPath = layerElementMatch[2].replace(/\./g, '-')
@@ -346,7 +369,10 @@ export function resolveTokenReferenceToCssVar(
 
     // Palette core-colors references with state: palettes.core-colors.interactive.default.tone
     // Also handle normalized form: palettes.core.interactive.default.tone (stale refs)
-    const paletteCoreColorsStateMatch = /^palettes?\.core(?:-colors)?\.([a-z0-9-]+)\.([a-z0-9-]+)\.(tone|on-tone)$/i.exec(pathParts.join('.'))
+    const paletteCoreColorsStateMatch =
+      /^palettes?\.core(?:-colors)?\.([a-z0-9-]+)\.([a-z0-9-]+)\.(tone|on-tone)$/i.exec(
+        pathParts.join('.'),
+      )
     if (paletteCoreColorsStateMatch) {
       const [, coreColor, coreState, type] = paletteCoreColorsStateMatch
       return `var(${paletteCore(mode, coreColor, coreState, type)})`
@@ -354,7 +380,10 @@ export function resolveTokenReferenceToCssVar(
 
     // Palette core-colors references with property: palettes.core-colors.success.tone, etc.
     // Also handle normalized form: palettes.core.success.tone (stale refs)
-    const paletteCoreColorsPropertyMatch = /^palettes?\.core(?:-colors)?\.([a-z0-9-]+)\.(tone|on-tone|interactive)$/i.exec(pathParts.join('.'))
+    const paletteCoreColorsPropertyMatch =
+      /^palettes?\.core(?:-colors)?\.([a-z0-9-]+)\.(tone|on-tone|interactive)$/i.exec(
+        pathParts.join('.'),
+      )
     if (paletteCoreColorsPropertyMatch) {
       const [, coreColor, property] = paletteCoreColorsPropertyMatch
       return `var(${paletteCore(mode, coreColor, property)})`
@@ -362,14 +391,19 @@ export function resolveTokenReferenceToCssVar(
 
     // Palette core-colors references: palettes.core-colors.alert
     // Also handle normalized form: palettes.core.alert (stale refs)
-    const paletteCoreColorsMatch = /^palettes?\.core(?:-colors)?\.(alert|warning|success|interactive|high-contrast|low-contrast)$/i.exec(pathParts.join('.'))
+    const paletteCoreColorsMatch =
+      /^palettes?\.core(?:-colors)?\.(alert|warning|success|interactive|high-contrast|low-contrast)$/i.exec(
+        pathParts.join('.'),
+      )
     if (paletteCoreColorsMatch) {
       const [, coreColor] = paletteCoreColorsMatch
       return `var(${paletteCore(mode, coreColor)})`
     }
 
     // Palette references with full path: palettes.neutral.100.color.tone or palettes.neutral.default.color.tone
-    const paletteFlexMatch = /^palettes?\.([a-z0-9-]+)\.([a-z0-9-]+)\.color\.(tone|on-tone)$/i.exec(pathParts.join('.'))
+    const paletteFlexMatch = /^palettes?\.([a-z0-9-]+)\.([a-z0-9-]+)\.color\.(tone|on-tone)$/i.exec(
+      pathParts.join('.'),
+    )
     if (paletteFlexMatch) {
       const [, paletteKey, level, type] = paletteFlexMatch
       const cssLevel = level === 'default' ? 'primary' : level
@@ -377,7 +411,9 @@ export function resolveTokenReferenceToCssVar(
     }
 
     // Palette references: palettes.neutral.100.tone (legacy format without .color.)
-    const paletteMatch = /^palettes?\.([a-z0-9-]+)\.(\d+|default|primary)\.(tone|on-tone)$/i.exec(pathParts.join('.'))
+    const paletteMatch = /^palettes?\.([a-z0-9-]+)\.(\d+|default|primary)\.(tone|on-tone)$/i.exec(
+      pathParts.join('.'),
+    )
     if (paletteMatch) {
       const [, paletteKey, level, type] = paletteMatch
       const cssLevel = level === 'default' ? 'primary' : level
@@ -385,7 +421,9 @@ export function resolveTokenReferenceToCssVar(
     }
 
     // Palette default/primary references: palettes.neutral.default or palettes.neutral.primary
-    const paletteDefaultMatch = /^palettes?\.([a-z0-9-]+)\.(default|primary)$/i.exec(pathParts.join('.'))
+    const paletteDefaultMatch = /^palettes?\.([a-z0-9-]+)\.(default|primary)$/i.exec(
+      pathParts.join('.'),
+    )
     if (paletteDefaultMatch) {
       const [, paletteKey] = paletteDefaultMatch
       return `var(${paletteVar(mode, paletteKey, 'primary', 'color_tone')})`
@@ -447,7 +485,7 @@ export function resolveTokenReferenceToCssVar(
 export function resolveTokenReferenceToValue(
   value: any,
   context: TokenReferenceContext,
-  depth = 0
+  depth = 0,
 ): any {
   if (depth > 10) return undefined
 
@@ -536,7 +574,7 @@ export function tokenReferenceUsesToken(
   value: any,
   family: string,
   level: string,
-  context?: TokenReferenceContext
+  context?: TokenReferenceContext,
 ): boolean {
   const parsed = parseTokenReference(value, context)
   if (!parsed || parsed.type !== 'token') return false
@@ -551,4 +589,3 @@ export function tokenReferenceUsesToken(
 
   return false
 }
-

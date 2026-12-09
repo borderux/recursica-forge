@@ -12,20 +12,29 @@ interface LayerDropdownProps {
   className?: string
 }
 
-export default function LayerDropdown({ selected, onSelect, open: controlledOpen, onOpenChange, className = '' }: LayerDropdownProps) {
+export default function LayerDropdown({
+  selected,
+  onSelect,
+  open: controlledOpen,
+  onOpenChange,
+  className = '',
+}: LayerDropdownProps) {
   const [internalOpen, setInternalOpen] = useState(false)
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen
   const ref = useRef<HTMLDivElement>(null)
   const { mode } = useThemeMode()
   const { theme } = useVars()
-  
-  const setOpen = useCallback((isOpen: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(isOpen)
-    } else {
-      setInternalOpen(isOpen)
-    }
-  }, [onOpenChange])
+
+  const setOpen = useCallback(
+    (isOpen: boolean) => {
+      if (onOpenChange) {
+        onOpenChange(isOpen)
+      } else {
+        setInternalOpen(isOpen)
+      }
+    },
+    [onOpenChange],
+  )
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -39,7 +48,7 @@ export default function LayerDropdown({ selected, onSelect, open: controlledOpen
       return () => document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [open, setOpen])
-  
+
   // Sync internal state with controlled prop
   useEffect(() => {
     if (controlledOpen !== undefined) {
@@ -53,11 +62,13 @@ export default function LayerDropdown({ selected, onSelect, open: controlledOpen
     const themeRoot: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
     const modes = themeRoot?.modes || themeRoot
     const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
-    const layerKeys = Object.keys(layersData).filter(key => /^layer-\d+$/.test(key)).sort((a, b) => {
-      const aNum = parseInt(a.replace('layer-', ''), 10)
-      const bNum = parseInt(b.replace('layer-', ''), 10)
-      return aNum - bNum
-    })
+    const layerKeys = Object.keys(layersData)
+      .filter((key) => /^layer-\d+$/.test(key))
+      .sort((a, b) => {
+        const aNum = parseInt(a.replace('layer-', ''), 10)
+        const bNum = parseInt(b.replace('layer-', ''), 10)
+        return aNum - bNum
+      })
     return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3'] // Fallback for initial load
   }, [theme, mode])
 
@@ -83,7 +94,7 @@ export default function LayerDropdown({ selected, onSelect, open: controlledOpen
       </button>
       {open && (
         <div className="dropdown-menu">
-          {layers.map(layer => (
+          {layers.map((layer) => (
             <button
               key={layer}
               className={`dropdown-item ${selected === layer ? 'selected' : ''}`}
@@ -100,4 +111,3 @@ export default function LayerDropdown({ selected, onSelect, open: controlledOpen
     </div>
   )
 }
-

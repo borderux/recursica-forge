@@ -3,18 +3,12 @@
     "size": {
       "icon": "resize",
       "label": "Size",
-      "options": [
-        "large",
-        "small"
-      ]
+      "options": ["large", "small"]
     },
     "orientation": {
       "icon": "arrows-out-cardinal",
       "label": "Orientation",
-      "options": [
-        "horizontal",
-        "vertical"
-      ],
+      "options": ["horizontal", "vertical"],
       "fixedOptions": true
     }
   },
@@ -27,10 +21,7 @@
           "icon": "resize",
           "label": "Indicator size",
           "propertyType": "slider",
-          "range": [
-            10,
-            100
-          ],
+          "range": [10, 100],
           "step": 1
         },
         "properties.indicator-border-radius": {
@@ -41,10 +32,7 @@
           "icon": "rows",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.completed-icon-size": {
@@ -85,10 +73,7 @@
           "icon": "arrows-left-right",
           "label": "Connector size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         }
       }
@@ -151,10 +136,7 @@
           "icon": "arrows-left-right",
           "label": "Connector size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         }
       }
@@ -191,10 +173,7 @@
           "icon": "arrows-out-line-horizontal",
           "label": "Max text width",
           "propertyType": "slider",
-          "range": [
-            40,
-            1000
-          ],
+          "range": [40, 1000],
           "step": 10
         }
       }

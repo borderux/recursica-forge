@@ -1,6 +1,6 @@
 /**
  * Menu Component Adapter
- * 
+ *
  * Unified Menu component that renders the appropriate library implementation
  * based on the current UI kit selection. Contains MenuItem components.
  */
@@ -109,4 +109,3 @@ export function Menu({
     </Suspense>
   )
 }
-

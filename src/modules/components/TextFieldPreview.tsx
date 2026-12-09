@@ -5,7 +5,6 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { h2Style } from './typographyStyles'
 
-
 interface TextFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
   selectedLayer: string // e.g., "layer-0"
@@ -30,23 +29,39 @@ export default function TextFieldPreview({
   const HeartIcon = iconNameToReactComponent('warning')
 
   // Show both layouts
-  const layoutsToShow: string[] = selectedVariants.layout
-    ? [selectedVariants.layout]
-    : ['stacked']
+  const layoutsToShow: string[] = selectedVariants.layout ? [selectedVariants.layout] : ['stacked']
 
   const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: verticalGutter,
-      width: '100%',
-      alignItems: 'flex-start'
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: verticalGutter,
+        width: '100%',
+        alignItems: 'flex-start',
+      }}
+    >
       {layoutsToShow.map((layoutVariant) => (
-        <div key={layoutVariant} style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${formVerticalGutterVar})`, width: '100%' }}>
+        <div
+          key={layoutVariant}
+          style={{
+            width: '100%',
+            maxWidth: '400px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: `var(${formVerticalGutterVar})`,
+              width: '100%',
+            }}
+          >
             {/* Default state - show two examples: one with value, one with placeholder only */}
             {state === 'default' && (
               <>
@@ -140,16 +155,19 @@ export default function TextFieldPreview({
               </>
             )}
             {/* Custom/unknown state — renders a basic field so styling changes are visible */}
-            {state !== 'default' && state !== 'error' && state !== 'disabled' && state !== 'focus' && (
-              <TextField
-                label="Forge Name"
-                placeholder="Enter artifact name..."
-                defaultValue="Obsidian Gauntlets of the Northern Keep"
-                state={state as any}
-                layout={layoutVariant as any}
-                layer={selectedLayer as any}
-              />
-            )}
+            {state !== 'default' &&
+              state !== 'error' &&
+              state !== 'disabled' &&
+              state !== 'focus' && (
+                <TextField
+                  label="Forge Name"
+                  placeholder="Enter artifact name..."
+                  defaultValue="Obsidian Gauntlets of the Northern Keep"
+                  state={state as any}
+                  layout={layoutVariant as any}
+                  layer={selectedLayer as any}
+                />
+              )}
           </div>
         </div>
       ))}

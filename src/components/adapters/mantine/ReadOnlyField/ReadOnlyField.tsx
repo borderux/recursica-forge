@@ -25,39 +25,34 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { ReadOnlyFieldProps } from '../../common/ReadOnlyField'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ReadOnlyFieldProps>(function ReadOnlyField({
-    value,
-    label,
-    layout,
-    layer,
-    required,
-    optional,
-    labelAlign,
-    labelSize,
-    id,
+export default React.forwardRef<any, ReadOnlyFieldProps>(function ReadOnlyField(
+  { value, label, layout, layer, required, optional, labelAlign, labelSize, id, editIcon, mantine },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
     editIcon,
-    mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, undefined, undefined, layer)
+    undefined,
+    undefined,
+    layer,
+  )
 
-    return (
-        <MantineReadOnlyField
-            value={value}
-            label={label}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineReadOnlyField
+      value={value}
+      label={label}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment ReadOnlyFieldProps declares a prop with no
@@ -68,16 +63,16 @@ export default React.forwardRef<any, ReadOnlyFieldProps>(function ReadOnlyField(
 // `resolveLabelActionArea` above (see header), not a straight rename. `editIconGap` has no
 // real equivalent — dropped.
 type _Wiring = AssertWired<
-    ReadOnlyFieldProps,
-    typeof MantineReadOnlyField,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'layout'
-    | 'editIcon'
-    | 'editIconGap',
-    { optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  ReadOnlyFieldProps,
+  typeof MantineReadOnlyField,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'layout'
+  | 'editIcon'
+  | 'editIconGap',
+  { optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
 >
 const _wiringCheck: _Wiring = true

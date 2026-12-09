@@ -38,13 +38,13 @@ function getSizeOrder(label: string): number {
 
   // Define size order from smallest to largest
   const sizeOrder: Record<string, number> = {
-    'none': 0,
-    'xs': 1,
-    'sm': 2,
-    'default': 3,
-    'md': 4,
-    'lg': 5,
-    'xl': 6,
+    none: 0,
+    xs: 1,
+    sm: 2,
+    default: 3,
+    md: 4,
+    lg: 5,
+    xl: 6,
     '2xl': 7,
     '3xl': 8,
     '4xl': 9,
@@ -71,17 +71,27 @@ export default function DimensionsPage() {
     const tokens: Array<{ name: string; value: number; label: string }> = []
     try {
       const src: any = (tokensJson as any)?.tokens?.sizes || (tokensJson as any)?.tokens?.size || {}
-      Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-')).forEach((k) => {
-        const raw = src[k]?.$value
-        const v = (raw && typeof raw === 'object' && typeof raw.value !== 'undefined') ? raw.value : raw
-        const num = typeof v === 'number' ? v : Number(v)
-        if (Number.isFinite(num)) {
-          const baseLabel = k.replace('-', '.')
-          const label = baseLabel === 'none' ? 'None' : baseLabel === 'default' ? 'Default' : baseLabel.endsWith('x') ? baseLabel : `${baseLabel}x`
-          tokens.push({ name: k, value: num, label })
-        }
-      })
-    } catch { }
+      Object.keys(src)
+        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+        .forEach((k) => {
+          const raw = src[k]?.$value
+          const v =
+            raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+          const num = typeof v === 'number' ? v : Number(v)
+          if (Number.isFinite(num)) {
+            const baseLabel = k.replace('-', '.')
+            const label =
+              baseLabel === 'none'
+                ? 'None'
+                : baseLabel === 'default'
+                  ? 'Default'
+                  : baseLabel.endsWith('x')
+                    ? baseLabel
+                    : `${baseLabel}x`
+            tokens.push({ name: k, value: num, label })
+          }
+        })
+    } catch {}
     return tokens.sort((a, b) => {
       // Sort by numeric value only (lowest to highest) so slider stops are in increasing order
       return a.value - b.value
@@ -108,7 +118,12 @@ export default function DimensionsPage() {
             let tokenName: string | null = null
             if (typeof tokenRef === 'string') {
               const parsed = parseTokenReference(tokenRef)
-              if (parsed && parsed.type === 'token' && parsed.path.length >= 2 && parsed.path[0] === 'sizes') {
+              if (
+                parsed &&
+                parsed.type === 'token' &&
+                parsed.path.length >= 2 &&
+                parsed.path[0] === 'sizes'
+              ) {
                 tokenName = parsed.path.slice(1).join('.')
               }
             }
@@ -124,9 +139,15 @@ export default function DimensionsPage() {
                   currentValue = parseFloat(match[1])
                 }
               }
-            } catch { }
+            } catch {}
 
-            entries.push({ path: currentPath, label: toTitleCase(key), currentToken: tokenName, cssVar: cssVarName, currentValue })
+            entries.push({
+              path: currentPath,
+              label: toTitleCase(key),
+              currentToken: tokenName,
+              cssVar: cssVarName,
+              currentValue,
+            })
           } else if (value && typeof value === 'object') {
             // Continue traversing (don't pass labelPrefix to avoid prefixing)
             traverse(value, currentPath, '')
@@ -135,7 +156,7 @@ export default function DimensionsPage() {
       }
 
       traverse(dims, [], '')
-    } catch { }
+    } catch {}
     return entries
   }, [themeJson])
 
@@ -238,7 +259,9 @@ export default function DimensionsPage() {
       }
 
       const normalizedKey = key.toLowerCase()
-      const orderIndex = sectionOrder.findIndex(orderedKey => normalizedKey === orderedKey.toLowerCase())
+      const orderIndex = sectionOrder.findIndex(
+        (orderedKey) => normalizedKey === orderedKey.toLowerCase(),
+      )
       if (orderIndex !== -1) {
         ordered[orderIndex] = key
       } else {
@@ -257,7 +280,9 @@ export default function DimensionsPage() {
     if (!dims) return
 
     // Get default dimensions from recursica_brand.json
-    const defaultRoot: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
+    const defaultRoot: any = (brandDefault as any)?.brand
+      ? (brandDefault as any).brand
+      : brandDefault
     const defaultDims = defaultRoot?.dimensions
     if (!defaultDims) return
 
@@ -308,28 +333,35 @@ export default function DimensionsPage() {
   }
 
   return (
-    <div className="container-padding" style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}>
-      <h1 style={{
-        margin: 0,
-        marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-        fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
-        fontSize: 'var(--recursica_brand_typography_h1-font-size)',
-        fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
-        letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
-        lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
-        color: `var(${genericLayerText(0, 'color')})`,
-        opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-      }}>
+    <div
+      className="container-padding"
+      style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}
+    >
+      <h1
+        style={{
+          margin: 0,
+          marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
+          fontSize: 'var(--recursica_brand_typography_h1-font-size)',
+          fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
+          letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
+          lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
+          color: `var(${genericLayerText(0, 'color')})`,
+          opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+        }}
+      >
         Dimensions
       </h1>
 
       {/* Grid layout: 2 columns, tiling sections */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 'var(--recursica_brand_dimensions_general_lg)',
-        alignItems: 'start',
-      }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 'var(--recursica_brand_dimensions_general_lg)',
+          alignItems: 'start',
+        }}
+      >
         {categoryKeys.map((category) => {
           const categoryEntries = groupedDimensions[category]
           if (categoryEntries.length === 0) return null
@@ -346,28 +378,31 @@ export default function DimensionsPage() {
               }}
             >
               {/* Header */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              }}>
-                <h2 style={{
-                  margin: 0,
-                  fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-                  fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-                  fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-                  letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-                  lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-                  color: `var(${genericLayerText(0, 'color')})`,
-                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                }}>
-                  {category.toLowerCase() === 'border-radii' ? 'Border Radius' : toTitleCase(category)}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                }}
+              >
+                <h2
+                  style={{
+                    margin: 0,
+                    fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+                    fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+                    fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+                    letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+                    lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+                    color: `var(${genericLayerText(0, 'color')})`,
+                    opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                  }}
+                >
+                  {category.toLowerCase() === 'border-radii'
+                    ? 'Border Radius'
+                    : toTitleCase(category)}
                 </h2>
-                <ResetButton
-                  onReset={() => handleReset(category)}
-                  layer="layer-0"
-                />
+                <ResetButton onReset={() => handleReset(category)} layer="layer-0" />
               </div>
 
               {/* Rows */}
@@ -376,14 +411,21 @@ export default function DimensionsPage() {
                   const isNone = entry.label.toLowerCase() === 'none'
 
                   // Find current token index based on pixel value - always ensure it's an integer
-                  const baseTokenIndex = sliderValues[entry.cssVar] ?? findClosestTokenIndex(entry.currentValue)
+                  const baseTokenIndex =
+                    sliderValues[entry.cssVar] ?? findClosestTokenIndex(entry.currentValue)
                   const currentTokenIndex = Math.round(baseTokenIndex)
-                  const clampedTokenIndex = Math.max(0, Math.min(availableSizeTokens.length - 1, currentTokenIndex))
+                  const clampedTokenIndex = Math.max(
+                    0,
+                    Math.min(availableSizeTokens.length - 1, currentTokenIndex),
+                  )
 
                   // Get value label function - always round to get discrete token
                   const getValueLabel = (value: number) => {
                     const roundedIdx = Math.round(value)
-                    const clampedIdx = Math.max(0, Math.min(availableSizeTokens.length - 1, roundedIdx))
+                    const clampedIdx = Math.max(
+                      0,
+                      Math.min(availableSizeTokens.length - 1, roundedIdx),
+                    )
                     const token = availableSizeTokens[clampedIdx]
                     return token?.label || '—'
                   }
@@ -400,7 +442,10 @@ export default function DimensionsPage() {
                         // Round to nearest integer to ensure we only use discrete token indices
                         const idx = Math.round(rawIdx)
                         // Clamp to valid range
-                        const clampedIdx = Math.max(0, Math.min(availableSizeTokens.length - 1, idx))
+                        const clampedIdx = Math.max(
+                          0,
+                          Math.min(availableSizeTokens.length - 1, idx),
+                        )
                         setSliderValues((prev) => ({ ...prev, [entry.cssVar]: clampedIdx }))
                       }}
                       onChangeCommitted={(val) => {
@@ -408,7 +453,10 @@ export default function DimensionsPage() {
                         // Round to nearest integer to ensure we only use discrete token indices
                         const idx = Math.round(rawIdx)
                         // Clamp to valid range
-                        const clampedIdx = Math.max(0, Math.min(availableSizeTokens.length - 1, idx))
+                        const clampedIdx = Math.max(
+                          0,
+                          Math.min(availableSizeTokens.length - 1, idx),
+                        )
                         updateDimension(entry.path, clampedIdx)
                         setSliderValues((prev) => {
                           const next = { ...prev }
@@ -419,10 +467,14 @@ export default function DimensionsPage() {
                       min={0}
                       max={availableSizeTokens.length - 1}
                       type="discrete"
-                step={1}
+                      step={1}
                       layer="layer-0"
                       layout="side-by-side"
-                      label={<Label layer="layer-0" layout="side-by-side" size="small">{toTitleCase(entry.label)}</Label>}
+                      label={
+                        <Label layer="layer-0" layout="side-by-side" size="small">
+                          {toTitleCase(entry.label)}
+                        </Label>
+                      }
                       showInput={false}
                       showValueLabel={true}
                       valueLabel={getValueLabel}

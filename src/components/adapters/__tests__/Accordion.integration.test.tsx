@@ -20,9 +20,7 @@ describe('Accordion Integration', () => {
   beforeAll(async () => {
     // Pre-warm all provider module imports so useState initialisers in UnifiedThemeProvider
     // read from cache synchronously and isLoading starts as false.
-    await Promise.all([
-      import('@mantine/core'),
-    ])
+    await Promise.all([import('@mantine/core')])
     // Eagerly resolve the lazy import so <Suspense> never suspends during tests.
     await preloadComponent('mantine', 'Accordion')
   })
@@ -48,7 +46,7 @@ describe('Accordion Integration', () => {
             />
           </UnifiedThemeProvider>
         </ThemeModeProvider>
-      </UiKitProvider>
+      </UiKitProvider>,
     )
   }
 
@@ -57,11 +55,14 @@ describe('Accordion Integration', () => {
   // Mantine's CSS-in-JS is synchronous/blocking in JSDOM (~70s first cold render),
   // so the waitFor timeout must exceed that.
   const waitForAccordion = async (container: HTMLElement, kit: 'mantine') => {
-    return await waitFor(() => {
-      const el = container.querySelector(`.${kit}-Accordion-root`)
-      if (!el) throw new Error(`${kit} Accordion not found`)
-      return el
-    }, { timeout: 90000 })
+    return await waitFor(
+      () => {
+        const el = container.querySelector(`.${kit}-Accordion-root`)
+        if (!el) throw new Error(`${kit} Accordion not found`)
+        return el
+      },
+      { timeout: 90000 },
+    )
   }
 
   it('renders Mantine accordion when Mantine is selected', async () => {

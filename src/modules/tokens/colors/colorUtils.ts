@@ -8,7 +8,9 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } {
   let h = (hex || '').trim()
   if (!h.startsWith('#')) h = '#' + h
   if (h.length === 4) {
-    const r = h[1], g = h[2], b = h[3]
+    const r = h[1],
+      g = h[2],
+      b = h[3]
     h = `#${r}${r}${g}${g}${b}${b}`
   }
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
@@ -22,12 +24,15 @@ export function rgbToHexSafe(r: number, g: number, b: number): string {
 }
 
 export function rgbToHsv(r: number, g: number, b: number): { h: number; s: number; v: number } {
-  r /= 255; g /= 255; b /= 255
-  const max = Math.max(r, g, b), min = Math.min(r, g, b)
+  r /= 255
+  g /= 255
+  b /= 255
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b)
   const d = max - min
   let h = 0
   if (d === 0) h = 0
-  else if (max === r) h = ((g - b) / d + (g < b ? 6 : 0))
+  else if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
   else if (max === g) h = (b - r) / d + 2
   else h = (r - g) / d + 4
   h *= 60
@@ -40,13 +45,34 @@ export function hsvToRgb(h: number, s: number, v: number): { r: number; g: numbe
   const c = v * s
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
   const m = v - c
-  let r1 = 0, g1 = 0, b1 = 0
-  if (0 <= h && h < 60) { r1 = c; g1 = x; b1 = 0 }
-  else if (60 <= h && h < 120) { r1 = x; g1 = c; b1 = 0 }
-  else if (120 <= h && h < 180) { r1 = 0; g1 = c; b1 = x }
-  else if (180 <= h && h < 240) { r1 = 0; g1 = x; b1 = c }
-  else if (240 <= h && h < 300) { r1 = x; g1 = 0; b1 = c }
-  else { r1 = c; g1 = 0; b1 = x }
+  let r1 = 0,
+    g1 = 0,
+    b1 = 0
+  if (0 <= h && h < 60) {
+    r1 = c
+    g1 = x
+    b1 = 0
+  } else if (60 <= h && h < 120) {
+    r1 = x
+    g1 = c
+    b1 = 0
+  } else if (120 <= h && h < 180) {
+    r1 = 0
+    g1 = c
+    b1 = x
+  } else if (180 <= h && h < 240) {
+    r1 = 0
+    g1 = x
+    b1 = c
+  } else if (240 <= h && h < 300) {
+    r1 = x
+    g1 = 0
+    b1 = c
+  } else {
+    r1 = c
+    g1 = 0
+    b1 = x
+  }
   const r = (r1 + m) * 255
   const g = (g1 + m) * 255
   const b = (b1 + m) * 255
@@ -64,7 +90,10 @@ export function hsvToHex(h: number, s: number, v: number): string {
 }
 
 export function toTitleCase(label: string): string {
-  return (label || '').replace(/[-_/]+/g, ' ').replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()).trim()
+  return (label || '')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase())
+    .trim()
 }
 
 export function toKebabCase(label: string): string {
@@ -94,4 +123,3 @@ export function fallbackHueNameFromHex(hex: string): string {
   if (hue < 330) return 'Violet'
   return 'Magenta'
 }
-

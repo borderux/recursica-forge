@@ -41,7 +41,7 @@ const LAYER_REF = /layers\.layer-(\d+)/g
 const TOP_LAYER = LAYERS.length - 1
 
 const layerNumber = (layer: string): number => Number(LAYER_KEY.exec(layer)?.[1] ?? 0)
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)))
+const clone = <T>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)))
 
 /**
  * Moves every layer reference in a value by `distance` layers, stopping at the top layer.
@@ -51,7 +51,10 @@ export function shiftLayerRefs<T>(value: T, distance: number): T {
   if (distance === 0) return value
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') {
-      return v.replace(LAYER_REF, (_m, n) => `layers.layer-${Math.min(Number(n) + distance, TOP_LAYER)}`)
+      return v.replace(
+        LAYER_REF,
+        (_m, n) => `layers.layer-${Math.min(Number(n) + distance, TOP_LAYER)}`,
+      )
     }
     if (Array.isArray(v)) return v.map(walk)
     if (v && typeof v === 'object') {
@@ -93,7 +96,8 @@ export function expandLayers<T>(uikit: T): T {
       for (const layer of LAYERS) {
         const distance = layerNumber(layer) - layerNumber(BASE_LAYER)
         const merged: Record<string, unknown> = {}
-        for (const [k, v] of Object.entries(base ?? {})) merged[k] = shiftLayerRefs(clone(v), distance)
+        for (const [k, v] of Object.entries(base ?? {}))
+          merged[k] = shiftLayerRefs(clone(v), distance)
         // An override is written for the layer it applies to, so it is used as-is.
         for (const [k, v] of Object.entries(blocks[layer] ?? {})) merged[k] = clone(v)
         out[layer] = walk(merged)

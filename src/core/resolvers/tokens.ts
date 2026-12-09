@@ -7,7 +7,9 @@ export type TokenIndex = {
 export function buildTokenIndex(tokens: JsonLike | null | undefined): TokenIndex {
   const root: any = (tokens as any)?.tokens || tokens || {}
   const get = (path: string): any => {
-    const parts = String(path || '').split('/').filter(Boolean)
+    const parts = String(path || '')
+      .split('/')
+      .filter(Boolean)
     if (parts.length === 0) return undefined
     const [head, ...rest] = parts
     switch (head) {
@@ -46,11 +48,22 @@ export function buildTokenIndex(tokens: JsonLike | null | undefined): TokenIndex
       case 'font': {
         const [kind, key] = rest
         // Handle pluralized font keys
-        if (kind === 'weights' || kind === 'weight') return root?.font?.weights?.[key]?.$value || root?.font?.weight?.[key]?.$value
-        if (kind === 'sizes' || kind === 'size') return root?.font?.sizes?.[key]?.$value || root?.font?.size?.[key]?.$value
-        if (kind === 'letter-spacings' || kind === 'letter-spacing') return root?.font?.['letter-spacings']?.[key]?.$value || root?.font?.['letter-spacing']?.[key]?.$value
-        if (kind === 'line-heights' || kind === 'line-height') return root?.font?.['line-heights']?.[key]?.$value || root?.font?.['line-height']?.[key]?.$value
-        if (kind === 'typefaces' || kind === 'typeface') return root?.font?.typefaces?.[key]?.$value || root?.font?.typeface?.[key]?.$value
+        if (kind === 'weights' || kind === 'weight')
+          return root?.font?.weights?.[key]?.$value || root?.font?.weight?.[key]?.$value
+        if (kind === 'sizes' || kind === 'size')
+          return root?.font?.sizes?.[key]?.$value || root?.font?.size?.[key]?.$value
+        if (kind === 'letter-spacings' || kind === 'letter-spacing')
+          return (
+            root?.font?.['letter-spacings']?.[key]?.$value ||
+            root?.font?.['letter-spacing']?.[key]?.$value
+          )
+        if (kind === 'line-heights' || kind === 'line-height')
+          return (
+            root?.font?.['line-heights']?.[key]?.$value ||
+            root?.font?.['line-height']?.[key]?.$value
+          )
+        if (kind === 'typefaces' || kind === 'typeface')
+          return root?.font?.typefaces?.[key]?.$value || root?.font?.typeface?.[key]?.$value
         if (kind === 'cases') return root?.font?.cases?.[key]?.$value
         if (kind === 'decorations') return root?.font?.decorations?.[key]?.$value
         if (kind === 'family') return root?.font?.family?.[key]?.$value
@@ -63,11 +76,22 @@ export function buildTokenIndex(tokens: JsonLike | null | undefined): TokenIndex
   return { get }
 }
 
-export function resolveBraceRef(ref: any, tokenIndex: TokenIndex, themeAccessor?: (path: string) => any, depth = 0): any {
+export function resolveBraceRef(
+  ref: any,
+  tokenIndex: TokenIndex,
+  themeAccessor?: (path: string) => any,
+  depth = 0,
+): any {
   if (depth > 8) return undefined
   if (ref == null) return undefined
   if (typeof ref === 'number') return ref
-  if (typeof ref === 'object') return resolveBraceRef((ref as any).$value ?? (ref as any).value ?? ref, tokenIndex, themeAccessor, depth + 1)
+  if (typeof ref === 'object')
+    return resolveBraceRef(
+      (ref as any).$value ?? (ref as any).value ?? ref,
+      tokenIndex,
+      themeAccessor,
+      depth + 1,
+    )
   const s = String(ref).trim()
   if (!s) return undefined
   if (!s.startsWith('{') || !s.endsWith('}')) {
@@ -86,7 +110,10 @@ export function resolveBraceRef(ref: any, tokenIndex: TokenIndex, themeAccessor?
   }
 
   // Strip prefixes (tokens, token, theme, brand) and normalize separators
-  const cleanPath = inner.replace(/^(tokens|token|theme|brand)\./i, '').replace(/[.]/g, '/').replace(/\/+/, '/')
+  const cleanPath = inner
+    .replace(/^(tokens|token|theme|brand)\./i, '')
+    .replace(/[.]/g, '/')
+    .replace(/\/+/, '/')
   const tokenVal = tokenIndex.get(cleanPath)
   if (tokenVal !== undefined) {
     return resolveBraceRef(tokenVal, tokenIndex, themeAccessor, depth + 1)
@@ -94,5 +121,3 @@ export function resolveBraceRef(ref: any, tokenIndex: TokenIndex, themeAccessor?
 
   return s
 }
-
-

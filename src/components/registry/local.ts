@@ -1,6 +1,6 @@
 /**
  * Local Component Registry
- * 
+ *
  * Registers Forge's own Mantine-based implementations (the `local` adapter), selected with ?adapter=local
  */
 
@@ -10,11 +10,27 @@ import type { ComponentName } from './types'
 // Button
 registerComponent('local', 'Button', () => import('../adapters/local/Button/Button'))
 registerComponent('local', 'Checkbox', () => import('../adapters/local/Checkbox/Checkbox'))
-registerComponent('local', 'CheckboxItem', () => import('../adapters/local/CheckboxItem/CheckboxItem'))
-registerComponent('local', 'CheckboxGroup', () => import('../adapters/local/CheckboxGroup/CheckboxGroup'))
+registerComponent(
+  'local',
+  'CheckboxItem',
+  () => import('../adapters/local/CheckboxItem/CheckboxItem'),
+)
+registerComponent(
+  'local',
+  'CheckboxGroup',
+  () => import('../adapters/local/CheckboxGroup/CheckboxGroup'),
+)
 registerComponent('local', 'RadioButton', () => import('../adapters/local/RadioButton/RadioButton'))
-registerComponent('local', 'RadioButtonItem', () => import('../adapters/local/RadioButtonItem/RadioButtonItem'))
-registerComponent('local', 'RadioButtonGroup', () => import('../adapters/local/RadioButtonGroup/RadioButtonGroup'))
+registerComponent(
+  'local',
+  'RadioButtonItem',
+  () => import('../adapters/local/RadioButtonItem/RadioButtonItem'),
+)
+registerComponent(
+  'local',
+  'RadioButtonGroup',
+  () => import('../adapters/local/RadioButtonGroup/RadioButtonGroup'),
+)
 
 // Tabs
 registerComponent('local', 'Tabs', () => import('../adapters/local/Tabs/Tabs'))
@@ -40,9 +56,12 @@ registerComponent('local', 'Label', () => import('../adapters/local/Label/Label'
 // Link
 registerComponent('local', 'Link', () => import('../adapters/local/Link/Link'))
 
-
 // AssistiveElement
-registerComponent('local', 'AssistiveElement', () => import('../adapters/local/AssistiveElement/AssistiveElement'))
+registerComponent(
+  'local',
+  'AssistiveElement',
+  () => import('../adapters/local/AssistiveElement/AssistiveElement'),
+)
 
 // TextField
 registerComponent('local', 'TextField', () => import('../adapters/local/TextField/TextField'))
@@ -57,7 +76,11 @@ registerComponent('local', 'NumberInput', () => import('../adapters/local/Number
 registerComponent('local', 'Dropdown', () => import('../adapters/local/Dropdown/Dropdown'))
 
 // Autocomplete
-registerComponent('local', 'Autocomplete', () => import('../adapters/local/Autocomplete/Autocomplete'))
+registerComponent(
+  'local',
+  'Autocomplete',
+  () => import('../adapters/local/Autocomplete/Autocomplete'),
+)
 
 // Breadcrumb
 registerComponent('local', 'Breadcrumb', () => import('../adapters/local/Breadcrumb/Breadcrumb'))
@@ -75,7 +98,11 @@ registerComponent('local', 'Menu', () => import('../adapters/local/Menu/Menu'))
 registerComponent('local', 'Slider', () => import('../adapters/local/Slider/Slider'))
 
 // SegmentedControl
-registerComponent('local', 'SegmentedControl', () => import('../adapters/local/SegmentedControl/SegmentedControl'))
+registerComponent(
+  'local',
+  'SegmentedControl',
+  () => import('../adapters/local/SegmentedControl/SegmentedControl'),
+)
 
 // Modal
 registerComponent('local', 'Modal', () => import('../adapters/local/Modal/Modal'))
@@ -84,7 +111,11 @@ registerComponent('local', 'Modal', () => import('../adapters/local/Modal/Modal'
 registerComponent('local', 'Tooltip', () => import('../adapters/local/Tooltip/Tooltip'))
 
 // ReadOnlyField
-registerComponent('local', 'ReadOnlyField', () => import('../adapters/local/ReadOnlyField/ReadOnlyField'))
+registerComponent(
+  'local',
+  'ReadOnlyField',
+  () => import('../adapters/local/ReadOnlyField/ReadOnlyField'),
+)
 
 // FileInput
 registerComponent('local', 'FileInput', () => import('../adapters/local/FileInput/FileInput'))
@@ -121,7 +152,11 @@ registerComponent('local', 'Stepper', () => import('../adapters/local/Stepper/St
 registerComponent('local', 'Timeline', () => import('../adapters/local/Timeline/Timeline'))
 
 // TransferList
-registerComponent('local', 'TransferList', () => import('../adapters/local/TransferList/TransferList'))
+registerComponent(
+  'local',
+  'TransferList',
+  () => import('../adapters/local/TransferList/TransferList'),
+)
 
 // Tree
 registerComponent('local', 'Tree', () => import('../adapters/local/Tree/Tree'))

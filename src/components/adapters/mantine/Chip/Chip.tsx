@@ -29,28 +29,23 @@ import { Chip as MantineChip } from '@recursica/adapter-mantine-v8'
 import type { ChipProps } from '../../common/Chip'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ChipProps>(function Chip({
-    children,
-    checked,
-    error,
-    onClick,
-    onDelete,
-    icon,
-    mantine,
-}, ref) {
-    return (
-        <MantineChip
-            checked={checked}
-            error={error}
-            onClick={onClick}
-            onDelete={onDelete}
-            icon={icon}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </MantineChip>
-    )
+export default React.forwardRef<any, ChipProps>(function Chip(
+  { children, checked, error, onClick, onDelete, icon, mantine },
+  ref,
+) {
+  return (
+    <MantineChip
+      checked={checked}
+      error={error}
+      onClick={onClick}
+      onDelete={onDelete}
+      icon={icon}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </MantineChip>
+  )
 })
 
 // Compile-time only — fails the build the moment ChipProps declares a prop with no real,
@@ -58,8 +53,8 @@ export default React.forwardRef<any, ChipProps>(function Chip({
 // rename: confirmed no real equivalent exists for any of the three (see header comment).
 // `onDelete`/`checked`/`error` are no longer excluded — they're direct same-name pass-throughs now.
 type _Wiring = AssertWired<
-    ChipProps,
-    typeof MantineChip,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant' | 'size' | 'deletable'
+  ChipProps,
+  typeof MantineChip,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant' | 'size' | 'deletable'
 >
 const _wiringCheck: _Wiring = true

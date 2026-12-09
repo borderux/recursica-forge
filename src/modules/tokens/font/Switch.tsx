@@ -1,5 +1,8 @@
 import React, { useMemo } from 'react'
-import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../components/utils/cssVarNames'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+} from '../../../components/utils/cssVarNames'
 
 type SwitchProps = {
   checked: boolean
@@ -10,9 +13,9 @@ type SwitchProps = {
   sizeVariant?: string // e.g., "default"
 }
 
-export function Switch({ 
-  checked, 
-  onChange, 
+export function Switch({
+  checked,
+  onChange,
   disabled = false,
   layer = 'layer-0',
   colorVariant = 'default',
@@ -47,7 +50,7 @@ export function Switch({
   // CSS variables already include the layer in the path
   // e.g., --recursica_ui-kit_components_switch_color_layer-0_variant_default_thumb
   // These will resolve to the correct layer-specific values from recursica_ui-kit.json
-  
+
   return (
     <button
       type="button"
@@ -61,9 +64,7 @@ export function Switch({
         height: '24px',
         borderRadius: `var(${borderRadiusVar})`,
         border: 'none',
-        background: checked 
-          ? `var(${trackSelectedVar})` 
-          : `var(${trackUnselectedVar})`,
+        background: checked ? `var(${trackSelectedVar})` : `var(${trackUnselectedVar})`,
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background-color 0.2s',
         padding: '2px',
@@ -85,9 +86,7 @@ export function Switch({
           width: '20px',
           height: '20px',
           borderRadius: `var(${borderRadiusVar})`,
-          background: checked 
-            ? `var(${thumbSelectedVar})` 
-            : `var(${thumbUnselectedVar})`,
+          background: checked ? `var(${thumbSelectedVar})` : `var(${thumbUnselectedVar})`,
           zIndex: 1,
           transition: 'left 0.2s',
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
@@ -96,4 +95,3 @@ export function Switch({
     </button>
   )
 }
-

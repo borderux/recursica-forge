@@ -34,12 +34,17 @@ export function typographyStyleOf(value: string): string | null {
   const trimmed = value.trim()
   const ref = /^\{\s*brand\.typography\.([A-Za-z0-9_-]+)\s*\}$/.exec(trimmed)
   if (ref) return ref[1]
-  const resolved = /^var\(\s*--recursica_brand_typography_([A-Za-z0-9_-]+)-font-size\s*\)$/.exec(trimmed)
+  const resolved = /^var\(\s*--recursica_brand_typography_([A-Za-z0-9_-]+)-font-size\s*\)$/.exec(
+    trimmed,
+  )
   return resolved ? resolved[1] : null
 }
 
 /** The per-property companion vars for `cssVarName` set to `value`, or null if it is not a typography group. */
-export function typographySubVars(cssVarName: string, value: string): Record<string, string> | null {
+export function typographySubVars(
+  cssVarName: string,
+  value: string,
+): Record<string, string> | null {
   const style = typographyStyleOf(value)
   if (!style) return null
   const out: Record<string, string> = {}

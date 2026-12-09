@@ -36,10 +36,7 @@
         "properties.min-height": {
           "label": "Min height",
           "propertyType": "slider",
-          "range": [
-            20,
-            100
-          ],
+          "range": [20, 100],
           "step": 1
         }
       }

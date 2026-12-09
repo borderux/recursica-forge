@@ -8,13 +8,25 @@ import { Dropdown } from '../../components/adapters/Dropdown'
 import { Button } from '../../components/adapters/Button'
 import { Panel } from '../../components/adapters/Panel'
 import { readCssVar } from '../../core/css/readCssVar'
-import { updateCssVar as updateCssVarFn, modeIndependentLayerCounterpart } from '../../core/css/updateCssVar'
+import {
+  updateCssVar as updateCssVarFn,
+  modeIndependentLayerCounterpart,
+} from '../../core/css/updateCssVar'
 import brandDefault from '../../../recursica_brand.json'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import { parseTokenReference, type TokenReferenceContext } from '../../core/utils/tokenReferenceParser'
+import {
+  parseTokenReference,
+  type TokenReferenceContext,
+} from '../../core/utils/tokenReferenceParser'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { genericLayerProperty, genericLayerText, layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  layerProperty,
+  layerText,
+  parseBrandCssVar,
+} from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
 
 // Helper to format dimension label from key
@@ -23,11 +35,11 @@ const formatDimensionLabel = (key: string): string => {
   if (key === 'none') return 'None'
   if (key === '2xl') return '2Xl'
   const sizeMap: Record<string, string> = {
-    'xs': 'Xs',
-    'sm': 'Sm',
-    'md': 'Md',
-    'lg': 'Lg',
-    'xl': 'Xl',
+    xs: 'Xs',
+    sm: 'Sm',
+    md: 'Md',
+    lg: 'Lg',
+    xl: 'Xl',
   }
   if (sizeMap[key]) return sizeMap[key]
   return key.charAt(0).toUpperCase() + key.slice(1)
@@ -67,11 +79,16 @@ function BrandDimensionSliderInline({
       const root: any = (theme as any)?.brand ? (theme as any).brand : theme
       const dimensions = root?.dimensions || {}
       const dimensionCategoryData = dimensions[dimensionCategory] || {}
-      return Object.keys(dimensionCategoryData).filter(k => {
-        const v = dimensionCategoryData[k]
-        return v && typeof v === 'object' && '$value' in v
-      }).sort().join(',')
-    } catch { return '' }
+      return Object.keys(dimensionCategoryData)
+        .filter((k) => {
+          const v = dimensionCategoryData[k]
+          return v && typeof v === 'object' && '$value' in v
+        })
+        .sort()
+        .join(',')
+    } catch {
+      return ''
+    }
   }, [theme, dimensionCategory])
 
   const tokens = useMemo(() => {
@@ -79,11 +96,13 @@ function BrandDimensionSliderInline({
 
     try {
       const keys = dimensionKeys.split(',').filter(Boolean)
-      keys.forEach(dimensionKey => {
+      keys.forEach((dimensionKey) => {
         const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
         let numericValue: number | undefined
         if (typeof document !== 'undefined') {
-          const computed = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
+          const computed = getComputedStyle(document.documentElement)
+            .getPropertyValue(cssVar)
+            .trim()
           if (computed) {
             const match = computed.match(/^(-?\d+(?:\.\d+)?)/)
             if (match) numericValue = parseFloat(match[1])
@@ -112,7 +131,7 @@ function BrandDimensionSliderInline({
   const [selectedIndex, setSelectedIndex] = useState<number>(() => {
     // Initialize from JSON-derived key if available
     if (initialKey && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.key === initialKey)
+      const idx = tokens.findIndex((t) => t.key === initialKey)
       if (idx >= 0) return idx
     }
     return 0
@@ -125,11 +144,10 @@ function BrandDimensionSliderInline({
   useEffect(() => {
     hasInteractedRef.current = false
     if (initialKey && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.key === initialKey)
+      const idx = tokens.findIndex((t) => t.key === initialKey)
       if (idx >= 0) setSelectedIndex(idx)
     }
   }, [initialKey, tokens])
-
 
   const readInitialValue = useCallback(() => {
     // Don't read if we just set a value ourselves
@@ -140,16 +158,22 @@ function BrandDimensionSliderInline({
     const currentValue = readCssVar(targetCssVar)
 
     if (!currentValue || currentValue === 'null' || currentValue === '') {
-      const noneIndex = tokens.findIndex(t => t.key === 'none')
+      const noneIndex = tokens.findIndex((t) => t.key === 'none')
       setSelectedIndex(noneIndex >= 0 ? noneIndex : 0)
       return
     }
 
     // Try to match by dimension var name in the value string
     if (currentValue.trim().startsWith('var(--recursica_')) {
-      const matchingIndex = tokens.findIndex(t => {
-        const dimensionName = t.name.replace(`--recursica_brand_dimensions_${dimensionCategory}_`, '')
-        return currentValue.includes(`${dimensionCategory}_${dimensionName}`) || currentValue.includes(`dimensions_${dimensionCategory}_${dimensionName}`)
+      const matchingIndex = tokens.findIndex((t) => {
+        const dimensionName = t.name.replace(
+          `--recursica_brand_dimensions_${dimensionCategory}_`,
+          '',
+        )
+        return (
+          currentValue.includes(`${dimensionCategory}_${dimensionName}`) ||
+          currentValue.includes(`dimensions_${dimensionCategory}_${dimensionName}`)
+        )
       })
       if (matchingIndex >= 0) {
         setSelectedIndex(matchingIndex)
@@ -159,13 +183,15 @@ function BrandDimensionSliderInline({
 
     // Fallback: resolve to pixel value and match by closest token
     if (typeof document !== 'undefined') {
-      const computedValue = getComputedStyle(document.documentElement).getPropertyValue(targetCssVar).trim()
+      const computedValue = getComputedStyle(document.documentElement)
+        .getPropertyValue(targetCssVar)
+        .trim()
       if (computedValue) {
         const match = computedValue.match(/^(-?\d+(?:\.\d+)?)px/i)
         if (match) {
           const pxValue = parseFloat(match[1])
           if (pxValue === 0) {
-            const noneIndex = tokens.findIndex(t => t.key === 'none')
+            const noneIndex = tokens.findIndex((t) => t.key === 'none')
             if (noneIndex >= 0) {
               setSelectedIndex(noneIndex)
               return
@@ -174,12 +200,17 @@ function BrandDimensionSliderInline({
           // Resolve each token's actual pixel value at match time
           const closest = tokens
             .map((t, idx) => {
-              const tokenComputed = getComputedStyle(document.documentElement).getPropertyValue(t.name).trim()
+              const tokenComputed = getComputedStyle(document.documentElement)
+                .getPropertyValue(t.name)
+                .trim()
               const tokenMatch = tokenComputed.match(/^(-?\d+(?:\.\d+)?)/)
               const tokenPx = tokenMatch ? parseFloat(tokenMatch[1]) : (t.value ?? 0)
               return { token: t, index: idx, diff: Math.abs(tokenPx - pxValue) }
             })
-            .reduce((best, cur) => (!best || cur.diff < best.diff) ? cur : best, undefined as { token: typeof tokens[0]; index: number; diff: number } | undefined)
+            .reduce(
+              (best, cur) => (!best || cur.diff < best.diff ? cur : best),
+              undefined as { token: (typeof tokens)[0]; index: number; diff: number } | undefined,
+            )
           if (closest && closest.diff < 1) {
             setSelectedIndex(closest.index)
             return
@@ -264,11 +295,7 @@ function BrandDimensionSliderInline({
   }
 
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
@@ -279,14 +306,17 @@ function BrandDimensionSliderInline({
   const minLabel = minToken?.label || 'None'
   const maxLabel = maxToken?.label || 'Xl'
 
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (token) {
-      return token.label || (token.key ? formatDimensionLabel(token.key) : String(index))
-    }
-    return String(index)
-  }, [tokens])
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (token) {
+        return token.label || (token.key ? formatDimensionLabel(token.key) : String(index))
+      }
+      return String(index)
+    },
+    [tokens],
+  )
 
   return (
     <Slider
@@ -303,7 +333,11 @@ function BrandDimensionSliderInline({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={getValueLabel}
-      label={<Label layer={layer} layout="stacked">{label}</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -344,16 +378,17 @@ function ElevationSliderInline({
     }
 
     if (initialElevationName) {
-      const matchingIndex = tokens.findIndex(t => t.name === initialElevationName)
+      const matchingIndex = tokens.findIndex((t) => t.name === initialElevationName)
       if (matchingIndex >= 0) {
         setSelectedIndex(matchingIndex)
         return
       }
     }
 
-    const inlineValue = typeof document !== 'undefined'
-      ? document.documentElement.style.getPropertyValue(primaryVar).trim()
-      : ''
+    const inlineValue =
+      typeof document !== 'undefined'
+        ? document.documentElement.style.getPropertyValue(primaryVar).trim()
+        : ''
 
     const currentValue = inlineValue || readCssVar(primaryVar)
 
@@ -378,13 +413,13 @@ function ElevationSliderInline({
       }
     }
 
-    const matchingIndex = tokens.findIndex(t => t.name === elevationName)
+    const matchingIndex = tokens.findIndex((t) => t.name === elevationName)
     setSelectedIndex(matchingIndex >= 0 ? matchingIndex : 0)
   }, [primaryVar, tokens, initialElevationName])
 
   useEffect(() => {
     if (initialElevationName && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.name === initialElevationName)
+      const idx = tokens.findIndex((t) => t.name === initialElevationName)
       if (idx >= 0) setSelectedIndex(idx)
     }
   }, [initialElevationName, tokens])
@@ -459,11 +494,7 @@ function ElevationSliderInline({
   }
 
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
@@ -472,7 +503,7 @@ function ElevationSliderInline({
   const maxToken = tokens[tokens.length - 1]
 
   // Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
-  const getElevationNumber = (token: typeof tokens[0] | undefined): number => {
+  const getElevationNumber = (token: (typeof tokens)[0] | undefined): number => {
     if (!token) return 0
     const match = token.name.match(/elevation-(\d+)/)
     return match ? parseInt(match[1], 10) : 0
@@ -486,13 +517,16 @@ function ElevationSliderInline({
   const maxElevationNum = getElevationNumber(maxToken)
   const maxLabel = String(maxElevationNum)
 
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (!token) return 'None'
-    const elevationNum = getElevationNumber(token)
-    return elevationNum === 0 ? 'None' : String(elevationNum)
-  }, [tokens])
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (!token) return 'None'
+      const elevationNum = getElevationNumber(token)
+      return elevationNum === 0 ? 'None' : String(elevationNum)
+    },
+    [tokens],
+  )
 
   return (
     <Slider
@@ -509,7 +543,11 @@ function ElevationSliderInline({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={getValueLabel}
-      label={<Label layer={layer} layout="stacked">{label}</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -526,10 +564,9 @@ function BorderSizeSlider({
   initialValue: number
   updateValue: (path: string[], raw: string) => void
   tokensJson: any
-  layer?: "layer-0" | "layer-1" | "layer-2" | "layer-3"
+  layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const [localValue, setLocalValue] = useState(initialValue)
-
 
   useEffect(() => {
     setLocalValue(initialValue)
@@ -571,7 +608,11 @@ function BorderSizeSlider({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={(val) => `${val}px`}
-      label={<Label layer={layer} layout="stacked">Border Size</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          Border Size
+        </Label>
+      }
     />
   )
 }
@@ -579,9 +620,9 @@ function BorderSizeSlider({
 type Json = any
 
 function toTitleCase(str: string): string {
-  return str.replace(/[-_/]+/g, ' ').replace(/\w\S*/g, (txt) =>
-    txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
-  )
+  return str
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase())
 }
 
 export default function LayerStylePanel({
@@ -599,14 +640,23 @@ export default function LayerStylePanel({
 }) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const { mode } = useThemeMode()
-  const layerKey = useMemo(() => (selectedLevels.length ? `layer-${selectedLevels[0]}` : ''), [selectedLevels])
+  const layerKey = useMemo(
+    () => (selectedLevels.length ? `layer-${selectedLevels[0]}` : ''),
+    [selectedLevels],
+  )
   const spec = useMemo(() => {
     try {
       const root: any = (theme as any)?.brand ? (theme as any).brand : theme
       // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
       const modes = root?.modes || root
       // For regular layers
-      return modes?.[mode]?.layers?.[layerKey] || modes?.[mode]?.layer?.[layerKey] || root?.[mode]?.layers?.[layerKey] || root?.[mode]?.layer?.[layerKey] || {}
+      return (
+        modes?.[mode]?.layers?.[layerKey] ||
+        modes?.[mode]?.layer?.[layerKey] ||
+        root?.[mode]?.layers?.[layerKey] ||
+        root?.[mode]?.layer?.[layerKey] ||
+        {}
+      )
     } catch {
       return {}
     }
@@ -616,8 +666,10 @@ export default function LayerStylePanel({
     try {
       const rec: any = (tokensJson as any)?.tokens?.sizes || {}
       // Exclude elevation tokens - those are only in brand, not tokens
-      Object.keys(rec).filter((k) => !k.startsWith('elevation-')).forEach((k) => out.push({ label: k, value: `{tokens.sizes.${k}}` }))
-    } catch { }
+      Object.keys(rec)
+        .filter((k) => !k.startsWith('elevation-'))
+        .forEach((k) => out.push({ label: k, value: `{tokens.sizes.${k}}` }))
+    } catch {}
     return out
   }, [tokensJson])
   const opacityOptions = useMemo(() => {
@@ -625,7 +677,7 @@ export default function LayerStylePanel({
     try {
       const rec: any = (tokensJson as any)?.tokens?.opacities || {}
       Object.keys(rec).forEach((k) => out.push({ label: k, value: `{tokens.opacities.${k}}` }))
-    } catch { }
+    } catch {}
     return out
   }, [tokensJson])
   const colorOptions = useMemo(() => {
@@ -635,28 +687,47 @@ export default function LayerStylePanel({
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
       const modes = root?.modes || root
       const light: any = modes?.light?.palettes || root?.light?.palettes || {}
-      const core: any = light?.['core-colors']?.['$value'] || light?.['core-colors'] || light?.['core']?.['$value'] || light?.['core'] || {}
+      const core: any =
+        light?.['core-colors']?.['$value'] ||
+        light?.['core-colors'] ||
+        light?.['core']?.['$value'] ||
+        light?.['core'] ||
+        {}
       Object.keys(core || {}).forEach((name) => {
         // Skip interactive since it has nested structure
         if (name === 'interactive' && typeof core[name] === 'object' && !core[name].$value) return
-        out.push({ label: `core/${name}`, value: `{brand.modes.light.palettes.core-colors.${name}}` })
+        out.push({
+          label: `core/${name}`,
+          value: `{brand.modes.light.palettes.core-colors.${name}}`,
+        })
       })
       const neutral: any = light?.neutral || {}
       Object.keys(neutral || {}).forEach((lvl) => {
-        if (/^\d{2,4}|000$/.test(lvl)) out.push({ label: `neutral/${lvl}`, value: `{brand.modes.light.palettes.neutral.${lvl}.color.tone}` })
+        if (/^\d{2,4}|000$/.test(lvl))
+          out.push({
+            label: `neutral/${lvl}`,
+            value: `{brand.modes.light.palettes.neutral.${lvl}.color.tone}`,
+          })
       })
       const dynamicPaletteKeys = Object.keys(light).filter(
-          (pk) => pk !== 'neutral' && pk !== 'core' && pk !== 'core-colors' && !pk.startsWith('$')
-        )
-        dynamicPaletteKeys.forEach((pk) => {
-          const group: any = light?.[pk] || {}
-          Object.keys(group || {}).forEach((lvl) => {
-            if (/^\d{2,4}|000$/.test(lvl)) out.push({ label: `${pk}/${lvl}`, value: `{brand.modes.light.palettes.${pk}.${lvl}.color.tone}` })
-          })
-          if (group?.default?.['$value']) out.push({ label: `${pk}/default`, value: `{brand.modes.light.palettes.${pk}.default.color.tone}` })
+        (pk) => pk !== 'neutral' && pk !== 'core' && pk !== 'core-colors' && !pk.startsWith('$'),
+      )
+      dynamicPaletteKeys.forEach((pk) => {
+        const group: any = light?.[pk] || {}
+        Object.keys(group || {}).forEach((lvl) => {
+          if (/^\d{2,4}|000$/.test(lvl))
+            out.push({
+              label: `${pk}/${lvl}`,
+              value: `{brand.modes.light.palettes.${pk}.${lvl}.color.tone}`,
+            })
         })
-
-    } catch { }
+        if (group?.default?.['$value'])
+          out.push({
+            label: `${pk}/default`,
+            value: `{brand.modes.light.palettes.${pk}.default.color.tone}`,
+          })
+      })
+    } catch {}
     return out
   }, [themeJson])
   const elevationOptions = useMemo(() => {
@@ -665,7 +736,9 @@ export default function LayerStylePanel({
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
       const modes = root?.modes || root
       const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
-      const names = Object.keys(elev).filter((k) => /^elevation-\d+$/.test(k)).sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+      const names = Object.keys(elev)
+        .filter((k) => /^elevation-\d+$/.test(k))
+        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
       return names.map((n) => {
         const idx = Number(n.split('-')[1])
         const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
@@ -710,7 +783,7 @@ export default function LayerStylePanel({
       }
       const leaf = path[path.length - 1]
       const cur = node[leaf]
-      if (cur && typeof cur === 'object' && ('$value' in cur)) {
+      if (cur && typeof cur === 'object' && '$value' in cur) {
         node[leaf] = { ...cur, $value: value }
       } else {
         node[leaf] = { $value: value }
@@ -718,9 +791,17 @@ export default function LayerStylePanel({
       return next
     })
   }
-  const Field: React.FC<{ label: string; path: string[]; current: any }> = ({ label, path, current }) => {
-    const val = (typeof current === 'object' && current && ('$value' in current)) ? current.$value : current
-    const typeHint = (typeof current === 'object' && current && ('$type' in current)) ? String(current.$type) : undefined
+  const Field: React.FC<{ label: string; path: string[]; current: any }> = ({
+    label,
+    path,
+    current,
+  }) => {
+    const val =
+      typeof current === 'object' && current && '$value' in current ? current.$value : current
+    const typeHint =
+      typeof current === 'object' && current && '$type' in current
+        ? String(current.$type)
+        : undefined
     const pathKey = path.join('.')
     const isColor = typeHint === 'color' || /(color|hover-color)$/.test(pathKey)
     const isOpacity = typeHint === 'number' && /(high-emphasis|low-emphasis)$/.test(pathKey)
@@ -736,7 +817,8 @@ export default function LayerStylePanel({
     // For surface, check contrast against element-text-color
     let contrastColorCssVar: string | undefined
     // Check if this is element-text-color (pathKey might be "element.text.color" with dots)
-    const isElementTextColor = pathKey.includes('element-text-color') || pathKey.includes('element.text.color')
+    const isElementTextColor =
+      pathKey.includes('element-text-color') || pathKey.includes('element.text.color')
     if (isColor && isElementTextColor) {
       contrastColorCssVar = `${layerProperty(mode, fieldLvl, 'surface')}`
     } else if (isColor && (pathKey === 'surface' || pathKey.includes('surface'))) {
@@ -774,7 +856,7 @@ export default function LayerStylePanel({
           <label style={{ display: 'grid', gap: 4 }}>
             <span style={{ fontSize: 12, opacity: 0.7 }}>{label}</span>
             <input
-              type={(typeof val === 'number') ? 'number' : 'text'}
+              type={typeof val === 'number' ? 'number' : 'text'}
               value={val ?? ''}
               onChange={(e) => updateValue(path, e.currentTarget.value)}
               style={{
@@ -793,11 +875,10 @@ export default function LayerStylePanel({
   }
   const renderPaletteButton = (target: 'surface' | 'border-color', title: string) => {
     // Build CSS variables for all selected layers
-    const paletteLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
+    const paletteLvl =
+      selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
     const targetCssVar = `${layerProperty(mode, paletteLvl, target)}`
-    const targetCssVars = selectedLevels.map(level =>
-      `${layerProperty(mode, level, target)}`
-    )
+    const targetCssVars = selectedLevels.map((level) => `${layerProperty(mode, level, target)}`)
 
     // For surface color, check contrast against element-text-color (the label text color)
     // For element-text-color, check contrast against surface
@@ -818,7 +899,11 @@ export default function LayerStylePanel({
       />
     )
   }
-  const RenderGroup: React.FC<{ basePath: string[]; obj: any; title?: string }> = ({ basePath, obj, title }) => {
+  const RenderGroup: React.FC<{ basePath: string[]; obj: any; title?: string }> = ({
+    basePath,
+    obj,
+    title,
+  }) => {
     if (!obj || typeof obj !== 'object') return null
     const entries = Object.entries(obj)
     return (
@@ -833,15 +918,30 @@ export default function LayerStylePanel({
       </div>
     )
   }
-  const panelTitle = selectedLevels.length === 1 ? `Layer ${selectedLevels[0]}` : `Layers ${selectedLevels.join(', ')}`
+  const panelTitle =
+    selectedLevels.length === 1
+      ? `Layer ${selectedLevels[0]}`
+      : `Layers ${selectedLevels.join(', ')}`
 
   const handleReset = () => {
     const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
     const modes = root?.modes || root
-    const defaults: any = modes?.[mode]?.layers || modes?.[mode]?.layer || root?.[mode]?.layers || root?.[mode]?.layer || {}
+    const defaults: any =
+      modes?.[mode]?.layers ||
+      modes?.[mode]?.layer ||
+      root?.[mode]?.layers ||
+      root?.[mode]?.layer ||
+      {}
     const levels = selectedLevels.slice()
     const rootEl = document.documentElement
-    const allLayerProperties = ['surface', 'border-color', 'padding', 'border-radius', 'border-size', 'elevation']
+    const allLayerProperties = [
+      'surface',
+      'border-color',
+      'padding',
+      'border-radius',
+      'border-size',
+      'elevation',
+    ]
     const allTextProperties = ['color', 'high-emphasis', 'low-emphasis']
     levels.forEach((lvl) => {
       allLayerProperties.forEach((prop) => {
@@ -875,18 +975,15 @@ export default function LayerStylePanel({
         updatedVars.push(layerProperty(mode, lvl, 'elevation'))
         updatedVars.push(layerText(mode, lvl, 'color'))
       })
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: updatedVars }
-      }))
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: updatedVars },
+        }),
+      )
     })
   }
 
-  const panelFooter = (
-    <ResetButton
-      onReset={handleReset}
-      layer="layer-0"
-    />
-  )
+  const panelFooter = <ResetButton onReset={handleReset} layer="layer-0" />
 
   return (
     <Panel
@@ -903,34 +1000,43 @@ export default function LayerStylePanel({
         transition: 'transform 200ms ease',
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})` }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})`,
+        }}
+      >
         {/* Palette color pickers: Surface (all layers, including 0) and Border Color (non-0 layers) */}
         {renderPaletteButton('surface', 'Surface Color')}
         {!isOnlyLayer0 && renderPaletteButton('border-color', 'Border Color')}
-        {!isOnlyLayer0 && (() => {
-          const elevLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
-          const elevationCssVar = `${layerProperty(mode, elevLvl, 'elevation')}`
+        {!isOnlyLayer0 &&
+          (() => {
+            const elevLvl =
+              selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
+            const elevationCssVar = `${layerProperty(mode, elevLvl, 'elevation')}`
 
-          const elevationJson = spec?.properties?.elevation?.$value
-          let initialElevationName: string | undefined
-          if (typeof elevationJson === 'string') {
-            const match = elevationJson.match(/elevations?[._](elevation-\d+)/i)
-            if (match) initialElevationName = match[1]
-            else if (/^elevation-\d+$/.test(elevationJson.trim())) initialElevationName = elevationJson.trim()
-          }
+            const elevationJson = spec?.properties?.elevation?.$value
+            let initialElevationName: string | undefined
+            if (typeof elevationJson === 'string') {
+              const match = elevationJson.match(/elevations?[._](elevation-\d+)/i)
+              if (match) initialElevationName = match[1]
+              else if (/^elevation-\d+$/.test(elevationJson.trim()))
+                initialElevationName = elevationJson.trim()
+            }
 
-          return (
-            <ElevationSliderInline
-              primaryVar={elevationCssVar}
-              label="Elevation"
-              elevationOptions={elevationOptions}
-              mode={mode}
-              onUpdate={updateValue}
-              layer={(layerKey || 'layer-0') as any}
-              initialElevationName={initialElevationName}
-            />
-          )
-        })()}
+            return (
+              <ElevationSliderInline
+                primaryVar={elevationCssVar}
+                label="Elevation"
+                elevationOptions={elevationOptions}
+                mode={mode}
+                onUpdate={updateValue}
+                layer={(layerKey || 'layer-0') as any}
+                initialElevationName={initialElevationName}
+              />
+            )
+          })()}
         {paddingCssVar && (
           <BrandDimensionSliderInline
             targetCssVar={paddingCssVar}
@@ -973,17 +1079,23 @@ export default function LayerStylePanel({
             initialKey={extractDimensionKey(spec?.properties?.['border-radius'])}
           />
         )}
-        {!isOnlyLayer0 && borderSizeCssVar && (() => {
-          return (
-            <BorderSizeSlider
-              borderSizeCssVar={borderSizeCssVar}
-              initialValue={typeof (spec as any)?.properties?.['border-size']?.$value === 'number' ? (spec as any).properties['border-size'].$value : 0}
-              updateValue={updateValue}
-              tokensJson={tokensJson}
-              layer={(layerKey || 'layer-0') as any}
-            />
-          )
-        })()}
+        {!isOnlyLayer0 &&
+          borderSizeCssVar &&
+          (() => {
+            return (
+              <BorderSizeSlider
+                borderSizeCssVar={borderSizeCssVar}
+                initialValue={
+                  typeof (spec as any)?.properties?.['border-size']?.$value === 'number'
+                    ? (spec as any).properties['border-size'].$value
+                    : 0
+                }
+                updateValue={updateValue}
+                tokensJson={tokensJson}
+                layer={(layerKey || 'layer-0') as any}
+              />
+            )
+          })()}
       </div>
     </Panel>
   )

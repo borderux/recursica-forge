@@ -1,6 +1,6 @@
 /**
  * ThemeSidebar Component
- * 
+ *
  * Left sidebar navigation for the Theme page. Includes navigation items,
  * footer links, and copyright notice.
  */
@@ -13,7 +13,15 @@ import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { Badge } from '../../components/adapters/Badge'
 import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 
-type ThemeNavItem = 'core-properties' | 'type' | 'palettes' | 'elevations' | 'layers' | 'dimensions' | 'states' | 'compliance'
+type ThemeNavItem =
+  | 'core-properties'
+  | 'type'
+  | 'palettes'
+  | 'elevations'
+  | 'layers'
+  | 'dimensions'
+  | 'states'
+  | 'compliance'
 
 export function ThemeSidebar() {
   const location = useLocation()
@@ -72,13 +80,15 @@ export function ThemeSidebar() {
       }}
     >
       {/* Navigation Items */}
-      <nav style={{
-        flex: 1,
-        minHeight: 0,
-        overflow: 'auto',
-        marginTop: '60px',
-        marginBottom: '60px',
-      }}>
+      <nav
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          marginTop: '60px',
+          marginBottom: '60px',
+        }}
+      >
         <Tabs
           value={currentNavItem}
           variant="default"

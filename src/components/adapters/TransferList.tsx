@@ -25,4 +25,6 @@ function SharedTransferList(props: TransferListProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TransferList = (isLocalAdapter ? LocalTransferList : SharedTransferList) as typeof SharedTransferList
+export const TransferList = (
+  isLocalAdapter ? LocalTransferList : SharedTransferList
+) as typeof SharedTransferList

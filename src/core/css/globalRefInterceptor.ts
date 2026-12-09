@@ -76,7 +76,9 @@ export function getGlobalRefPreference(): GlobalRefPreference {
   try {
     const stored = localStorage.getItem(PREFERENCE_KEY)
     if (stored === 'always-override' || stored === 'always-global') return stored
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   return 'ask'
 }
 
@@ -87,11 +89,17 @@ export function setGlobalRefPreference(pref: GlobalRefPreference): void {
     } else {
       localStorage.setItem(PREFERENCE_KEY, pref)
     }
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 }
 
 export function clearGlobalRefPreference(): void {
-  try { localStorage.removeItem(PREFERENCE_KEY) } catch { /* noop */ }
+  try {
+    localStorage.removeItem(PREFERENCE_KEY)
+  } catch {
+    /* noop */
+  }
 }
 
 // ─── Path parsing (reuses the greedy–match logic from updateUIKitValue) ──────
@@ -207,11 +215,7 @@ function formatGlobalRefLabel(ref: string): string {
   // Skip "ui-kit" and "globals"
   const meaningful = segments.slice(2)
   return meaningful
-    .map(seg =>
-      seg
-        .replace(/-/g, ' ')
-        .replace(/\b\w/g, c => c.toUpperCase())
-    )
+    .map((seg) => seg.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
     .join(' / ')
 }
 
@@ -244,9 +248,7 @@ function extractComponentName(cssVar: string): string {
  * "text-field" → "Text Field"
  */
 function formatComponentName(name: string): string {
-  return name
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
+  return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -258,11 +260,7 @@ function formatComponentName(name: string): string {
  * at the corresponding path is a `{ui-kit.globals.*}` reference. If so,
  * debounces a conflict-resolution flow (modal or silent preference).
  */
-export function checkForGlobalRef(
-  cssVarName: string,
-  newValue: string,
-  immediate = false,
-): void {
+export function checkForGlobalRef(cssVarName: string, newValue: string, immediate = false): void {
   if (suppressInterception) return
 
   const store = getVarsStore()
@@ -327,9 +325,7 @@ export function checkForGlobalRef(
       clearTimeout(debounceTimer)
       debounceTimer = null
     }
-    window.dispatchEvent(
-      new CustomEvent('globalRefConflict', { detail: conflict })
-    )
+    window.dispatchEvent(new CustomEvent('globalRefConflict', { detail: conflict }))
     pendingConflict = null
     return
   }
@@ -340,9 +336,7 @@ export function checkForGlobalRef(
 
   debounceTimer = setTimeout(() => {
     if (pendingConflict) {
-      window.dispatchEvent(
-        new CustomEvent('globalRefConflict', { detail: pendingConflict })
-      )
+      window.dispatchEvent(new CustomEvent('globalRefConflict', { detail: pendingConflict }))
       pendingConflict = null
     }
     debounceTimer = null
@@ -352,7 +346,10 @@ export function checkForGlobalRef(
 let activeConflict: GlobalRefConflict | null = null
 
 export function initGlobalRefInterceptor(
-  showModal: (conflict: GlobalRefConflict, onResolve: (decision: 'override' | 'global' | 'cancel') => void) => void
+  showModal: (
+    conflict: GlobalRefConflict,
+    onResolve: (decision: 'override' | 'global' | 'cancel') => void,
+  ) => void,
 ) {
   modalCallback = showModal
 
@@ -360,7 +357,7 @@ export function initGlobalRefInterceptor(
 
   window.addEventListener('globalRefConflict', (e: Event) => {
     const detail = (e as CustomEvent<GlobalRefConflict>).detail
-    
+
     // IMPORTANT: Always set the active conflict so the modal can resolve it later!
     activeConflict = detail
 
@@ -389,9 +386,7 @@ export function resolveGlobalRefConflict(
   rememberChoice: boolean,
 ): void {
   if (decision !== 'cancel' && rememberChoice) {
-    setGlobalRefPreference(
-      decision === 'override' ? 'always-override' : 'always-global'
-    )
+    setGlobalRefPreference(decision === 'override' ? 'always-override' : 'always-global')
   }
 
   if (decision === 'update-global') {
@@ -401,50 +396,58 @@ export function resolveGlobalRefConflict(
     suppressInterception = true
     try {
       const root = document.documentElement
-      
+
       // Determine themed and non-themed variable names to clean up DOM overrides
-      const baseVar = conflict.cssVarName.replace(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/, '')
+      const baseVar = conflict.cssVarName.replace(
+        /^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/,
+        '',
+      )
       const nonThemedVar = `--recursica_ui-kit_${baseVar}`
       const lightVar = `--recursica_ui-kit_modes_light_${baseVar}`
       const darkVar = `--recursica_ui-kit_modes_dark_${baseVar}`
-      
+
       root.style.removeProperty(nonThemedVar)
       root.style.removeProperty(lightVar)
       root.style.removeProperty(darkVar)
 
       updateUIKitValue(conflict.cssVarName, conflict.originalDtcgRef)
-      
+
       // Update UI state so toolbars and form inputs reset back to the reverted value
       const store = getVarsStore()
       store.recomputeAndApplyAll()
-      
+
       // Force toolbars (e.g. PixelValueSliderInline) to re-sync their internal
-      // state with the newly reverted DOM value since UIKit vars are filtered 
+      // state with the newly reverted DOM value since UIKit vars are filtered
       // out of the generic cssVarsUpdated event stream.
       requestAnimationFrame(() => {
         window.dispatchEvent(new CustomEvent('cssVarsReset'))
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [conflict.cssVarName] }
-        }))
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: [conflict.cssVarName] },
+          }),
+        )
       })
     } finally {
       suppressInterception = false
     }
   } else if (decision === 'override') {
     // If opened via the globe icon, the preview isn't applied yet, so we must explicitly apply the override.
-    let overrideValue = conflict.newValue;
-    
+    let overrideValue = conflict.newValue
+
     // If no new value was provided (e.g. detached via globe icon), resolve the underlying global value
     if (!overrideValue && conflict.originalDtcgRef) {
-      const path = conflict.originalDtcgRef.slice(1, -1).split('.');
-      const store = getVarsStore();
-      const uikit = store.getPristineUikit();
-      let node: any = uikit;
+      const path = conflict.originalDtcgRef.slice(1, -1).split('.')
+      const store = getVarsStore()
+      const uikit = store.getPristineUikit()
+      let node: any = uikit
       for (const p of path) {
-         if (node) node = node[p];
+        if (node) node = node[p]
       }
       if (node && node.$value !== undefined) {
-         overrideValue = typeof node.$value === 'object' && node.$value.value !== undefined ? node.$value.value : node.$value;
+        overrideValue =
+          typeof node.$value === 'object' && node.$value.value !== undefined
+            ? node.$value.value
+            : node.$value
       }
     }
 
@@ -456,10 +459,10 @@ export function resolveGlobalRefConflict(
           root.style.setProperty(conflict.cssVarName, overrideValue)
         }
         updateUIKitValue(conflict.cssVarName, overrideValue)
-        
+
         const store = getVarsStore()
         store.recomputeAndApplyAll()
-        
+
         requestAnimationFrame(() => {
           window.dispatchEvent(new CustomEvent('cssVarsReset'))
         })
@@ -520,37 +523,51 @@ export interface GlobalRefStatus {
 export function getPropertyGlobalRefStatus(cssVarName: string, currentUikit: any): GlobalRefStatus {
   const store = getVarsStore()
   const pristineUikit = store.getPristineUikit()
-  
+
   const jsonPath = cssVarToUIKitPath(cssVarName, pristineUikit)
   if (!jsonPath) {
-    return { isAttached: false, isDetached: false, originalGlobalRef: null, globalRefPath: null, globalRefLabel: null, globalCssVarName: null }
+    return {
+      isAttached: false,
+      isDetached: false,
+      originalGlobalRef: null,
+      globalRefPath: null,
+      globalRefLabel: null,
+      globalCssVarName: null,
+    }
   }
-  
+
   const originalRef = findGlobalRef(pristineUikit, jsonPath)
   if (!originalRef) {
-    return { isAttached: false, isDetached: false, originalGlobalRef: null, globalRefPath: null, globalRefLabel: null, globalCssVarName: null }
+    return {
+      isAttached: false,
+      isDetached: false,
+      originalGlobalRef: null,
+      globalRefPath: null,
+      globalRefLabel: null,
+      globalCssVarName: null,
+    }
   }
-  
+
   // We found a global ref in the pristine template. Now check current value in currentUikit
   const currentRef = findGlobalRef(currentUikit, jsonPath)
-  
+
   // If the current value is still a global reference (or matches originalRef), it is attached.
   const isAttached = currentRef === originalRef
-  
+
   // If it's not attached, but we had an original global ref, it is detached!
   const isDetached = !isAttached
-  
+
   const modeMatch = cssVarName.match(/modes_(light|dark)/)
   const mode: 'light' | 'dark' = (modeMatch?.[1] as 'light' | 'dark') || 'light'
   const globalCssVarName = globalRefToCssVar(originalRef, mode)
-  
+
   return {
     isAttached,
     isDetached,
     originalGlobalRef: originalRef,
     globalRefPath: originalRef.slice(1, -1),
     globalRefLabel: formatGlobalRefLabel(originalRef),
-    globalCssVarName
+    globalCssVarName,
   }
 }
 
@@ -558,19 +575,21 @@ export function useGlobalRefControl(primaryVar: string, uikit: any) {
   const status = getPropertyGlobalRefStatus(primaryVar, uikit)
   const isAttached = status.isAttached
   const isDetached = status.isDetached
-  
+
   const iconName = isAttached ? 'globe-simple' : isDetached ? 'arrow-clockwise' : null
   const GlobeIcon = iconName ? iconNameToReactComponent(iconName) : null
-  const editIconTitle = isAttached ? "Edit global variable" : "Reattach to global variable"
-  
+  const editIconTitle = isAttached ? 'Edit global variable' : 'Reattach to global variable'
+
   const handleGlobeClick = (e: React.MouseEvent) => {
     if (e) {
       e.stopPropagation()
       e.preventDefault()
     }
-    
-    const compName = status.globalRefLabel ? status.globalRefLabel.split('/')[0].trim() : 'Component'
-    
+
+    const compName = status.globalRefLabel
+      ? status.globalRefLabel.split('/')[0].trim()
+      : 'Component'
+
     window.dispatchEvent(
       new CustomEvent('globalRefConflict', {
         detail: {
@@ -583,45 +602,52 @@ export function useGlobalRefControl(primaryVar: string, uikit: any) {
           previousValue: status.globalCssVarName ? `var(${status.globalCssVarName})` : '',
           originalDtcgRef: status.originalGlobalRef,
           isDetached,
-        }
-      })
+        },
+      }),
     )
   }
 
-  const rawIcon = GlobeIcon ? (
-    isDetached ? (
-      React.createElement(Button, {
-        variant: 'text',
-        size: 'small',
-        icon: React.createElement(GlobeIcon, { style: { width: '13px', height: '13px' } }),
-        onClick: handleGlobeClick
-      }, 'Reattach')
-    ) : (
-      React.createElement(GlobeIcon, {
-        id: `globe-${primaryVar}`,
-        style: { 
-          width: '16px', 
-          height: '16px', 
-          color: 'var(--recursica_brand_modes_light_palettes_core-colors_primary_tone)'
-        }
-      })
-    )
-  ) : undefined
+  const rawIcon = GlobeIcon
+    ? isDetached
+      ? React.createElement(
+          Button,
+          {
+            variant: 'text',
+            size: 'small',
+            icon: React.createElement(GlobeIcon, { style: { width: '13px', height: '13px' } }),
+            onClick: handleGlobeClick,
+          },
+          'Reattach',
+        )
+      : React.createElement(GlobeIcon, {
+          id: `globe-${primaryVar}`,
+          style: {
+            width: '16px',
+            height: '16px',
+            color: 'var(--recursica_brand_modes_light_palettes_core-colors_primary_tone)',
+          },
+        })
+    : undefined
 
-  const editIcon = rawIcon ? React.createElement(Tooltip, {
-    label: editIconTitle,
-    withinPortal: true,
-    zIndex: 10000,
-    position: 'top',
-    alignment: 'middle'
-  }, rawIcon) : undefined
+  const editIcon = rawIcon
+    ? React.createElement(
+        Tooltip,
+        {
+          label: editIconTitle,
+          withinPortal: true,
+          zIndex: 10000,
+          position: 'top',
+          alignment: 'middle',
+        },
+        rawIcon,
+      )
+    : undefined
 
   return {
     isAttached,
     isDetached,
     handleGlobeClick,
     editIcon,
-    editIconTitle: undefined
+    editIconTitle: undefined,
   }
 }
-

@@ -1,6 +1,6 @@
 /**
  * useCssVar Hook
- * 
+ *
  * Hook for reading CSS variables with fallback support.
  * Watches for changes and updates reactively.
  */
@@ -63,14 +63,14 @@ export function readCssVar(varName: string, fallback?: string): string {
 
 /**
  * useRawCssVar Hook
- * 
+ *
  * Hook for reading RAW, uncomputed CSS variables.
  * Watches for changes and updates reactively.
  */
 export function useRawCssVar(varName: string, fallback?: string): string {
   const [value, setValue] = useState(() => {
     if (typeof window === 'undefined') return fallback || ''
-    
+
     // Check inline style first
     const inlineValue = document.documentElement.style.getPropertyValue(varName)
     if (inlineValue !== '') return inlineValue.trim()
@@ -117,7 +117,7 @@ export function useRawCssVar(varName: string, fallback?: string): string {
           return
         }
       }
-      
+
       setValue(fallback || '')
     }
 
@@ -151,4 +151,3 @@ export function useRawCssVar(varName: string, fallback?: string): string {
 
   return value
 }
-

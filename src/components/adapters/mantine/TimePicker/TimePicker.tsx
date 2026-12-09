@@ -44,7 +44,8 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TimePickerProps } from '../../common/TimePicker'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TimePickerProps>(function TimePicker({
+export default React.forwardRef<any, TimePickerProps>(function TimePicker(
+  {
     value,
     defaultValue,
     onChange,
@@ -66,37 +67,43 @@ export default React.forwardRef<any, TimePickerProps>(function TimePicker({
     readOnly,
     editIcon,
     mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, undefined, undefined, layer)
+  },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
+    editIcon,
+    undefined,
+    undefined,
+    layer,
+  )
 
-    return (
-        <MantineTimePicker
-            ref={ref}
-            value={value}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            onClick={onClick}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            leftSection={leadingIcon}
-            disabled={state === 'disabled'}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            name={name}
-            autoFocus={autoFocus}
-            readOnly={readOnly}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            {...mantine}
-        />
-    )
+  return (
+    <MantineTimePicker
+      ref={ref}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onClick={onClick}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      leftSection={leadingIcon}
+      disabled={state === 'disabled'}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      name={name}
+      autoFocus={autoFocus}
+      readOnly={readOnly}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      {...mantine}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment TimePickerProps declares a prop with no
@@ -112,22 +119,28 @@ export default React.forwardRef<any, TimePickerProps>(function TimePicker({
 // `period`, `onPeriodChange` and `editIconGap` are excluded with no rename and no adaptation:
 // confirmed no real equivalent exists for any of them (see header).
 type _Wiring = AssertWired<
-    TimePickerProps,
-    typeof MantineTimePicker,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'state'
-    | 'layout'
-    | 'onKeyDown'
-    | 'onBlur'
-    | 'period'
-    | 'onPeriodChange'
-    | 'editIcon'
-    | 'editIconGap'
-    | 'placeholder',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'leftSection'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  TimePickerProps,
+  typeof MantineTimePicker,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'state'
+  | 'layout'
+  | 'onKeyDown'
+  | 'onBlur'
+  | 'period'
+  | 'onPeriodChange'
+  | 'editIcon'
+  | 'editIconGap'
+  | 'placeholder',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'leftSection'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

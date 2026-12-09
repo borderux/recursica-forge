@@ -37,16 +37,19 @@ import { Tree as MantineTree } from '@recursica/adapter-mantine-v8'
 import type { TreeProps } from '../../common/Tree'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TreeProps>(function Tree({ data, selected, onSelect, mantine }, ref) {
-    return (
-        <MantineTree
-            ref={ref}
-            data={data ?? []}
-            initialSelectedValues={selected}
-            onSelectedChange={onSelect}
-            {...mantine}
-        />
-    )
+export default React.forwardRef<any, TreeProps>(function Tree(
+  { data, selected, onSelect, mantine },
+  ref,
+) {
+  return (
+    <MantineTree
+      ref={ref}
+      data={data ?? []}
+      initialSelectedValues={selected}
+      onSelectedChange={onSelect}
+      {...mantine}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment TreeProps declares a prop with no real,
@@ -59,9 +62,17 @@ export default React.forwardRef<any, TreeProps>(function Tree({ data, selected, 
 // real destination. `className`/`style` are dropped (see header comment). `forceHover` is
 // Forge-internal, handled centrally, not this wrapper's concern.
 type _Wiring = AssertWired<
-    TreeProps,
-    typeof MantineTree,
-    'layer' | 'elevation' | 'mantine' | 'data' | 'children' | 'variant' | 'className' | 'style' | 'forceHover',
-    { selected: 'initialSelectedValues'; onSelect: 'onSelectedChange' }
+  TreeProps,
+  typeof MantineTree,
+  | 'layer'
+  | 'elevation'
+  | 'mantine'
+  | 'data'
+  | 'children'
+  | 'variant'
+  | 'className'
+  | 'style'
+  | 'forceHover',
+  { selected: 'initialSelectedValues'; onSelect: 'onSelectedChange' }
 >
 const _wiringCheck: _Wiring = true

@@ -51,7 +51,9 @@ export function EditVariantModal({
   const selected = useMemo(() => {
     const [axisCategory, ...rest] = selectedKey.split(':')
     const variantName = rest.join(':')
-    return customVariants.find(v => v.axisCategory === axisCategory && v.name === variantName) ?? null
+    return (
+      customVariants.find((v) => v.axisCategory === axisCategory && v.name === variantName) ?? null
+    )
   }, [selectedKey, customVariants])
 
   // Reset selection + prefill the name when opened or when the chosen variant changes.
@@ -74,7 +76,7 @@ export function EditVariantModal({
   // Names on the selected variant's axis, excluding the variant itself (so keeping the name is valid).
   const otherNames = useMemo(() => {
     if (!selected) return []
-    return (existingNamesByAxis[selected.axisCategory] ?? []).filter(n => n !== selected.name)
+    return (existingNamesByAxis[selected.axisCategory] ?? []).filter((n) => n !== selected.name)
   }, [selected, existingNamesByAxis])
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +88,10 @@ export function EditVariantModal({
   const handleSave = () => {
     if (!selected) return
     const err = validateVariantName(name, otherNames)
-    if (err) { setNameError(err); return }
+    if (err) {
+      setNameError(err)
+      return
+    }
     onRename(selected.axisCategory, selected.name, normalizeVariantName(name))
     onClose()
   }
@@ -97,7 +102,7 @@ export function EditVariantModal({
     onClose()
   }
 
-  const items: DropdownItem[] = customVariants.map(v => ({
+  const items: DropdownItem[] = customVariants.map((v) => ({
     value: `${v.axisCategory}:${v.name}`,
     label: `${toSentenceCase(v.name)} (${toSentenceCase(v.axis)})`,
   }))
@@ -116,7 +121,13 @@ export function EditVariantModal({
       secondaryActionLabel="Delete variant"
       onSecondaryAction={handleDelete}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_md)' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_md)',
+        }}
+      >
         {customVariants.length > 1 && (
           <Dropdown
             label="Variant"

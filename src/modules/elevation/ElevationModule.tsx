@@ -20,7 +20,20 @@ export type ElevationExampleProps = {
   zIndex?: number
 }
 
-export default function ElevationModule({ label, level, blurPx = 0, spreadPx = 0, offsetXPx = 0, offsetYPx = 0, colorHex = '#000000', alpha = 1, isSelected = false, onToggle, selectable = true, zIndex }: ElevationExampleProps) {
+export default function ElevationModule({
+  label,
+  level,
+  blurPx = 0,
+  spreadPx = 0,
+  offsetXPx = 0,
+  offsetYPx = 0,
+  colorHex = '#000000',
+  alpha = 1,
+  isSelected = false,
+  onToggle,
+  selectable = true,
+  zIndex,
+}: ElevationExampleProps) {
   const canToggle = selectable && !!onToggle
   const { mode } = useThemeMode()
   const toRgba = (hex: string, aIn: number): string => {
@@ -51,28 +64,36 @@ export default function ElevationModule({ label, level, blurPx = 0, spreadPx = 0
   })()
 
   // Add border for elevation 0 (neutral/100, 1px)
-  const borderStyle = level === 0 ? {
-    border: `1px solid var(--recursica_brand_palettes_neutral_100_color_tone)`,
-  } : {}
+  const borderStyle =
+    level === 0
+      ? {
+          border: `1px solid var(--recursica_brand_palettes_neutral_100_color_tone)`,
+        }
+      : {}
 
   return (
     <div
       className="elevation-card"
-      style={{ boxShadow, display: 'flex', alignItems: 'center', gap: 12, height: 100, borderRadius: 8, padding: '16px 12px', cursor: canToggle ? 'pointer' : undefined, background: 'var(--recursica_brand_layer_0_properties_surface)', ...borderStyle }}
+      style={{
+        boxShadow,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        height: 100,
+        borderRadius: 8,
+        padding: '16px 12px',
+        cursor: canToggle ? 'pointer' : undefined,
+        background: 'var(--recursica_brand_layer_0_properties_surface)',
+        ...borderStyle,
+      }}
       onClick={canToggle ? onToggle : undefined}
     >
       {canToggle && (
         <div onClick={(e) => e.stopPropagation()}>
-          <Checkbox
-            checked={!!isSelected}
-            onChange={() => onToggle?.()}
-            layer="layer-1"
-          />
+          <Checkbox checked={!!isSelected} onChange={() => onToggle?.()} layer="layer-1" />
         </div>
       )}
       <span style={{ color: 'var(--color-black)' }}>{label}</span>
     </div>
   )
 }
-
-

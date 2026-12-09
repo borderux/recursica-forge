@@ -29,10 +29,17 @@ export function ColorPickerOverlay({
 }: ColorPickerOverlayProps) {
   const svRef = useRef<HTMLDivElement | null>(null)
   const hRef = useRef<HTMLDivElement | null>(null)
-  const [hsvState, setHsvState] = useState<{ h: number; s: number; v: number }>(() => hexToHsv(/^#([0-9a-f]{6})$/i.test(currentHex) ? currentHex : '#000000'))
+  const [hsvState, setHsvState] = useState<{ h: number; s: number; v: number }>(() =>
+    hexToHsv(/^#([0-9a-f]{6})$/i.test(currentHex) ? currentHex : '#000000'),
+  )
   const [cascadeDown, setCascadeDown] = useState<boolean>(false)
   const [cascadeUp, setCascadeUp] = useState<boolean>(false)
-  const [hexInput, setHexInput] = useState<string>(() => (/^#([0-9a-f]{6})$/i.test(currentHex) ? currentHex : hsvToHex(hsvState.h, hsvState.s, hsvState.v)).toLowerCase())
+  const [hexInput, setHexInput] = useState<string>(() =>
+    (/^#([0-9a-f]{6})$/i.test(currentHex)
+      ? currentHex
+      : hsvToHex(hsvState.h, hsvState.s, hsvState.v)
+    ).toLowerCase(),
+  )
 
   // Keep refs to state so mousemove handlers always see the latest values
   const hsvRef = useRef(hsvState)
@@ -105,18 +112,20 @@ export function ColorPickerOverlay({
         scaleKey = familyOrScale
       } else if (category === 'colors') {
         // Alias-based reference: colors/gray/700 - find the scale that has this alias
-        scaleKey = Object.keys(colorsRoot).find(key => {
-          if (!key.startsWith('scale-')) return false
-          const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === familyOrScale
-        }) || null
+        scaleKey =
+          Object.keys(colorsRoot).find((key) => {
+            if (!key.startsWith('scale-')) return false
+            const scale = colorsRoot[key]
+            return scale && typeof scale === 'object' && scale.alias === familyOrScale
+          }) || null
       } else if (category === 'color') {
         // Old format: color/gray/700 - try to find in new structure
-        scaleKey = Object.keys(colorsRoot).find(key => {
-          if (!key.startsWith('scale-')) return false
-          const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === familyOrScale
-        }) || null
+        scaleKey =
+          Object.keys(colorsRoot).find((key) => {
+            if (!key.startsWith('scale-')) return false
+            const scale = colorsRoot[key]
+            return scale && typeof scale === 'object' && scale.alias === familyOrScale
+          }) || null
       }
 
       if (scaleKey && scaleKey.startsWith('scale-')) {
@@ -126,7 +135,7 @@ export function ColorPickerOverlay({
           return `Scale ${scaleNum} / ${level}`
         }
       }
-    } catch { }
+    } catch {}
 
     // Fallback to original display if we can't find scale
     return tokenName
@@ -140,7 +149,13 @@ export function ColorPickerOverlay({
       draggable={true}
       className="color-picker-overlay"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_default)' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_default)',
+        }}
+      >
         <div
           ref={svRef}
           onMouseDown={(e) => {
@@ -151,13 +166,36 @@ export function ColorPickerOverlay({
               ev.preventDefault()
               updateSV(ev.clientX, ev.clientY)
             }
-            const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+            const up = () => {
+              window.removeEventListener('mousemove', move)
+              window.removeEventListener('mouseup', up)
+            }
             window.addEventListener('mousemove', move)
             window.addEventListener('mouseup', up)
           }}
-          style={{ position: 'relative', width: '100%', height: 180, borderRadius: 8, background: `linear-gradient(0deg, #000, transparent), linear-gradient(90deg, #fff, ${gradientColor})`, cursor: 'crosshair' }}
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: 180,
+            borderRadius: 8,
+            background: `linear-gradient(0deg, #000, transparent), linear-gradient(90deg, #fff, ${gradientColor})`,
+            cursor: 'crosshair',
+          }}
         >
-          <div style={{ position: 'absolute', left: thumbLeft, top: thumbTop, transform: 'translate(-50%, -50%)', width: 12, height: 12, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 0 0 1px rgba(0,0,0,0.5)', pointerEvents: 'none' }} />
+          <div
+            style={{
+              position: 'absolute',
+              left: thumbLeft,
+              top: thumbTop,
+              transform: 'translate(-50%, -50%)',
+              width: 12,
+              height: 12,
+              borderRadius: '50%',
+              border: '2px solid #fff',
+              boxShadow: '0 0 0 1px rgba(0,0,0,0.5)',
+              pointerEvents: 'none',
+            }}
+          />
         </div>
         <div
           ref={hRef}
@@ -169,13 +207,36 @@ export function ColorPickerOverlay({
               ev.preventDefault()
               updateH(ev.clientX)
             }
-            const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+            const up = () => {
+              window.removeEventListener('mousemove', move)
+              window.removeEventListener('mouseup', up)
+            }
             window.addEventListener('mousemove', move)
             window.addEventListener('mouseup', up)
           }}
-          style={{ position: 'relative', width: '100%', height: 12, borderRadius: 6, background: 'linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)', cursor: 'ew-resize' }}
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: 12,
+            borderRadius: 6,
+            background: 'linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)',
+            cursor: 'ew-resize',
+          }}
         >
-          <div style={{ position: 'absolute', left: hueThumbLeft, top: '50%', transform: 'translate(-50%, -50%)', width: 12, height: 12, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 0 0 1px rgba(0,0,0,0.5)', pointerEvents: 'none' }} />
+          <div
+            style={{
+              position: 'absolute',
+              left: hueThumbLeft,
+              top: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: 12,
+              height: 12,
+              borderRadius: '50%',
+              border: '2px solid #fff',
+              boxShadow: '0 0 0 1px rgba(0,0,0,0.5)',
+              pointerEvents: 'none',
+            }}
+          />
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

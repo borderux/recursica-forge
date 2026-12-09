@@ -42,7 +42,7 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
         var: String(key),
         value: String(value),
         error: 'Invalid CSS variable name (must be a non-empty string)',
-        context: 'applyCssVars received invalid variable name'
+        context: 'applyCssVars received invalid variable name',
       })
       continue
     }
@@ -52,7 +52,7 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
         var: key,
         value: String(value),
         error: 'CSS variable value cannot be undefined or null',
-        context: `Variable ${key} has invalid value`
+        context: `Variable ${key} has invalid value`,
       })
       continue
     }
@@ -71,14 +71,14 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
             var: key,
             value: trimmedValue,
             fixed: fixed,
-            context: `Auto-fixed brand CSS variable: ${validation.error}`
+            context: `Auto-fixed brand CSS variable: ${validation.error}`,
           })
         } else {
           errors.push({
             var: key,
             value: trimmedValue,
             error: validation.error || 'Invalid value for brand CSS variable',
-            context: `Brand CSS variable ${key} must reference a token (e.g., var(--recursica_tokens_...)) but got: ${trimmedValue}`
+            context: `Brand CSS variable ${key} must reference a token (e.g., var(--recursica_tokens_...)) but got: ${trimmedValue}`,
           })
           // Keep original value but mark as error
           fixedVars[key] = trimmedValue
@@ -94,7 +94,7 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
               var: key,
               value: trimmedValue,
               fixed: trimmedValue,
-              context: `Empty token reference in ${key}`
+              context: `Empty token reference in ${key}`,
             })
           }
         }
@@ -109,7 +109,7 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
           var: key,
           value: trimmedValue,
           fixed: trimmedValue,
-          context: `Token CSS variable ${key} references non-recursica variable: ${trimmedValue}`
+          context: `Token CSS variable ${key} references non-recursica variable: ${trimmedValue}`,
         })
       }
     }
@@ -120,11 +120,10 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
         var: key,
         value: trimmedValue,
         fixed: trimmedValue,
-        context: `CSS variable ${key} has empty value`
+        context: `CSS variable ${key} has empty value`,
       })
     }
   }
-
 
   applyDirect(fixedVars)
 
@@ -133,7 +132,7 @@ export function applyCssVars(vars: CssVarMap, tokens?: any) {
     applied: Object.keys(fixedVars).length,
     errors: errors.length,
     warnings: warnings.length,
-    details: { errors, warnings }
+    details: { errors, warnings },
   }
 }
 
@@ -151,10 +150,14 @@ export function clearAllCssVars() {
   }
 
   // Remove them
-  varsToRemove.forEach(prop => root.style.removeProperty(prop))
+  varsToRemove.forEach((prop) => root.style.removeProperty(prop))
 }
 
-export function applyCssVarsDelta(prev: CssVarMap | null, next: CssVarMap, tokens?: any): { applied: number; errors: number; warnings: number } {
+export function applyCssVarsDelta(
+  prev: CssVarMap | null,
+  next: CssVarMap,
+  tokens?: any,
+): { applied: number; errors: number; warnings: number } {
   // Validate before applying delta
   const validation = applyCssVars(next, tokens)
 
@@ -196,8 +199,6 @@ export function applyCssVarsDelta(prev: CssVarMap | null, next: CssVarMap, token
   return {
     applied,
     errors: validation.errors,
-    warnings: validation.warnings
+    warnings: validation.warnings,
   }
 }
-
-

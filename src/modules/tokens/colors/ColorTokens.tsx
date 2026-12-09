@@ -4,7 +4,17 @@ import { iconNameToReactComponent } from '../../components/iconUtils'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
 import { removeCssVar } from '../../../core/css/updateCssVar'
-import { tokenColor, tokenColors, layerProperty, layerText, parseTokenCssVar, unwrapVar, parseBrandCssVar, palette, paletteCore } from '../../../core/css/cssVarBuilder'
+import {
+  tokenColor,
+  tokenColors,
+  layerProperty,
+  layerText,
+  parseTokenCssVar,
+  unwrapVar,
+  parseBrandCssVar,
+  palette,
+  paletteCore,
+} from '../../../core/css/cssVarBuilder'
 import { ColorScale } from './ColorScale'
 import { clamp, hsvToHex, hexToHsv, toTitleCase, toKebabCase } from './colorUtils'
 import { cascadeColor, computeLevel500Hex, parseLevel, IDX_MAP, LEVELS_ASC } from './colorCascade'
@@ -15,7 +25,12 @@ import { Button } from '../../../components/adapters/Button'
 import { TextField } from '../../../components/adapters/TextField'
 import { Modal } from '../../../components/adapters/Modal'
 import { readCssVar } from '../../../core/css/readCssVar'
-import { getAllFamilyNames, setFamilyName, setFamilyNameByAlias, renameFamilyName } from '../../../core/utils/familyNames'
+import {
+  getAllFamilyNames,
+  setFamilyName,
+  setFamilyNameByAlias,
+  renameFamilyName,
+} from '../../../core/utils/familyNames'
 
 type TokenEntry = {
   name: string
@@ -29,12 +44,18 @@ type ModeName = 'Mode 1' | 'Mode 2' | string
 export function AddColorScaleButton() {
   const { mode: themeMode } = useThemeMode()
   const [showAddColorModal, setShowAddColorModal] = useState(false)
-  const [pendingColorHex, setPendingColorHex] = useState<string>('var(--recursica_brand_palettes_core-colors_black)')
+  const [pendingColorHex, setPendingColorHex] = useState<string>(
+    'var(--recursica_brand_palettes_core-colors_black)',
+  )
   const { setTokens } = useVars()
 
   const handleAddColor = () => {
     // Generate a random default color
-    const baseHSV = { h: Math.random() * 360, s: 0.6 + Math.random() * 0.35, v: 0.6 + Math.random() * 0.35 }
+    const baseHSV = {
+      h: Math.random() * 360,
+      s: 0.6 + Math.random() * 0.35,
+      v: 0.6 + Math.random() * 0.35,
+    }
     const seedHex = hsvToHex(baseHSV.h, Math.max(0.6, baseHSV.s), Math.max(0.6, baseHSV.v))
 
     // Close any open color pickers before opening the modal
@@ -106,14 +127,11 @@ export function AddColorScaleButton() {
     colorsRoot[scaleKey] = {
       alias: newFamilySlug,
       $extensions: {
-        'com.recursica.friendlyName': toTitleCase(friendlyName)
+        'com.recursica.friendlyName': toTitleCase(friendlyName),
       },
       ...Object.fromEntries(
-        Object.entries(tokenValues).map(([level, hex]) => [
-          level,
-          { $type: 'color', $value: hex }
-        ])
-      )
+        Object.entries(tokenValues).map(([level, hex]) => [level, { $type: 'color', $value: hex }]),
+      ),
     }
 
     // Update tokens structure
@@ -139,7 +157,14 @@ export function AddColorScaleButton() {
         onClick={handleAddColor}
         icon={(() => {
           const PlusIcon = iconNameToReactComponent('plus')
-          return PlusIcon ? <PlusIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} /> : null
+          return PlusIcon ? (
+            <PlusIcon
+              style={{
+                width: 'var(--recursica_brand_dimensions_icons_default)',
+                height: 'var(--recursica_brand_dimensions_icons_default)',
+              }}
+            />
+          ) : null
         })()}
       >
         Add color scale
@@ -162,9 +187,15 @@ export default function ColorTokens() {
   const { mode: themeMode } = useThemeMode()
   const [values, setValues] = useState<Record<string, string | number>>({})
   const [hoveredSwatch, setHoveredSwatch] = useState<string | null>(null)
-  const [openPicker, setOpenPicker] = useState<{ tokenName: string; anchorElement: HTMLElement } | null>(null)
+  const [openPicker, setOpenPicker] = useState<{
+    tokenName: string
+    anchorElement: HTMLElement
+  } | null>(null)
 
-  const [pendingOpenScale, setPendingOpenScale] = useState<{ family: string; level: string } | null>(null)
+  const [pendingOpenScale, setPendingOpenScale] = useState<{
+    family: string
+    level: string
+  } | null>(null)
 
   // Read navigation state from SuggestTonesModal "Edit scale" button
   const location = useLocation()
@@ -195,7 +226,7 @@ export default function ColorTokens() {
 
     const timer = setTimeout(() => {
       const wrapper = document.querySelector(
-        `[data-scale-family="${family}"][data-scale-level="${level}"]`
+        `[data-scale-family="${family}"][data-scale-level="${level}"]`,
       ) as HTMLElement | null
       if (wrapper) {
         wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -228,7 +259,7 @@ export default function ColorTokens() {
   // Increment themeVersion whenever the store's theme object changes
   useEffect(() => {
     return getVarsStore().subscribe(() => {
-      setThemeVersion(v => v + 1)
+      setThemeVersion((v) => v + 1)
     })
   }, [])
 
@@ -236,7 +267,9 @@ export default function ColorTokens() {
   const [namesHydrated, setNamesHydrated] = useState(false)
   const [familyOrder, setFamilyOrder] = useState<string[]>([])
   const [showAddColorModal, setShowAddColorModal] = useState(false)
-  const [pendingColorHex, setPendingColorHex] = useState<string>('var(--recursica_brand_palettes_core-colors_black)')
+  const [pendingColorHex, setPendingColorHex] = useState<string>(
+    'var(--recursica_brand_palettes_core-colors_black)',
+  )
   const [deleteConfirmFamily, setDeleteConfirmFamily] = useState<string | null>(null)
 
   // Listen for theme reset to clear deleted families and family order
@@ -253,7 +286,7 @@ export default function ColorTokens() {
     try {
       const names = getAllFamilyNames(tokensJson)
       if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch { }
+    } catch {}
     setNamesHydrated(true)
   }, [])
   useEffect(() => {
@@ -275,14 +308,12 @@ export default function ColorTokens() {
     return () => window.removeEventListener('familyNamesChanged', onNames as any)
   }, [])
 
-
-
   // Seed family names from CSS vars (re-read when tokens change)
   useEffect(() => {
     try {
       const names = getAllFamilyNames(tokensJson)
       if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch { }
+    } catch {}
   }, [tokensJson])
 
   // Build flat tokens list
@@ -303,7 +334,14 @@ export default function ColorTokens() {
       if (typeof v === 'string' || typeof v === 'number') list.push({ name, type, value: v })
     }
     try {
-      const resolveRoot = (t: any) => (t && typeof t === 'object' && t.tokens && typeof t.tokens === 'object' && (t.tokens.colors || t.tokens.font)) ? t.tokens : t
+      const resolveRoot = (t: any) =>
+        t &&
+        typeof t === 'object' &&
+        t.tokens &&
+        typeof t.tokens === 'object' &&
+        (t.tokens.colors || t.tokens.font)
+          ? t.tokens
+          : t
       const t: any = resolveRoot(tokensJson)
 
       // Process new scale structure (colors.scale-XX.level)
@@ -336,16 +374,16 @@ export default function ColorTokens() {
           })
         })
       }
-
-
-    } catch { }
+    } catch {}
     return list
   }, [tokensJson])
 
   // Sync values with tokens
   useEffect(() => {
     const init: Record<string, string | number> = {}
-    flatTokens.forEach((entry) => { init[entry.name] = entry.value })
+    flatTokens.forEach((entry) => {
+      init[entry.name] = entry.value
+    })
     setValues(init)
   }, [tokensJson, flatTokens])
 
@@ -365,7 +403,8 @@ export default function ColorTokens() {
       }
       const rawLevel = parts[2]
       if (!/^\d+$/.test(rawLevel)) return
-      const level = rawLevel.length === 2 ? `0${rawLevel}` : rawLevel.length === 1 ? `00${rawLevel}` : rawLevel
+      const level =
+        rawLevel.length === 2 ? `0${rawLevel}` : rawLevel.length === 1 ? `00${rawLevel}` : rawLevel
       const mode: ModeName = (entry as any).mode || 'Mode 1'
       if (!byMode[mode]) byMode[mode] = {}
       if (!byMode[mode][family]) byMode[mode][family] = []
@@ -383,7 +422,8 @@ export default function ColorTokens() {
       }
       const rawLevel = parts[2]
       if (!/^\d+$/.test(rawLevel)) return
-      const level = rawLevel.length === 2 ? `0${rawLevel}` : rawLevel.length === 1 ? `00${rawLevel}` : rawLevel
+      const level =
+        rawLevel.length === 2 ? `0${rawLevel}` : rawLevel.length === 1 ? `00${rawLevel}` : rawLevel
       const mode: ModeName = 'Mode 1'
       if (!byMode[mode]) byMode[mode] = {}
       if (!byMode[mode][family]) byMode[mode][family] = []
@@ -402,11 +442,13 @@ export default function ColorTokens() {
 
   // Ensure all families have friendly names
   useEffect(() => {
-    (async () => {
+    ;(async () => {
       try {
         const famSet = new Set<string>()
         const byMode = colorFamiliesByMode['Mode 1'] || {}
-        Object.keys(byMode).forEach((fam) => { if (fam !== 'translucent') famSet.add(fam) })
+        Object.keys(byMode).forEach((fam) => {
+          if (fam !== 'translucent') famSet.add(fam)
+        })
         if (!famSet.size) return
         const existing = getAllFamilyNames(tokensJson)
         let changed = false
@@ -414,7 +456,10 @@ export default function ColorTokens() {
         for (const fam of famSet) {
           if (next[fam] && String(next[fam]).trim()) continue
           const levels = byMode[fam] || []
-          const five = levels.find((l: any) => l.level === '500') || levels[Math.floor(levels.length / 2)] || levels[0]
+          const five =
+            levels.find((l: any) => l.level === '500') ||
+            levels[Math.floor(levels.length / 2)] ||
+            levels[0]
           const hex = five?.entry?.value as string | undefined
           if (typeof hex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(hex.trim())) {
             const normalized = hex.startsWith('#') ? hex : `#${hex}`
@@ -437,7 +482,7 @@ export default function ColorTokens() {
             }
           }
         }
-      } catch { }
+      } catch {}
     })()
   }, [colorFamiliesByMode])
 
@@ -446,7 +491,12 @@ export default function ColorTokens() {
     updateToken(tokenName, next)
   }
 
-  const handleColorChange = (tokenName: string, hex: string, cascadeDown: boolean, cascadeUp: boolean) => {
+  const handleColorChange = (
+    tokenName: string,
+    hex: string,
+    cascadeDown: boolean,
+    cascadeUp: boolean,
+  ) => {
     handleChange(tokenName, hex)
 
     const parts = tokenName.split('/')
@@ -459,9 +509,12 @@ export default function ColorTokens() {
     cascadeColor(tokenName, hex, cascadeDown, cascadeUp, handleChange)
 
     // Update friendly scale name dynamically using the updated color hex and PERSIST it to store & localStorage
-    ; (async () => {
+    ;(async () => {
       const startIdx = IDX_MAP[levelNum]
-      const fiveHex = startIdx !== undefined ? computeLevel500Hex(tokenName, hex, levelNum, cascadeDown, cascadeUp, startIdx, values) : null
+      const fiveHex =
+        startIdx !== undefined
+          ? computeLevel500Hex(tokenName, hex, levelNum, cascadeDown, cascadeUp, startIdx, values)
+          : null
       const targetHex = fiveHex || hex
       if (targetHex) {
         const label = await getFriendlyNamePreferNtc(targetHex)
@@ -476,7 +529,9 @@ export default function ColorTokens() {
 
   const createColorScale = async (seedHex: string) => {
     setOpenPicker(null)
-    const families = Object.entries(colorFamiliesByMode['Mode 1'] || {}).filter(([family]) => family !== 'translucent')
+    const families = Object.entries(colorFamiliesByMode['Mode 1'] || {}).filter(
+      ([family]) => family !== 'translucent',
+    )
     if (!families.length) return
 
     // Parse the seed hex to get HSV values for generating the scale
@@ -525,12 +580,12 @@ export default function ColorTokens() {
     const currentTokens = currentState.tokens
     const nextTokens = JSON.parse(JSON.stringify(currentTokens)) as any
     const tokensRoot = (nextTokens as any)?.tokens || nextTokens || {}
-    
+
     const colorsRoot = tokensRoot?.colors || (tokensRoot.colors = {})
     const existingNums = Object.keys(colorsRoot)
-      .filter(k => k.startsWith('scale-'))
-      .map(k => parseInt(k.replace('scale-', ''), 10))
-      .filter(n => Number.isFinite(n))
+      .filter((k) => k.startsWith('scale-'))
+      .map((k) => parseInt(k.replace('scale-', ''), 10))
+      .filter((n) => Number.isFinite(n))
 
     const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 0
     const scaleKey = `scale-${String(maxNum + 1).padStart(2, '0')}`
@@ -539,14 +594,11 @@ export default function ColorTokens() {
     colorsRoot[scaleKey] = {
       alias: newFamilySlug,
       $extensions: {
-        'com.recursica.friendlyName': toTitleCase(friendlyName)
+        'com.recursica.friendlyName': toTitleCase(friendlyName),
       },
       ...Object.fromEntries(
-        Object.entries(tokenValues).map(([level, hex]) => [
-          level,
-          { $type: 'color', $value: hex }
-        ])
-      )
+        Object.entries(tokenValues).map(([level, hex]) => [level, { $type: 'color', $value: hex }]),
+      ),
     }
 
     // Update tokens structure
@@ -584,7 +636,8 @@ export default function ColorTokens() {
   // Build detailed usage map: family -> Array<{ label, url }>
   // Reads LIVE CSS variable values from the DOM, not stale theme JSON references.
   const colorScaleUsageMap = useMemo(() => {
-    if (typeof document === 'undefined') return new Map<string, Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>>()
+    if (typeof document === 'undefined')
+      return new Map<string, Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>>()
 
     const tokensRoot: any = (tokensJson as any)?.tokens || {}
     const colorsRoot: any = tokensRoot?.colors || {}
@@ -633,7 +686,12 @@ export default function ColorTokens() {
           const brandParsed = parseBrandCssVar(innerVarName)
           if (brandParsed && brandParsed.type === 'palette') {
             // This points to another palette — follow its tone var
-            const toneCssVar = palette(brandParsed.mode, brandParsed.paletteName, brandParsed.level, 'color_tone')
+            const toneCssVar = palette(
+              brandParsed.mode,
+              brandParsed.paletteName,
+              brandParsed.level,
+              'color_tone',
+            )
             const toneVal = readCssVar(toneCssVar)
             if (toneVal) {
               value = toneVal
@@ -662,7 +720,8 @@ export default function ColorTokens() {
 
     // Palette key to human label + URL
     const paletteKeyToInfo = (pk: string): { label: string; url: string } => {
-      if (pk === 'core' || pk === 'core-colors') return { label: 'Core Properties', url: '/theme/core-properties' }
+      if (pk === 'core' || pk === 'core-colors')
+        return { label: 'Core Properties', url: '/theme/core-properties' }
       if (pk === 'neutral') return { label: 'Neutral Palette', url: '/theme/palettes' }
       const match = pk.match(/^palette-(\d+)$/)
       if (match) return { label: `Palette ${match[1]}`, url: '/theme/palettes' }
@@ -711,7 +770,7 @@ export default function ColorTokens() {
                 toneVarNames.push(paletteCore(mode, subKey, 'tone'))
               } else {
                 // Compound shape: check each nested state for a tone property
-                Object.keys(subData).forEach(stateKey => {
+                Object.keys(subData).forEach((stateKey) => {
                   if (stateKey.startsWith('$')) return
                   const stateData = subData[stateKey]
                   if (stateData && typeof stateData === 'object' && 'tone' in stateData) {
@@ -720,7 +779,7 @@ export default function ColorTokens() {
                 })
               }
 
-              toneVarNames.forEach(toneCssVar => {
+              toneVarNames.forEach((toneCssVar) => {
                 const fam = resolveVarToFamily(toneCssVar)
                 if (fam && fam !== 'translucent') {
                   addRawUsage(fam, `Core: ${subLabel}`, '/theme/core-properties', mode)
@@ -730,10 +789,10 @@ export default function ColorTokens() {
           } else {
             // Numbered palettes and neutral — check each level's tone CSS var
             const info = paletteKeyToInfo(pk)
-            const levels = Object.keys(paletteData).filter(k => /^\d+$/.test(k))
+            const levels = Object.keys(paletteData).filter((k) => /^\d+$/.test(k))
             const uniqueFamilies = new Set<string>()
 
-            levels.forEach(level => {
+            levels.forEach((level) => {
               const toneCssVar = palette(mode, pk, level, 'color_tone')
               const fam = resolveVarToFamily(toneCssVar)
               if (fam && fam !== 'translucent') {
@@ -741,17 +800,20 @@ export default function ColorTokens() {
               }
             })
 
-            uniqueFamilies.forEach(fam => {
+            uniqueFamilies.forEach((fam) => {
               addRawUsage(fam, info.label, info.url, mode)
             })
           }
         })
       }
-    } catch { }
+    } catch {}
 
     // Merge: if a usage exists in both modes, list once without suffix.
     // If only in one mode, append "(Light)" or "(Dark)".
-    const usageMap = new Map<string, Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>>()
+    const usageMap = new Map<
+      string,
+      Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>
+    >()
     rawUsages.forEach((familyMap, family) => {
       const entries: Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }> = []
       familyMap.forEach((modes, key) => {
@@ -770,7 +832,9 @@ export default function ColorTokens() {
   }, [themeVersion, tokensJson])
 
   // Helper: get usage locations for a family
-  const getUsageLocations = (family: string): Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }> => {
+  const getUsageLocations = (
+    family: string,
+  ): Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }> => {
     return colorScaleUsageMap.get(family) || []
   }
 
@@ -784,7 +848,12 @@ export default function ColorTokens() {
       Object.keys(colorsRoot).forEach((key) => {
         if (key.startsWith('scale-')) {
           const scale = colorsRoot[key]
-          if (scale && typeof scale === 'object' && scale.alias && typeof scale.alias === 'string') {
+          if (
+            scale &&
+            typeof scale === 'object' &&
+            scale.alias &&
+            typeof scale.alias === 'string'
+          ) {
             const alias = scale.alias.trim()
             if (alias) {
               scaleAliases.add(alias)
@@ -809,7 +878,7 @@ export default function ColorTokens() {
     const tokensRoot: any = (tokensJson as any)?.tokens || {}
     const colorsRoot: any = tokensRoot?.colors || {}
     let scaleKeyToDelete: string | null = null
-    
+
     Object.keys(colorsRoot).forEach((scaleKey) => {
       if (!scaleKey.startsWith('scale-')) return
       const scale = colorsRoot[scaleKey]
@@ -829,17 +898,24 @@ export default function ColorTokens() {
   const handleFamilyNameChange = (family: string, newName: string) => {
     const v = toTitleCase(newName)
     const newFamilySlug = toKebabCase(newName)
-    
+
     // Always persist the display name to JSON so it survives reloads
     const store = getVarsStore()
     const currentTokens = store.getState().tokens
     const nextTokens = JSON.parse(JSON.stringify(currentTokens)) as any
-    const resolveRoot = (t: any) => (t && typeof t === 'object' && t.tokens && typeof t.tokens === 'object' && (t.tokens.colors || t.tokens.font)) ? t.tokens : t
+    const resolveRoot = (t: any) =>
+      t &&
+      typeof t === 'object' &&
+      t.tokens &&
+      typeof t.tokens === 'object' &&
+      (t.tokens.colors || t.tokens.font)
+        ? t.tokens
+        : t
     const tokensRoot = resolveRoot(nextTokens)
     const colorsRoot = tokensRoot?.colors || {}
-    
-    const scaleKey = Object.keys(colorsRoot).find(k =>
-      k.startsWith('scale-') && (colorsRoot[k]?.alias === family || k === family)
+
+    const scaleKey = Object.keys(colorsRoot).find(
+      (k) => k.startsWith('scale-') && (colorsRoot[k]?.alias === family || k === family),
     )
 
     let tokensUpdated = false
@@ -854,9 +930,11 @@ export default function ColorTokens() {
     // If the slug differs from the current family key, we also need to update the alias and all token references
     if (newFamilySlug && newFamilySlug !== family && newFamilySlug.length > 0) {
       // Update local values state
-      const oldTokenNames = Object.keys(values).filter(name => name.startsWith(`colors/${family}/`))
+      const oldTokenNames = Object.keys(values).filter((name) =>
+        name.startsWith(`colors/${family}/`),
+      )
       const newValues = { ...values }
-      oldTokenNames.forEach(oldTokenName => {
+      oldTokenNames.forEach((oldTokenName) => {
         const parts = oldTokenName.split('/')
         if (parts.length === 3) {
           const level = parts[2]
@@ -869,7 +947,7 @@ export default function ColorTokens() {
       setValues(newValues)
 
       // Update family order
-      setFamilyOrder((prev) => prev.map(f => f === family ? newFamilySlug : f))
+      setFamilyOrder((prev) => prev.map((f) => (f === family ? newFamilySlug : f)))
 
       // Update family names map
       const updatedFamilyNames = { ...familyNames }
@@ -901,7 +979,7 @@ export default function ColorTokens() {
     if (tokensUpdated) {
       setTokens(nextTokens)
     }
-    
+
     setFamilyNames((prev) => ({ ...prev, [family]: v, [scaleKey || family]: v }))
     setFamilyNameByAlias(family, v, nextTokens)
   }
@@ -922,7 +1000,14 @@ export default function ColorTokens() {
   // Helper function to get scale key for a family alias
   const getScaleKeyForFamily = (familyAlias: string): string | null => {
     try {
-      const resolveRoot = (t: any) => (t && typeof t === 'object' && t.tokens && typeof t.tokens === 'object' && (t.tokens.colors || t.tokens.font)) ? t.tokens : t
+      const resolveRoot = (t: any) =>
+        t &&
+        typeof t === 'object' &&
+        t.tokens &&
+        typeof t.tokens === 'object' &&
+        (t.tokens.colors || t.tokens.font)
+          ? t.tokens
+          : t
       const tokensRoot: any = resolveRoot(tokensJson)
       const colorsRoot: any = tokensRoot?.colors || {}
       for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
@@ -932,7 +1017,7 @@ export default function ColorTokens() {
           return scaleKey
         }
       }
-    } catch { }
+    } catch {}
     return null
   }
 
@@ -944,24 +1029,39 @@ export default function ColorTokens() {
   }
 
   // Sort families by scale number (scale-01, scale-02, etc.) - always use scale-based ordering
-  let families = Object.entries(familiesData).filter(([family]) => family !== 'translucent').sort(([a], [b]) => {
-    // Sort by scale number (scale-01, scale-02, etc.)
-    const scaleKeyA = getScaleKeyForFamily(a)
-    const scaleKeyB = getScaleKeyForFamily(b)
-    const scaleNumA = getScaleNumber(scaleKeyA)
-    const scaleNumB = getScaleNumber(scaleKeyB)
+  let families = Object.entries(familiesData)
+    .filter(([family]) => family !== 'translucent')
+    .sort(([a], [b]) => {
+      // Sort by scale number (scale-01, scale-02, etc.)
+      const scaleKeyA = getScaleKeyForFamily(a)
+      const scaleKeyB = getScaleKeyForFamily(b)
+      const scaleNumA = getScaleNumber(scaleKeyA)
+      const scaleNumB = getScaleNumber(scaleKeyB)
 
-    if (scaleNumA !== scaleNumB) {
-      return scaleNumA - scaleNumB
-    }
+      if (scaleNumA !== scaleNumB) {
+        return scaleNumA - scaleNumB
+      }
 
-    // Fallback to alphabetical if scale numbers are the same (shouldn't happen)
-    return a.localeCompare(b)
-  })
+      // Fallback to alphabetical if scale numbers are the same (shouldn't happen)
+      return a.localeCompare(b)
+    })
 
   const presentLevels = new Set<string>(families.flatMap(([_, lvls]) => lvls.map((l) => l.level)))
   // Include 1000 and 000 in standard levels
-  const standardLevels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+  const standardLevels = [
+    '1000',
+    '900',
+    '800',
+    '700',
+    '600',
+    '500',
+    '400',
+    '300',
+    '200',
+    '100',
+    '050',
+    '000',
+  ]
   standardLevels.forEach((lvl) => presentLevels.add(lvl))
   const levelOrder = Array.from(presentLevels).sort((a, b) => {
     // Handle 000 specially - it should be last
@@ -975,26 +1075,38 @@ export default function ColorTokens() {
   const layer0TextLow = layerText(themeMode, 0, 'low-emphasis')
 
   return (
-    <section style={{
-      background: `var(${layer0Surface})`,
-      padding: 'var(--recursica_brand_dimensions_general_md)',
-    }}>
+    <section
+      style={{
+        background: `var(${layer0Surface})`,
+        padding: 'var(--recursica_brand_dimensions_general_md)',
+      }}
+    >
       {/* Color scales grid */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: `100px repeat(${families.length}, minmax(80px, 200px))`,
-        columnGap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-        rowGap: 0,
-        alignItems: 'start',
-        justifyContent: 'start'
-      }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `100px repeat(${families.length}, minmax(80px, 200px))`,
+          columnGap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+          rowGap: 0,
+          alignItems: 'start',
+          justifyContent: 'start',
+        }}
+      >
         {/* Numerical scale column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
           {/* Use a hidden TextField as spacer to ensure exact height match with scale headers */}
-          <div style={{ marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)', visibility: 'hidden', pointerEvents: 'none' }}>
-            <TextField value="" onChange={() => { }} layer="layer-1" style={{ width: '100%' }} />
+          <div
+            style={{
+              marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+              visibility: 'hidden',
+              pointerEvents: 'none',
+            }}
+          >
+            <TextField value="" onChange={() => {}} layer="layer-1" style={{ width: '100%' }} />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0, marginTop: 1 }}> {/* 1px offset to match scale container border */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 0, marginTop: 1 }}>
+            {' '}
+            {/* 1px offset to match scale container border */}
             {levelOrder.map((level) => (
               <div
                 key={'label-' + level}
@@ -1006,7 +1118,7 @@ export default function ColorTokens() {
                   height: 40,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
                 }}
               >
                 {level}
@@ -1051,7 +1163,8 @@ export default function ColorTokens() {
         layer="layer-1"
       >
         <p style={{ margin: 0, lineHeight: 1.5 }}>
-          Are you sure you want to permanently delete the color scale <strong>{familyNames[deleteConfirmFamily ?? ''] || deleteConfirmFamily}</strong>?
+          Are you sure you want to permanently delete the color scale{' '}
+          <strong>{familyNames[deleteConfirmFamily ?? ''] || deleteConfirmFamily}</strong>?
         </p>
       </Modal>
       <ColorPickerModal
@@ -1066,4 +1179,3 @@ export default function ColorTokens() {
     </section>
   )
 }
-

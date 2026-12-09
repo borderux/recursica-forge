@@ -28,5 +28,3 @@ export function useUiKit(): UiKitContextValue {
   if (!ctx) throw new Error('useUiKit must be used within UiKitProvider')
   return ctx
 }
-
-

@@ -37,6 +37,6 @@ export function renderWithForge(ui: ReactElement) {
           <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </VarsProvider>
       </ThemeModeProvider>
-    </UiKitProvider>
+    </UiKitProvider>,
   )
 }

@@ -1,13 +1,18 @@
 /**
  * Slider Component Adapter
- * 
+ *
  * Unified Slider component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
 
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar, buildComponentCssVarPath, getFormCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import {
+  getComponentLevelCssVar,
+  buildComponentCssVarPath,
+  getFormCssVar,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { layerText } from '../../../../core/css/cssVarBuilder'
@@ -15,7 +20,11 @@ import { Label } from './Label'
 import { TextField } from './TextField'
 import { NumberInput } from './NumberInput'
 import { getTypographyCssVar, extractTypographyStyleName } from '../../../utils/typographyUtils'
-import { getElevationBoxShadow, parseElevationValue, getBrandStateCssVar } from '../../../utils/brandCssVars'
+import {
+  getElevationBoxShadow,
+  parseElevationValue,
+  getBrandStateCssVar,
+} from '../../../utils/brandCssVars'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
@@ -31,7 +40,7 @@ export type SliderProps = {
   state?: 'default' | 'focus' | 'error' | 'disabled'
   errorText?: React.ReactNode
   type?: 'continuous' | 'discrete'
-  layout?: string  // accepts custom layout variant names
+  layout?: string // accepts custom layout variant names
   layer?: ComponentLayer
   label?: React.ReactNode
   showInput?: boolean
@@ -106,14 +115,42 @@ export function Slider({
   }
 
   // Get read-only value text styling CSS variables using getComponentTextCssVar (for text style toolbar)
-  const readOnlyValueFontFamilyVar = getComponentTextCssVar('Slider', 'read-only-value', 'font-family')
+  const readOnlyValueFontFamilyVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'font-family',
+  )
   const readOnlyValueFontSizeVar = getComponentTextCssVar('Slider', 'read-only-value', 'font-size')
-  const readOnlyValueFontWeightVar = getComponentTextCssVar('Slider', 'read-only-value', 'font-weight')
-  const readOnlyValueLetterSpacingVar = getComponentTextCssVar('Slider', 'read-only-value', 'letter-spacing')
-  const readOnlyValueLineHeightVar = getComponentTextCssVar('Slider', 'read-only-value', 'line-height')
-  const readOnlyValueTextDecorationVar = getComponentTextCssVar('Slider', 'read-only-value', 'text-decoration')
-  const readOnlyValueTextTransformVar = getComponentTextCssVar('Slider', 'read-only-value', 'text-transform')
-  const readOnlyValueFontStyleVar = getComponentTextCssVar('Slider', 'read-only-value', 'font-style')
+  const readOnlyValueFontWeightVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'font-weight',
+  )
+  const readOnlyValueLetterSpacingVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'letter-spacing',
+  )
+  const readOnlyValueLineHeightVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'line-height',
+  )
+  const readOnlyValueTextDecorationVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'text-decoration',
+  )
+  const readOnlyValueTextTransformVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'text-transform',
+  )
+  const readOnlyValueFontStyleVar = getComponentTextCssVar(
+    'Slider',
+    'read-only-value',
+    'font-style',
+  )
 
   // State to force re-render when text CSS variables change
   const [textVarsUpdate, setTextVarsUpdate] = useState(0)
@@ -121,18 +158,26 @@ export function Slider({
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const textCssVars = [
-      readOnlyValueFontFamilyVar, readOnlyValueFontSizeVar, readOnlyValueFontWeightVar, readOnlyValueLetterSpacingVar,
-      readOnlyValueLineHeightVar, readOnlyValueTextDecorationVar, readOnlyValueTextTransformVar, readOnlyValueFontStyleVar
+      readOnlyValueFontFamilyVar,
+      readOnlyValueFontSizeVar,
+      readOnlyValueFontWeightVar,
+      readOnlyValueLetterSpacingVar,
+      readOnlyValueLineHeightVar,
+      readOnlyValueTextDecorationVar,
+      readOnlyValueTextTransformVar,
+      readOnlyValueFontStyleVar,
     ]
 
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       const updatedVars = detail?.cssVars || []
       // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-      const shouldUpdate = updatedVars.length === 0 || updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
+      const shouldUpdate =
+        updatedVars.length === 0 ||
+        updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
       if (shouldUpdate) {
         // Force re-render by updating state
-        setTextVarsUpdate(prev => prev + 1)
+        setTextVarsUpdate((prev) => prev + 1)
       }
     }
 
@@ -141,7 +186,7 @@ export function Slider({
     // Also watch for direct style changes using MutationObserver
     const observer = new MutationObserver(() => {
       // Force re-render for text vars
-      setTextVarsUpdate(prev => prev + 1)
+      setTextVarsUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
@@ -153,8 +198,14 @@ export function Slider({
       observer.disconnect()
     }
   }, [
-    readOnlyValueFontFamilyVar, readOnlyValueFontSizeVar, readOnlyValueFontWeightVar, readOnlyValueLetterSpacingVar,
-    readOnlyValueLineHeightVar, readOnlyValueTextDecorationVar, readOnlyValueTextTransformVar, readOnlyValueFontStyleVar
+    readOnlyValueFontFamilyVar,
+    readOnlyValueFontSizeVar,
+    readOnlyValueFontWeightVar,
+    readOnlyValueLetterSpacingVar,
+    readOnlyValueLineHeightVar,
+    readOnlyValueTextDecorationVar,
+    readOnlyValueTextTransformVar,
+    readOnlyValueFontStyleVar,
   ])
 
   if (!Component) {
@@ -166,9 +217,36 @@ export function Slider({
     const effectiveState = disabled ? 'disabled' : state
 
     // Get CSS variables for colors
-    const trackVar = buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'track')
-    const trackActiveVar = buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'track-active')
-    const thumbVar = buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'thumb')
+    const trackVar = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'states',
+      effectiveState,
+      'properties',
+      'colors',
+      layer,
+      'track',
+    )
+    const trackActiveVar = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'states',
+      effectiveState,
+      'properties',
+      'colors',
+      layer,
+      'track-active',
+    )
+    const thumbVar = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'states',
+      effectiveState,
+      'properties',
+      'colors',
+      layer,
+      'thumb',
+    )
 
     // Get CSS variables for sizes
     const trackHeightVar = getComponentLevelCssVar('Slider', 'track-height')
@@ -177,15 +255,39 @@ export function Slider({
     const thumbBorderRadiusVar = getComponentLevelCssVar('Slider', 'thumb-border-radius')
     const thumbElevationVar = getComponentLevelCssVar('Slider', 'thumb-elevation')
     const iconSizeVar = getComponentLevelCssVar('Slider', 'icon-size')
-    const iconColorVar = buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'icon-color')
+    const iconColorVar = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'states',
+      effectiveState,
+      'properties',
+      'colors',
+      layer,
+      'icon-color',
+    )
 
     // Get Label's gutter for side-by-side layout (Label component manages spacing)
-    const labelGutterVar = layout === 'side-by-side'
-      ? buildComponentCssVarPath('Label', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-      : null
+    const labelGutterVar =
+      layout === 'side-by-side'
+        ? buildComponentCssVarPath(
+            'Label',
+            'variants',
+            'layouts',
+            'side-by-side',
+            'properties',
+            'gutter',
+          )
+        : null
 
     // Get top-bottom-margin from layout variant (needed early for use in return statements)
-    const topBottomMarginVar = buildComponentCssVarPath('Slider', 'variants', 'layouts', layout, 'properties', 'top-bottom-margin')
+    const topBottomMarginVar = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'layouts',
+      layout,
+      'properties',
+      'top-bottom-margin',
+    )
 
     // Get input width and gap if showing input
     const inputWidthVar = getComponentLevelCssVar('Slider', 'input-width')
@@ -210,8 +312,22 @@ export function Slider({
 
     // Get top-bottom-margin CSS variables for BOTH layout variants (needed for update listener)
     // We need to listen for updates to both variants regardless of current layout
-    const topBottomMarginVarStacked = buildComponentCssVarPath('Slider', 'variants', 'layouts', 'stacked', 'properties', 'top-bottom-margin')
-    const topBottomMarginVarSideBySide = buildComponentCssVarPath('Slider', 'variants', 'layouts', 'side-by-side', 'properties', 'top-bottom-margin')
+    const topBottomMarginVarStacked = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'layouts',
+      'stacked',
+      'properties',
+      'top-bottom-margin',
+    )
+    const topBottomMarginVarSideBySide = buildComponentCssVarPath(
+      'Slider',
+      'variants',
+      'layouts',
+      'side-by-side',
+      'properties',
+      'top-bottom-margin',
+    )
 
     // Listen for CSS variable updates from the toolbar
     useEffect(() => {
@@ -221,30 +337,56 @@ export function Slider({
 
         // Check if any slider-related CSS vars were updated
         const sliderVars = [
-          trackVar, trackActiveVar, thumbVar,
-          trackHeightVar, thumbSizeVar, trackBorderRadiusVar, thumbBorderRadiusVar, thumbElevationVar,
-          disabledOpacityVar, topBottomMarginVarStacked, topBottomMarginVarSideBySide
+          trackVar,
+          trackActiveVar,
+          thumbVar,
+          trackHeightVar,
+          thumbSizeVar,
+          trackBorderRadiusVar,
+          thumbBorderRadiusVar,
+          thumbElevationVar,
+          disabledOpacityVar,
+          topBottomMarginVarStacked,
+          topBottomMarginVarSideBySide,
         ].filter(Boolean)
 
         // Check if top-bottom-margin was updated (for any layout variant)
-        const topBottomMarginUpdated = updatedVars.length === 0 || updatedVars.some((v: string) =>
-          v.includes('top-bottom-margin') || v === topBottomMarginVarStacked || v === topBottomMarginVarSideBySide
-        )
+        const topBottomMarginUpdated =
+          updatedVars.length === 0 ||
+          updatedVars.some(
+            (v: string) =>
+              v.includes('top-bottom-margin') ||
+              v === topBottomMarginVarStacked ||
+              v === topBottomMarginVarSideBySide,
+          )
 
-        const shouldUpdate = updatedVars.length === 0 || updatedVars.some((v: string) =>
-          sliderVars.some(sliderVar => v === sliderVar || v.includes('slider') || v.includes('track') || v.includes('thumb') || v.includes('state-disabled')) || topBottomMarginUpdated
-        )
+        const shouldUpdate =
+          updatedVars.length === 0 ||
+          updatedVars.some(
+            (v: string) =>
+              sliderVars.some(
+                (sliderVar) =>
+                  v === sliderVar ||
+                  v.includes('slider') ||
+                  v.includes('track') ||
+                  v.includes('thumb') ||
+                  v.includes('state-disabled'),
+              ) || topBottomMarginUpdated,
+          )
 
         if (shouldUpdate) {
           // Update thumb elevation if it changed
-          if (thumbElevationVar && (!updatedVars.length || updatedVars.includes(thumbElevationVar))) {
+          if (
+            thumbElevationVar &&
+            (!updatedVars.length || updatedVars.includes(thumbElevationVar))
+          ) {
             const value = readCssVar(thumbElevationVar)
             setThumbElevationFromVar(value ? parseElevationValue(value) : undefined)
           }
 
           // Force re-render to ensure colors and other CSS vars update
           requestAnimationFrame(() => {
-            forceUpdate(prev => prev + 1)
+            forceUpdate((prev) => prev + 1)
           })
         }
       }
@@ -262,7 +404,7 @@ export function Slider({
             const value = readCssVar(thumbElevationVar)
             setThumbElevationFromVar(value ? parseElevationValue(value) : undefined)
           }
-          forceUpdate(prev => prev + 1)
+          forceUpdate((prev) => prev + 1)
         }, 500)
       })
       observer.observe(document.documentElement, {
@@ -276,7 +418,20 @@ export function Slider({
         if (mutationTimer) clearTimeout(mutationTimer)
         observer.disconnect()
       }
-    }, [thumbElevationVar, trackVar, trackActiveVar, thumbVar, trackHeightVar, thumbSizeVar, trackBorderRadiusVar, thumbBorderRadiusVar, disabledOpacityVar, topBottomMarginVarStacked, topBottomMarginVarSideBySide, layout])
+    }, [
+      thumbElevationVar,
+      trackVar,
+      trackActiveVar,
+      thumbVar,
+      trackHeightVar,
+      thumbSizeVar,
+      trackBorderRadiusVar,
+      thumbBorderRadiusVar,
+      disabledOpacityVar,
+      topBottomMarginVarStacked,
+      topBottomMarginVarSideBySide,
+      layout,
+    ])
 
     // Determine thumb elevation from recursica_ui-kit.json
     const thumbElevationBoxShadow = getElevationBoxShadow(mode, thumbElevationFromVar)
@@ -296,8 +451,10 @@ export function Slider({
     // Read resolved values for thumb styling (CSS variables in template strings need resolved values)
     const thumbSizeValue = readCssVarResolved(thumbSizeVar) || readCssVar(thumbSizeVar) || '20px'
     const thumbColorValue = readCssVarResolved(thumbVar) || readCssVar(thumbVar) || '#000000'
-    const thumbBorderRadiusValue = readCssVarResolved(thumbBorderRadiusVar) || readCssVar(thumbBorderRadiusVar) || '50%'
-    const trackHeightValue = readCssVarResolved(trackHeightVar) || readCssVar(trackHeightVar) || '4px'
+    const thumbBorderRadiusValue =
+      readCssVarResolved(thumbBorderRadiusVar) || readCssVar(thumbBorderRadiusVar) || '50%'
+    const trackHeightValue =
+      readCssVarResolved(trackHeightVar) || readCssVar(trackHeightVar) || '4px'
     const thumbElevationValue = thumbElevationBoxShadow || '0 1px 2px rgba(0, 0, 0, 0.15)'
 
     // Parse thumb size to calculate padding (account for thumb half-width on each side)
@@ -344,174 +501,223 @@ export function Slider({
 
     const labelsBelow = layout === 'labels-below'
 
-    const labelsBelowContent = labelsBelow && (showMinMaxLabels || minIcon || maxIcon) ? (
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginTop: '4px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          {minIcon && (
-            <span style={{ 
-              display: 'flex', 
-              fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`, 
-              color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
-              opacity: disabled ? `var(${disabledOpacityVar})` : 1 
-            }}>
-              {minIcon}
-            </span>
-          )}
-          {finalShowMinMaxLabels && (
-            <span style={{
-              fontSize: 12,
-              color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
-              opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
-              flexShrink: 0,
-            }}>
-              {minLabel ?? min}
-            </span>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          {finalShowMinMaxLabels && (
-            <span style={{
-              fontSize: 12,
-              color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
-              opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
-              flexShrink: 0,
-            }}>
-              {maxLabel ?? max}
-            </span>
-          )}
-          {maxIcon && (
-            <span style={{ 
-              display: 'flex', 
-              fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`, 
-              color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
-              opacity: disabled ? `var(${disabledOpacityVar})` : 1 
-            }}>
-              {maxIcon}
-            </span>
-          )}
-        </div>
-      </div>
-    ) : null;
-
-    const sliderElement = (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div
-        style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center', gap: `var(${inputGapVar}, 8px)`, overflow: 'visible' }}>
-        {/* Min value display */}
-        {!labelsBelow && (finalShowMinMaxLabels || minIcon) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+    const labelsBelowContent =
+      labelsBelow && (showMinMaxLabels || minIcon || maxIcon) ? (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            width: '100%',
+            marginTop: '4px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             {minIcon && (
-              <span style={{ 
-                display: 'flex', 
-                fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`, 
-                color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
-                opacity: disabled ? `var(${disabledOpacityVar})` : 1 
-              }}>
+              <span
+                style={{
+                  display: 'flex',
+                  fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`,
+                  color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
+                  opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                }}
+              >
                 {minIcon}
               </span>
             )}
             {finalShowMinMaxLabels && (
-              <span style={{
-                fontSize: 12,
-                color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
-                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
-                flexShrink: 0,
-              }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
+                  opacity: disabled
+                    ? `var(${disabledOpacityVar})`
+                    : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+                  flexShrink: 0,
+                }}
+              >
                 {minLabel ?? min}
               </span>
             )}
           </div>
-        )}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <div
-            ref={trackContainerRef}
-            style={{
-              position: 'relative',
-            flex: 1,
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            {finalShowMinMaxLabels && (
+              <span
+                style={{
+                  fontSize: 12,
+                  color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
+                  opacity: disabled
+                    ? `var(${disabledOpacityVar})`
+                    : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+                  flexShrink: 0,
+                }}
+              >
+                {maxLabel ?? max}
+              </span>
+            )}
+            {maxIcon && (
+              <span
+                style={{
+                  display: 'flex',
+                  fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`,
+                  color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
+                  opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                }}
+              >
+                {maxIcon}
+              </span>
+            )}
+          </div>
+        </div>
+      ) : null
+
+    const sliderElement = (
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
             display: 'flex',
             alignItems: 'center',
+            gap: `var(${inputGapVar}, 8px)`,
             overflow: 'visible',
-            minWidth: 0,
-          }}>
-          {/* Track background */}
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: thumbHalfSize,
-            right: thumbHalfSize,
-            height: `var(${trackHeightVar}, 4px)`,
-            transform: 'translateY(-50%)',
-            backgroundColor: `var(${trackVar})`,
-            borderRadius: `var(${trackBorderRadiusVar})`,
-            opacity: disabled ? `var(${disabledOpacityVar})` : 1,
-          }} />
+          }}
+        >
+          {/* Min value display */}
+          {!labelsBelow && (finalShowMinMaxLabels || minIcon) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              {minIcon && (
+                <span
+                  style={{
+                    display: 'flex',
+                    fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`,
+                    color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
+                    opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                  }}
+                >
+                  {minIcon}
+                </span>
+              )}
+              {finalShowMinMaxLabels && (
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
+                    opacity: disabled
+                      ? `var(${disabledOpacityVar})`
+                      : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+                    flexShrink: 0,
+                  }}
+                >
+                  {minLabel ?? min}
+                </span>
+              )}
+            </div>
+          )}
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <div
+              ref={trackContainerRef}
+              style={{
+                position: 'relative',
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                overflow: 'visible',
+                minWidth: 0,
+              }}
+            >
+              {/* Track background */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: thumbHalfSize,
+                  right: thumbHalfSize,
+                  height: `var(${trackHeightVar}, 4px)`,
+                  transform: 'translateY(-50%)',
+                  backgroundColor: `var(${trackVar})`,
+                  borderRadius: `var(${trackBorderRadiusVar})`,
+                  opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                }}
+              />
 
-          {/* Active track */}
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: 0,
-            width: activeTrackWidth,
-            height: `var(${trackHeightVar}, 4px)`,
-            transform: 'translateY(-50%)',
-            backgroundColor: `var(${trackActiveVar})`,
-            borderRadius: `var(${trackBorderRadiusVar})`,
-            opacity: disabled ? `var(${disabledOpacityVar})` : 1,
-          }} />
+              {/* Active track */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: 0,
+                  width: activeTrackWidth,
+                  height: `var(${trackHeightVar}, 4px)`,
+                  transform: 'translateY(-50%)',
+                  backgroundColor: `var(${trackActiveVar})`,
+                  borderRadius: `var(${trackBorderRadiusVar})`,
+                  opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                }}
+              />
 
-          {/* Slider input */}
-          <input
-            id={sliderId}
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={singleValue}
-            onChange={handleChange}
-            onMouseUp={() => {
-              if (onChangeCommitted) {
-                if (isRange) onChangeCommitted([singleValue, value[1]]);
-                else onChangeCommitted(singleValue);
-              }
-            }}
-            onTouchEnd={() => {
-              if (onChangeCommitted) {
-                if (isRange) onChangeCommitted([singleValue, value[1]]);
-                else onChangeCommitted(singleValue);
-              }
-            }}
-            onKeyUp={(e) => {
-              if (onChangeCommitted && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown')) {
-                if (isRange) onChangeCommitted([singleValue, value[1]]);
-                else onChangeCommitted(singleValue);
-              }
-            }}
-            onBlur={() => {
-              if (onChangeCommitted) {
-                if (isRange) onChangeCommitted([singleValue, value[1]]);
-                else onChangeCommitted(singleValue);
-              }
-            }}
-            disabled={disabled || state === 'disabled'}
-            title={computedTooltipText}
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: `var(${thumbSizeVar}, 20px)`,
-              margin: 0,
-              padding: 0,
-              appearance: 'none',
-              WebkitAppearance: 'none',
-              MozAppearance: 'none',
-              background: 'transparent',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              zIndex: 1,
-            }}
-            className={className}
-          />
+              {/* Slider input */}
+              <input
+                id={sliderId}
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={singleValue}
+                onChange={handleChange}
+                onMouseUp={() => {
+                  if (onChangeCommitted) {
+                    if (isRange) onChangeCommitted([singleValue, value[1]])
+                    else onChangeCommitted(singleValue)
+                  }
+                }}
+                onTouchEnd={() => {
+                  if (onChangeCommitted) {
+                    if (isRange) onChangeCommitted([singleValue, value[1]])
+                    else onChangeCommitted(singleValue)
+                  }
+                }}
+                onKeyUp={(e) => {
+                  if (
+                    onChangeCommitted &&
+                    (e.key === 'ArrowUp' ||
+                      e.key === 'ArrowDown' ||
+                      e.key === 'ArrowLeft' ||
+                      e.key === 'ArrowRight' ||
+                      e.key === 'Home' ||
+                      e.key === 'End' ||
+                      e.key === 'PageUp' ||
+                      e.key === 'PageDown')
+                  ) {
+                    if (isRange) onChangeCommitted([singleValue, value[1]])
+                    else onChangeCommitted(singleValue)
+                  }
+                }}
+                onBlur={() => {
+                  if (onChangeCommitted) {
+                    if (isRange) onChangeCommitted([singleValue, value[1]])
+                    else onChangeCommitted(singleValue)
+                  }
+                }}
+                disabled={disabled || state === 'disabled'}
+                title={computedTooltipText}
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: `var(${thumbSizeVar}, 20px)`,
+                  margin: 0,
+                  padding: 0,
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  MozAppearance: 'none',
+                  background: 'transparent',
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                  zIndex: 1,
+                }}
+                className={className}
+              />
 
-          {/* Custom thumb styling */}
-          <style>{`
+              {/* Custom thumb styling */}
+              <style>{`
             #${sliderId}::-webkit-slider-thumb {
               appearance: none;
               -webkit-appearance: none;
@@ -570,126 +776,152 @@ export function Slider({
               color: transparent;
             }
           `}</style>
+            </div>
+            {labelsBelowContent}
           </div>
-          {labelsBelowContent}
-        </div>
-        {/* Max value display */}
-        {!labelsBelow && (finalShowMinMaxLabels || maxIcon) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            {finalShowMinMaxLabels && (
-              <span style={{
+          {/* Max value display */}
+          {!labelsBelow && (finalShowMinMaxLabels || maxIcon) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              {finalShowMinMaxLabels && (
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
+                    opacity: disabled
+                      ? `var(${disabledOpacityVar})`
+                      : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+                    flexShrink: 0,
+                  }}
+                >
+                  {maxLabel ?? max}
+                </span>
+              )}
+              {maxIcon && (
+                <span
+                  style={{
+                    display: 'flex',
+                    fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`,
+                    color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
+                    opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+                  }}
+                >
+                  {maxIcon}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Value label (when showValueLabel is true and no input) */}
+          {finalShowValueLabel && !finalShowInput && (
+            <span
+              style={{
                 fontSize: 12,
                 color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
-                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+                opacity: disabled
+                  ? `var(${disabledOpacityVar})`
+                  : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
+
                 flexShrink: 0,
-              }}>
-                {maxLabel ?? max}
-              </span>
-            )}
-            {maxIcon && (
-              <span style={{ 
-                display: 'flex', 
-                fontSize: iconSize ?? `var(${iconSizeVar}, 16px)`, 
-                color: `var(${iconColorVar}, var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')}))`,
-                opacity: disabled ? `var(${disabledOpacityVar})` : 1 
-              }}>
-                {maxIcon}
-              </span>
-            )}
-          </div>
-        )}
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {valueLabel
+                ? typeof valueLabel === 'function'
+                  ? valueLabel(singleValue)
+                  : valueLabel
+                : singleValue}
+            </span>
+          )}
 
-        {/* Value label (when showValueLabel is true and no input) */}
-        {finalShowValueLabel && !finalShowInput && (
-          <span style={{
-            fontSize: 12,
-            color: `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'color')})`,
-            opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerText(mode, parseInt(layer.replace('layer-', '')), 'high-emphasis')})`,
-
-            flexShrink: 0,
-            whiteSpace: 'nowrap',
-          }}>
-            {valueLabel ? (typeof valueLabel === 'function' ? valueLabel(singleValue) : valueLabel) : singleValue}
-          </span>
-        )}
-
-        {/* Input field (single or range 2) */}
-        {finalShowInput && (
-          <NumberInput
-            min={min}
-            max={max}
-            step={step}
-            value={isRange ? value[1] : singleValue}
-            state={disabled ? 'disabled' : state}
-            onChange={(e) => {
-              if (!readOnly) {
-                const newValue = Number(e.target.value)
-                if (!isNaN(newValue)) {
+          {/* Input field (single or range 2) */}
+          {finalShowInput && (
+            <NumberInput
+              min={min}
+              max={max}
+              step={step}
+              value={isRange ? value[1] : singleValue}
+              state={disabled ? 'disabled' : state}
+              onChange={(e) => {
+                if (!readOnly) {
+                  const newValue = Number(e.target.value)
+                  if (!isNaN(newValue)) {
+                    if (isRange) {
+                      onChange([value[0], newValue])
+                    } else {
+                      onChange(newValue)
+                    }
+                  }
+                }
+              }}
+              onBlur={() => {
+                if (!readOnly) {
                   if (isRange) {
-                    onChange([value[0], newValue])
+                    const clampedValue = Math.max(value[0], Math.min(max, value[1]))
+                    if (value[1] !== clampedValue) {
+                      onChange([value[0], clampedValue])
+                    }
+                    if (onChangeCommitted) onChangeCommitted([value[0], clampedValue])
                   } else {
-                    onChange(newValue)
+                    const clampedValue = Math.max(min, Math.min(max, singleValue))
+                    if (singleValue !== clampedValue) {
+                      onChange(clampedValue)
+                    }
+                    if (onChangeCommitted) onChangeCommitted(clampedValue)
                   }
                 }
-              }
-            }}
-            onBlur={() => {
-              if (!readOnly) {
-                if (isRange) {
-                  const clampedValue = Math.max(value[0], Math.min(max, value[1]))
-                  if (value[1] !== clampedValue) {
-                    onChange([value[0], clampedValue])
+              }}
+              onKeyDown={(e) => {
+                if (!readOnly && e.key === 'Enter') {
+                  if (isRange) {
+                    const clampedValue = Math.max(value[0], Math.min(max, value[1]))
+                    if (value[1] !== clampedValue) {
+                      onChange([value[0], clampedValue])
+                    }
+                    if (onChangeCommitted) onChangeCommitted([value[0], clampedValue])
+                  } else {
+                    const clampedValue = Math.max(min, Math.min(max, singleValue))
+                    if (singleValue !== clampedValue) {
+                      onChange(clampedValue)
+                    }
+                    if (onChangeCommitted) onChangeCommitted(clampedValue)
                   }
-                  if (onChangeCommitted) onChangeCommitted([value[0], clampedValue])
-                } else {
-                  const clampedValue = Math.max(min, Math.min(max, singleValue))
-                  if (singleValue !== clampedValue) {
-                    onChange(clampedValue)
-                  }
-                  if (onChangeCommitted) onChangeCommitted(clampedValue)
                 }
-              }
-            }}
-            onKeyDown={(e) => {
-              if (!readOnly && e.key === 'Enter') {
-                if (isRange) {
-                  const clampedValue = Math.max(value[0], Math.min(max, value[1]))
-                  if (value[1] !== clampedValue) {
-                    onChange([value[0], clampedValue])
-                  }
-                  if (onChangeCommitted) onChangeCommitted([value[0], clampedValue])
-                } else {
-                  const clampedValue = Math.max(min, Math.min(max, singleValue))
-                  if (singleValue !== clampedValue) {
-                    onChange(clampedValue)
-                  }
-                  if (onChangeCommitted) onChangeCommitted(clampedValue)
+              }}
+              readOnly={readOnly}
+              layer="layer-0"
+              disableTopBottomMargin={true}
+              className="recursica-slider-number-input"
+              style={{
+                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                margin: 0,
+                width: `var(${inputWidthVar})`,
+                height: `var(${inputHeightVar})`,
+                paddingTop: `var(${inputPaddingVerticalVar})`,
+                paddingBottom: `var(${inputPaddingVerticalVar})`,
+                paddingLeft: `var(${inputPaddingLeftVar})`,
+                paddingRight: `var(${inputPaddingRightVar})`,
+              }}
+            />
+          )}
+        </div>
+        {!Component &&
+          state === 'error' &&
+          errorText &&
+          (() => {
+            const ErrorIcon = iconNameToReactComponent('warning')
+            return (
+              <AssistiveElement
+                text={typeof errorText === 'string' ? errorText : ''}
+                icon={
+                  typeof errorText !== 'string' ? errorText : ErrorIcon ? <ErrorIcon /> : undefined
                 }
-              }
-            }}
-            readOnly={readOnly}
-            layer="layer-0"
-            disableTopBottomMargin={true}
-            className="recursica-slider-number-input"
-            style={{
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              margin: 0,
-              width: `var(${inputWidthVar})`,
-              height: `var(${inputHeightVar})`,
-              paddingTop: `var(${inputPaddingVerticalVar})`,
-              paddingBottom: `var(${inputPaddingVerticalVar})`,
-              paddingLeft: `var(${inputPaddingLeftVar})`,
-              paddingRight: `var(${inputPaddingRightVar})`
-            }}
-          />
-        )}
+                variant="error"
+                layer={layer}
+              />
+            )
+          })()}
       </div>
-      {!Component && state === 'error' && errorText && (() => {
-        const ErrorIcon = iconNameToReactComponent('warning')
-        return <AssistiveElement text={typeof errorText === 'string' ? errorText : ''} icon={typeof errorText !== 'string' ? errorText : (ErrorIcon ? <ErrorIcon /> : undefined)} variant="error" layer={layer} />
-      })()}
-    </div>
-  )
+    )
 
     // Calculate the width of the max value display to align value label above it
     const maxValueWidth = 30 // Approximate width for max value display
@@ -699,23 +931,25 @@ export function Slider({
       const gapValue = labelGutterVar ? `var(${labelGutterVar})` : '8px'
       // topBottomMarginVar is already declared at the top level
       return (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: gapValue,
-          width: '100%',
-          marginTop: `var(${topBottomMarginVar})`,
-          marginBottom: `var(${topBottomMarginVar})`,
-          ...style
-        }}>
-          <div style={{ flexShrink: 0, minWidth: 100, width: 100 }}>
-            {label}
-          </div>
-          <div style={{
-            flex: 1,
+        <div
+          style={{
             display: 'flex',
             alignItems: 'center',
-          }}>
+            gap: gapValue,
+            width: '100%',
+            marginTop: `var(${topBottomMarginVar})`,
+            marginBottom: `var(${topBottomMarginVar})`,
+            ...style,
+          }}
+        >
+          <div style={{ flexShrink: 0, minWidth: 100, width: 100 }}>{label}</div>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
             {sliderElement}
           </div>
         </div>
@@ -742,7 +976,8 @@ export function Slider({
         style={{
           ...wrapperStyle,
           flexGrow: 1,
-        }}>
+        }}
+      >
         {label && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             {label}
@@ -769,9 +1004,12 @@ export function Slider({
     displayValue = singleValue
   }
   // Ensure displayValue is always a non-empty string for rendering
-  const displayValueStr = (displayValue !== undefined && displayValue !== null && String(displayValue).trim() !== '')
-    ? String(displayValue).trim()
-    : (singleValue !== undefined && singleValue !== null ? String(singleValue) : '—')
+  const displayValueStr =
+    displayValue !== undefined && displayValue !== null && String(displayValue).trim() !== ''
+      ? String(displayValue).trim()
+      : singleValue !== undefined && singleValue !== null
+        ? String(singleValue)
+        : '—'
 
   // Calculate the width of the max value display to align value label above it
   const maxValueWidth = 30 // Approximate width for max value display
@@ -816,21 +1054,31 @@ export function Slider({
 
   // Force re-render when top-bottom-margin CSS variable changes
   // Note: topBottomMarginVar is declared earlier in the fallback function scope
-  const topBottomMarginVar = buildComponentCssVarPath('Slider', 'variants', 'layouts', layout, 'properties', 'top-bottom-margin')
+  const topBottomMarginVar = buildComponentCssVarPath(
+    'Slider',
+    'variants',
+    'layouts',
+    layout,
+    'properties',
+    'top-bottom-margin',
+  )
   const [, forceMarginUpdate] = useState(0)
 
   useEffect(() => {
     const handleMarginUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       const updatedVars = detail?.cssVars || []
-      if (updatedVars.length === 0 || updatedVars.some((v: string) => v === topBottomMarginVar || v.includes('top-bottom-margin'))) {
-        forceMarginUpdate(prev => prev + 1)
+      if (
+        updatedVars.length === 0 ||
+        updatedVars.some((v: string) => v === topBottomMarginVar || v.includes('top-bottom-margin'))
+      ) {
+        forceMarginUpdate((prev) => prev + 1)
       }
     }
 
     window.addEventListener('cssVarsUpdated', handleMarginUpdate)
     const observer = new MutationObserver(() => {
-      forceMarginUpdate(prev => prev + 1)
+      forceMarginUpdate((prev) => prev + 1)
     })
     observer.observe(document.documentElement, {
       attributes: true,
@@ -844,21 +1092,40 @@ export function Slider({
   }, [topBottomMarginVar, layout])
 
   // Get Label's gutter for side-by-side layout (Label component manages spacing)
-  const labelGutterVarForLibrary = layout === 'side-by-side'
-    ? buildComponentCssVarPath('Label', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-    : null
+  const labelGutterVarForLibrary =
+    layout === 'side-by-side'
+      ? buildComponentCssVarPath(
+          'Label',
+          'variants',
+          'layouts',
+          'side-by-side',
+          'properties',
+          'gutter',
+        )
+      : null
 
   // Get Label's bottom-padding for stacked layout to match spacing
-  const labelBottomPaddingVar = layout === 'stacked'
-    ? buildComponentCssVarPath('Label', 'variants', 'layouts', 'stacked', 'properties', 'bottom-padding')
-    : null
+  const labelBottomPaddingVar =
+    layout === 'stacked'
+      ? buildComponentCssVarPath(
+          'Label',
+          'variants',
+          'layouts',
+          'stacked',
+          'properties',
+          'bottom-padding',
+        )
+      : null
 
   // Render value label using Label component to match label styling
   // Always show the value label when showValueLabel is true
   // Ensure we always have a non-empty value to display
-  const finalDisplayValue = (displayValueStr && displayValueStr.trim() !== '')
-    ? displayValueStr
-    : (singleValue !== undefined && singleValue !== null ? String(singleValue) : '0')
+  const finalDisplayValue =
+    displayValueStr && displayValueStr.trim() !== ''
+      ? displayValueStr
+      : singleValue !== undefined && singleValue !== null
+        ? String(singleValue)
+        : '0'
 
   // Use layer text color directly for value labels
   const layerNum = parseInt(layer.replace('layer-', ''))
@@ -867,25 +1134,35 @@ export function Slider({
 
   const valueLabelElement = finalShowValueLabel ? (
     <span
-      style={{
-        flexShrink: 1,
-        whiteSpace: 'nowrap',
-        minWidth: 0,
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        fontFamily: readOnlyValueFontFamilyVar ? `var(${readOnlyValueFontFamilyVar})` : undefined,
-        fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
-        fontWeight: readOnlyValueFontWeightVar ? `var(${readOnlyValueFontWeightVar})` : undefined,
-        letterSpacing: readOnlyValueLetterSpacingVar ? `var(${readOnlyValueLetterSpacingVar})` : undefined,
-        lineHeight: readOnlyValueLineHeightVar ? `var(${readOnlyValueLineHeightVar})` : undefined,
-        textDecoration: readOnlyValueTextDecorationVar ? (readCssVar(readOnlyValueTextDecorationVar) || 'none') : 'none',
-        textTransform: readOnlyValueTextTransformVar ? (readCssVar(readOnlyValueTextTransformVar) || 'none') : 'none',
-        fontStyle: readOnlyValueFontStyleVar ? (readCssVar(readOnlyValueFontStyleVar) || 'normal') : 'normal',
-        color: `var(${layerTextColorVar})`,
-        opacity: disabled ? 0.5 : `var(${layerTextEmphasisVar})`,
-        textAlign: 'right',
-        paddingBottom: labelBottomPaddingVar ? `var(${labelBottomPaddingVar})` : undefined,
-      } as React.CSSProperties}
+      style={
+        {
+          flexShrink: 1,
+          whiteSpace: 'nowrap',
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          fontFamily: readOnlyValueFontFamilyVar ? `var(${readOnlyValueFontFamilyVar})` : undefined,
+          fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
+          fontWeight: readOnlyValueFontWeightVar ? `var(${readOnlyValueFontWeightVar})` : undefined,
+          letterSpacing: readOnlyValueLetterSpacingVar
+            ? `var(${readOnlyValueLetterSpacingVar})`
+            : undefined,
+          lineHeight: readOnlyValueLineHeightVar ? `var(${readOnlyValueLineHeightVar})` : undefined,
+          textDecoration: readOnlyValueTextDecorationVar
+            ? readCssVar(readOnlyValueTextDecorationVar) || 'none'
+            : 'none',
+          textTransform: readOnlyValueTextTransformVar
+            ? readCssVar(readOnlyValueTextTransformVar) || 'none'
+            : 'none',
+          fontStyle: readOnlyValueFontStyleVar
+            ? readCssVar(readOnlyValueFontStyleVar) || 'normal'
+            : 'normal',
+          color: `var(${layerTextColorVar})`,
+          opacity: disabled ? 0.5 : `var(${layerTextEmphasisVar})`,
+          textAlign: 'right',
+          paddingBottom: labelBottomPaddingVar ? `var(${labelBottomPaddingVar})` : undefined,
+        } as React.CSSProperties
+      }
     >
       {finalDisplayValue}
     </span>
@@ -898,13 +1175,15 @@ export function Slider({
     // Let the library component handle label rendering
     // Apply top-bottom-margin wrapper (forceMarginUpdate hook above ensures re-render on CSS var change)
     return (
-      <div style={{
-        marginTop: `var(${topBottomMarginVar})`,
-        marginBottom: `var(${topBottomMarginVar})`,
-        flexGrow: 1,
-        minWidth: 0,
-        ...style,
-      }}>
+      <div
+        style={{
+          marginTop: `var(${topBottomMarginVar})`,
+          marginBottom: `var(${topBottomMarginVar})`,
+          flexGrow: 1,
+          minWidth: 0,
+          ...style,
+        }}
+      >
         {sliderComponent}
       </div>
     )
@@ -914,13 +1193,15 @@ export function Slider({
   // This ensures proper side-by-side rendering regardless of showValueLabel
   if (layout === 'side-by-side' && label && Component) {
     return (
-      <div style={{
-        marginTop: `var(${topBottomMarginVar})`,
-        marginBottom: `var(${topBottomMarginVar})`,
-        flexGrow: 1,
-        minWidth: 0,
-        ...style,
-      }}>
+      <div
+        style={{
+          marginTop: `var(${topBottomMarginVar})`,
+          marginBottom: `var(${topBottomMarginVar})`,
+          flexGrow: 1,
+          minWidth: 0,
+          ...style,
+        }}
+      >
         <Suspense fallback={<span />}>
           <Component
             value={value}
@@ -963,25 +1244,36 @@ export function Slider({
   // So we need to render the value label ourselves in the label row
   // When Component is null, we return early in the fallback block, so sliderElement is used
   // Extract marginTop/marginBottom from style prop to prevent them from overriding component margins
-  const { marginTop: styleMarginTop, marginBottom: styleMarginBottom, ...restStyle } = style || {};
-  const marginTopValue = `var(${topBottomMarginVar})`;
-  const marginBottomValue = `var(${topBottomMarginVar})`;
-  const finalMarginTop = styleMarginTop ?? marginTopValue;
-  const finalMarginBottom = styleMarginBottom ?? marginBottomValue;
+  const { marginTop: styleMarginTop, marginBottom: styleMarginBottom, ...restStyle } = style || {}
+  const marginTopValue = `var(${topBottomMarginVar})`
+  const marginBottomValue = `var(${topBottomMarginVar})`
+  const finalMarginTop = styleMarginTop ?? marginTopValue
+  const finalMarginBottom = styleMarginBottom ?? marginBottomValue
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: gapValueForLibrary,
-      width: '100%',
-      minWidth: 0,
-      marginTop: finalMarginTop,
-      marginBottom: finalMarginBottom,
-      ...restStyle,
-      flexGrow: 1, // Always override any flexGrow from style prop
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', minWidth: 0, gap: '8px' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: gapValueForLibrary,
+        width: '100%',
+        minWidth: 0,
+        marginTop: finalMarginTop,
+        marginBottom: finalMarginBottom,
+        ...restStyle,
+        flexGrow: 1, // Always override any flexGrow from style prop
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          minWidth: 0,
+          gap: '8px',
+        }}
+      >
         <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>{label}</div>
         {valueLabelElement}
       </div>

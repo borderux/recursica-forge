@@ -11,12 +11,16 @@ import brandDefault from '../../../recursica_brand.json'
 import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
 import { Tooltip } from '../../components/adapters/Tooltip'
-import { layerProperty, layerText, paletteCore, state, textEmphasis } from '../../core/css/cssVarBuilder'
+import {
+  layerProperty,
+  layerText,
+  paletteCore,
+  state,
+  textEmphasis,
+} from '../../core/css/cssVarBuilder'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
-
-
 
 // Helper to get border color for swatches based on color type
 function getSwatchBorderColor(colorName: string, modeLower: string): string {
@@ -54,7 +58,7 @@ function EmphasisCell({
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -121,14 +125,14 @@ function EmphasisCell({
   // opacity is the harder constraint, and fall back to any issue for this pair.
   const matchingIssue = useMemo(() => {
     const byLow = issues.find(
-      i =>
+      (i) =>
         (i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar) &&
         i.emphasis === 'low',
     )
     return (
       byLow ??
       issues.find(
-        i => i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar,
+        (i) => i.suggestion?.targetCssVar === onToneCssVar || i.toneCssVar === toneCssVar,
       ) ??
       null
     )
@@ -157,10 +161,24 @@ function EmphasisCell({
             className="palette-warning"
             role={matchingIssue ? 'button' : undefined}
             tabIndex={matchingIssue ? 0 : undefined}
-            onClick={matchingIssue ? (e) => { e.stopPropagation(); setSuggestOpen(true) } : undefined}
-            onKeyDown={matchingIssue ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSuggestOpen(true) }
-            } : undefined}
+            onClick={
+              matchingIssue
+                ? (e) => {
+                    e.stopPropagation()
+                    setSuggestOpen(true)
+                  }
+                : undefined
+            }
+            onKeyDown={
+              matchingIssue
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSuggestOpen(true)
+                    }
+                  }
+                : undefined
+            }
             style={{
               color: `var(${onToneCssVar})`,
               display: 'flex',
@@ -171,7 +189,14 @@ function EmphasisCell({
               cursor: matchingIssue ? 'pointer' : undefined,
             }}
           >
-            {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+            {WarningIcon && (
+              <WarningIcon
+                style={{
+                  width: 'var(--recursica_brand_dimensions_icons_default)',
+                  height: 'var(--recursica_brand_dimensions_icons_default)',
+                }}
+              />
+            )}
           </div>
         </Tooltip>
       ) : (
@@ -189,7 +214,7 @@ function EmphasisCell({
 
       {/* Stop-propagation wrapper keeps portal clicks from bubbling back to the cell
           and immediately reopening the modal (mirrors PaletteGridCell). */}
-      <div onClick={e => e.stopPropagation()}>
+      <div onClick={(e) => e.stopPropagation()}>
         {matchingIssue && suggestOpen && (
           <SuggestTonesModal
             issue={matchingIssue}
@@ -229,7 +254,7 @@ function InteractiveCell({
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -275,7 +300,7 @@ function InteractiveCell({
   const matchingIssue = useMemo(
     () =>
       issues.find(
-        i => i.suggestion?.targetCssVar === interactiveCssVar || i.toneCssVar === toneCssVar,
+        (i) => i.suggestion?.targetCssVar === interactiveCssVar || i.toneCssVar === toneCssVar,
       ) ?? null,
     [issues, interactiveCssVar, toneCssVar],
   )
@@ -303,10 +328,24 @@ function InteractiveCell({
             className="palette-warning"
             role={matchingIssue ? 'button' : undefined}
             tabIndex={matchingIssue ? 0 : undefined}
-            onClick={matchingIssue ? (e) => { e.stopPropagation(); setSuggestOpen(true) } : undefined}
-            onKeyDown={matchingIssue ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSuggestOpen(true) }
-            } : undefined}
+            onClick={
+              matchingIssue
+                ? (e) => {
+                    e.stopPropagation()
+                    setSuggestOpen(true)
+                  }
+                : undefined
+            }
+            onKeyDown={
+              matchingIssue
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSuggestOpen(true)
+                    }
+                  }
+                : undefined
+            }
             style={{
               color: `var(${interactiveCssVar})`,
               display: 'flex',
@@ -316,7 +355,14 @@ function InteractiveCell({
               cursor: matchingIssue ? 'pointer' : undefined,
             }}
           >
-            {WarningIcon && <WarningIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />}
+            {WarningIcon && (
+              <WarningIcon
+                style={{
+                  width: 'var(--recursica_brand_dimensions_icons_default)',
+                  height: 'var(--recursica_brand_dimensions_icons_default)',
+                }}
+              />
+            )}
           </div>
         </Tooltip>
       ) : (
@@ -331,7 +377,7 @@ function InteractiveCell({
         />
       )}
 
-      <div onClick={e => e.stopPropagation()}>
+      <div onClick={(e) => e.stopPropagation()}>
         {matchingIssue && suggestOpen && (
           <SuggestTonesModal
             issue={matchingIssue}
@@ -357,7 +403,7 @@ export default function BaseColorsGrid() {
   // Listen for CSS var changes to trigger re-render
   useEffect(() => {
     const handleVarsChanged = () => {
-      setRefreshKey(k => k + 1)
+      setRefreshKey((k) => k + 1)
     }
 
     window.addEventListener('paletteVarsChanged', handleVarsChanged)
@@ -391,7 +437,8 @@ export default function BaseColorsGrid() {
     // Ensure structure exists
     if (!currentThemes[modeLower]) currentThemes[modeLower] = {}
     if (!currentThemes[modeLower].palettes) currentThemes[modeLower].palettes = {}
-    if (!currentThemes[modeLower].palettes['core-colors']) currentThemes[modeLower].palettes['core-colors'] = {}
+    if (!currentThemes[modeLower].palettes['core-colors'])
+      currentThemes[modeLower].palettes['core-colors'] = {}
 
     const currentCoreColors = currentThemes[modeLower].palettes['core-colors']
 
@@ -408,7 +455,7 @@ export default function BaseColorsGrid() {
       if (defaultColor.tone?.$value) {
         currentCoreColors[colorName].tone = {
           $type: 'color',
-          $value: defaultColor.tone.$value
+          $value: defaultColor.tone.$value,
         }
       }
 
@@ -416,7 +463,7 @@ export default function BaseColorsGrid() {
       if (defaultColor['on-tone']?.$value) {
         currentCoreColors[colorName]['on-tone'] = {
           $type: 'color',
-          $value: defaultColor['on-tone'].$value
+          $value: defaultColor['on-tone'].$value,
         }
       }
 
@@ -424,7 +471,7 @@ export default function BaseColorsGrid() {
       if (defaultColor.interactive?.$value) {
         currentCoreColors[colorName].interactive = {
           $type: 'color',
-          $value: defaultColor.interactive.$value
+          $value: defaultColor.interactive.$value,
         }
       } else {
         delete currentCoreColors[colorName].interactive
@@ -440,13 +487,13 @@ export default function BaseColorsGrid() {
       if (defaultInteractive.tone?.$value) {
         currentCoreColors.interactive.tone = {
           $type: 'color',
-          $value: defaultInteractive.tone.$value
+          $value: defaultInteractive.tone.$value,
         }
       }
       if (defaultInteractive['on-tone']?.$value) {
         currentCoreColors.interactive['on-tone'] = {
           $type: 'color',
-          $value: defaultInteractive['on-tone'].$value
+          $value: defaultInteractive['on-tone'].$value,
         }
       }
     }
@@ -463,7 +510,14 @@ export default function BaseColorsGrid() {
     }, 100)
   }
 
-  const baseColors = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success', 'interactive'] as const
+  const baseColors = [
+    'high-contrast',
+    'low-contrast',
+    'alert',
+    'warning',
+    'success',
+    'interactive',
+  ] as const
   const rows = [
     { key: 'high', label: 'High emphasis', emphasisVar: textEmphasis(modeLower, 'high') },
     { key: 'low', label: 'Low emphasis', emphasisVar: textEmphasis(modeLower, 'low') },
@@ -472,8 +526,10 @@ export default function BaseColorsGrid() {
 
   // Mode-aware display label for high-contrast and low-contrast
   const colorColumnLabel = (colorName: string): string => {
-    if (colorName === 'high-contrast') return mode === 'light' ? 'High contrast (Black)' : 'High contrast (White)'
-    if (colorName === 'low-contrast') return mode === 'light' ? 'Low contrast (White)' : 'Low contrast (Black)'
+    if (colorName === 'high-contrast')
+      return mode === 'light' ? 'High contrast (Black)' : 'High contrast (White)'
+    if (colorName === 'low-contrast')
+      return mode === 'light' ? 'Low contrast (White)' : 'Low contrast (Black)'
     return colorName.charAt(0).toUpperCase() + colorName.slice(1)
   }
 
@@ -482,36 +538,47 @@ export default function BaseColorsGrid() {
   if (!ResetIcon) return null
 
   return (
-    <div style={{
-      backgroundColor: `var(${layerProperty(modeLower, 1, 'surface')})`,
-      border: `1px solid var(${layerProperty(modeLower, 1, 'border-color')})`,
-      borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
-      padding: `var(${layerProperty(modeLower, 1, 'padding')})`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--recursica_brand_dimensions_general_md)' }}>
-        <h2 style={{
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-          color: `var(${layerText(modeLower, 1, 'color')})`,
-
-        }}>Base colors</h2>
-        <ResetButton
-          onReset={() => handleResetAll()}
-          layer="layer-1"
-        />
+    <div
+      style={{
+        backgroundColor: `var(${layerProperty(modeLower, 1, 'surface')})`,
+        border: `1px solid var(${layerProperty(modeLower, 1, 'border-color')})`,
+        borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
+        padding: `var(${layerProperty(modeLower, 1, 'padding')})`,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 'var(--recursica_brand_dimensions_general_md)',
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+            color: `var(${layerText(modeLower, 1, 'color')})`,
+          }}
+        >
+          Base colors
+        </h2>
+        <ResetButton onReset={() => handleResetAll()} layer="layer-1" />
       </div>
 
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: `auto repeat(6, 1fr)`,
-        gridTemplateRows: `auto repeat(${rows.length}, auto)`,
-        rowGap: 0,
-        columnGap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-      }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `auto repeat(6, 1fr)`,
+          gridTemplateRows: `auto repeat(${rows.length}, auto)`,
+          rowGap: 0,
+          columnGap: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+        }}
+      >
         {/* Header row */}
         <div style={{ gridRow: 1, gridColumn: 1 }}></div>
         {baseColors.map((color, colIndex) => (
@@ -557,9 +624,10 @@ export default function BaseColorsGrid() {
         {/* Column wrappers - each column contains all three cells and spans all data rows */}
         {baseColors.map((color, colIndex) => {
           // Determine the tone CSS var for this column (used as background)
-          const columnToneCssVar = color === 'interactive'
-            ? paletteCore(modeLower, 'interactive', 'tone')
-            : paletteCore(modeLower, color, 'tone')
+          const columnToneCssVar =
+            color === 'interactive'
+              ? paletteCore(modeLower, 'interactive', 'tone')
+              : paletteCore(modeLower, color, 'tone')
 
           return (
             <div
@@ -567,7 +635,7 @@ export default function BaseColorsGrid() {
               onClick={(e) => {
                 // Open scale picker for the base color tone
                 if ((window as any).openPicker) {
-                  (window as any).openPicker(e.currentTarget, columnToneCssVar)
+                  ;(window as any).openPicker(e.currentTarget, columnToneCssVar)
                 }
               }}
               style={{
@@ -584,23 +652,30 @@ export default function BaseColorsGrid() {
                 cursor: 'pointer',
               }}
             >
-              {rows.map(row => {
+              {rows.map((row) => {
                 if (row.key === 'interactive' && color === 'interactive') {
                   // NA case - use disabled on-tone (on-tone color with disabled opacity)
                   const onToneCssVar = paletteCore(modeLower, 'interactive', 'on-tone')
                   const disabledOpacityVar = state(modeLower, 'disabled')
                   return (
-                    <div key={`${row.key}-${color}`} style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                      <span style={{
-                        color: `var(${onToneCssVar})`,
-                        opacity: `var(${disabledOpacityVar}, 0.5)`,
-                        fontSize: '12px',
-                        fontWeight: 500,
-                      }}>NA</span>
+                    <div
+                      key={`${row.key}-${color}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <span
+                        style={{
+                          color: `var(${onToneCssVar})`,
+                          opacity: `var(${disabledOpacityVar}, 0.5)`,
+                          fontSize: '12px',
+                          fontWeight: 500,
+                        }}
+                      >
+                        NA
+                      </span>
                     </div>
                   )
                 }
@@ -630,15 +705,18 @@ export default function BaseColorsGrid() {
                 }
 
                 // Handle interactive color specially - it uses tone and on-tone directly
-                const toneCssVar = color === 'interactive'
-                  ? paletteCore(modeLower, 'interactive', 'tone')
-                  : paletteCore(modeLower, color, 'tone')
-                const onToneCssVar = color === 'interactive'
-                  ? paletteCore(modeLower, 'interactive', 'on-tone')
-                  : paletteCore(modeLower, color, 'on-tone')
-                const pickerCssVar = color === 'interactive'
-                  ? paletteCore(modeLower, 'interactive', 'tone')
-                  : paletteCore(modeLower, color, 'tone')
+                const toneCssVar =
+                  color === 'interactive'
+                    ? paletteCore(modeLower, 'interactive', 'tone')
+                    : paletteCore(modeLower, color, 'tone')
+                const onToneCssVar =
+                  color === 'interactive'
+                    ? paletteCore(modeLower, 'interactive', 'on-tone')
+                    : paletteCore(modeLower, color, 'on-tone')
+                const pickerCssVar =
+                  color === 'interactive'
+                    ? paletteCore(modeLower, 'interactive', 'tone')
+                    : paletteCore(modeLower, color, 'tone')
 
                 return (
                   <div key={`${row.key}-${color}`}>

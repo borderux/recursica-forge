@@ -15,28 +15,46 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 
-const STORAGE_KEY_COUNT   = 'recursica_reminder_change_count'
-const STORAGE_KEY_START   = 'recursica_reminder_session_start'
-const CHANGE_THRESHOLD    = 100
-const TIME_THRESHOLD_MS   = 30 * 60 * 1000  // 30 minutes
+const STORAGE_KEY_COUNT = 'recursica_reminder_change_count'
+const STORAGE_KEY_START = 'recursica_reminder_session_start'
+const CHANGE_THRESHOLD = 100
+const TIME_THRESHOLD_MS = 30 * 60 * 1000 // 30 minutes
 
 function readCount(): number {
-  try { return parseInt(sessionStorage.getItem(STORAGE_KEY_COUNT) ?? '0', 10) || 0 } catch { return 0 }
+  try {
+    return parseInt(sessionStorage.getItem(STORAGE_KEY_COUNT) ?? '0', 10) || 0
+  } catch {
+    return 0
+  }
 }
 function readStart(): number {
-  try { return parseInt(sessionStorage.getItem(STORAGE_KEY_START) ?? '0', 10) || 0 } catch { return 0 }
+  try {
+    return parseInt(sessionStorage.getItem(STORAGE_KEY_START) ?? '0', 10) || 0
+  } catch {
+    return 0
+  }
 }
 function writeCount(n: number) {
-  try { sessionStorage.setItem(STORAGE_KEY_COUNT, String(n)) } catch { /* noop */ }
+  try {
+    sessionStorage.setItem(STORAGE_KEY_COUNT, String(n))
+  } catch {
+    /* noop */
+  }
 }
 function writeStart(t: number) {
-  try { sessionStorage.setItem(STORAGE_KEY_START, String(t)) } catch { /* noop */ }
+  try {
+    sessionStorage.setItem(STORAGE_KEY_START, String(t))
+  } catch {
+    /* noop */
+  }
 }
 function clearStorage() {
   try {
     sessionStorage.removeItem(STORAGE_KEY_COUNT)
     sessionStorage.removeItem(STORAGE_KEY_START)
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 }
 
 export function useSaveReminder(onExport: () => void) {
@@ -49,22 +67,25 @@ export function useSaveReminder(onExport: () => void) {
   const maybeTrigger = useCallback(() => {
     const count = readCount()
     const start = readStart()
-    const now   = Date.now()
+    const now = Date.now()
 
     const countThresholdCrossed = count > 0 && count % CHANGE_THRESHOLD === 0
-    const timeThresholdCrossed  = start > 0 && count > 0 && (now - start) >= TIME_THRESHOLD_MS
+    const timeThresholdCrossed = start > 0 && count > 0 && now - start >= TIME_THRESHOLD_MS
 
     if (!countThresholdCrossed && !timeThresholdCrossed) return
 
     // Don't re-show for the same crossing we already showed
     const alreadyShown =
-      countThresholdCrossed && lastShownAtRef.current.count === count ||
-      timeThresholdCrossed  && lastShownAtRef.current.time  === Math.floor((now - start) / TIME_THRESHOLD_MS)
+      (countThresholdCrossed && lastShownAtRef.current.count === count) ||
+      (timeThresholdCrossed &&
+        lastShownAtRef.current.time === Math.floor((now - start) / TIME_THRESHOLD_MS))
 
     if (!alreadyShown) {
       lastShownAtRef.current = {
         count: countThresholdCrossed ? count : lastShownAtRef.current.count,
-        time:  timeThresholdCrossed  ? Math.floor((now - start) / TIME_THRESHOLD_MS) : lastShownAtRef.current.time,
+        time: timeThresholdCrossed
+          ? Math.floor((now - start) / TIME_THRESHOLD_MS)
+          : lastShownAtRef.current.time,
       }
       setVisible(true)
     }
@@ -72,7 +93,7 @@ export function useSaveReminder(onExport: () => void) {
 
   useEffect(() => {
     const handleChange = () => {
-      const prev  = readCount()
+      const prev = readCount()
       const count = prev + 1
       writeCount(count)
 

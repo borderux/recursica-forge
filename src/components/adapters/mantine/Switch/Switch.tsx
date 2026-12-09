@@ -29,17 +29,20 @@ import { Switch as MantineSwitch } from '@recursica/adapter-mantine-v8'
 import type { SwitchProps } from '../../common/Switch'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchProps>(function Switch({ checked, onChange, disabled, mantine }, ref) {
-    return (
-        <MantineSwitch
-            label={undefined}
-            checked={checked}
-            onChange={(event) => onChange(event.currentTarget.checked)}
-            disabled={disabled}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<any, SwitchProps>(function Switch(
+  { checked, onChange, disabled, mantine },
+  ref,
+) {
+  return (
+    <MantineSwitch
+      label={undefined}
+      checked={checked}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+      disabled={disabled}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment SwitchProps declares a prop with no real,
@@ -48,8 +51,8 @@ export default React.forwardRef<any, SwitchProps>(function Switch({ checked, onC
 // removed from SwitchProps entirely (2026-08) rather than left in the Ignore list — see
 // common/Switch.ts.
 type _Wiring = AssertWired<
-    SwitchProps,
-    typeof MantineSwitch,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'onChange'
+  SwitchProps,
+  typeof MantineSwitch,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'onChange'
 >
 const _wiringCheck: _Wiring = true

@@ -34,4 +34,3 @@ export async function getFriendlyNamePreferNtc(hex: string): Promise<string> {
   } catch {}
   return toTitleCase(fallbackHueNameFromHex(hex))
 }
-

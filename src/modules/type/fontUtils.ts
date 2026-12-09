@@ -20,12 +20,33 @@ const fontUrlMap = new Map<string, string>()
  * Most Google Fonts are sans-serif, so we only list serif ones
  */
 const SERIF_FONTS = new Set([
-  'merriweather', 'lora', 'playfair display', 'crimson text', 'crimson pro',
-  'libre baskerville', 'eb garamond', 'source serif pro', 'pt serif',
-  'cormorant garamond', 'vollkorn', 'bree serif', 'droid serif',
-  'arvo', 'bitter', 'cinzel', 'della respira', 'gentium book basic',
-  'libre caslon text', 'linden hill', 'neuton', 'old standard tt',
-  'rokkitt', 'sanchez', 'taviraj', 'trirong', 'vollkorn sc'
+  'merriweather',
+  'lora',
+  'playfair display',
+  'crimson text',
+  'crimson pro',
+  'libre baskerville',
+  'eb garamond',
+  'source serif pro',
+  'pt serif',
+  'cormorant garamond',
+  'vollkorn',
+  'bree serif',
+  'droid serif',
+  'arvo',
+  'bitter',
+  'cinzel',
+  'della respira',
+  'gentium book basic',
+  'libre caslon text',
+  'linden hill',
+  'neuton',
+  'old standard tt',
+  'rokkitt',
+  'sanchez',
+  'taviraj',
+  'trirong',
+  'vollkorn sc',
 ])
 
 /**
@@ -66,8 +87,12 @@ export function ensureGoogleFontsPreconnect(): void {
   if (typeof document === 'undefined') return
 
   // Check if preconnect links already exist
-  const existingPreconnect1 = document.querySelector('link[rel="preconnect"][href="https://fonts.googleapis.com"]')
-  const existingPreconnect2 = document.querySelector('link[rel="preconnect"][href="https://fonts.gstatic.com"]')
+  const existingPreconnect1 = document.querySelector(
+    'link[rel="preconnect"][href="https://fonts.googleapis.com"]',
+  )
+  const existingPreconnect2 = document.querySelector(
+    'link[rel="preconnect"][href="https://fonts.gstatic.com"]',
+  )
 
   if (!existingPreconnect1) {
     const preconnect1 = document.createElement('link')
@@ -98,7 +123,7 @@ export function getCachedFontFamilyName(fontName: string): string {
   // If the value contains a comma, treat as a CSS font stack:
   // quote the font name part if needed, preserve the generic family keyword
   if (trimmed.includes(',')) {
-    const [fontPart, ...rest] = trimmed.split(',').map(s => s.trim())
+    const [fontPart, ...rest] = trimmed.split(',').map((s) => s.trim())
     const clean = fontPart.replace(/^["']|["']$/g, '')
     const quotedName = clean.includes(' ') ? `"${clean}"` : clean
     return `${quotedName}, ${rest.join(', ')}`
@@ -137,17 +162,22 @@ function extractFontFamilyFromCSS(fontName: string): string {
             // 1. The font-family contains our font name (normalized)
             // 2. Google Fonts pattern (gf_ prefix)
             // 3. Exact match (for npm/git fonts that use the exact name)
-            if (normalizedRuleName.includes(fontNameNoSpaces) ||
+            if (
+              normalizedRuleName.includes(fontNameNoSpaces) ||
               normalizedRuleName === fontNameNoSpaces ||
-              (fontFamily.includes('gf_') && normalizedRuleName.includes(fontNameNoSpaces.replace(/\s+/g, '_'))) ||
-              fontFamily.toLowerCase() === fontNameLower) {
+              (fontFamily.includes('gf_') &&
+                normalizedRuleName.includes(fontNameNoSpaces.replace(/\s+/g, '_'))) ||
+              fontFamily.toLowerCase() === fontNameLower
+            ) {
               // Return the exact font-family value from the @font-face rule
               // This includes the full value like "gf_Poppins variant6", Tofu
               // Remove outer quotes if present, but preserve the internal structure
               let result = fontFamily.trim()
               // If it starts and ends with quotes, remove them (we'll add them back if needed)
-              if ((result.startsWith('"') && result.endsWith('"')) ||
-                (result.startsWith("'") && result.endsWith("'"))) {
+              if (
+                (result.startsWith('"') && result.endsWith('"')) ||
+                (result.startsWith("'") && result.endsWith("'"))
+              ) {
                 result = result.slice(1, -1)
               }
               // Return the full font-family value as it appears in the @font-face rule
@@ -185,7 +215,7 @@ export async function getActualFontFamilyName(fontName: string): Promise<string>
   }
 
   // Wait a bit for CSS to load if it was just added
-  await new Promise(resolve => setTimeout(resolve, 200))
+  await new Promise((resolve) => setTimeout(resolve, 200))
 
   // Try to extract from CSS
   const actualName = extractFontFamilyFromCSS(trimmedName)
@@ -206,11 +236,12 @@ export async function getActualFontFamilyName(fontName: string): Promise<string>
     const linkId = `gf-${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
     // Check for link with any of these encodings or by ID
-    const googleFontsLink = document.querySelector(
-      `link[href*="fonts.googleapis.com/css2"][href*="${encodedName}"], ` +
-      `link[href*="fonts.googleapis.com/css2"][href*="${plusEncodedName}"], ` +
-      `link[href*="fonts.googleapis.com/css2"][href*="${spaceEncodedName}"]`
-    ) || document.getElementById(linkId)
+    const googleFontsLink =
+      document.querySelector(
+        `link[href*="fonts.googleapis.com/css2"][href*="${encodedName}"], ` +
+          `link[href*="fonts.googleapis.com/css2"][href*="${plusEncodedName}"], ` +
+          `link[href*="fonts.googleapis.com/css2"][href*="${spaceEncodedName}"]`,
+      ) || document.getElementById(linkId)
 
     if (googleFontsLink) {
       // Try to extract the actual font-family name from the loaded stylesheet
@@ -218,13 +249,17 @@ export async function getActualFontFamilyName(fontName: string): Promise<string>
       let fontNameToUse = trimmedName
       try {
         // Wait a bit for stylesheet to be fully parsed
-        await new Promise(resolve => setTimeout(resolve, 100))
+        await new Promise((resolve) => setTimeout(resolve, 100))
         const extracted = extractFontFamilyFromCSS(trimmedName)
         if (extracted && extracted !== trimmedName && !extracted.includes('gf_')) {
           // Use the extracted name if it's different and not a Google Fonts internal name
-          fontNameToUse = extracted.replace(/^["']|["']$/g, '').split(',')[0].trim() || trimmedName
+          fontNameToUse =
+            extracted
+              .replace(/^["']|["']$/g, '')
+              .split(',')[0]
+              .trim() || trimmedName
         }
-      } catch { }
+      } catch {}
 
       // Use simple format: just the font name with quotes if needed
       const googleFontsFormat = fontNameToUse.includes(' ') ? `"${fontNameToUse}"` : fontNameToUse
@@ -268,7 +303,7 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
       await new Promise<void>((resolve) => {
         existingLink.onload = async () => {
           // Wait a bit for CSS rules to be parsed (reduced delay for faster response)
-          await new Promise(resolve => setTimeout(resolve, 100))
+          await new Promise((resolve) => setTimeout(resolve, 100))
           // Extract and cache the actual font-family name
           const actualName = await getActualFontFamilyName(fontName)
           resolve()
@@ -286,7 +321,7 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
       // Update href in case package was updated
       existingLink.href = cssUrl
       // If already loaded, extract font-family name
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await new Promise((resolve) => setTimeout(resolve, 100))
       const actualName = await getActualFontFamilyName(fontName)
     }
 
@@ -304,11 +339,17 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
  * @param fontPath - Path to font files in the repo (default: fonts)
  * @returns Promise that resolves with the font family name
  */
-export async function loadFontFromGit(fontName: string, repoUrl: string, fontPath: string = 'fonts'): Promise<string> {
+export async function loadFontFromGit(
+  fontName: string,
+  repoUrl: string,
+  fontPath: string = 'fonts',
+): Promise<string> {
   try {
     // Parse git URL to extract user/repo
     // Supports: https://github.com/user/repo or https://gitlab.com/user/repo
-    const urlMatch = repoUrl.match(/https?:\/\/(?:www\.)?(github|gitlab)\.com\/([\w.-]+)\/([\w.-]+)/)
+    const urlMatch = repoUrl.match(
+      /https?:\/\/(?:www\.)?(github|gitlab)\.com\/([\w.-]+)\/([\w.-]+)/,
+    )
     if (!urlMatch) {
       throw new Error('Invalid git repository URL')
     }
@@ -317,9 +358,10 @@ export async function loadFontFromGit(fontName: string, repoUrl: string, fontPat
 
     // Use jsdelivr.com CDN for GitHub/GitLab repos
     // Format: https://cdn.jsdelivr.net/gh/user/repo@latest/path or /npm/package@latest/path
-    const cdnUrl = platform === 'github'
-      ? `https://cdn.jsdelivr.net/gh/${user}/${repo}@latest/${fontPath}`
-      : `https://cdn.jsdelivr.net/gl/${user}/${repo}@latest/${fontPath}`
+    const cdnUrl =
+      platform === 'github'
+        ? `https://cdn.jsdelivr.net/gh/${user}/${repo}@latest/${fontPath}`
+        : `https://cdn.jsdelivr.net/gl/${user}/${repo}@latest/${fontPath}`
 
     // Try to find CSS file first, then fall back to loading font files directly
     // Common patterns: fonts.css, style.css, or individual font files
@@ -338,13 +380,15 @@ export async function loadFontFromGit(fontName: string, repoUrl: string, fontPat
       await new Promise<void>((resolve) => {
         existingLink.onload = async () => {
           // Wait a bit for CSS rules to be parsed (reduced delay for faster response)
-          await new Promise(resolve => setTimeout(resolve, 100))
+          await new Promise((resolve) => setTimeout(resolve, 100))
           // Extract and cache the actual font-family name
           const actualName = await getActualFontFamilyName(fontName)
           resolve()
         }
         existingLink.onerror = () => {
-          console.warn(`Could not load CSS from ${cssUrl}. You may need to manually add @font-face rules.`)
+          console.warn(
+            `Could not load CSS from ${cssUrl}. You may need to manually add @font-face rules.`,
+          )
           // Still cache the original name as fallback
           const fallbackName = fontName.includes(' ') ? `"${fontName}"` : fontName
           fontFamilyNameCache.set(fontName.trim(), fallbackName)
@@ -356,7 +400,7 @@ export async function loadFontFromGit(fontName: string, repoUrl: string, fontPat
       // Update href in case package was updated
       existingLink.href = cssUrl
       // If already loaded, extract font-family name
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await new Promise((resolve) => setTimeout(resolve, 100))
       const actualName = await getActualFontFamilyName(fontName)
     }
 
@@ -386,8 +430,7 @@ export function createFontFaceFromFile(fontName: string, fontFile: File): Promis
 
       // Convert ArrayBuffer to base64
       const base64 = btoa(
-        new Uint8Array(fontData)
-          .reduce((data, byte) => data + String.fromCharCode(byte), '')
+        new Uint8Array(fontData).reduce((data, byte) => data + String.fromCharCode(byte), ''),
       )
 
       // Determine font format from file extension
@@ -436,10 +479,12 @@ export function createFontFaceFromFile(fontName: string, fontFile: File): Promis
 export function storeCustomFont(
   fontName: string,
   fontFile?: File,
-  fontSource?: { type: 'npm' | 'git'; url: string }
+  fontSource?: { type: 'npm' | 'git'; url: string },
 ): void {
   try {
-    const customFonts = JSON.parse(localStorage.getItem('recursica_custom_fonts') || '[]') as Array<{
+    const customFonts = JSON.parse(
+      localStorage.getItem('recursica_custom_fonts') || '[]',
+    ) as Array<{
       name: string
       fileName?: string
       source?: { type: 'npm' | 'git'; url: string }
@@ -447,7 +492,7 @@ export function storeCustomFont(
     }>
 
     // Check if font already exists
-    const existingIndex = customFonts.findIndex(f => f.name === fontName)
+    const existingIndex = customFonts.findIndex((f) => f.name === fontName)
     const fontData = {
       name: fontName,
       fileName: fontFile?.name,
@@ -505,7 +550,7 @@ export async function loadStoredCustomFonts(): Promise<void> {
       // File-based fonts are already loaded via @font-face rules
       // For file-based fonts, extract font-family name if not already cached
       if (!font.source) {
-        await new Promise(resolve => setTimeout(resolve, 100))
+        await new Promise((resolve) => setTimeout(resolve, 100))
         await getActualFontFamilyName(font.name)
       }
     } catch (error) {
@@ -527,7 +572,7 @@ export async function ensureFontLoaded(fontName: string, fontUrl?: string): Prom
 
   // Check if this is a custom font with npm/git source
   const customFonts = getStoredCustomFonts()
-  const customFont = customFonts.find(f => f.name === trimmedName)
+  const customFont = customFonts.find((f) => f.name === trimmedName)
 
   if (customFont?.source) {
     // Load from npm or git
@@ -556,10 +601,19 @@ export async function ensureFontLoaded(fontName: string, fontUrl?: string): Prom
 
     // Check if there's a custom URL for this font from token extensions
     // Try both fontUrlMap and window.__fontUrlMap (populated synchronously in constructor)
-    const windowMap = typeof window !== 'undefined' ? (window as any).__fontUrlMap as Map<string, string> | undefined : undefined
-    const customUrl = fontUrl || fontUrlMap.get(cleanName) || fontUrlMap.get(trimmedName) ||
-      windowMap?.get(cleanName) || windowMap?.get(trimmedName)
-    const href = customUrl || `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cleanName).replace(/%20/g, '+')}:wght@100..900&display=swap`
+    const windowMap =
+      typeof window !== 'undefined'
+        ? ((window as any).__fontUrlMap as Map<string, string> | undefined)
+        : undefined
+    const customUrl =
+      fontUrl ||
+      fontUrlMap.get(cleanName) ||
+      fontUrlMap.get(trimmedName) ||
+      windowMap?.get(cleanName) ||
+      windowMap?.get(trimmedName)
+    const href =
+      customUrl ||
+      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cleanName).replace(/%20/g, '+')}:wght@100..900&display=swap`
 
     const existingLink = document.getElementById(id) as HTMLLinkElement | null
     if (existingLink) {
@@ -654,7 +708,7 @@ export function populateFontUrlMapFromTokens(tokens: any): void {
           // Also populate window.__fontUrlMap for synchronous access
           if (typeof window !== 'undefined') {
             if (!(window as any).__fontUrlMap) {
-              (window as any).__fontUrlMap = new Map<string, string>()
+              ;(window as any).__fontUrlMap = new Map<string, string>()
             }
             const urlMap = (window as any).__fontUrlMap as Map<string, string>
             urlMap.set(cleanVal, url)
@@ -686,7 +740,7 @@ export function setFontUrl(fontName: string, url: string): void {
   // Also update window.__fontUrlMap
   if (typeof window !== 'undefined') {
     if (!(window as any).__fontUrlMap) {
-      (window as any).__fontUrlMap = new Map<string, string>()
+      ;(window as any).__fontUrlMap = new Map<string, string>()
     }
     const urlMap = (window as any).__fontUrlMap as Map<string, string>
     urlMap.set(cleanName, url)
@@ -704,14 +758,14 @@ export async function loadFontsFromStore(): Promise<void> {
     const fonts = getStoredFonts()
     fontUrlMap.clear()
 
-    fonts.forEach(font => {
+    fonts.forEach((font) => {
       const cleanVal = font.family.replace(/^["']|["']$/g, '')
       if (font.url) {
         fontUrlMap.set(cleanVal, font.url)
         fontUrlMap.set(font.family, font.url)
         if (typeof window !== 'undefined') {
           if (!(window as any).__fontUrlMap) {
-            (window as any).__fontUrlMap = new Map<string, string>()
+            ;(window as any).__fontUrlMap = new Map<string, string>()
           }
           const urlMap = (window as any).__fontUrlMap as Map<string, string>
           urlMap.set(cleanVal, font.url)
@@ -725,7 +779,7 @@ export async function loadFontsFromStore(): Promise<void> {
       }
     })
 
-    const fontLoadPromises = fonts.map(font => {
+    const fontLoadPromises = fonts.map((font) => {
       if (!font.family || !font.family.trim()) return Promise.resolve()
       const cleanName = font.family.trim()
       return ensureFontLoaded(cleanName, font.url).catch((error) => {
@@ -765,4 +819,3 @@ export function clearCustomFonts(): void {
     console.warn('Failed to clear custom fonts:', e)
   }
 }
-

@@ -11,11 +11,7 @@
     "content": {
       "icon": "text-columns",
       "label": "Content",
-      "options": [
-        "icon-label",
-        "label",
-        "icon-only"
-      ],
+      "options": ["icon-label", "label", "icon-only"],
       "optionLabels": {
         "icon-label": "Icon + Label",
         "label": "Label",
@@ -58,10 +54,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -78,28 +71,19 @@
         "properties.height": {
           "icon": "arrows-up-down",
           "label": "Height",
-          "range": [
-            20,
-            100
-          ],
+          "range": [20, 100],
           "step": 1
         },
         "properties.min-width": {
           "icon": "arrows-in-line-horizontal",
           "label": "Min Width",
-          "range": [
-            20,
-            150
-          ],
+          "range": [20, 150],
           "step": 1
         },
         "properties.max-label-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max Label Width",
-          "range": [
-            40,
-            200
-          ],
+          "range": [40, 200],
           "step": 1
         },
         "properties.horizontal-padding": {

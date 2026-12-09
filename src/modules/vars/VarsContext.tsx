@@ -11,7 +11,10 @@ import { buildPaletteVars } from '../../core/resolvers/palettes'
 
 // Import PaletteStore type from varsStore to ensure consistency
 type PaletteStore = {
-  opacity: Record<'disabled' | 'overlay' | 'text-high' | 'text-low', { token: string; value: number }>
+  opacity: Record<
+    'disabled' | 'overlay' | 'text-high' | 'text-low',
+    { token: string; value: number }
+  >
   dynamic: Array<{ key: string; title: string; defaultLevel: number; initialFamily?: string }>
   primaryLevels?: Record<string, string>
 }
@@ -31,7 +34,11 @@ type VarsContextValue = {
   setPalettes: (next: PaletteStore) => void
   elevation: import('../../core/store/varsStore').ElevationState
   setElevation: (next: import('../../core/store/varsStore').ElevationState) => void
-  updateElevation: (mutator: (prev: import('../../core/store/varsStore').ElevationState) => import('../../core/store/varsStore').ElevationState) => void
+  updateElevation: (
+    mutator: (
+      prev: import('../../core/store/varsStore').ElevationState,
+    ) => import('../../core/store/varsStore').ElevationState,
+  ) => void
   /** Read-only structural metadata — what keys/palettes/layers exist */
   structure: StructuralMetadata | null
   resetAll: (toOriginal?: boolean) => void
@@ -65,7 +72,7 @@ export function VarsProvider({ children }: { children: React.ReactNode }) {
       // bumpVersion() creates a new state object but keeps the same references for
       // tokens, theme, uikit, palettes, and elevation, so we can skip the update
       // to prevent unnecessary re-renders of all consumers
-      setState(prevState => {
+      setState((prevState) => {
         const elevationChanged = prevState.elevation !== newState.elevation
         if (
           prevState.tokens !== newState.tokens ||
@@ -82,16 +89,20 @@ export function VarsProvider({ children }: { children: React.ReactNode }) {
     })
   }, [store])
 
-  const resolvedTheme: ResolvedTheme = useMemo(() => ({
-    light: buildPaletteVars(state.tokens, state.theme, 'Light'),
-    dark: buildPaletteVars(state.tokens, state.theme, 'Dark'),
-  }), [state.tokens, state.theme])
+  const resolvedTheme: ResolvedTheme = useMemo(
+    () => ({
+      light: buildPaletteVars(state.tokens, state.theme, 'Light'),
+      dark: buildPaletteVars(state.tokens, state.theme, 'Dark'),
+    }),
+    [state.tokens, state.theme],
+  )
 
   const value = useMemo<VarsContextValue>(() => {
     return {
       tokens: state.tokens,
       setTokens: (next) => store.setTokens(next),
-      updateToken: (tokenName: string, value: string | number) => store.updateToken(tokenName, value),
+      updateToken: (tokenName: string, value: string | number) =>
+        store.updateToken(tokenName, value),
       theme: state.theme,
       setTheme: (next) => store.setTheme(next),
       uikit: state.uikit,
@@ -123,4 +134,3 @@ export function useVars(): VarsContextValue {
   if (!ctx) throw new Error('useVars must be used within VarsProvider')
   return ctx
 }
-

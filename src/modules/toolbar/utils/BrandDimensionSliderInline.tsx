@@ -1,6 +1,6 @@
 /**
  * Brand Dimension Slider Inline Component
- * 
+ *
  * An inline slider component for properties that use brand dimension tokens.
  * Sorts tokens by pixel value (smallest to largest) and displays the value as a read-only label.
  */
@@ -22,17 +22,17 @@ function formatDimensionLabel(key: string): string {
   if (key === '2xl') return '2Xl'
   if (key === 'horizontal') return 'Horizontal'
   if (key === 'vertical') return 'Vertical'
-  
+
   // Handle size-based keys
   const sizeMap: Record<string, string> = {
-    'xs': 'Xs',
-    'sm': 'Sm',
-    'md': 'Md',
-    'lg': 'Lg',
-    'xl': 'Xl',
+    xs: 'Xs',
+    sm: 'Sm',
+    md: 'Md',
+    lg: 'Lg',
+    xl: 'Xl',
   }
   if (sizeMap[key]) return sizeMap[key]
-  
+
   // Default: capitalize first letter
   return key.charAt(0).toUpperCase() + key.slice(1)
 }
@@ -67,7 +67,8 @@ export default function BrandDimensionSliderInline({
   const globalRef = useGlobalRefControl(targetCssVar, uikit)
   const isAttached = globalRef.isAttached
   const finalEditIcon = editIcon !== undefined ? editIcon : globalRef.editIcon
-  const finalOnEditIconClick = onEditIconClick !== undefined ? onEditIconClick : globalRef.handleGlobeClick
+  const finalOnEditIconClick =
+    onEditIconClick !== undefined ? onEditIconClick : globalRef.handleGlobeClick
   const finalEditIconTitle = editIconTitle !== undefined ? editIconTitle : globalRef.editIconTitle
 
   // Build tokens list from brand dimension tokens, sorted by pixel value
@@ -80,7 +81,7 @@ export default function BrandDimensionSliderInline({
       const dimensionCategoryData = dimensions[dimensionCategory] || {}
 
       // Collect dimension tokens
-      Object.keys(dimensionCategoryData).forEach(dimensionKey => {
+      Object.keys(dimensionCategoryData).forEach((dimensionKey) => {
         const dimensionValue = dimensionCategoryData[dimensionKey]
         if (dimensionValue && typeof dimensionValue === 'object' && '$value' in dimensionValue) {
           const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
@@ -134,9 +135,10 @@ export default function BrandDimensionSliderInline({
   const justSetValueRef = useRef<string | null>(null)
 
   const readInitialValue = useCallback(() => {
-    const inlineValue = typeof document !== 'undefined'
-      ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-      : ''
+    const inlineValue =
+      typeof document !== 'undefined'
+        ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
+        : ''
 
     if (justSetValueRef.current === inlineValue) {
       return
@@ -145,17 +147,22 @@ export default function BrandDimensionSliderInline({
     const currentValue = inlineValue || readCssVar(targetCssVar)
 
     if (!currentValue || currentValue === 'null' || currentValue === '') {
-      const noneIndex = tokens.findIndex(t => t.key === 'none')
+      const noneIndex = tokens.findIndex((t) => t.key === 'none')
       setSelectedIndex(noneIndex >= 0 ? noneIndex : 0)
       return
     }
 
     if (currentValue.trim().startsWith('var(--recursica_')) {
-      const matchingIndex = tokens.findIndex(t => {
-        const dimensionName = t.name.replace(`--recursica_brand_dimensions_${dimensionCategory}_`, '')
-        return currentValue.includes(`${dimensionCategory}_${dimensionName}`) || 
-               currentValue.includes(`${dimensionCategory}-${dimensionName}`) || 
-               currentValue.includes(`dimensions-${dimensionCategory}-${dimensionName}`)
+      const matchingIndex = tokens.findIndex((t) => {
+        const dimensionName = t.name.replace(
+          `--recursica_brand_dimensions_${dimensionCategory}_`,
+          '',
+        )
+        return (
+          currentValue.includes(`${dimensionCategory}_${dimensionName}`) ||
+          currentValue.includes(`${dimensionCategory}-${dimensionName}`) ||
+          currentValue.includes(`dimensions-${dimensionCategory}-${dimensionName}`)
+        )
       })
 
       if (matchingIndex >= 0) {
@@ -169,8 +176,11 @@ export default function BrandDimensionSliderInline({
       const match = resolved.match(/^(-?\d+(?:\.\d+)?)px/i)
       if (match) {
         const pxValue = parseFloat(match[1])
-        if (pxValue === 0 && (dimensionCategory === 'border-radii' || dimensionCategory === 'general')) {
-          const noneIndex = tokens.findIndex(t => t.key === 'none')
+        if (
+          pxValue === 0 &&
+          (dimensionCategory === 'border-radii' || dimensionCategory === 'general')
+        ) {
+          const noneIndex = tokens.findIndex((t) => t.key === 'none')
           if (noneIndex >= 0) {
             setSelectedIndex(noneIndex)
             return
@@ -179,10 +189,13 @@ export default function BrandDimensionSliderInline({
 
         const matchingIndex = tokens
           .map((t, idx) => ({ token: t, index: idx, diff: Math.abs((t.value ?? 0) - pxValue) }))
-          .reduce((closest, current) => {
-            if (!closest) return current
-            return current.diff < closest.diff ? current : closest
-          }, undefined as { token: typeof tokens[0]; index: number; diff: number } | undefined)
+          .reduce(
+            (closest, current) => {
+              if (!closest) return current
+              return current.diff < closest.diff ? current : closest
+            },
+            undefined as { token: (typeof tokens)[0]; index: number; diff: number } | undefined,
+          )
 
         if (matchingIndex && matchingIndex.diff < 1) {
           setSelectedIndex(matchingIndex.index)
@@ -200,7 +213,7 @@ export default function BrandDimensionSliderInline({
 
   useEffect(() => {
     const handleReset = () => {
-      setRefreshKey(prev => prev + 1)
+      setRefreshKey((prev) => prev + 1)
       readInitialValue()
     }
 
@@ -208,10 +221,10 @@ export default function BrandDimensionSliderInline({
       const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
       const updatedVars = event.detail?.cssVars
       if (Array.isArray(updatedVars)) {
-        const hasRelevantUpdate = cssVars.some(v => isVarInChain(v, updatedVars))
+        const hasRelevantUpdate = cssVars.some((v) => isVarInChain(v, updatedVars))
         if (hasRelevantUpdate) {
           setTimeout(() => {
-            setRefreshKey(prev => prev + 1)
+            setRefreshKey((prev) => prev + 1)
             readInitialValue()
           }, 0)
         }
@@ -236,7 +249,7 @@ export default function BrandDimensionSliderInline({
       const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
       const tokenValue = `var(${selectedToken.name})`
 
-      cssVars.forEach(cssVar => {
+      cssVars.forEach((cssVar) => {
         document.documentElement.style.setProperty(cssVar, tokenValue)
       })
     }
@@ -252,7 +265,7 @@ export default function BrandDimensionSliderInline({
       const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
       const tokenValue = `var(${selectedToken.name})`
 
-      cssVars.forEach(cssVar => {
+      cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue)
         justSetValueRef.current = tokenValue
         setTimeout(() => {
@@ -261,20 +274,18 @@ export default function BrandDimensionSliderInline({
       })
 
       requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars }
-        }))
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars },
+          }),
+        )
       })
     }
   }
 
   // Ensure we have valid tokens before rendering
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   // Ensure selectedIndex is within bounds
@@ -287,19 +298,22 @@ export default function BrandDimensionSliderInline({
 
   // Create a function that calculates the value label from the current slider value
   // This ensures it updates when the slider changes
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (token) {
-      const resolved = readCssVarResolved(token.name)
-      const label = token.label || (token.key ? formatDimensionLabel(token.key) : '')
-      if (resolved) {
-        return `${label} (${resolved})`
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (token) {
+        const resolved = readCssVarResolved(token.name)
+        const label = token.label || (token.key ? formatDimensionLabel(token.key) : '')
+        if (resolved) {
+          return `${label} (${resolved})`
+        }
+        return label || String(index)
       }
-      return label || String(index)
-    }
-    return String(index)
-  }, [tokens])
+      return String(index)
+    },
+    [tokens],
+  )
 
   return (
     <Slider
@@ -320,10 +334,10 @@ export default function BrandDimensionSliderInline({
       showMinMaxLabels={false}
       disabled={disabled || isAttached}
       label={
-        <Label 
-          layer={layer} 
-          layout="stacked" 
-          editIcon={finalEditIcon} 
+        <Label
+          layer={layer}
+          layout="stacked"
+          editIcon={finalEditIcon}
           onEditIconClick={finalOnEditIconClick}
           editIconTitle={finalEditIconTitle}
         >

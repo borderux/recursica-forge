@@ -31,21 +31,25 @@
  */
 
 import React, { useState } from 'react'
-import { FileInput as MantineFileInput, type RecursicaFileUploadItem } from '@recursica/adapter-mantine-v8'
+import {
+  FileInput as MantineFileInput,
+  type RecursicaFileUploadItem,
+} from '@recursica/adapter-mantine-v8'
 import type { FileInputAdapterProps } from '../../common/FileInput'
 import type { AssertWired } from '../../common/wiringCheck'
 
 function toItems(value: File | File[] | null | undefined): RecursicaFileUploadItem[] {
-    if (!value) return []
-    return (Array.isArray(value) ? value : [value]).map((file) => ({ file, id: file.name }))
+  if (!value) return []
+  return (Array.isArray(value) ? value : [value]).map((file) => ({ file, id: file.name }))
 }
 
 function toValue(items: RecursicaFileUploadItem[], multiple: boolean): File | File[] | null {
-    if (multiple) return items.map((item) => item.file)
-    return items[items.length - 1]?.file ?? null
+  if (multiple) return items.map((item) => item.file)
+  return items[items.length - 1]?.file ?? null
 }
 
-export default React.forwardRef<any, FileInputAdapterProps>(function FileInput({
+export default React.forwardRef<any, FileInputAdapterProps>(function FileInput(
+  {
     value,
     defaultValue,
     onChange,
@@ -72,48 +76,52 @@ export default React.forwardRef<any, FileInputAdapterProps>(function FileInput({
     helpId: _helpId,
     errorId: _errorId,
     mantine,
-}, ref) {
-    // Uncontrolled fallback — only used while the caller never supplies `value`. Once `value`
-    // is provided it drives everything; this wrapper never mutates it.
-    const [internalItems, setInternalItems] = useState<RecursicaFileUploadItem[]>(() => toItems(defaultValue))
-    const controlled = value !== undefined
-    const items = controlled ? toItems(value) : internalItems
+  },
+  ref,
+) {
+  // Uncontrolled fallback — only used while the caller never supplies `value`. Once `value`
+  // is provided it drives everything; this wrapper never mutates it.
+  const [internalItems, setInternalItems] = useState<RecursicaFileUploadItem[]>(() =>
+    toItems(defaultValue),
+  )
+  const controlled = value !== undefined
+  const items = controlled ? toItems(value) : internalItems
 
-    const commit = (next: RecursicaFileUploadItem[]) => {
-        if (!controlled) setInternalItems(next)
-        onChange?.(toValue(next, multiple))
-    }
+  const commit = (next: RecursicaFileUploadItem[]) => {
+    if (!controlled) setInternalItems(next)
+    onChange?.(toValue(next, multiple))
+  }
 
-    return (
-        <MantineFileInput
-            files={items}
-            onFilesAdded={(added) => {
-                const addedItems = added.map((file) => ({ file, id: file.name }))
-                commit(multiple ? [...items, ...addedItems] : addedItems.slice(-1))
-            }}
-            onFileRemove={(removedId) => {
-                commit(items.filter((item) => (item.id ?? item.file.name) !== removedId))
-            }}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            icon={leadingIcon}
-            clearIcon={trailingIcon}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            readOnly={readOnly}
-            multiple={multiple}
-            accept={accept}
-            disabled={state === 'disabled'}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineFileInput
+      files={items}
+      onFilesAdded={(added) => {
+        const addedItems = added.map((file) => ({ file, id: file.name }))
+        commit(multiple ? [...items, ...addedItems] : addedItems.slice(-1))
+      }}
+      onFileRemove={(removedId) => {
+        commit(items.filter((item) => (item.id ?? item.file.name) !== removedId))
+      }}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      icon={leadingIcon}
+      clearIcon={trailingIcon}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      readOnly={readOnly}
+      multiple={multiple}
+      accept={accept}
+      disabled={state === 'disabled'}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // `value`/`defaultValue`/`onChange` are excluded: adapted above into the real controlled-list
@@ -126,12 +134,31 @@ export default React.forwardRef<any, FileInputAdapterProps>(function FileInput({
 // excluded: the real component wires its own aria relationships, same as every other field
 // component.
 type _Wiring = AssertWired<
-    FileInputAdapterProps,
-    typeof MantineFileInput,
-    | 'layer' | 'disableTopBottomMargin' | 'mantine' | 'className' | 'style'
-    | 'value' | 'defaultValue' | 'onChange' | 'state' | 'layout'
-    | 'name' | 'verticalPadding' | 'iconSize'
-    | 'labelId' | 'helpId' | 'errorId',
-    { helpText: 'assistiveText'; errorText: 'error'; leadingIcon: 'icon'; trailingIcon: 'clearIcon'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment' }
+  FileInputAdapterProps,
+  typeof MantineFileInput,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'value'
+  | 'defaultValue'
+  | 'onChange'
+  | 'state'
+  | 'layout'
+  | 'name'
+  | 'verticalPadding'
+  | 'iconSize'
+  | 'labelId'
+  | 'helpId'
+  | 'errorId',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    leadingIcon: 'icon'
+    trailingIcon: 'clearIcon'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
 const _wiringCheck: _Wiring = true

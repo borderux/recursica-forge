@@ -75,9 +75,7 @@ export function useVersionCheck() {
     setUpdateAvailable(false)
   }, [])
 
-  const simulateUpdate = import.meta.env.DEV
-    ? () => setUpdateAvailable((prev) => !prev)
-    : undefined
+  const simulateUpdate = import.meta.env.DEV ? () => setUpdateAvailable((prev) => !prev) : undefined
 
   return { updateAvailable, checkNow, dismissUpdate, simulateUpdate }
 }

@@ -27,7 +27,7 @@ const COMPONENT_INSTANCE_VAR_PATTERNS = [
   /^--recursica_ui-kit_components_menu_item_variants_styles_(hover|selected|focused)-properties-colors-layer-\d+-background$/,
   /^--recursica_brand_modes_(light|dark)_palettes_[a-z0-9-]+_interactive_(hover|default)_(tone|on-tone)$/,
   /^--recursica_brand_modes_(light|dark)_palettes_[a-z0-9-]+_interactive_hover_on-tone$/,
-  /^--recursica_brand_modes_(light|dark)_palettes_[a-z0-9-]+_interactive_default_on-tone$/
+  /^--recursica_brand_modes_(light|dark)_palettes_[a-z0-9-]+_interactive_default_on-tone$/,
 ]
 
 /**
@@ -72,16 +72,20 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       varLocations.set(varName, new Set())
     }
     varLocations.get(varName)!.add(location)
-    
+
     // Check for brace notation in CSS variable values (only report once per var)
     if (isBraceNotation(value) && !braceNotationReported.has(varName)) {
       braceNotationReported.add(varName)
       const locations = varLocations.get(varName) || new Set()
       const locationStr = Array.from(locations).join(', ')
       const isRoot = locationStr.includes('root')
-      const locationType: BrokenReference['location'] = isRoot ? 'root' : 
-                                                        locationStr.includes('stylesheet') ? 'stylesheet' :
-                                                        locationStr.includes('element') ? 'element' : 'computed'
+      const locationType: BrokenReference['location'] = isRoot
+        ? 'root'
+        : locationStr.includes('stylesheet')
+          ? 'stylesheet'
+          : locationStr.includes('element')
+            ? 'element'
+            : 'computed'
       broken.push({
         variable: varName,
         value: value,
@@ -113,7 +117,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       }
     }
   }
-  
+
   // Also check computed styles to catch any variables that might be set via stylesheets
   // But prioritize inline styles (they're the source of truth)
   for (let i = 0; i < computedStyle.length; i++) {
@@ -126,7 +130,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       }
     }
   }
-  
+
   // Check all stylesheets for CSS variable definitions AND usage
   try {
     const allStyles = Array.from(document.styleSheets)
@@ -161,7 +165,9 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                   if (!varLocations.has(`usage:${referencedVar}`)) {
                     varLocations.set(`usage:${referencedVar}`, new Set())
                   }
-                  varLocations.get(`usage:${referencedVar}`)!.add(`stylesheet:${selector}:${cssProp}`)
+                  varLocations
+                    .get(`usage:${referencedVar}`)!
+                    .add(`stylesheet:${selector}:${cssProp}`)
                 }
               }
             }
@@ -231,7 +237,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       }
     }
   }
-  
+
   // After collecting all variables, check for broken references from stylesheet CSS property values
   // This catches cases where CSS properties use var() but the variable isn't defined
   for (const [usageKey, usageLocations] of varLocations.entries()) {
@@ -242,18 +248,21 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         if (COMPONENT_INSTANCE_VARS.has(referencedVar)) {
           continue
         }
-        
+
         // Check if it matches component-instance variable patterns
-        if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(referencedVar))) {
+        if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(referencedVar))) {
           continue
         }
-        
+
         // Check if this variable is used as a fallback for component-level variables
         let isUsedAsComponentFallback = false
         const checkValueForFallback = (value: string): boolean => {
           if (!value) return false
           // Pattern: var(--component-var, var(--recursica_...))
-          const fallbackPattern = new RegExp(`var\\s*\\(\\s*(--[a-z-]+)\\s*,\\s*var\\s*\\(\\s*${referencedVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\)\\s*\\)`, 'i')
+          const fallbackPattern = new RegExp(
+            `var\\s*\\(\\s*(--[a-z-]+)\\s*,\\s*var\\s*\\(\\s*${referencedVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\)\\s*\\)`,
+            'i',
+          )
           const match = value.match(fallbackPattern)
           if (match) {
             const primaryVar = match[1]
@@ -262,7 +271,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           }
           return false
         }
-        
+
         // Check if used as fallback in stylesheets
         for (const location of usageLocations) {
           if (location.includes('stylesheet:')) {
@@ -278,7 +287,11 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                     for (const rule of rules) {
                       if (rule instanceof CSSStyleRule) {
                         const ruleSelector = rule.selectorText || ''
-                        if (ruleSelector === selector || ruleSelector.replace(/\s+/g, ' ').trim() === selector.replace(/\s+/g, ' ').trim()) {
+                        if (
+                          ruleSelector === selector ||
+                          ruleSelector.replace(/\s+/g, ' ').trim() ===
+                            selector.replace(/\s+/g, ' ').trim()
+                        ) {
                           const value = rule.style.getPropertyValue(cssProp)
                           if (checkValueForFallback(value)) {
                             isUsedAsComponentFallback = true
@@ -299,11 +312,11 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             }
           }
         }
-        
+
         // Check if this variable exists
         const existsInVars = allVars.has(referencedVar)
         let existsInDom = false
-        
+
         // Check DOM - CSS variables are inherited, so check root first
         try {
           // Check root inline styles first (where CSS variables are actually defined)
@@ -315,7 +328,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               existsInDom = true
             }
           }
-          
+
           if (!existsInDom) {
             // Check root computed styles
             const rootComputedValue = computedStyle.getPropertyValue(referencedVar)
@@ -347,7 +360,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         } catch (e) {
           existsInDom = false
         }
-        
+
         // If variable doesn't exist, add to broken references
         // Skip variables used as fallbacks for component-level variables
         if (!existsInVars && !existsInDom && !isUsedAsComponentFallback) {
@@ -368,14 +381,14 @@ export function auditRecursicaCssVars(): BrokenReference[] {
   // Second pass: check for broken references
   for (const [varName, value] of varValues.entries()) {
     if (!value) continue
-    
+
     // Skip usage-check entries that are component-instance variables
     if (varName.startsWith('usage-check:')) {
       const checkVar = varName.replace('usage-check:', '')
       if (COMPONENT_INSTANCE_VARS.has(checkVar)) {
         continue
       }
-      if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(checkVar))) {
+      if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(checkVar))) {
         continue
       }
     }
@@ -386,11 +399,17 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       const locations = varLocations.get(varName) || new Set()
       const locationStr = Array.from(locations).join(', ')
       const isRoot = locationStr.includes('root')
-      const locationType: BrokenReference['location'] = isRoot ? 'root' : 
-                                                        locationStr.includes('stylesheet') ? 'stylesheet' :
-                                                        locationStr.includes('element') ? 'element' : 'computed'
+      const locationType: BrokenReference['location'] = isRoot
+        ? 'root'
+        : locationStr.includes('stylesheet')
+          ? 'stylesheet'
+          : locationStr.includes('element')
+            ? 'element'
+            : 'computed'
       // Only add if not already added (avoid duplicates)
-      const alreadyAdded = broken.some(b => b.variable === varName && b.reason === 'brace-notation')
+      const alreadyAdded = broken.some(
+        (b) => b.variable === varName && b.reason === 'brace-notation',
+      )
       if (!alreadyAdded) {
         broken.push({
           variable: varName,
@@ -412,9 +431,13 @@ export function auditRecursicaCssVars(): BrokenReference[] {
     const locations = varLocations.get(varName) || new Set()
     const locationStr = Array.from(locations).join(', ')
     const isRoot = locationStr.includes('root')
-    const location: BrokenReference['location'] = isRoot ? 'root' : 
-                                                  locationStr.includes('stylesheet') ? 'stylesheet' :
-                                                  locationStr.includes('element') ? 'element' : 'computed'
+    const location: BrokenReference['location'] = isRoot
+      ? 'root'
+      : locationStr.includes('stylesheet')
+        ? 'stylesheet'
+        : locationStr.includes('element')
+          ? 'element'
+          : 'computed'
 
     for (const varRef of varMatch) {
       // Extract the variable name from var(...)
@@ -439,15 +462,15 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         if (COMPONENT_INSTANCE_VARS.has(referencedVarName)) {
           continue
         }
-        
+
         // Check if it matches component-instance variable patterns
-        if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(referencedVarName))) {
+        if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(referencedVarName))) {
           continue
         }
-        
+
         // Check if variable exists in our collected vars
         const existsInVars = allVars.has(referencedVarName)
-        
+
         // Check if variable exists in DOM by checking root and all elements
         let existsInDom = false
         let domLocation = ''
@@ -462,7 +485,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               domLocation = 'root-inline'
             }
           }
-          
+
           if (!existsInDom) {
             // Check root computed styles
             const rootComputedValue = computedStyle.getPropertyValue(referencedVarName)
@@ -474,7 +497,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               for (const el of allElements) {
                 const elComputed = getComputedStyle(el)
                 const elInline = (el as HTMLElement).style
-                
+
                 // Check inline first
                 if (elInline) {
                   const inlineValue = elInline.getPropertyValue(referencedVarName)
@@ -485,7 +508,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                     break
                   }
                 }
-                
+
                 // Check computed
                 const elComputedValue = elComputed.getPropertyValue(referencedVarName)
                 if (elComputedValue !== '') {
@@ -500,7 +523,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           // If there's an error reading, assume it doesn't exist
           existsInDom = false
         }
-        
+
         // Check if this variable is used as a fallback for component-level variables
         let isUsedAsComponentFallback = false
         if (value) {
@@ -509,7 +532,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           // Pattern: var(--component-var, var(--recursica_...))
           const fallbackPattern = new RegExp(
             `var\\s*\\(\\s*(--[a-z0-9-]+)\\s*,\\s*var\\s*\\(\\s*${escapedVar}\\s*\\)\\s*\\)`,
-            'i'
+            'i',
           )
           const match = value.match(fallbackPattern)
           if (match) {
@@ -520,7 +543,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             }
           }
         }
-        
+
         // If the variable doesn't exist anywhere, it's broken
         // Skip variables used as fallbacks for component-level variables
         if (!existsInVars && !existsInDom && !isUsedAsComponentFallback) {
@@ -534,33 +557,45 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           })
         } else if (existsInDom || existsInVars) {
           // Variable exists, check for circular references
-          const refValue = varValues.get(referencedVarName) || 
-                          (existsInDom ? (domLocation.includes('root') ? computedStyle.getPropertyValue(referencedVarName) : '') : '')
-          
+          const refValue =
+            varValues.get(referencedVarName) ||
+            (existsInDom
+              ? domLocation.includes('root')
+                ? computedStyle.getPropertyValue(referencedVarName)
+                : ''
+              : '')
+
           // Build a set to track circular reference chain
-          const checkCircular = (varToCheck: string, visited: Set<string>, depth: number = 0): boolean => {
+          const checkCircular = (
+            varToCheck: string,
+            visited: Set<string>,
+            depth: number = 0,
+          ): boolean => {
             if (depth > 10) return false // Prevent infinite loops
             if (visited.has(varToCheck)) return true // Circular reference found
             visited.add(varToCheck)
-            
+
             const checkValue = varValues.get(varToCheck)
             if (!checkValue) return false
-            
+
             const refs = checkValue.match(/var\s*\(\s*([^,)]+)/g)
             if (!refs) return false
-            
+
             for (const ref of refs) {
               const innerMatch = ref.match(/var\s*\(\s*([^,)]+)/)
               if (innerMatch) {
                 const refVar = innerMatch[1].trim()
-                if (refVar.startsWith('--recursica_') && checkCircular(refVar, new Set(visited), depth + 1)) {
+                if (
+                  refVar.startsWith('--recursica_') &&
+                  checkCircular(refVar, new Set(visited), depth + 1)
+                ) {
                   return true
                 }
               }
             }
             return false
           }
-          
+
           if (refValue && typeof refValue === 'string') {
             const visited = new Set<string>([varName])
             if (checkCircular(referencedVarName, visited)) {
@@ -578,7 +613,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
       }
     }
   }
-  
+
   // Third pass: Check for variables referenced in CSS property values that don't exist
   // This catches cases like background-color: var(--recursica_brand_dark_layers_layer-0_properties_surface)
   // where the variable is used in a CSS property but never defined
@@ -590,20 +625,20 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         if (COMPONENT_INSTANCE_VARS.has(referencedVar)) {
           continue
         }
-        if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(referencedVar))) {
+        if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(referencedVar))) {
           continue
         }
-        
+
         // Check if this variable exists
         const existsInVars = allVars.has(referencedVar)
         let existsInDom = false
-        
+
         // Check if this variable is used as a fallback (second argument in var())
         // Pattern: var(--component-var, var(--recursica_...))
         // Component-level variables like --toast-text-size, --button-bg are set by components
         // and use UIKit variables as fallbacks, so fallbacks are valid even if not directly defined
         let isUsedAsComponentFallback = false
-        
+
         // Helper to check if a CSS value uses the referencedVar as a fallback
         const checkValueForFallback = (value: string): boolean => {
           if (!value) return false
@@ -614,9 +649,9 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           // Allow flexible whitespace
           const fallbackPattern = new RegExp(
             `var\\s*\\(\\s*(--[a-z0-9-]+)\\s*,\\s*var\\s*\\(\\s*${escapedVar}\\s*\\)\\s*\\)`,
-            'i'
+            'i',
           )
-          
+
           const match = value.match(fallbackPattern)
           if (match) {
             const primaryVar = match[1]
@@ -629,7 +664,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
           }
           return false
         }
-        
+
         // Check stylesheet locations
         for (const location of usageLocations) {
           if (location.includes('stylesheet:')) {
@@ -647,7 +682,11 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                       if (rule instanceof CSSStyleRule) {
                         // Match selector (may need to normalize)
                         const ruleSelector = rule.selectorText || ''
-                        if (ruleSelector === selector || ruleSelector.replace(/\s+/g, ' ').trim() === selector.replace(/\s+/g, ' ').trim()) {
+                        if (
+                          ruleSelector === selector ||
+                          ruleSelector.replace(/\s+/g, ' ').trim() ===
+                            selector.replace(/\s+/g, ' ').trim()
+                        ) {
                           const value = rule.style.getPropertyValue(cssProp)
                           if (checkValueForFallback(value)) {
                             isUsedAsComponentFallback = true
@@ -672,7 +711,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               for (const el of allElements) {
                 const elInline = (el as HTMLElement).style
                 const elComputed = getComputedStyle(el)
-                
+
                 // Check all CSS properties for this element
                 if (elInline) {
                   for (let i = 0; i < elInline.length; i++) {
@@ -684,7 +723,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                     }
                   }
                 }
-                
+
                 if (!isUsedAsComponentFallback && elComputed) {
                   for (let i = 0; i < elComputed.length; i++) {
                     const prop = elComputed[i]
@@ -695,7 +734,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                     }
                   }
                 }
-                
+
                 if (isUsedAsComponentFallback) break
               }
             } catch (e) {
@@ -703,7 +742,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             }
           }
         }
-        
+
         // Check DOM
         try {
           if (root.style && root.style.getPropertyValue(referencedVar) !== '') {
@@ -731,13 +770,20 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         } catch (e) {
           existsInDom = false
         }
-        
+
         // If variable doesn't exist, add to broken references
         // Skip component-instance variables (calculated values set on component instances)
         // Skip variables used as fallbacks for component-level variables (e.g., --toast-text-size uses UIKit var as fallback)
-        const matchesPattern = COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(referencedVar))
-        if (!existsInVars && !existsInDom && !COMPONENT_INSTANCE_VARS.has(referencedVar) && !matchesPattern &&
-            !isUsedAsComponentFallback) {
+        const matchesPattern = COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) =>
+          pattern.test(referencedVar),
+        )
+        if (
+          !existsInVars &&
+          !existsInDom &&
+          !COMPONENT_INSTANCE_VARS.has(referencedVar) &&
+          !matchesPattern &&
+          !isUsedAsComponentFallback
+        ) {
           const locationStr = Array.from(usageLocations).join(', ')
           // Extract stylesheet selector if available
           let element = locationStr
@@ -752,7 +798,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               element = `${match[1]}:${match[2]}`
             }
           }
-          
+
           broken.push({
             variable: referencedVar,
             value: `var(${referencedVar})`,
@@ -779,7 +825,7 @@ export function formatBrokenReferencesReport(broken: BrokenReference[]): string 
 
   const byReason = {
     'not-defined': [] as BrokenReference[],
-    'circular': [] as BrokenReference[],
+    circular: [] as BrokenReference[],
     'invalid-syntax': [] as BrokenReference[],
     'brace-notation': [] as BrokenReference[],
   }
@@ -863,7 +909,8 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
 
   // Helper to normalize a key segment (hyphens/underscores -> underscores, lowercase)
   const normalizeKeySegment = (key: string): string => {
-    return key.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    return key
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
       .replace(/[^a-zA-Z0-9]/g, '_')
       .toLowerCase()
   }
@@ -890,7 +937,9 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   // Helper to identify likely source file from element
   const identifySourceFile = (el: Element): string | null => {
     // Try React DevTools fiber data
-    const reactKey = Object.keys(el).find(key => key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance'))
+    const reactKey = Object.keys(el).find(
+      (key) => key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance'),
+    )
     if (reactKey) {
       const fiber = (el as any)[reactKey]
       if (fiber) {
@@ -938,7 +987,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   const isCssVarDefined = (varName: string, element?: HTMLElement): boolean => {
     // First check if we already collected this variable in the first pass
     if (allDefinedVars.has(varName)) return true
-    
+
     return false
   }
 
@@ -965,7 +1014,11 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   }
 
   // Helper to trace a CSS variable value recursively
-  const traceCssVar = (varName: string, visited: Set<string> = new Set(), depth: number = 0): { resolved: boolean; chain: string[] } => {
+  const traceCssVar = (
+    varName: string,
+    visited: Set<string> = new Set(),
+    depth: number = 0,
+  ): { resolved: boolean; chain: string[] } => {
     if (depth > 10 || visited.has(varName)) {
       return { resolved: false, chain: Array.from(visited) }
     }
@@ -996,11 +1049,11 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   // Helper to detect malformed variable names
   const detectMalformedVar = (varName: string): { isMalformed: boolean; issues: string[] } => {
     const issues: string[] = []
-    
+
     // Check for double hyphens
     if (varName.includes('--')) {
       const doubleHyphenMatch = varName.match(/--+/g)
-      if (doubleHyphenMatch && doubleHyphenMatch.some(m => m.length > 2)) {
+      if (doubleHyphenMatch && doubleHyphenMatch.some((m) => m.length > 2)) {
         issues.push('double-hyphens')
       }
     }
@@ -1022,10 +1075,10 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   const findSimilarVars = (varName: string, allVars: Set<string>): string[] => {
     const similar: string[] = []
     const varParts = varName.split('-')
-    
+
     for (const definedVar of allVars) {
       if (definedVar === varName) continue
-      
+
       const definedParts = definedVar.split('-')
       // Check if they have similar structure (same prefix, similar length)
       if (varParts.length === definedParts.length) {
@@ -1051,51 +1104,83 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
     issueType: DeepAuditIssue['issueType'],
     element: HTMLElement | null,
     sourceFile: string | null,
-    similarVars?: string[]
+    similarVars?: string[],
   ): string[] => {
     const instructions: string[] = []
 
     if (issueType === 'undefined') {
-      instructions.push(`1. The CSS variable "${varName}" is not defined anywhere in the DOM or stylesheets.`)
-      
+      instructions.push(
+        `1. The CSS variable "${varName}" is not defined anywhere in the DOM or stylesheets.`,
+      )
+
       // Check if it's a format issue
       const malformed = detectMalformedVar(varName)
       if (malformed.isMalformed) {
         instructions.push(`2. The variable name appears malformed: ${malformed.issues.join(', ')}.`)
-        instructions.push(`3. Fix the variable name in the code that uses it (${sourceFile || 'unknown file'}).`)
-        instructions.push(`4. Ensure the variable name follows the normalization rules: segments joined with hyphens, keys normalized with underscores.`)
+        instructions.push(
+          `3. Fix the variable name in the code that uses it (${sourceFile || 'unknown file'}).`,
+        )
+        instructions.push(
+          `4. Ensure the variable name follows the normalization rules: segments joined with hyphens, keys normalized with underscores.`,
+        )
       } else if (similarVars && similarVars.length > 0) {
         instructions.push(`2. Similar variables exist: ${similarVars.slice(0, 3).join(', ')}.`)
         instructions.push(`3. Check if you meant to use one of these instead.`)
-        instructions.push(`4. If the variable should exist, verify it's being generated by the parsers (parseBrand.ts, parseUIKit.ts, parseTokens.ts).`)
+        instructions.push(
+          `4. If the variable should exist, verify it's being generated by the parsers (parseBrand.ts, parseUIKit.ts, parseTokens.ts).`,
+        )
       } else {
-        instructions.push(`2. Check if this variable should be generated by the parsers (parseBrand.ts, parseUIKit.ts, parseTokens.ts).`)
-        instructions.push(`3. Verify the JSON structure matches the expected format for this variable.`)
-        instructions.push(`4. If the variable name is incorrect, fix it in ${sourceFile || 'the file using it'}.`)
+        instructions.push(
+          `2. Check if this variable should be generated by the parsers (parseBrand.ts, parseUIKit.ts, parseTokens.ts).`,
+        )
+        instructions.push(
+          `3. Verify the JSON structure matches the expected format for this variable.`,
+        )
+        instructions.push(
+          `4. If the variable name is incorrect, fix it in ${sourceFile || 'the file using it'}.`,
+        )
       }
 
       instructions.push(`5. NEVER add fallback values - fix the root cause.`)
-      instructions.push(`6. NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json - only fix the code using the variable.`)
+      instructions.push(
+        `6. NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json - only fix the code using the variable.`,
+      )
     } else if (issueType === 'malformed') {
       instructions.push(`1. The CSS variable name "${varName}" is malformed.`)
       instructions.push(`2. Fix the variable name in ${sourceFile || 'the file using it'}.`)
-      instructions.push(`3. Ensure variable names follow normalization rules: use utility functions (toCssVarName, normalizeKeySegment) instead of manual construction.`)
+      instructions.push(
+        `3. Ensure variable names follow normalization rules: use utility functions (toCssVarName, normalizeKeySegment) instead of manual construction.`,
+      )
     } else if (issueType === 'wrong-format') {
       instructions.push(`1. The CSS variable "${varName}" uses the wrong format.`)
       if (similarVars && similarVars.length > 0) {
         instructions.push(`2. The correct format appears to be: ${similarVars[0]}.`)
       }
-      instructions.push(`3. Update the variable name in ${sourceFile || 'the file using it'} to match the correct format.`)
-      instructions.push(`4. Check the inline stylesheets in browser DevTools to see the actual variable names being generated.`)
+      instructions.push(
+        `3. Update the variable name in ${sourceFile || 'the file using it'} to match the correct format.`,
+      )
+      instructions.push(
+        `4. Check the inline stylesheets in browser DevTools to see the actual variable names being generated.`,
+      )
     } else if (issueType === 'wrong-scope') {
-      instructions.push(`1. The CSS variable "${varName}" may be scoped to a theme/layer that's not active.`)
-      instructions.push(`2. Verify the element has the required theme class (e.g., "recursica-theme-light") or layer class.`)
-      instructions.push(`3. If the variable should be available, check if it's defined in the correct scoped stylesheet.`)
-      instructions.push(`4. Fix the variable name if it's incorrect - do not add theme classes as a workaround.`)
+      instructions.push(
+        `1. The CSS variable "${varName}" may be scoped to a theme/layer that's not active.`,
+      )
+      instructions.push(
+        `2. Verify the element has the required theme class (e.g., "recursica-theme-light") or layer class.`,
+      )
+      instructions.push(
+        `3. If the variable should be available, check if it's defined in the correct scoped stylesheet.`,
+      )
+      instructions.push(
+        `4. Fix the variable name if it's incorrect - do not add theme classes as a workaround.`,
+      )
     } else if (issueType === 'circular') {
       instructions.push(`1. The CSS variable "${varName}" has a circular reference.`)
       instructions.push(`2. Trace the reference chain and remove the circular dependency.`)
-      instructions.push(`3. One of the variables in the chain should reference a token or direct value instead of another CSS variable.`)
+      instructions.push(
+        `3. One of the variables in the chain should reference a token or direct value instead of another CSS variable.`,
+      )
     }
 
     return instructions
@@ -1178,25 +1263,25 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
     for (let i = 0; i < computed.length; i++) {
       const cssProp = computed[i]
       const value = computed.getPropertyValue(cssProp).trim()
-      
+
       if (value && value.includes('--recursica_')) {
         const varRefs = extractVarRefs(value)
-        
+
         for (const varRef of varRefs) {
           if (checkedVars.has(`${cssProp}:${varRef}`)) continue
           checkedVars.add(`${cssProp}:${varRef}`)
-          
-          if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(varRef))) {
+
+          if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(varRef))) {
             continue
           }
 
           // Check if variable is defined
           const isDefined = isCssVarDefined(varRef, el as HTMLElement)
-          
+
           if (!isDefined) {
             // Trace the variable to see if nested references fail
             const trace = traceCssVar(varRef)
-            
+
             // Determine issue type
             let issueType: DeepAuditIssue['issueType'] = 'undefined'
             const malformed = detectMalformedVar(varRef)
@@ -1205,7 +1290,10 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
             } else if (trace.chain.length > 1 && !trace.resolved) {
               // Check if it's a circular reference
               const lastVar = trace.chain[trace.chain.length - 1]
-              if (trace.chain.includes(lastVar) && trace.chain.indexOf(lastVar) < trace.chain.length - 1) {
+              if (
+                trace.chain.includes(lastVar) &&
+                trace.chain.indexOf(lastVar) < trace.chain.length - 1
+              ) {
                 issueType = 'circular'
               }
             }
@@ -1217,7 +1305,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
             if (similar.length > 0) {
               // Check if this looks like a typo: same prefix/suffix, only middle segment differs
               const varParts = varRef.split('-')
-              const hasVeryCloseMatch = similar.some(similarVar => {
+              const hasVeryCloseMatch = similar.some((similarVar) => {
                 const similarParts = similarVar.split('-')
                 if (varParts.length !== similarParts.length) return false
                 // Count differences - if only 1 segment differs, it's likely a typo
@@ -1229,7 +1317,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
                 }
                 return differences === 1
               })
-              
+
               // Only flag as wrong-format if there's a very close match
               // Otherwise, it's just undefined (might be a valid reference that isn't generated yet)
               if (hasVeryCloseMatch) {
@@ -1254,8 +1342,14 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
               cssProperty: cssProp,
               value,
               issueType,
-              suggestedFix: generateFixInstructions(varRef, issueType, el as HTMLElement, sourceFile, similar),
-              similarVars: similar.length > 0 ? similar : undefined
+              suggestedFix: generateFixInstructions(
+                varRef,
+                issueType,
+                el as HTMLElement,
+                sourceFile,
+                similar,
+              ),
+              similarVars: similar.length > 0 ? similar : undefined,
             })
           } else {
             // Variable is defined, but trace nested references
@@ -1263,15 +1357,15 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
             if (!trace.resolved && trace.chain.length > 1) {
               // Find which nested variable failed
               const failedVar = trace.chain[trace.chain.length - 1]
-              
-              if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(failedVar))) {
+
+              if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(failedVar))) {
                 continue
               }
 
               if (!isCssVarDefined(failedVar, el as HTMLElement)) {
                 if (!checkedVars.has(`${cssProp}:${failedVar}`)) {
                   checkedVars.add(`${cssProp}:${failedVar}`)
-                  
+
                   const similar = findSimilarVars(failedVar, allDefinedVars)
                   let issueType: DeepAuditIssue['issueType'] = 'undefined'
                   const malformed = detectMalformedVar(failedVar)
@@ -1280,7 +1374,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
                   } else if (similar.length > 0) {
                     // Only flag as "wrong-format" if there's a very close match (same structure, only 1 segment differs)
                     const varParts = failedVar.split('-')
-                    const hasVeryCloseMatch = similar.some(similarVar => {
+                    const hasVeryCloseMatch = similar.some((similarVar) => {
                       const similarParts = similarVar.split('-')
                       if (varParts.length !== similarParts.length) return false
                       let differences = 0
@@ -1304,8 +1398,14 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
                     cssProperty: cssProp,
                     value: readCssVarValue(failedVar) || `var(${failedVar})`,
                     issueType,
-                    suggestedFix: generateFixInstructions(failedVar, issueType, el as HTMLElement, sourceFile, similar),
-                    similarVars: similar.length > 0 ? similar : undefined
+                    suggestedFix: generateFixInstructions(
+                      failedVar,
+                      issueType,
+                      el as HTMLElement,
+                      sourceFile,
+                      similar,
+                    ),
+                    similarVars: similar.length > 0 ? similar : undefined,
                   })
                 }
               }
@@ -1320,20 +1420,20 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
       for (let i = 0; i < inline.length; i++) {
         const cssProp = inline[i]
         const value = inline.getPropertyValue(cssProp).trim()
-        
+
         if (value && value.includes('--recursica_')) {
           const varRefs = extractVarRefs(value)
-          
+
           for (const varRef of varRefs) {
             if (checkedVars.has(`inline:${cssProp}:${varRef}`)) continue
             checkedVars.add(`inline:${cssProp}:${varRef}`)
 
-            if (COMPONENT_INSTANCE_VAR_PATTERNS.some(pattern => pattern.test(varRef))) {
+            if (COMPONENT_INSTANCE_VAR_PATTERNS.some((pattern) => pattern.test(varRef))) {
               continue
             }
 
             const isDefined = isCssVarDefined(varRef, el as HTMLElement)
-            
+
             if (!isDefined) {
               const trace = traceCssVar(varRef)
               let issueType: DeepAuditIssue['issueType'] = 'undefined'
@@ -1345,7 +1445,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
               if (similar.length > 0) {
                 // Only flag as "wrong-format" if there's a very close match (same structure, only 1 segment differs)
                 const varParts = varRef.split('-')
-                const hasVeryCloseMatch = similar.some(similarVar => {
+                const hasVeryCloseMatch = similar.some((similarVar) => {
                   const similarParts = similarVar.split('-')
                   if (varParts.length !== similarParts.length) return false
                   let differences = 0
@@ -1369,8 +1469,14 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
                 cssProperty: cssProp,
                 value,
                 issueType,
-                suggestedFix: generateFixInstructions(varRef, issueType, el as HTMLElement, sourceFile, similar),
-                similarVars: similar.length > 0 ? similar : undefined
+                suggestedFix: generateFixInstructions(
+                  varRef,
+                  issueType,
+                  el as HTMLElement,
+                  sourceFile,
+                  similar,
+                ),
+                similarVars: similar.length > 0 ? similar : undefined,
               })
             }
           }
@@ -1381,5 +1487,3 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
 
   return issues
 }
-
-

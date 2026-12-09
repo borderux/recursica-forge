@@ -1,6 +1,6 @@
 /**
  * Shared utility for resolving component color CSS variables
- * 
+ *
  * This utility extracts the common logic for determining which CSS variables
  * to use for component colors based on variants and layers.
  * This pattern will be reused across all components.
@@ -45,10 +45,20 @@ export function getComponentColorVars({
   } else if (colorVariant.startsWith('image')) {
     variantPath = 'image' // Override secondary styles since images don't have solid/outline/ghost
   }
-  
-  const bgVar = getComponentCssVar(componentName, 'colors', `${variantPath}-background-color`, layer)
-  const borderVar = getComponentCssVar(componentName, 'colors', `${variantPath}-border-color`, layer)
-  
+
+  const bgVar = getComponentCssVar(
+    componentName,
+    'colors',
+    `${variantPath}-background-color`,
+    layer,
+  )
+  const borderVar = getComponentCssVar(
+    componentName,
+    'colors',
+    `${variantPath}-border-color`,
+    layer,
+  )
+
   // Use text-color for text variants, icon-color for icon variants
   let labelVar: string
   if (colorVariant.startsWith('text')) {
@@ -59,12 +69,12 @@ export function getComponentColorVars({
     // For image variant, there's no label/color property
     labelVar = getComponentCssVar(componentName, 'colors', `${variantPath}-background-color`, layer) // Fallback
   }
-  
+
   // For images, use the image variant's border-color instead of the current variant's border-color
   let finalBorderVar = borderVar
   if ((src && !imageError) || colorVariant.startsWith('image')) {
     finalBorderVar = getComponentCssVar(componentName, 'colors', 'image-border-color', layer)
   }
-  
+
   return { bgVar, borderVar: finalBorderVar, labelVar }
 }

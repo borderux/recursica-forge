@@ -29,9 +29,9 @@ export default function AccordionSection({
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
-  
+
   // Layer1 base for expanded content
-  
+
   useEffect(() => {
     if (!isControlled && defaultOpen) {
       setInternalOpen(defaultOpen)
@@ -62,14 +62,14 @@ export default function AccordionSection({
           <span className="accordion-title">{title}</span>
         </div>
         <div className="accordion-header-right">
-          {selectedValue && (
-            <span className="accordion-selected-value">{selectedValue}</span>
-          )}
-          {isOpen ? (MinusIcon && <MinusIcon className="accordion-toggle-icon" />) : (PlusIcon && <PlusIcon className="accordion-toggle-icon" />)}
+          {selectedValue && <span className="accordion-selected-value">{selectedValue}</span>}
+          {isOpen
+            ? MinusIcon && <MinusIcon className="accordion-toggle-icon" />
+            : PlusIcon && <PlusIcon className="accordion-toggle-icon" />}
         </div>
       </button>
       {isOpen && (
-        <div 
+        <div
           className="accordion-content"
           data-recursica-layer="1"
           style={{
@@ -83,4 +83,3 @@ export default function AccordionSection({
     </div>
   )
 }
-

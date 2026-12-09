@@ -17,7 +17,10 @@ const ThemeModeContext = createContext<ThemeModeContextValue | undefined>(undefi
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => {
-    const saved = typeof window !== 'undefined' ? (localStorage.getItem('recursica_theme_mode') as ThemeMode | null) : null
+    const saved =
+      typeof window !== 'undefined'
+        ? (localStorage.getItem('recursica_theme_mode') as ThemeMode | null)
+        : null
     return saved ?? 'light'
   })
 
@@ -34,7 +37,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       }
       // Close all open pickers, overlays, and panels when switching modes
       window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
-    } catch { }
+    } catch {}
   }
 
   // Sync varsStore mode on mount and set data attributes
@@ -48,13 +51,13 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
         document.documentElement.setAttribute('data-recursica-layer', '0')
       }
     }
-    
+
     // Listen for global reset to ensure we always fall back to light mode on factory reset
     const handleThemeReset = () => {
       setMode('light')
     }
     window.addEventListener('themeReset', handleThemeReset)
-    
+
     return () => {
       window.removeEventListener('themeReset', handleThemeReset)
     }
@@ -71,4 +74,3 @@ export function useThemeMode(): ThemeModeContextValue {
   }
   return ctx
 }
-

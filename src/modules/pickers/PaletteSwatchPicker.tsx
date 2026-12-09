@@ -14,8 +14,17 @@ import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import { Label } from '../../components/adapters/Label'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { getVarsStore } from '../../core/store/varsStore'
-import { tokenOpacity, parseBrandCssVar, unwrapVar, parseTokenCssVar } from '../../core/css/cssVarBuilder'
-export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarName: string) => void }) {
+import {
+  tokenOpacity,
+  parseBrandCssVar,
+  unwrapVar,
+  parseTokenCssVar,
+} from '../../core/css/cssVarBuilder'
+export default function PaletteSwatchPicker({
+  onSelect,
+}: {
+  onSelect?: (cssVarName: string) => void
+}) {
   const { palettes, theme: themeJson, tokens: tokensJson } = useVars()
   const { mode } = useThemeMode()
   const modeLower = mode.toLowerCase()
@@ -40,14 +49,22 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
   // between swatches, Escape closes. Swatches use tabIndex=-1 so Tab / Shift+Tab
   // exit the grid (Shift+Tab lands on the modal's close button).
   const handleGridKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); closePicker(); return }
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closePicker()
+      return
+    }
     if (!e.key.startsWith('Arrow')) return
     const container = gridRef.current
     if (!container) return
     const swatches = Array.from(container.querySelectorAll<HTMLElement>('.palette-swatch'))
     if (swatches.length === 0) return
     const cur = document.activeElement as HTMLElement
-    if (!swatches.includes(cur)) { e.preventDefault(); swatches[0].focus(); return }
+    if (!swatches.includes(cur)) {
+      e.preventDefault()
+      swatches[0].focus()
+      return
+    }
     e.preventDefault()
     const c = cur.getBoundingClientRect()
     const ccx = c.left + c.width / 2
@@ -57,16 +74,31 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
     for (const el of swatches) {
       if (el === cur) continue
       const r = el.getBoundingClientRect()
-      const dx = (r.left + r.width / 2) - ccx
-      const dy = (r.top + r.height / 2) - ccy
+      const dx = r.left + r.width / 2 - ccx
+      const dy = r.top + r.height / 2 - ccy
       let primary: number, cross: number
-      if (e.key === 'ArrowRight') { if (dx <= 1) continue; primary = dx; cross = Math.abs(dy) }
-      else if (e.key === 'ArrowLeft') { if (dx >= -1) continue; primary = -dx; cross = Math.abs(dy) }
-      else if (e.key === 'ArrowDown') { if (dy <= 1) continue; primary = dy; cross = Math.abs(dx) }
-      else if (e.key === 'ArrowUp') { if (dy >= -1) continue; primary = -dy; cross = Math.abs(dx) }
-      else continue
+      if (e.key === 'ArrowRight') {
+        if (dx <= 1) continue
+        primary = dx
+        cross = Math.abs(dy)
+      } else if (e.key === 'ArrowLeft') {
+        if (dx >= -1) continue
+        primary = -dx
+        cross = Math.abs(dy)
+      } else if (e.key === 'ArrowDown') {
+        if (dy <= 1) continue
+        primary = dy
+        cross = Math.abs(dx)
+      } else if (e.key === 'ArrowUp') {
+        if (dy >= -1) continue
+        primary = -dy
+        cross = Math.abs(dx)
+      } else continue
       const score = primary + cross * 3
-      if (score < bestScore) { bestScore = score; best = el }
+      if (score < bestScore) {
+        bestScore = score
+        best = el
+      }
     }
     best?.focus()
   }
@@ -84,7 +116,6 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
     }, 40)
     return () => clearTimeout(t)
   }, [anchor, pos.top])
-
 
   // Reset firstHexMatchRef when target changes so hex-based selection works correctly for each picker session
   useEffect(() => {
@@ -109,7 +140,7 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
   // Listen for CSS variable updates/resets to refresh selection state (the highlighted swatch).
   useEffect(() => {
     const handleRefresh = () => {
-      setRefreshTrigger(prev => prev + 1)
+      setRefreshTrigger((prev) => prev + 1)
     }
     window.addEventListener('cssVarsUpdated', handleRefresh)
     window.addEventListener('cssVarsReset', handleRefresh)
@@ -131,7 +162,7 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
           staticPalettes.push(k)
         }
       })
-    } catch { }
+    } catch {}
     return Array.from(new Set([...dynamic, ...staticPalettes]))
   }, [palettes, themeJson])
 
@@ -167,7 +198,8 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
       if (resolvedValue) {
         // Fallback: match by value if direct reference not found
         const val = parseFloat(resolvedValue)
-        const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+        const src =
+          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
         for (const [k, v] of Object.entries(src)) {
           if (k.startsWith('$')) continue
           const vVal = (v as any).$value
@@ -180,7 +212,7 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
         const resolvedParsed = parseTokenCssVar(resolvedValue)
         if (resolvedParsed && resolvedParsed.type === 'opacity') return resolvedParsed.key
       }
-    } catch { }
+    } catch {}
     return null
   }
 
@@ -337,7 +369,12 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
       } else {
         // Concrete palette reference — only match this exact palette+level swatch
         const swatchParsed = parseBrandCssVar(paletteCssVar)
-        if (swatchParsed && swatchParsed.type === 'palette' && selectedPaletteSwatch === `${swatchParsed.paletteName}-${swatchParsed.level}`) return true
+        if (
+          swatchParsed &&
+          swatchParsed.type === 'palette' &&
+          selectedPaletteSwatch === `${swatchParsed.paletteName}-${swatchParsed.level}`
+        )
+          return true
         return false
       }
     }
@@ -361,13 +398,13 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
   }
 
   useEffect(() => {
-    (window as any).openPalettePicker = (
+    ;(window as any).openPalettePicker = (
       el: HTMLElement,
       cssVar: string,
       cssVarsArray?: string[],
       opacityCssVar?: string,
       allowNone?: boolean,
-      onSelectCallback?: (cssVarName: string) => void
+      onSelectCallback?: (cssVarName: string) => void,
     ) => {
       // Don't dispatch closeAllPickersAndPanels here - it closes panels too!
       // The picker will close itself if another picker opens since it listens to this event
@@ -413,7 +450,9 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
   const swatch = 24
   const gap = 1
   const CheckIcon = iconNameToReactComponent('check')
-  const isOverlay = targetCssVars.some(v => v.includes('state-overlay-color')) || (targetCssVar?.includes('state-overlay-color'))
+  const isOverlay =
+    targetCssVars.some((v) => v.includes('state-overlay-color')) ||
+    targetCssVar?.includes('state-overlay-color')
   const pickerTitle = isOverlay ? 'Edit overlay' : 'Pick a color'
 
   return (
@@ -464,15 +503,17 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
 
                   modes[modeKey].states.overlay.opacity = {
                     $type: 'number',
-                    $value: `{tokens.opacities.${val}}`
+                    $value: `{tokens.opacities.${val}}`,
                   }
                   getVarsStore().setThemeSilent(themeCopy)
-                } catch (err) { }
+                } catch (err) {}
               }
 
-              window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-                detail: { cssVars: [targetOpacityCssVar] }
-              }))
+              window.dispatchEvent(
+                new CustomEvent('cssVarsUpdated', {
+                  detail: { cssVars: [targetOpacityCssVar] },
+                }),
+              )
             }}
             layer="layer-3"
             labelSize="small"
@@ -481,27 +522,34 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
         )}
 
         {showNone && (
-          <div style={{ display: 'grid', gridTemplateColumns: `${labelCol}px 1fr`, alignItems: 'center', gap: 6 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `${labelCol}px 1fr`,
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
             <Label size="small">None</Label>
             <div
               onClick={(e) => {
                 e.stopPropagation()
                 const cssVarsToUpdate = targetCssVars.length > 0 ? targetCssVars : [targetCssVar!]
                 cssVarsToUpdate.forEach((v) => updateCssVar(v, 'transparent', tokensJson))
-                
+
                 if (isOverlay && themeJson) {
                   try {
                     const themeCopy = getVarsStore().getLatestThemeCopy()
                     const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
                     const modes = root?.modes || root
-                    const isDark = cssVarsToUpdate.some(v => v.includes('-dark-'))
+                    const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                     const modeKey = isDark ? 'dark' : 'light'
                     if (!modes[modeKey]) modes[modeKey] = {}
                     if (!modes[modeKey].states) modes[modeKey].states = {}
                     if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
                     modes[modeKey].states.overlay.color = {
                       $type: 'color',
-                      $value: null
+                      $value: null,
                     }
                     getVarsStore().setThemeSilent(themeCopy)
                   } catch (err) {}
@@ -511,7 +559,9 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                 setActiveOnSelect(null)
                 onSelect?.('')
                 activeOnSelect?.('')
-                window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: cssVarsToUpdate } }))
+                window.dispatchEvent(
+                  new CustomEvent('cssVarsUpdated', { detail: { cssVars: cssVarsToUpdate } }),
+                )
               }}
               style={{
                 width: swatch,
@@ -525,19 +575,46 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{
-                width: '100%',
-                height: '100%',
-                borderRadius: isNoneSelected ? '4px' : '0',
-                position: 'relative',
-                background: `var(--recursica_brand_modes_${modeLower}_layers_layer-3_properties_surface)`
-              }}>
+              <div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  borderRadius: isNoneSelected ? '4px' : '0',
+                  position: 'relative',
+                  background: `var(--recursica_brand_modes_${modeLower}_layers_layer-3_properties_surface)`,
+                }}
+              >
                 <svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0 }}>
-                  <line x1="10%" y1="90%" x2="90%" y2="10%" stroke={`var(--recursica_brand_modes_${modeLower}_palettes_neutral_500_color_tone)`} strokeWidth="1.5" />
+                  <line
+                    x1="10%"
+                    y1="90%"
+                    x2="90%"
+                    y2="10%"
+                    stroke={`var(--recursica_brand_modes_${modeLower}_palettes_neutral_500_color_tone)`}
+                    strokeWidth="1.5"
+                  />
                 </svg>
                 {isNoneSelected && (
-                  <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex' }}>
-                    {CheckIcon ? <CheckIcon size={12} weight="bold" style={{ color: `var(--recursica_brand_modes_${modeLower}_palettes_core_high-contrast)` }} /> : '✓'}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      display: 'flex',
+                    }}
+                  >
+                    {CheckIcon ? (
+                      <CheckIcon
+                        size={12}
+                        weight="bold"
+                        style={{
+                          color: `var(--recursica_brand_modes_${modeLower}_palettes_core_high-contrast)`,
+                        }}
+                      />
+                    ) : (
+                      '✓'
+                    )}
                   </div>
                 )}
               </div>
@@ -547,15 +624,27 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
 
         {/* Core colors row */}
         {(() => {
-          const coreColorNames = ['high-contrast', 'low-contrast', 'interactive', 'alert', 'success', 'warning']
-          const coreSwatches: { key: string; label: string; cssVar: string; onToneCssVar: string }[] = []
+          const coreColorNames = [
+            'high-contrast',
+            'low-contrast',
+            'interactive',
+            'alert',
+            'success',
+            'warning',
+          ]
+          const coreSwatches: {
+            key: string
+            label: string
+            cssVar: string
+            onToneCssVar: string
+          }[] = []
 
           try {
             const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
             const modes = root?.modes || root
             const coreColors: any = modes?.[modeLower]?.palettes?.['core-colors'] || {}
 
-            coreColorNames.forEach(name => {
+            coreColorNames.forEach((name) => {
               if (coreColors[name] && coreColors[name].tone) {
                 const cssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_tone`
                 const onToneCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_on-tone`
@@ -567,15 +656,22 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                 })
               }
             })
-          } catch { }
+          } catch {}
 
           if (coreSwatches.length === 0) return null
 
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: `${labelCol}px 1fr`, alignItems: 'center', gap: 6 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: `${labelCol}px 1fr`,
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
               <Label size="small">Core</Label>
               <div style={{ display: 'flex', flexWrap: 'nowrap', gap }}>
-                {coreSwatches.map(s => {
+                {coreSwatches.map((s) => {
                   const isCoreSelected = (() => {
                     if (!targetCssVar) return false
                     const currentVal = readCssVar(targetCssVar)
@@ -596,11 +692,17 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                       }
                       return false
                     }
-                    if (targetResolvedValue?.resolved && /^#[0-9a-f]{6}$/i.test(targetResolvedValue.resolved)) {
+                    if (
+                      targetResolvedValue?.resolved &&
+                      /^#[0-9a-f]{6}$/i.test(targetResolvedValue.resolved)
+                    ) {
                       const directVal = targetResolvedValue.direct?.trim() || ''
                       if (!directVal.includes('color-mix')) {
                         const swatchHex = readCssVarResolved(s.cssVar)
-                        if (swatchHex && swatchHex.toLowerCase() === targetResolvedValue.resolved.toLowerCase()) {
+                        if (
+                          swatchHex &&
+                          swatchHex.toLowerCase() === targetResolvedValue.resolved.toLowerCase()
+                        ) {
                           if (firstHexMatchRef.current === null) {
                             firstHexMatchRef.current = s.cssVar
                             return true
@@ -626,34 +728,41 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                         }
                       }}
                       onClick={() => {
-                        const cssVarsToUpdate = targetCssVars.length > 0 ? targetCssVars : [targetCssVar!]
+                        const cssVarsToUpdate =
+                          targetCssVars.length > 0 ? targetCssVars : [targetCssVar!]
                         const paletteVarRef = `var(${s.cssVar})`
-                        cssVarsToUpdate.forEach(v => updateCssVar(v, paletteVarRef, tokensJson, false, true))
+                        cssVarsToUpdate.forEach((v) =>
+                          updateCssVar(v, paletteVarRef, tokensJson, false, true),
+                        )
 
                         if (isOverlay && themeJson) {
                           try {
                             const themeCopy = getVarsStore().getLatestThemeCopy()
                             const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
                             const modes = root?.modes || root
-                            const isDark = cssVarsToUpdate.some(v => v.includes('-dark-'))
+                            const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                             const modeKey = isDark ? 'dark' : 'light'
                             if (!modes[modeKey]) modes[modeKey] = {}
                             if (!modes[modeKey].states) modes[modeKey].states = {}
                             if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
                             modes[modeKey].states.overlay.color = {
                               $type: 'color',
-                              $value: `{brand.modes.${modeKey}.palettes.core-colors.${s.key}.tone}`
+                              $value: `{brand.modes.${modeKey}.palettes.core-colors.${s.key}.tone}`,
                             }
                             getVarsStore().setThemeSilent(themeCopy)
-                          } catch { }
+                          } catch {}
                         }
 
                         onSelect?.(s.cssVar)
                         activeOnSelect?.(s.cssVar)
-                        setRefreshTrigger(prev => prev + 1)
+                        setRefreshTrigger((prev) => prev + 1)
                         setAnchor(null)
                         setActiveOnSelect(null)
-                        window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: cssVarsToUpdate } }))
+                        window.dispatchEvent(
+                          new CustomEvent('cssVarsUpdated', {
+                            detail: { cssVars: cssVarsToUpdate },
+                          }),
+                        )
                       }}
                       style={{
                         position: 'relative',
@@ -668,8 +777,24 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                       }}
                     >
                       {isCoreSelected && (
-                        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex' }}>
-                          {CheckIcon ? <CheckIcon size={12} weight="bold" style={{ color: `var(${s.onToneCssVar})` }} /> : '✓'}
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            display: 'flex',
+                          }}
+                        >
+                          {CheckIcon ? (
+                            <CheckIcon
+                              size={12}
+                              weight="bold"
+                              style={{ color: `var(${s.onToneCssVar})` }}
+                            />
+                          ) : (
+                            '✓'
+                          )}
                         </div>
                       )}
                     </div>
@@ -685,10 +810,11 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
           try {
             const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
             const modes = root?.modes || root
-            const pal: any = modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
+            const pal: any =
+              modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
 
             // Get keys and sort them: 1000 on the left to 000 on the right
-            const keys = Object.keys(pal).filter(k => /^\d+$/.test(k))
+            const keys = Object.keys(pal).filter((k) => /^\d+$/.test(k))
             keys.sort((a, b) => {
               const aNum = parseInt(a)
               const bNum = parseInt(b)
@@ -703,7 +829,7 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
               const cssVar = buildPaletteCssVar(pk, sk)
               swatches.push({ key: sk, label, cssVar })
             })
-          } catch { }
+          } catch {}
 
           if (swatches.length === 0) return null
 
@@ -715,8 +841,18 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
           }
 
           return (
-            <div key={pk} style={{ display: 'grid', gridTemplateColumns: `${labelCol}px 1fr`, alignItems: 'center', gap: 6 }}>
-              <Label size="small" style={{ textTransform: 'capitalize' }}>{displayName}</Label>
+            <div
+              key={pk}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: `${labelCol}px 1fr`,
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Label size="small" style={{ textTransform: 'capitalize' }}>
+                {displayName}
+              </Label>
               <div style={{ display: 'flex', flexWrap: 'nowrap', gap }}>
                 {swatches.map((s) => {
                   const isSelected = isSwatchSelected(s.cssVar)
@@ -737,36 +873,43 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                         }
                       }}
                       onClick={() => {
-                        const cssVarsToUpdate = targetCssVars.length > 0 ? targetCssVars : [targetCssVar!]
+                        const cssVarsToUpdate =
+                          targetCssVars.length > 0 ? targetCssVars : [targetCssVar!]
                         const paletteVarRef = `var(${s.cssVar})`
 
                         // Update CSS variables for immediate visual feedback
-                        cssVarsToUpdate.forEach((v) => updateCssVar(v, paletteVarRef, tokensJson, false, true))
+                        cssVarsToUpdate.forEach((v) =>
+                          updateCssVar(v, paletteVarRef, tokensJson, false, true),
+                        )
 
                         if (isOverlay && themeJson) {
                           try {
                             const themeCopy = getVarsStore().getLatestThemeCopy()
                             const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
                             const modes = root?.modes || root
-                            const isDark = cssVarsToUpdate.some(v => v.includes('-dark-'))
+                            const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                             const modeKey = isDark ? 'dark' : 'light'
                             if (!modes[modeKey]) modes[modeKey] = {}
                             if (!modes[modeKey].states) modes[modeKey].states = {}
                             if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
                             modes[modeKey].states.overlay.color = {
                               $type: 'color',
-                              $value: `{brand.modes.${modeKey}.palettes.${pk}.${s.key}.tone}`
+                              $value: `{brand.modes.${modeKey}.palettes.${pk}.${s.key}.tone}`,
                             }
                             getVarsStore().setThemeSilent(themeCopy)
-                          } catch (err) { }
+                          } catch (err) {}
                         }
 
                         onSelect?.(s.cssVar)
                         activeOnSelect?.(s.cssVar)
-                        setRefreshTrigger(prev => prev + 1)
+                        setRefreshTrigger((prev) => prev + 1)
                         setAnchor(null)
                         setActiveOnSelect(null)
-                        window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: cssVarsToUpdate } }))
+                        window.dispatchEvent(
+                          new CustomEvent('cssVarsUpdated', {
+                            detail: { cssVars: cssVarsToUpdate },
+                          }),
+                        )
                       }}
                       style={{
                         position: 'relative',
@@ -781,8 +924,24 @@ export default function PaletteSwatchPicker({ onSelect }: { onSelect?: (cssVarNa
                       }}
                     >
                       {isSelected && (
-                        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex' }}>
-                          {CheckIcon ? <CheckIcon size={12} weight="bold" style={{ color: `var(${onToneCssVar})` }} /> : '✓'}
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            display: 'flex',
+                          }}
+                        >
+                          {CheckIcon ? (
+                            <CheckIcon
+                              size={12}
+                              weight="bold"
+                              style={{ color: `var(${onToneCssVar})` }}
+                            />
+                          ) : (
+                            '✓'
+                          )}
                         </div>
                       )}
                     </div>

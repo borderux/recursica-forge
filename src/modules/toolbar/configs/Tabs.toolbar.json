@@ -3,19 +3,12 @@
     "style": {
       "icon": "diamonds-four",
       "label": "Style",
-      "options": [
-        "default",
-        "pills",
-        "outline"
-      ]
+      "options": ["default", "pills", "outline"]
     },
     "orientation": {
       "icon": "arrows-out-cardinal",
       "label": "Orientation",
-      "options": [
-        "horizontal",
-        "vertical"
-      ],
+      "options": ["horizontal", "vertical"],
       "fixedOptions": true
     }
   },

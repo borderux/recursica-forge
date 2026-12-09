@@ -69,7 +69,8 @@ export const MIGRATION_RULES: MigrationRule[] = [
     },
   },
   {
-    description: 'Migrate underscore separated colors to dot separated (scale-01_100 -> scale-01.100)',
+    description:
+      'Migrate underscore separated colors to dot separated (scale-01_100 -> scale-01.100)',
     stringReplacement: {
       pattern: /\{tokens\.colors\.(scale-\d{2})_(\d{2,4})\}/g,
       replacement: '{tokens.colors.$1.$2}',
@@ -78,7 +79,8 @@ export const MIGRATION_RULES: MigrationRule[] = [
   {
     description: 'Migrate underscore separated brand colors to dot separated',
     stringReplacement: {
-      pattern: /\{brand\.palettes\.(core-colors|neutral|accent|success|warning|alert|info)_(.+?)\}/g,
+      pattern:
+        /\{brand\.palettes\.(core-colors|neutral|accent|success|warning|alert|info)_(.+?)\}/g,
       replacement: '{brand.palettes.$1.$2}',
     },
   },
@@ -179,9 +181,15 @@ function applyStringRules(data: any): any {
     for (const rule of MIGRATION_RULES) {
       if (rule.stringReplacement) {
         if (typeof rule.stringReplacement.replacement === 'string') {
-          result = result.replace(rule.stringReplacement.pattern, rule.stringReplacement.replacement)
+          result = result.replace(
+            rule.stringReplacement.pattern,
+            rule.stringReplacement.replacement,
+          )
         } else {
-          result = result.replace(rule.stringReplacement.pattern, rule.stringReplacement.replacement as any)
+          result = result.replace(
+            rule.stringReplacement.pattern,
+            rule.stringReplacement.replacement as any,
+          )
         }
       }
     }
@@ -189,7 +197,7 @@ function applyStringRules(data: any): any {
   }
 
   if (Array.isArray(data)) {
-    return data.map(item => applyStringRules(item))
+    return data.map((item) => applyStringRules(item))
   }
 
   if (typeof data === 'object') {
@@ -280,8 +288,11 @@ export function migrateBrandTo2x(root: any): any {
       if (!states || typeof states !== 'object') continue
       // 1.x `hover` was a bare opacity number → { color, opacity } (preserve the number as opacity)
       if (
-        states.hover && typeof states.hover === 'object' &&
-        '$value' in states.hover && !('color' in states.hover) && !('opacity' in states.hover)
+        states.hover &&
+        typeof states.hover === 'object' &&
+        '$value' in states.hover &&
+        !('color' in states.hover) &&
+        !('opacity' in states.hover)
       ) {
         states.hover = { color: defaultHoverColor(mode), opacity: states.hover }
       }
@@ -307,8 +318,16 @@ export function migrateBrandTo2x(root: any): any {
 const CURRENT_UIKIT_TEMPLATE: any = expandLayers((uikitTemplate as any)?.['ui-kit'])
 
 const FORM_INPUTS = new Set([
-  'text-field', 'textarea', 'number-input', 'date-picker', 'time-picker',
-  'dropdown', 'autocomplete', 'file-input', 'file-upload', 'transfer-list',
+  'text-field',
+  'textarea',
+  'number-input',
+  'date-picker',
+  'time-picker',
+  'dropdown',
+  'autocomplete',
+  'file-input',
+  'file-upload',
+  'transfer-list',
 ])
 const SELECTION_STATES: Record<string, string[]> = {
   checkbox: ['checked', 'unchecked', 'indeterminate'],
@@ -336,28 +355,47 @@ function mapAccordionItem(segs: string[]): string[] | null {
   const CON = 'components.accordion-content.properties.'
   const IT = 'components.accordion-item.properties.'
   const simple: Record<string, string> = {
-    'border-radius': `${IT}border-radius`, 'item-border-size': `${IT}border-size`, 'elevation-item': `${IT}elevation`,
-    'header-horizontal-padding': `${HDR}horizontal-padding`, 'header-vertical-padding': `${HDR}vertical-padding`,
-    'icon-gap': `${HDR}icon-gap`, 'icon-left-size': `${HDR}icon-left-size`, 'icon-right-size': `${HDR}icon-right-size`,
-    'content-border-radius': `${CON}border-radius`, 'content-border-size': `${CON}border-size`,
-    'content-bottom-padding': `${CON}bottom-padding`, 'content-horizontal-padding': `${CON}horizontal-padding`,
-    'content-margin': `${CON}margin`, 'content-top-padding': `${CON}top-padding`, 'elevation-content': `${CON}elevation`,
+    'border-radius': `${IT}border-radius`,
+    'item-border-size': `${IT}border-size`,
+    'elevation-item': `${IT}elevation`,
+    'header-horizontal-padding': `${HDR}horizontal-padding`,
+    'header-vertical-padding': `${HDR}vertical-padding`,
+    'icon-gap': `${HDR}icon-gap`,
+    'icon-left-size': `${HDR}icon-left-size`,
+    'icon-right-size': `${HDR}icon-right-size`,
+    'content-border-radius': `${CON}border-radius`,
+    'content-border-size': `${CON}border-size`,
+    'content-bottom-padding': `${CON}bottom-padding`,
+    'content-horizontal-padding': `${CON}horizontal-padding`,
+    'content-margin': `${CON}margin`,
+    'content-top-padding': `${CON}top-padding`,
+    'elevation-content': `${CON}elevation`,
   }
   if (simple[j]) return [simple[j]]
   if (p[0] === 'header-text') return [`${HDR}text.${p.slice(1).join('.')}`]
   if (p[0] === 'content-text') return [`${CON}text.${p.slice(1).join('.')}`]
   if (p[0] === 'hover-color' || p[0] === 'hover-opacity') return []
   if (p[0] === 'colors') {
-    const layer = p[1], key = p[2]
-    const H = (app: string, ck: string) => `components.accordion-header.variants.appearance.${app}.properties.colors.${layer}.${ck}`
+    const layer = p[1],
+      key = p[2]
+    const H = (app: string, ck: string) =>
+      `components.accordion-header.variants.appearance.${app}.properties.colors.${layer}.${ck}`
     if (key === 'background-collapsed') return [H('closed', 'background-color')]
     if (key === 'background-expanded') return [H('open', 'background-color')]
     if (key === 'text') return [H('closed', 'text-color'), H('open', 'text-color')]
     if (key === 'icon') return [H('closed', 'icon-color'), H('open', 'icon-color')]
-    if (key === 'item-border-color') return [`components.accordion-item.properties.colors.${layer}.border-color`, H('closed', 'border-color'), H('open', 'border-color')]
-    if (key === 'content-background') return [`components.accordion-content.properties.colors.${layer}.background-color`]
-    if (key === 'content-border-color') return [`components.accordion-content.properties.colors.${layer}.border-color`]
-    if (key === 'content-text') return [`components.accordion-content.properties.colors.${layer}.text-color`]
+    if (key === 'item-border-color')
+      return [
+        `components.accordion-item.properties.colors.${layer}.border-color`,
+        H('closed', 'border-color'),
+        H('open', 'border-color'),
+      ]
+    if (key === 'content-background')
+      return [`components.accordion-content.properties.colors.${layer}.background-color`]
+    if (key === 'content-border-color')
+      return [`components.accordion-content.properties.colors.${layer}.border-color`]
+    if (key === 'content-text')
+      return [`components.accordion-content.properties.colors.${layer}.text-color`]
   }
   return null
 }
@@ -372,7 +410,8 @@ function mapAccordionItem(segs: string[]): string[] | null {
  */
 function mapTree(segs: string[]): string[] | null {
   if (segs[2] !== 'properties') return null
-  const SS = (state: string, rest: string) => `components.tree.variants.selection-states.${state}.properties.${rest}`
+  const SS = (state: string, rest: string) =>
+    `components.tree.variants.selection-states.${state}.properties.${rest}`
 
   // properties.{selected,unselected}-text.<k> → …/<state>/properties/text/<k>
   const textMatch = /^(selected|unselected)-text$/.exec(segs[3] ?? '')
@@ -436,48 +475,87 @@ export function mapOldUikitPath(path: string): string[] {
   if (last0 === 'disabled-opacity' && !(comp && SELECTION_STATES[comp])) return []
 
   if (comp === 'accordion-item' && segs[2] === 'properties') {
-    const r = mapAccordionItem(segs); if (r) return r
+    const r = mapAccordionItem(segs)
+    if (r) return r
   }
   if (comp === 'tree') {
-    const r = mapTree(segs); if (r) return r
+    const r = mapTree(segs)
+    if (r) return r
   }
   if (comp && TABLE_PARTS.has(comp)) {
-    const r = mapTable(comp, segs); if (r) return r
+    const r = mapTable(comp, segs)
+    if (r) return r
   }
   // `table` lost highlight-on-hover entirely in 2.x (hover is global) — drop it explicitly
   // rather than letting it fall through to a 2.x path that does not exist.
   if (comp === 'table' && /^highlight-on-hover-(color|opacity)$/.test(last0)) return []
-  if (comp === 'modal' && segs[2] === 'properties' && segs[3] === 'colors' && segs[5] === 'background') {
-    const layer = segs[4]; return ['header', 'content', 'footer'].map(x => `components.modal.properties.colors.${layer}.${x}-background-color`)
+  if (
+    comp === 'modal' &&
+    segs[2] === 'properties' &&
+    segs[3] === 'colors' &&
+    segs[5] === 'background'
+  ) {
+    const layer = segs[4]
+    return ['header', 'content', 'footer'].map(
+      (x) => `components.modal.properties.colors.${layer}.${x}-background-color`,
+    )
   }
-  if (comp === 'panel' && segs[2] === 'properties' && segs[3] === 'colors' && segs[5] === 'header-footer-background') {
-    const layer = segs[4]; return ['header', 'footer'].map(x => `components.panel.properties.colors.${layer}.${x}-background-color`)
+  if (
+    comp === 'panel' &&
+    segs[2] === 'properties' &&
+    segs[3] === 'colors' &&
+    segs[5] === 'header-footer-background'
+  ) {
+    const layer = segs[4]
+    return ['header', 'footer'].map(
+      (x) => `components.panel.properties.colors.${layer}.${x}-background-color`,
+    )
   }
   if (comp === 'chip') {
     const vi = segs.indexOf('variants')
     if (vi >= 0 && segs[vi + 1] === 'styles') {
-      const st = segs[vi + 2], rest = segs.slice(vi + 3)
-      const head = st === 'error' ? ['variants', 'selection-states', 'unselected', 'variants', 'states', 'error']
-        : st === 'error-selected' ? ['variants', 'selection-states', 'selected', 'variants', 'states', 'error']
-          : ['variants', 'selection-states', st]
+      const st = segs[vi + 2],
+        rest = segs.slice(vi + 3)
+      const head =
+        st === 'error'
+          ? ['variants', 'selection-states', 'unselected', 'variants', 'states', 'error']
+          : st === 'error-selected'
+            ? ['variants', 'selection-states', 'selected', 'variants', 'states', 'error']
+            : ['variants', 'selection-states', st]
       segs = ['components', 'chip', ...head, ...rest]
     }
   }
   if (comp && SELECTION_STATES[comp]) {
     const S = SELECTION_STATES[comp]
     if (segs[2] === 'properties' && segs[3] === 'colors') {
-      const layer = segs[4], key = segs[5]
-      const m = key.match(/^(background|border|icon|thumb|track)-(checked|unchecked|indeterminate|selected|unselected)$/)
-      if (m) return [`components.${comp}.variants.selection-states.${m[2]}.properties.colors.${layer}.${m[1]}-color`]
+      const layer = segs[4],
+        key = segs[5]
+      const m = key.match(
+        /^(background|border|icon|thumb|track)-(checked|unchecked|indeterminate|selected|unselected)$/,
+      )
+      if (m)
+        return [
+          `components.${comp}.variants.selection-states.${m[2]}.properties.colors.${layer}.${m[1]}-color`,
+        ]
       const dm = key.match(/^disabled-(background|border|icon)$/)
-      if (dm) return S.map(s => `components.${comp}.variants.selection-states.${s}.variants.states.disabled.properties.colors.${layer}.${dm[1]}-color`)
+      if (dm)
+        return S.map(
+          (s) =>
+            `components.${comp}.variants.selection-states.${s}.variants.states.disabled.properties.colors.${layer}.${dm[1]}-color`,
+        )
       if (key === 'icon-color') {
         const st = comp === 'checkbox' ? ['checked', 'indeterminate'] : ['selected']
-        return st.map(s => `components.${comp}.variants.selection-states.${s}.properties.colors.${layer}.icon-color`)
+        return st.map(
+          (s) =>
+            `components.${comp}.variants.selection-states.${s}.properties.colors.${layer}.icon-color`,
+        )
       }
     }
     if (segs[2] === 'properties' && segs[3] === 'disabled-opacity') {
-      return S.map(s => `components.${comp}.variants.selection-states.${s}.variants.states.disabled.properties.opacity`)
+      return S.map(
+        (s) =>
+          `components.${comp}.variants.selection-states.${s}.variants.states.disabled.properties.opacity`,
+      )
     }
   }
   if (comp === 'timeline-bullet') {
@@ -485,29 +563,56 @@ export function mapOldUikitPath(path: string): string[] {
     if (ti >= 0) {
       const type = segs[ti + 1]
       if (segs[ti + 2] === 'properties' && segs[ti + 3] === 'colors') {
-        const layer = segs[ti + 4], key = segs[ti + 5] || ''
+        const layer = segs[ti + 4],
+          key = segs[ti + 5] || ''
         const m = key.match(/^(active|inactive)-(.+)$/)
-        if (m) { const nk = renameColorKey(m[2]) || m[2]; return [`components.timeline-bullet.variants.types.${type}.variants.selection-states.${m[1]}.properties.colors.${layer}.${nk}`] }
+        if (m) {
+          const nk = renameColorKey(m[2]) || m[2]
+          return [
+            `components.timeline-bullet.variants.types.${type}.variants.selection-states.${m[1]}.properties.colors.${layer}.${nk}`,
+          ]
+        }
       }
       if (segs[ti + 2] === 'properties') {
         const m = (segs[ti + 3] || '').match(/^(active|inactive)-avatar-opacity$/)
-        if (m) return [`components.timeline-bullet.variants.types.${type}.variants.selection-states.${m[1]}.properties.avatar-opacity`]
+        if (m)
+          return [
+            `components.timeline-bullet.variants.types.${type}.variants.selection-states.${m[1]}.properties.avatar-opacity`,
+          ]
       }
     }
   }
   if (comp === 'timeline' && segs[2] === 'properties') {
     if (segs[3] === 'colors') {
-      const layer = segs[4], key = segs[5] || ''
+      const layer = segs[4],
+        key = segs[5] || ''
       const m = key.match(/^(active|inactive)-(.+)$/)
-      if (m) { const nk = renameColorKey(m[2]) || m[2]; return [`components.timeline.variants.selection-states.${m[1]}.properties.colors.${layer}.${nk}`] }
+      if (m) {
+        const nk = renameColorKey(m[2]) || m[2]
+        return [
+          `components.timeline.variants.selection-states.${m[1]}.properties.colors.${layer}.${nk}`,
+        ]
+      }
     }
     const cm = (segs[3] || '').match(/^(active|inactive)-connector-size$/)
-    if (cm) return [`components.timeline.variants.selection-states.${cm[1]}.properties.connector-size`]
+    if (cm)
+      return [`components.timeline.variants.selection-states.${cm[1]}.properties.connector-size`]
   }
   // Form inputs: the `default` interaction state was promoted to component-level properties.
-  segs = (`.${segs.join('.')}.`).replace('.variants.states.default.properties.', '.properties.').slice(1, -1).split('.')
-  if (comp && FORM_INPUTS.has(comp) && segs[2] === 'properties' && (segs[3] === 'max-width' || segs[3] === 'min-width') && segs.length === 4) {
-    return ['stacked', 'side-by-side'].map(l => `components.${comp}.variants.layouts.${l}.properties.${segs[3]}`)
+  segs = `.${segs.join('.')}.`
+    .replace('.variants.states.default.properties.', '.properties.')
+    .slice(1, -1)
+    .split('.')
+  if (
+    comp &&
+    FORM_INPUTS.has(comp) &&
+    segs[2] === 'properties' &&
+    (segs[3] === 'max-width' || segs[3] === 'min-width') &&
+    segs.length === 4
+  ) {
+    return ['stacked', 'side-by-side'].map(
+      (l) => `components.${comp}.variants.layouts.${l}.properties.${segs[3]}`,
+    )
   }
   // Final scalar-property renames / drops.
   const li = segs.length - 1
@@ -518,8 +623,12 @@ export function mapOldUikitPath(path: string): string[] {
   // Generic colour-key rename (last segment inside a `colors` block).
   const cIdx = segs.lastIndexOf('colors')
   if (cIdx >= 0) {
-    const ki = (segs[cIdx + 1] && /^layer-/.test(segs[cIdx + 1])) ? cIdx + 2 : cIdx + 1
-    if (ki === segs.length - 1) { const nk = renameColorKey(segs[ki]); if (nk === null) return []; segs[ki] = nk }
+    const ki = segs[cIdx + 1] && /^layer-/.test(segs[cIdx + 1]) ? cIdx + 2 : cIdx + 1
+    if (ki === segs.length - 1) {
+      const nk = renameColorKey(segs[ki])
+      if (nk === null) return []
+      segs[ki] = nk
+    }
   }
   return [segs.join('.')]
 }
@@ -528,10 +637,10 @@ export function mapOldUikitPath(path: string): string[] {
 function isOldUikitStructure(uikit: any): boolean {
   const c = uikit?.components
   if (!c || typeof c !== 'object') return false
-  if (c.chip?.variants?.styles) return true                    // chip axis was `styles`, now `selection-states`
-  if (c['text-field']?.variants?.states?.default) return true  // form-input `default` state was promoted
-  if (c.checkbox?.properties?.colors) return true              // checkbox colours were flat, now per selection-state
-  if (c.tree?.properties?.['selected-text']) return true       // tree text/colours were flat, now per selection-state
+  if (c.chip?.variants?.styles) return true // chip axis was `styles`, now `selection-states`
+  if (c['text-field']?.variants?.states?.default) return true // form-input `default` state was promoted
+  if (c.checkbox?.properties?.colors) return true // checkbox colours were flat, now per selection-state
+  if (c.tree?.properties?.['selected-text']) return true // tree text/colours were flat, now per selection-state
   if (c['table-cell']?.properties?.colors?.['layer-0']?.['text-color-enabled']) return true
   // ^ table colours were per-state suffixes, now split across properties / states.disabled
   return false
@@ -548,7 +657,8 @@ function overlayOldUikit(root: any): any {
       if (!node || typeof node !== 'object') return
     }
     const leaf = segs[segs.length - 1]
-    if (node && typeof node === 'object' && leaf in node) node[leaf] = JSON.parse(JSON.stringify(value))
+    if (node && typeof node === 'object' && leaf in node)
+      node[leaf] = JSON.parse(JSON.stringify(value))
   }
   const walk = (node: any, p: string): void => {
     if (!node || typeof node !== 'object') return
@@ -556,7 +666,10 @@ function overlayOldUikit(root: any): any {
       for (const np of mapOldUikitPath(p)) setAt(np.split('.'), node)
       return
     }
-    for (const k of Object.keys(node)) { if (k.startsWith('$')) continue; walk(node[k], p ? `${p}.${k}` : k) }
+    for (const k of Object.keys(node)) {
+      if (k.startsWith('$')) continue
+      walk(node[k], p ? `${p}.${k}` : k)
+    }
   }
   walk({ components: oldUikit.components, globals: oldUikit.globals }, '')
   const out = root?.['ui-kit'] ? { ...root, 'ui-kit': template } : template
@@ -574,7 +687,12 @@ export function migrateUikitTo2x(root: any): any {
   // Rename globals.form.field.colors.border-error → error-border-color (the key;
   // references are handled by the string rule).
   const colors = uikit?.globals?.form?.field?.colors
-  if (colors && typeof colors === 'object' && colors['border-error'] && !colors['error-border-color']) {
+  if (
+    colors &&
+    typeof colors === 'object' &&
+    colors['border-error'] &&
+    !colors['error-border-color']
+  ) {
     colors['error-border-color'] = colors['border-error']
     delete colors['border-error']
   }
@@ -589,7 +707,10 @@ export function migrateUikitTo2x(root: any): any {
     let usesBrandDisabled = false
     const repoint = (node: any): void => {
       if (!node || typeof node !== 'object') return
-      if (Array.isArray(node)) { node.forEach(repoint); return }
+      if (Array.isArray(node)) {
+        node.forEach(repoint)
+        return
+      }
       for (const k of Object.keys(node)) {
         if (k === '$value' && node[k] === '{brand.states.disabled}') {
           node[k] = '{ui-kit.globals.states.disabled}'
@@ -600,8 +721,10 @@ export function migrateUikitTo2x(root: any): any {
       }
     }
     repoint(components)
-    const alreadyRefsGlobal = JSON.stringify(components).includes('{ui-kit.globals.states.disabled}')
-    if ((usesBrandDisabled || alreadyRefsGlobal)) {
+    const alreadyRefsGlobal = JSON.stringify(components).includes(
+      '{ui-kit.globals.states.disabled}',
+    )
+    if (usesBrandDisabled || alreadyRefsGlobal) {
       uikit.globals = uikit.globals || {}
       uikit.globals.states = uikit.globals.states || {}
       if (!uikit.globals.states.disabled) {
@@ -618,7 +741,8 @@ export function migrateUikitTo2x(root: any): any {
     const mkState = (block: any, text: any) => {
       const props: any = {}
       if (block?.colors) props.colors = block.colors
-      for (const k of ['elevation', 'border-size', 'border-radius']) if (block && k in block) props[k] = block[k]
+      for (const k of ['elevation', 'border-size', 'border-radius'])
+        if (block && k in block) props[k] = block[k]
       if (text) props.text = text
       return { properties: props }
     }
@@ -627,15 +751,23 @@ export function migrateUikitTo2x(root: any): any {
       selected: mkState(p.selected, p['selected-text']),
       unselected: mkState(p.unselected, p['unselected-text']),
     }
-    delete p.selected; delete p.unselected; delete p['selected-text']; delete p['unselected-text']
+    delete p.selected
+    delete p.unselected
+    delete p['selected-text']
+    delete p['unselected-text']
   }
 
   // Menu item: per-layer selected-item/unselected-item colour groups →
   // variants/selection-states/{selected,unselected}/properties/colors/<layer>/<prop>.
   const menuItem = components?.['menu-item']
   const miColors = menuItem?.properties?.colors
-  if (miColors && typeof miColors === 'object' &&
-      Object.values(miColors).some((layer: any) => layer && typeof layer === 'object' && layer['selected-item'])) {
+  if (
+    miColors &&
+    typeof miColors === 'object' &&
+    Object.values(miColors).some(
+      (layer: any) => layer && typeof layer === 'object' && layer['selected-item'],
+    )
+  ) {
     // The disabled state is per selection-state in 2.x: nest a copy under each.
     const disabledBlock = menuItem.variants?.states?.disabled
     const mkState = (itemKey: string) => {
@@ -664,8 +796,11 @@ export function migrateUikitTo2x(root: any): any {
   // container; padding/icon-size/element-gap were per-orientation — take the horizontal set.
   const tabs = components?.tabs
   const tabStyles = tabs?.variants?.styles
-  if (tabStyles && typeof tabStyles === 'object' &&
-      Object.values(tabStyles).some((s: any) => s?.properties?.active)) {
+  if (
+    tabStyles &&
+    typeof tabStyles === 'object' &&
+    Object.values(tabStyles).some((s: any) => s?.properties?.active)
+  ) {
     const activeText = tabs.properties?.['active-text']
     const inactiveText = tabs.properties?.['inactive-text']
     const globalMin = tabs.properties?.['min-width']
@@ -701,17 +836,23 @@ export function migrateUikitTo2x(root: any): any {
       }
       if (horizAlign || vertAlign) {
         istyle.variants.orientation = {
-          horizontal: { properties: horizAlign ? { 'tab-content-alignment': clone(horizAlign) } : {} },
+          horizontal: {
+            properties: horizAlign ? { 'tab-content-alignment': clone(horizAlign) } : {},
+          },
           vertical: { properties: vertAlign ? { 'tab-content-alignment': clone(vertAlign) } : {} },
         }
       }
       itemStyles[sname] = istyle
-      delete props.active; delete props.inactive; delete props['border-radius']
+      delete props.active
+      delete props.inactive
+      delete props['border-radius']
     }
     components['tabs-item'] = { variants: { styles: itemStyles } }
     if (tabs.properties) {
-      delete tabs.properties['active-text']; delete tabs.properties['inactive-text']
-      delete tabs.properties['min-width']; delete tabs.properties['max-width']
+      delete tabs.properties['active-text']
+      delete tabs.properties['inactive-text']
+      delete tabs.properties['min-width']
+      delete tabs.properties['max-width']
     }
     // space-between-tabs moves onto each style's per-orientation group (per style × orientation).
     for (const o of ['horizontal', 'vertical']) {
@@ -720,7 +861,10 @@ export function migrateUikitTo2x(root: any): any {
       for (const [sname, st] of Object.entries<any>(tabStyles)) {
         if (sname.startsWith('$')) continue
         const so = st?.variants?.orientation?.[o]
-        if (so) { so.properties = so.properties || {}; so.properties['space-between-tabs'] = clone(sbt) }
+        if (so) {
+          so.properties = so.properties || {}
+          so.properties['space-between-tabs'] = clone(sbt)
+        }
       }
     }
     // Sizing, alignment, and spacing have all moved off the container's top-level orientation axis.
@@ -781,8 +925,10 @@ export function migrateUikitTo2x(root: any): any {
     for (const axis of ['horizontal', 'vertical']) {
       const shared = modalProps[`${axis}-padding`]
       if (!shared) continue
-      if (!modalProps[`header-footer-${axis}-padding`]) modalProps[`header-footer-${axis}-padding`] = clone(shared)
-      if (!modalProps[`content-${axis}-padding`]) modalProps[`content-${axis}-padding`] = clone(shared)
+      if (!modalProps[`header-footer-${axis}-padding`])
+        modalProps[`header-footer-${axis}-padding`] = clone(shared)
+      if (!modalProps[`content-${axis}-padding`])
+        modalProps[`content-${axis}-padding`] = clone(shared)
       delete modalProps[`${axis}-padding`]
     }
   }
@@ -798,7 +944,12 @@ export function migrateUikitTo2x(root: any): any {
       if (Object.keys(states).length === 0) delete node.states
     }
     const variants = node.variants
-    if (variants && typeof variants === 'object' && !('$value' in variants) && Object.keys(variants).length === 0) {
+    if (
+      variants &&
+      typeof variants === 'object' &&
+      !('$value' in variants) &&
+      Object.keys(variants).length === 0
+    ) {
       delete node.variants
     }
   }
@@ -894,9 +1045,10 @@ export function repointInteractiveRefsTo2_1(root: any): any {
     if (typeof node.$value === 'string') {
       const match = LAYER_TONE.exec(node.$value.trim())
       if (match) {
-        node.$value = ownKey && READABLE.has(ownKey)
-          ? `{brand.layers.layer-${match[1]}.elements.interactive.color}`
-          : '{brand.palettes.core-colors.interactive.tone}'
+        node.$value =
+          ownKey && READABLE.has(ownKey)
+            ? `{brand.layers.layer-${match[1]}.elements.interactive.color}`
+            : '{brand.palettes.core-colors.interactive.tone}'
       }
     }
 
@@ -929,12 +1081,17 @@ export function repointInteractiveRefsTo2_1(root: any): any {
 export function repairCorruptedGoogleFontsUrls(root: any): any {
   const visit = (node: any): void => {
     if (!node || typeof node !== 'object') return
-    if (Array.isArray(node)) { node.forEach(visit); return }
+    if (Array.isArray(node)) {
+      node.forEach(visit)
+      return
+    }
     const googleFonts = node.$extensions?.['com.google.fonts']
     if (googleFonts && typeof googleFonts.url === 'string') {
       googleFonts.url = sanitizeGoogleFontsUrl(googleFonts.url)
     }
-    for (const key of Object.keys(node)) { if (!key.startsWith('$')) visit(node[key]) }
+    for (const key of Object.keys(node)) {
+      if (!key.startsWith('$')) visit(node[key])
+    }
   }
   visit(root)
   stampVersion(root)
@@ -952,11 +1109,25 @@ export function repairCorruptedGoogleFontsUrls(root: any): any {
 
 const DUPLICATE_PROPERTY_OWNERS: string[][] = [
   ['button', 'variants', 'styles', 'text', 'properties', 'colors', 'layers', 'layer-3'],
-  ...['default', 'small'].flatMap(size =>
-    ['min-width', 'horizontal-padding'].map(key => ['button', 'variants', 'sizes', size, 'properties', key]),
+  ...['default', 'small'].flatMap((size) =>
+    ['min-width', 'horizontal-padding'].map((key) => [
+      'button',
+      'variants',
+      'sizes',
+      size,
+      'properties',
+      key,
+    ]),
   ),
-  ...['small', 'default', 'large'].flatMap(size =>
-    ['border-size', 'border-color'].map(key => ['avatar', 'variants', 'sizes', size, 'properties', key]),
+  ...['small', 'default', 'large'].flatMap((size) =>
+    ['border-size', 'border-color'].map((key) => [
+      'avatar',
+      'variants',
+      'sizes',
+      size,
+      'properties',
+      key,
+    ]),
   ),
 ]
 
@@ -987,8 +1158,12 @@ export function removeDuplicatePropertyOwnersTo2_2(root: any): any {
  */
 export function migrateImportedJson(data: any, fileType?: 'tokens' | 'brand' | 'uikit'): any {
   const migrated = applyStringRules(data)
-  if (fileType === 'brand') return migrateInteractiveElementTo2_1(migrateBrandTo2x(renameBrandThemesToModes(migrated)))
-  if (fileType === 'uikit') return removeDuplicatePropertyOwnersTo2_2(repointInteractiveRefsTo2_1(migrateUikitTo2x(migrated)))
+  if (fileType === 'brand')
+    return migrateInteractiveElementTo2_1(migrateBrandTo2x(renameBrandThemesToModes(migrated)))
+  if (fileType === 'uikit')
+    return removeDuplicatePropertyOwnersTo2_2(
+      repointInteractiveRefsTo2_1(migrateUikitTo2x(migrated)),
+    )
   if (fileType === 'tokens') return repairCorruptedGoogleFontsUrls(migrated)
   return migrated
 }
@@ -1011,19 +1186,24 @@ export function reconcileUikitFontRefs(uikitRoot: any, brandRoot: any): any {
   const fonts = (brandRoot?.brand ?? brandRoot)?.fonts
   if (!fonts || typeof fonts !== 'object') return uikitRoot
 
-  const roles = Object.keys(fonts).filter(k => !k.startsWith('$'))
+  const roles = Object.keys(fonts).filter((k) => !k.startsWith('$'))
   if (roles.length === 0) return uikitRoot
   const fallback = roles.includes('primary') ? 'primary' : roles[0]
 
   const FONT_REF = /^\{brand\.fonts\.([^.}]+)\}$/
   const visit = (node: any): void => {
     if (!node || typeof node !== 'object') return
-    if (Array.isArray(node)) { node.forEach(visit); return }
+    if (Array.isArray(node)) {
+      node.forEach(visit)
+      return
+    }
     if (typeof node.$value === 'string') {
       const m = FONT_REF.exec(node.$value.trim())
       if (m && !roles.includes(m[1])) node.$value = `{brand.fonts.${fallback}}`
     }
-    for (const [k, v] of Object.entries(node)) { if (!k.startsWith('$')) visit(v) }
+    for (const [k, v] of Object.entries(node)) {
+      if (!k.startsWith('$')) visit(v)
+    }
   }
   visit(uikitRoot?.['ui-kit'] ?? uikitRoot)
   return uikitRoot
