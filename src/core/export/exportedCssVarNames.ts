@@ -45,4 +45,3 @@ export function exportedNameToPath(name: string): string[] {
 export function internalNameToPath(internalName: string): string[] {
   return exportedNameToPath(internalName)
 }
-

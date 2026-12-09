@@ -54,7 +54,8 @@ function buildManifestTree(sources: ManifestSources): Record<string, unknown> {
   for (const extractor of MANIFEST_EXTRACTORS) {
     for (const path of extractor.extract(sources)) {
       const value = getAtPath(sources, path)
-      if (value !== undefined) setAtPath(tree, path, extractor.transform ? extractor.transform(value, path) : value)
+      if (value !== undefined)
+        setAtPath(tree, path, extractor.transform ? extractor.transform(value, path) : value)
     }
   }
 
@@ -72,17 +73,20 @@ function validateManifestJson(manifestJson: JsonLike, sources: ManifestSources):
   for (const extractor of MANIFEST_EXTRACTORS) {
     for (const path of extractor.extract(sources)) {
       const source = getAtPath(sources, path)
-      const expected = extractor.transform && source !== undefined ? extractor.transform(source, path) : source
+      const expected =
+        extractor.transform && source !== undefined ? extractor.transform(source, path) : source
       const actual = getAtPath(manifestJson, path)
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        errors.push(`${path.join('.')}: manifest value does not match its (transformed) source value`)
+        errors.push(
+          `${path.join('.')}: manifest value does not match its (transformed) source value`,
+        )
       }
     }
   }
 
   if (errors.length > 0) {
     throw new Error(
-      `recursica_manifest.json validation failed (${errors.length} error(s)):\n${errors.map(e => `  - ${e}`).join('\n')}`
+      `recursica_manifest.json validation failed (${errors.length} error(s)):\n${errors.map((e) => `  - ${e}`).join('\n')}`,
     )
   }
 }
@@ -91,7 +95,11 @@ function validateManifestJson(manifestJson: JsonLike, sources: ManifestSources):
  * Builds recursica_manifest.json from the already-exported tokens/brand/ui-kit JSON, so the
  * manifest can never drift from the files it ships alongside.
  */
-export function exportManifestJson(tokensJson: JsonLike, brandJson: JsonLike, uikitJson: JsonLike): object {
+export function exportManifestJson(
+  tokensJson: JsonLike,
+  brandJson: JsonLike,
+  uikitJson: JsonLike,
+): object {
   const sources: ManifestSources = {
     tokens: (tokensJson as Record<string, unknown>)?.tokens ?? tokensJson,
     brand: (brandJson as Record<string, unknown>)?.brand ?? brandJson,

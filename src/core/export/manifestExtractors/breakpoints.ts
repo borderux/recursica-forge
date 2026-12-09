@@ -1,7 +1,9 @@
 import type { ManifestExtractor, ManifestPath, ManifestSources } from './types'
 
 function keysOf(node: unknown): string[] {
-  return node !== null && typeof node === 'object' ? Object.keys(node as Record<string, unknown>) : []
+  return node !== null && typeof node === 'object'
+    ? Object.keys(node as Record<string, unknown>)
+    : []
 }
 
 /**

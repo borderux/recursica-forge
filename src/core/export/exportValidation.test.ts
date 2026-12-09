@@ -1,14 +1,23 @@
 /**
  * Comprehensive Export Validation Test
- * 
+ *
  * This test modifies every user-modifiable variable in the app and validates
  * that all exports (JSON and CSS) pass validation.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { getVarsStore } from '../store/varsStore'
-import { exportTokensJson, exportBrandJson, exportUIKitJson, exportCssStylesheet } from './jsonExport'
-import { validateTokensJson, validateBrandJson, validateUIKitJson } from '../utils/validateJsonSchemas'
+import {
+  exportTokensJson,
+  exportBrandJson,
+  exportUIKitJson,
+  exportCssStylesheet,
+} from './jsonExport'
+import {
+  validateTokensJson,
+  validateBrandJson,
+  validateUIKitJson,
+} from '../utils/validateJsonSchemas'
 import { validateCssExport } from './validateCss'
 import type { JsonLike } from '../resolvers/tokens'
 import tokensJson from '../../../recursica_tokens.json'
@@ -31,7 +40,7 @@ beforeEach(() => {
 function findAllValuePaths(
   obj: any,
   prefix: string[] = [],
-  paths: Array<{ path: string[]; value: any; parent: any; key: string }> = []
+  paths: Array<{ path: string[]; value: any; parent: any; key: string }> = [],
 ): Array<{ path: string[]; value: any; parent: any; key: string }> {
   if (obj == null || typeof obj !== 'object') return paths
 
@@ -119,7 +128,7 @@ function generateModifiedValue(originalValue: any, index: number): any {
       const newR = Math.max(0, Math.min(255, r + (index % 3 === 0 ? 10 : -10)))
       const newG = Math.max(0, Math.min(255, g + (index % 3 === 1 ? 10 : -10)))
       const newB = Math.max(0, Math.min(255, b + (index % 3 === 2 ? 10 : -10)))
-      return `#${[newR, newG, newB].map(x => x.toString(16).padStart(2, '0')).join('')}`
+      return `#${[newR, newG, newB].map((x) => x.toString(16).padStart(2, '0')).join('')}`
     }
     // For token references, keep them as-is (they reference other values)
     if (originalValue.startsWith('{') && originalValue.endsWith('}')) {
@@ -147,119 +156,143 @@ const MAX_THEME_MODIFICATIONS = 40
 const MAX_UIKIT_MODIFICATIONS = 40
 
 describe('Export Validation - Comprehensive Variable Modification Test', () => {
-  it.skip('should export valid JSON and CSS after modifying all user-modifiable variables', { timeout: 60000 }, async () => {
-    // Initialize store
-    const store = getVarsStore()
+  it.skip(
+    'should export valid JSON and CSS after modifying all user-modifiable variables',
+    { timeout: 60000 },
+    async () => {
+      // Initialize store
+      const store = getVarsStore()
 
-    // Get initial state
-    const initialState = store.getState()
-    const initialTokens = JSON.parse(JSON.stringify(initialState.tokens)) as JsonLike
-    const initialTheme = JSON.parse(JSON.stringify(initialState.theme)) as JsonLike
-    const initialUiKit = JSON.parse(JSON.stringify(initialState.uikit)) as JsonLike
+      // Get initial state
+      const initialState = store.getState()
+      const initialTokens = JSON.parse(JSON.stringify(initialState.tokens)) as JsonLike
+      const initialTheme = JSON.parse(JSON.stringify(initialState.theme)) as JsonLike
+      const initialUiKit = JSON.parse(JSON.stringify(initialState.uikit)) as JsonLike
 
-    // Find all modifiable values (cap counts so test finishes in CI)
-    const tokenValuePaths = findAllValuePaths(initialTokens).slice(0, MAX_TOKEN_MODIFICATIONS)
-    const themeValuePaths = findAllValuePaths(initialTheme).slice(0, MAX_THEME_MODIFICATIONS)
-    const uikitValuePaths = findAllValuePaths(initialUiKit).slice(0, MAX_UIKIT_MODIFICATIONS)
+      // Find all modifiable values (cap counts so test finishes in CI)
+      const tokenValuePaths = findAllValuePaths(initialTokens).slice(0, MAX_TOKEN_MODIFICATIONS)
+      const themeValuePaths = findAllValuePaths(initialTheme).slice(0, MAX_THEME_MODIFICATIONS)
+      const uikitValuePaths = findAllValuePaths(initialUiKit).slice(0, MAX_UIKIT_MODIFICATIONS)
 
-    // Modify tokens - use store.updateToken for token values (capped for CI)
-    tokenValuePaths.forEach(({ path, value }, index) => {
-      // Skip if it's a token reference (starts with {)
-      if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
-        return
-      }
-      // Skip if it's not a direct $value (complex objects)
-      if (value && typeof value === 'object' && !Array.isArray(value) && !('$value' in value)) {
-        return
-      }
-
-      // Build token name from path (e.g., ['tokens', 'colors', 'scale-01', '500'] -> 'colors/scale-01/500')
-      const tokenPath = path.slice(1) // Skip 'tokens' prefix
-      if (tokenPath.length >= 2) {
-        const tokenName = tokenPath.join('/')
-        const newValue = generateModifiedValue(value, index)
-        try {
-          store.updateToken(tokenName, newValue)
-        } catch (e) {
-          // Some tokens might not be updatable via updateToken, skip them
-          console.warn(`Could not update token ${tokenName}:`, e)
+      // Modify tokens - use store.updateToken for token values (capped for CI)
+      tokenValuePaths.forEach(({ path, value }, index) => {
+        // Skip if it's a token reference (starts with {)
+        if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
+          return
         }
-      }
-    })
+        // Skip if it's not a direct $value (complex objects)
+        if (value && typeof value === 'object' && !Array.isArray(value) && !('$value' in value)) {
+          return
+        }
 
-    // Modify theme/brand - directly modify JSON structure
-    const modifiedTheme = JSON.parse(JSON.stringify(initialTheme)) as JsonLike
-    themeValuePaths.forEach(({ path, value }, index) => {
-      // Skip token references
-      if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
-        return
-      }
-      // Skip typography $value objects (they're complex objects, not simple values)
-      if (value && typeof value === 'object' && '$type' in value && value.$type === 'typography') {
-        return
-      }
-      // Skip if parent has $type typography
-      const parent = path.length > 0 ? getValueAtPath(modifiedTheme, path.slice(0, -1)) : null
-      if (parent && typeof parent === 'object' && '$type' in parent && parent.$type === 'typography') {
-        return
-      }
-      const newValue = generateModifiedValue(value, index)
-      modifyValueAtPath(modifiedTheme, path, newValue)
-    })
+        // Build token name from path (e.g., ['tokens', 'colors', 'scale-01', '500'] -> 'colors/scale-01/500')
+        const tokenPath = path.slice(1) // Skip 'tokens' prefix
+        if (tokenPath.length >= 2) {
+          const tokenName = tokenPath.join('/')
+          const newValue = generateModifiedValue(value, index)
+          try {
+            store.updateToken(tokenName, newValue)
+          } catch (e) {
+            // Some tokens might not be updatable via updateToken, skip them
+            console.warn(`Could not update token ${tokenName}:`, e)
+          }
+        }
+      })
 
-    // Modify UIKit - directly modify JSON structure
-    const modifiedUiKit = JSON.parse(JSON.stringify(initialUiKit)) as JsonLike
-    uikitValuePaths.forEach(({ path, value }, index) => {
-      // Skip token/brand references
-      if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
-        return
-      }
-      // Skip typography $value objects
-      if (value && typeof value === 'object' && '$type' in value && value.$type === 'typography') {
-        return
-      }
-      // Skip if parent has $type typography
-      const parent = path.length > 0 ? getValueAtPath(modifiedUiKit, path.slice(0, -1)) : null
-      if (parent && typeof parent === 'object' && '$type' in parent && parent.$type === 'typography') {
-        return
-      }
-      const newValue = generateModifiedValue(value, index)
-      modifyValueAtPath(modifiedUiKit, path, newValue)
-    })
+      // Modify theme/brand - directly modify JSON structure
+      const modifiedTheme = JSON.parse(JSON.stringify(initialTheme)) as JsonLike
+      themeValuePaths.forEach(({ path, value }, index) => {
+        // Skip token references
+        if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
+          return
+        }
+        // Skip typography $value objects (they're complex objects, not simple values)
+        if (
+          value &&
+          typeof value === 'object' &&
+          '$type' in value &&
+          value.$type === 'typography'
+        ) {
+          return
+        }
+        // Skip if parent has $type typography
+        const parent = path.length > 0 ? getValueAtPath(modifiedTheme, path.slice(0, -1)) : null
+        if (
+          parent &&
+          typeof parent === 'object' &&
+          '$type' in parent &&
+          parent.$type === 'typography'
+        ) {
+          return
+        }
+        const newValue = generateModifiedValue(value, index)
+        modifyValueAtPath(modifiedTheme, path, newValue)
+      })
 
-    // Update store with modified theme and uikit
-    store.setTheme(modifiedTheme)
-    store.setUiKit(modifiedUiKit)
+      // Modify UIKit - directly modify JSON structure
+      const modifiedUiKit = JSON.parse(JSON.stringify(initialUiKit)) as JsonLike
+      uikitValuePaths.forEach(({ path, value }, index) => {
+        // Skip token/brand references
+        if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
+          return
+        }
+        // Skip typography $value objects
+        if (
+          value &&
+          typeof value === 'object' &&
+          '$type' in value &&
+          value.$type === 'typography'
+        ) {
+          return
+        }
+        // Skip if parent has $type typography
+        const parent = path.length > 0 ? getValueAtPath(modifiedUiKit, path.slice(0, -1)) : null
+        if (
+          parent &&
+          typeof parent === 'object' &&
+          '$type' in parent &&
+          parent.$type === 'typography'
+        ) {
+          return
+        }
+        const newValue = generateModifiedValue(value, index)
+        modifyValueAtPath(modifiedUiKit, path, newValue)
+      })
 
-    // Trigger recomputation to update CSS variables
-    store.recomputeAndApplyAll()
+      // Update store with modified theme and uikit
+      store.setTheme(modifiedTheme)
+      store.setUiKit(modifiedUiKit)
 
-    // Wait for CSS variables to be applied
-    await new Promise(resolve => setTimeout(resolve, 200))
+      // Trigger recomputation to update CSS variables
+      store.recomputeAndApplyAll()
 
-    // Export JSON files
-    const exportedTokens = exportTokensJson()
-    const exportedBrand = exportBrandJson()
-    const exportedUIKit = exportUIKitJson()
+      // Wait for CSS variables to be applied
+      await new Promise((resolve) => setTimeout(resolve, 200))
 
-    // Validate JSON schemas
-    expect(() => validateTokensJson(exportedTokens as JsonLike)).not.toThrow()
-    expect(() => validateBrandJson(exportedBrand as JsonLike)).not.toThrow()
-    expect(() => validateUIKitJson(exportedUIKit as JsonLike)).not.toThrow()
+      // Export JSON files
+      const exportedTokens = exportTokensJson()
+      const exportedBrand = exportBrandJson()
+      const exportedUIKit = exportUIKitJson()
 
-    // Export CSS
-    const cssExports = exportCssStylesheet({ specific: true, scoped: true })
+      // Validate JSON schemas
+      expect(() => validateTokensJson(exportedTokens as JsonLike)).not.toThrow()
+      expect(() => validateBrandJson(exportedBrand as JsonLike)).not.toThrow()
+      expect(() => validateUIKitJson(exportedUIKit as JsonLike)).not.toThrow()
 
-    // Validate CSS
-    const cssErrors = validateCssExport({ specific: true, scoped: true })
-    expect(cssErrors).toHaveLength(0)
+      // Export CSS
+      const cssExports = exportCssStylesheet({ specific: true, scoped: true })
 
-    // Verify CSS exports exist
-    expect(cssExports.specific).toBeDefined()
-    expect(cssExports.scoped).toBeDefined()
-    expect(cssExports.specific?.length).toBeGreaterThan(0)
-    expect(cssExports.scoped?.length).toBeGreaterThan(0)
-  })
+      // Validate CSS
+      const cssErrors = validateCssExport({ specific: true, scoped: true })
+      expect(cssErrors).toHaveLength(0)
+
+      // Verify CSS exports exist
+      expect(cssExports.specific).toBeDefined()
+      expect(cssExports.scoped).toBeDefined()
+      expect(cssExports.specific?.length).toBeGreaterThan(0)
+      expect(cssExports.scoped?.length).toBeGreaterThan(0)
+    },
+  )
 
   it.skip('should handle modifications to color tokens', async () => {
     const store = getVarsStore()
@@ -272,7 +305,7 @@ describe('Export Validation - Comprehensive Variable Modification Test', () => {
 
     store.recomputeAndApplyAll()
 
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const exportedTokens = exportTokensJson()
     expect(() => validateTokensJson(exportedTokens as JsonLike)).not.toThrow()
@@ -293,7 +326,7 @@ describe('Export Validation - Comprehensive Variable Modification Test', () => {
     store.setTheme(theme)
     store.recomputeAndApplyAll()
 
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const exportedBrand = exportBrandJson()
     expect(() => validateBrandJson(exportedBrand as JsonLike)).not.toThrow()
@@ -306,14 +339,19 @@ describe('Export Validation - Comprehensive Variable Modification Test', () => {
 
     // Modify a UIKit component property
     const uikitRoot: any = uikit?.['ui-kit'] ? uikit['ui-kit'] : uikit
-    if (uikitRoot?.components?.Button?.variants?.styles?.solid?.properties?.colors?.layer?.layer?.layer?.layer?.['0']?.background?.['$value']) {
-      uikitRoot.components.Button.variants.styles.solid.properties.colors.layer.layer.layer.layer['0'].background.$value = '{tokens.colors.scale-05.600}'
+    if (
+      uikitRoot?.components?.Button?.variants?.styles?.solid?.properties?.colors?.layer?.layer
+        ?.layer?.layer?.['0']?.background?.['$value']
+    ) {
+      uikitRoot.components.Button.variants.styles.solid.properties.colors.layer.layer.layer.layer[
+        '0'
+      ].background.$value = '{tokens.colors.scale-05.600}'
     }
 
     store.setUiKit(uikit)
     store.recomputeAndApplyAll()
 
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const exportedUIKit = exportUIKitJson()
     expect(() => validateUIKitJson(exportedUIKit as JsonLike)).not.toThrow()
@@ -329,7 +367,7 @@ describe('Export Validation - Comprehensive Variable Modification Test', () => {
 
     store.recomputeAndApplyAll()
 
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const cssErrors = validateCssExport({ specific: true, scoped: true })
     expect(cssErrors).toHaveLength(0)

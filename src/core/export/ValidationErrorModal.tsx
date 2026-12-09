@@ -36,7 +36,10 @@ interface ValidationErrorModalProps {
  * This function returns the summary line plus each indented detail as separate items.
  */
 function parseErrorLines(message: string): string[] {
-  const lines = message.split('\n').map(l => l.trim()).filter(Boolean)
+  const lines = message
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
   return lines
 }
 
@@ -44,30 +47,33 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
   if (!show || errors.length === 0) return null
 
   // Group errors by file type
-  const errorsByFile = errors.reduce((acc, error) => {
-    if (!acc[error.file]) {
-      acc[error.file] = []
-    }
-    acc[error.file].push(error)
-    return acc
-  }, {} as Record<string, ValidationError[]>)
+  const errorsByFile = errors.reduce(
+    (acc, error) => {
+      if (!acc[error.file]) {
+        acc[error.file] = []
+      }
+      acc[error.file].push(error)
+      return acc
+    },
+    {} as Record<string, ValidationError[]>,
+  )
 
   const fileLabels: Record<string, string> = {
-    'tokens': EXPORT_FILENAME_TOKENS,
-    'brand': EXPORT_FILENAME_BRAND,
-    'uikit': EXPORT_FILENAME_UIKIT,
-    'manifest': EXPORT_FILENAME_MANIFEST,
+    tokens: EXPORT_FILENAME_TOKENS,
+    brand: EXPORT_FILENAME_BRAND,
+    uikit: EXPORT_FILENAME_UIKIT,
+    manifest: EXPORT_FILENAME_MANIFEST,
     'css-specific': EXPORT_FILENAME_CSS_SPECIFIC,
     'css-scoped': EXPORT_FILENAME_CSS_SCOPED,
-    'references': 'Cross-file References',
+    references: 'Cross-file References',
   }
 
   // Build a plain-text summary of all errors for the GitHub issue body
   const bugReportBody = Object.entries(errorsByFile)
     .map(([file, fileErrors]) => {
       const label = fileLabels[file] || file
-      const lines = fileErrors.flatMap(e => parseErrorLines(e.message))
-      return [`**${label}**`, ...lines.map(l => `- ${l}`)].join('\n')
+      const lines = fileErrors.flatMap((e) => parseErrorLines(e.message))
+      return [`**${label}**`, ...lines.map((l) => `- ${l}`)].join('\n')
     })
     .join('\n\n')
 
@@ -92,7 +98,8 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <p style={{ margin: 0, opacity: 0.7 }}>
-          The following validation errors were detected. These are internal issues that cannot be fixed manually — please file a bug report so the team can investigate.
+          The following validation errors were detected. These are internal issues that cannot be
+          fixed manually — please file a bug report so the team can investigate.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -101,7 +108,15 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
               <h3 style={{ marginBottom: '8px', fontSize: '14px', fontWeight: 'bold' }}>
                 {fileLabels[file] || file}
               </h3>
-              <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: '20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                }}
+              >
                 {fileErrors.flatMap((error, errorIdx) =>
                   parseErrorLines(error.message).map((line, lineIdx) => (
                     <li
@@ -110,7 +125,7 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
                     >
                       {line}
                     </li>
-                  ))
+                  )),
                 )}
               </ul>
             </div>

@@ -1,6 +1,6 @@
 /**
  * Export Selection Modal Component
- * 
+ *
  * Allows users to select which JSON files to export (tokens, brand, uikit)
  * and optionally export CSS variables as a stylesheet
  */
@@ -23,20 +23,43 @@ import { exportUIKitJson } from './jsonExport'
 
 interface ExportSelectionModalProps {
   show: boolean
-  onExport: (files: { tokens: boolean; brand: boolean; uikit: boolean; manifest: boolean; cssSpecific: boolean; cssScoped: boolean }) => void
+  onExport: (files: {
+    tokens: boolean
+    brand: boolean
+    uikit: boolean
+    manifest: boolean
+    cssSpecific: boolean
+    cssScoped: boolean
+  }) => void
   onCancel: () => void
-  onExportToGithub?: (files: { tokens: boolean; brand: boolean; uikit: boolean; manifest: boolean; css: boolean }) => void
+  onExportToGithub?: (files: {
+    tokens: boolean
+    brand: boolean
+    uikit: boolean
+    manifest: boolean
+    css: boolean
+  }) => void
 }
 
-const devTestFilesMap = import.meta.env.DEV ? import.meta.glob('../../components/test-exports/*.json') : {};
+const devTestFilesMap = import.meta.env.DEV
+  ? import.meta.glob('../../components/test-exports/*.json')
+  : {}
 
 function toSentenceCase(filename: string) {
-  const base = filename.replace(/\.json$/, '');
-  const spaced = base.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ').trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
+  const base = filename.replace(/\.json$/, '')
+  const spaced = base
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/[-_]/g, ' ')
+    .trim()
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase()
 }
 
-export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithub }: ExportSelectionModalProps) {
+export function ExportSelectionModal({
+  show,
+  onExport,
+  onCancel,
+  onExportToGithub,
+}: ExportSelectionModalProps) {
   const [selectedFiles, setSelectedFiles] = useState({
     tokens: false,
     brand: false,
@@ -46,13 +69,13 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
     cssScoped: false,
   })
 
-  const [mode, setMode] = useState<"files" | "test-files">("files")
-  const [selectedTestFile, setSelectedTestFile] = useState<string>("")
+  const [mode, setMode] = useState<'files' | 'test-files'>('files')
+  const [selectedTestFile, setSelectedTestFile] = useState<string>('')
   const [isDownloading, setIsDownloading] = useState(false)
 
   // Initialize selected test file
   useEffect(() => {
-    if (import.meta.env.DEV && mode === 'test-files' && selectedTestFile === "") {
+    if (import.meta.env.DEV && mode === 'test-files' && selectedTestFile === '') {
       const keys = Object.keys(devTestFilesMap).sort()
       if (keys.length > 0) {
         setSelectedTestFile(keys[0])
@@ -127,8 +150,10 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
   }
 
   // Check if all JSON files are selected
-  const allJsonSelected = selectedFiles.tokens && selectedFiles.brand && selectedFiles.uikit && selectedFiles.manifest
-  const someJsonSelected = selectedFiles.tokens || selectedFiles.brand || selectedFiles.uikit || selectedFiles.manifest
+  const allJsonSelected =
+    selectedFiles.tokens && selectedFiles.brand && selectedFiles.uikit && selectedFiles.manifest
+  const someJsonSelected =
+    selectedFiles.tokens || selectedFiles.brand || selectedFiles.uikit || selectedFiles.manifest
   // Check if all CSS files are selected
   const allCssSelected = selectedFiles.cssSpecific && selectedFiles.cssScoped
   const someCssSelected = selectedFiles.cssSpecific || selectedFiles.cssScoped
@@ -153,7 +178,14 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
 
   const handleExport = () => {
     // Ensure at least one file is selected
-    if (!selectedFiles.tokens && !selectedFiles.brand && !selectedFiles.uikit && !selectedFiles.manifest && !selectedFiles.cssSpecific && !selectedFiles.cssScoped) {
+    if (
+      !selectedFiles.tokens &&
+      !selectedFiles.brand &&
+      !selectedFiles.uikit &&
+      !selectedFiles.manifest &&
+      !selectedFiles.cssSpecific &&
+      !selectedFiles.cssScoped
+    ) {
       return
     }
     onExport(selectedFiles)
@@ -162,7 +194,13 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
   const handleExportToGithub = () => {
     // Ensure at least one file is selected (CSS is independent, so check JSON files)
     const hasCss = selectedFiles.cssSpecific || selectedFiles.cssScoped
-    if (!selectedFiles.tokens && !selectedFiles.brand && !selectedFiles.uikit && !selectedFiles.manifest && !hasCss) {
+    if (
+      !selectedFiles.tokens &&
+      !selectedFiles.brand &&
+      !selectedFiles.uikit &&
+      !selectedFiles.manifest &&
+      !hasCss
+    ) {
       return
     }
     if (onExportToGithub) {
@@ -176,14 +214,24 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
     }
   }
 
-  const isAnyFileSelected = selectedFiles.tokens || selectedFiles.brand || selectedFiles.uikit || selectedFiles.manifest || selectedFiles.cssSpecific || selectedFiles.cssScoped
+  const isAnyFileSelected =
+    selectedFiles.tokens ||
+    selectedFiles.brand ||
+    selectedFiles.uikit ||
+    selectedFiles.manifest ||
+    selectedFiles.cssSpecific ||
+    selectedFiles.cssScoped
 
   const isTestMode = mode === 'test-files'
   const isExportToGithubEnabled = !!onExportToGithub && !isTestMode
-  const primaryAction = isExportToGithubEnabled ? handleExportToGithub : (isTestMode ? handleTestFileDownload : handleExport)
+  const primaryAction = isExportToGithubEnabled
+    ? handleExportToGithub
+    : isTestMode
+      ? handleTestFileDownload
+      : handleExport
   const primaryLabel = isExportToGithubEnabled ? 'Export to GitHub' : 'Download'
-  const primaryDisabled = isTestMode ? (!selectedTestFile || isDownloading) : !isAnyFileSelected
-  
+  const primaryDisabled = isTestMode ? !selectedTestFile || isDownloading : !isAnyFileSelected
+
   const showSecondary = isExportToGithubEnabled
   const secondaryAction = isExportToGithubEnabled ? handleExport : undefined
   const secondaryLabel = isExportToGithubEnabled ? 'Download' : undefined
@@ -210,7 +258,7 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
             <SegmentedControl
               items={[
                 { value: 'files', label: 'Files' },
-                { value: 'test-files', label: 'Test' }
+                { value: 'test-files', label: 'Test' },
               ]}
               value={mode}
               onChange={(val) => setMode(val as any)}
@@ -222,67 +270,95 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
           {mode === 'files' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* JSON Files Group */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <Checkbox
-                checked={allJsonSelected}
-                indeterminate={someJsonSelected && !allJsonSelected}
-                onChange={handleJsonAllChange}
-                label="JSON files"
-                layer="layer-3"
-              />
-              <div style={{ marginLeft: '26px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <Checkbox
-                  checked={selectedFiles.tokens}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, tokens: checked })}
-                  label="Tokens (color, size, opacity and fonts)"
+                  checked={allJsonSelected}
+                  indeterminate={someJsonSelected && !allJsonSelected}
+                  onChange={handleJsonAllChange}
+                  label="JSON files"
                   layer="layer-3"
                 />
-                <Checkbox
-                  checked={selectedFiles.brand}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, brand: checked })}
-                  label="Theme (palettes, layers, and dimensions)"
-                  layer="layer-3"
-                />
-                <Checkbox
-                  checked={selectedFiles.uikit}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, uikit: checked })}
-                  label="UI kit (components)"
-                  layer="layer-3"
-                />
-                <Checkbox
-                  checked={selectedFiles.manifest}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, manifest: checked })}
-                  label="Manifest (subset for tooling)"
-                  layer="layer-3"
-                />
+                <div
+                  style={{
+                    marginLeft: '26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                  }}
+                >
+                  <Checkbox
+                    checked={selectedFiles.tokens}
+                    onChange={(checked) => setSelectedFiles({ ...selectedFiles, tokens: checked })}
+                    label="Tokens (color, size, opacity and fonts)"
+                    layer="layer-3"
+                  />
+                  <Checkbox
+                    checked={selectedFiles.brand}
+                    onChange={(checked) => setSelectedFiles({ ...selectedFiles, brand: checked })}
+                    label="Theme (palettes, layers, and dimensions)"
+                    layer="layer-3"
+                  />
+                  <Checkbox
+                    checked={selectedFiles.uikit}
+                    onChange={(checked) => setSelectedFiles({ ...selectedFiles, uikit: checked })}
+                    label="UI kit (components)"
+                    layer="layer-3"
+                  />
+                  <Checkbox
+                    checked={selectedFiles.manifest}
+                    onChange={(checked) =>
+                      setSelectedFiles({ ...selectedFiles, manifest: checked })
+                    }
+                    label="Manifest (subset for tooling)"
+                    layer="layer-3"
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* CSS Variables Group */}
-            <div style={{ paddingTop: '12px', borderTop: '1px solid var(--modal-border-color)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <Checkbox
-                checked={allCssSelected}
-                indeterminate={someCssSelected && !allCssSelected}
-                onChange={handleCssAllChange}
-                label="CSS variables"
-                layer="layer-3"
-              />
-              <div style={{ marginLeft: '26px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {/* CSS Variables Group */}
+              <div
+                style={{
+                  paddingTop: '12px',
+                  borderTop: '1px solid var(--modal-border-color)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
                 <Checkbox
-                  checked={selectedFiles.cssSpecific}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, cssSpecific: checked })}
-                  label="Fully namespaced CSS"
+                  checked={allCssSelected}
+                  indeterminate={someCssSelected && !allCssSelected}
+                  onChange={handleCssAllChange}
+                  label="CSS variables"
                   layer="layer-3"
                 />
-                <Checkbox
-                  checked={selectedFiles.cssScoped}
-                  onChange={(checked) => setSelectedFiles({ ...selectedFiles, cssScoped: checked })}
-                  label="Cascading (scoped) CSS"
-                  layer="layer-3"
-                />
+                <div
+                  style={{
+                    marginLeft: '26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                  }}
+                >
+                  <Checkbox
+                    checked={selectedFiles.cssSpecific}
+                    onChange={(checked) =>
+                      setSelectedFiles({ ...selectedFiles, cssSpecific: checked })
+                    }
+                    label="Fully namespaced CSS"
+                    layer="layer-3"
+                  />
+                  <Checkbox
+                    checked={selectedFiles.cssScoped}
+                    onChange={(checked) =>
+                      setSelectedFiles({ ...selectedFiles, cssScoped: checked })
+                    }
+                    label="Cascading (scoped) CSS"
+                    layer="layer-3"
+                  />
+                </div>
               </div>
             </div>
-          </div>
           )}
 
           {mode === 'test-files' && (
@@ -292,11 +368,11 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
                 items={Object.keys(devTestFilesMap)
                   .sort()
                   .map((path) => {
-                    const filename = path.split('/').pop() || '';
+                    const filename = path.split('/').pop() || ''
                     return {
                       value: path,
                       label: toSentenceCase(filename),
-                    };
+                    }
                   })}
                 value={selectedTestFile}
                 onChange={setSelectedTestFile}
@@ -310,4 +386,3 @@ export function ExportSelectionModal({ show, onExport, onCancel, onExportToGithu
     />
   )
 }
-

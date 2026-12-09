@@ -1,6 +1,6 @@
 /**
  * JSON Export Utility
- * 
+ *
  * Converts current CSS variables back to JSON structure matching
  * the original tokens.json, brand.json, and uikit.json files.
  */
@@ -16,7 +16,11 @@ import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
 import packageJson from '../../../package.json'
 import { getVarsStore } from '../store/varsStore'
-import { validateTokensJson, validateBrandJson, validateUIKitJson } from '../utils/validateJsonSchemas'
+import {
+  validateTokensJson,
+  validateBrandJson,
+  validateUIKitJson,
+} from '../utils/validateJsonSchemas'
 import {
   EXPORT_FILENAME_TOKENS,
   EXPORT_FILENAME_BRAND,
@@ -52,25 +56,25 @@ function getAllCssVars(): Record<string, string> {
   // Also check computed styles for any we might have missed
   const computed = getComputedStyle(root)
   const allComputed = Array.from(document.styleSheets)
-    .flatMap(sheet => {
+    .flatMap((sheet) => {
       try {
         return Array.from(sheet.cssRules)
       } catch {
         return []
       }
     })
-    .filter(rule => rule instanceof CSSStyleRule)
-    .flatMap(rule => {
+    .filter((rule) => rule instanceof CSSStyleRule)
+    .flatMap((rule) => {
       const styleRule = rule as CSSStyleRule
       return Array.from(styleRule.style)
-        .filter(prop => prop.startsWith('--recursica_'))
-        .map(prop => prop)
+        .filter((prop) => prop.startsWith('--recursica_'))
+        .map((prop) => prop)
     })
 
-  allComputed.forEach(name => allVarNames.add(name))
+  allComputed.forEach((name) => allVarNames.add(name))
 
   // Read each variable using readCssVar (checks inline first, then computed)
-  allVarNames.forEach(varName => {
+  allVarNames.forEach((varName) => {
     const value = readCssVar(varName)
     if (value) {
       vars[varName] = value
@@ -108,14 +112,13 @@ function cssVarToBrandRef(cssVar: string): string | null {
   return `{brand.${parts.join('.')}}`
 }
 
-
 /**
  * Converts a CSS value to JSON value format
  */
 function cssValueToJsonValue(
   cssValue: string,
   type: string,
-  tokenIndex: ReturnType<typeof buildTokenIndex>
+  tokenIndex: ReturnType<typeof buildTokenIndex>,
 ): any {
   if (!cssValue) return undefined
 
@@ -212,11 +215,11 @@ export function exportTokensJson(): object {
         decorations: {},
         'letter-spacings': {},
         'line-heights': {},
-        styles: {}
+        styles: {},
       },
       sizes: {},
-      opacities: {}
-    }
+      opacities: {},
+    },
   }
 
   // Export all tokens from store state (more reliable than CSS vars)
@@ -255,7 +258,7 @@ export function exportTokensJson(): object {
 
       result.tokens.sizes[key] = {
         $type: 'dimension',
-        $value: jsonValue
+        $value: jsonValue,
       }
     }
   })
@@ -291,7 +294,7 @@ export function exportTokensJson(): object {
       }
 
       // Export color levels in proper order: 000, 050, then 100-1000
-      const levelKeys = Object.keys(scale).filter(key => key !== 'alias')
+      const levelKeys = Object.keys(scale).filter((key) => key !== 'alias')
       const sortedLevels = levelKeys.sort((a, b) => {
         // Sort: 000, 050, then numeric order (100, 200, ... 1000)
         if (a === '000') return -1
@@ -314,7 +317,7 @@ export function exportTokensJson(): object {
           const liveValue = vars[cssVarName]
           result.tokens.colors[scaleKey][level] = {
             $type: 'color',
-            $value: liveValue || colorToken.$value
+            $value: liveValue || colorToken.$value,
           }
         }
       })
@@ -339,7 +342,13 @@ export function exportTokensJson(): object {
       let jsonValue: number
       if (liveValue != null) {
         const num = parseFloat(liveValue)
-        jsonValue = Number.isFinite(num) ? (num <= 1 ? num : num / 100) : (typeof tokenValue === 'number' ? tokenValue : Number(tokenValue))
+        jsonValue = Number.isFinite(num)
+          ? num <= 1
+            ? num
+            : num / 100
+          : typeof tokenValue === 'number'
+            ? tokenValue
+            : Number(tokenValue)
       } else if (typeof tokenValue === 'number') {
         // Ensure it's normalized 0-1
         jsonValue = tokenValue <= 1 ? tokenValue : tokenValue / 100
@@ -353,7 +362,7 @@ export function exportTokensJson(): object {
 
       result.tokens.opacities[key] = {
         $type: 'number',
-        $value: jsonValue
+        $value: jsonValue,
       }
     }
   })
@@ -390,7 +399,7 @@ export function exportTokensJson(): object {
         if (jsonValue.value != null && Number.isFinite(jsonValue.value)) {
           result.tokens.font.sizes[key] = {
             $type: 'dimension',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
@@ -416,7 +425,7 @@ export function exportTokensJson(): object {
         if (Number.isFinite(jsonValue)) {
           result.tokens.font.weights[key] = {
             $type: 'number',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
@@ -432,9 +441,12 @@ export function exportTokensJson(): object {
     // We inject them back at export time so the round-trip is lossless.
     const fontVariantsMap: Record<string, any[]> = storeTokens.font?.fontVariants || {}
 
-    if (Object.keys(originalTypefaces).length > 0 || Object.keys(storeTokens.font.typefaces || {}).length > 0) {
+    if (
+      Object.keys(originalTypefaces).length > 0 ||
+      Object.keys(storeTokens.font.typefaces || {}).length > 0
+    ) {
       result.tokens.font.typefaces = {
-        $type: 'fontFamily'
+        $type: 'fontFamily',
       }
 
       // The store decides WHICH typefaces exist: syncFontsToTokens rebuilds this group from the
@@ -447,14 +459,14 @@ export function exportTokensJson(): object {
       const storeTypefaceKeys = [
         ...Object.keys(storeTokens.font.typefaces || {}),
         ...Object.keys(storeTokens.font.typeface || {}),
-      ].filter(k => k !== '$type')
+      ].filter((k) => k !== '$type')
 
       // Falling back to the original is only correct when the store has no typeface group at all
       // — the font list never synced. An empty group after a sync means the fonts really are gone.
       const allTypefaceKeys = new Set(
         storeTypefaceKeys.length > 0
           ? storeTypefaceKeys
-          : Object.keys(originalTypefaces).filter(k => k !== '$type')
+          : Object.keys(originalTypefaces).filter((k) => k !== '$type'),
       )
 
       allTypefaceKeys.forEach((key) => {
@@ -497,10 +509,16 @@ export function exportTokensJson(): object {
         const fontNameFromValue: string = (() => {
           const v = exportedTypeface.$value
           if (Array.isArray(v) && v.length > 0) return String(v[0]).toLowerCase()
-          if (typeof v === 'string') return v.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase()
+          if (typeof v === 'string')
+            return v
+              .split(',')[0]
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .toLowerCase()
           return key.toLowerCase()
         })()
-        const runtimeVariants = fontVariantsMap[fontNameFromValue] || fontVariantsMap[key.toLowerCase()]
+        const runtimeVariants =
+          fontVariantsMap[fontNameFromValue] || fontVariantsMap[key.toLowerCase()]
         if (runtimeVariants && runtimeVariants.length > 0) {
           if (!exportedTypeface.$extensions) exportedTypeface.$extensions = {}
           exportedTypeface.$extensions.variants = runtimeVariants
@@ -559,7 +577,7 @@ export function exportTokensJson(): object {
     caseEntries.forEach(([key, value]) => {
       result.tokens.font.cases[key] = {
         $type: 'string',
-        $value: value
+        $value: value,
       }
     })
 
@@ -598,12 +616,13 @@ export function exportTokensJson(): object {
     decorationEntries.forEach(([key, value]) => {
       result.tokens.font.decorations[key] = {
         $type: 'string',
-        $value: value
+        $value: value,
       }
     })
 
     // Font letter-spacings: $type: "dimension" with {value, unit:'em'} object
-    const fontLetterSpacings = storeTokens.font['letter-spacings'] || storeTokens.font['letter-spacing'] || {}
+    const fontLetterSpacings =
+      storeTokens.font['letter-spacings'] || storeTokens.font['letter-spacing'] || {}
     Object.keys(fontLetterSpacings).forEach((key) => {
       const token = fontLetterSpacings[key]
       if (!token || typeof token !== 'object') return
@@ -627,14 +646,15 @@ export function exportTokensJson(): object {
         if (Number.isFinite(jsonValue.value)) {
           result.tokens.font['letter-spacings'][key] = {
             $type: 'dimension',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
     })
 
     // Font line-heights: $type: "dimension" with {value, unit:'em'} object
-    const fontLineHeights = storeTokens.font['line-heights'] || storeTokens.font['line-height'] || {}
+    const fontLineHeights =
+      storeTokens.font['line-heights'] || storeTokens.font['line-height'] || {}
     Object.keys(fontLineHeights).forEach((key) => {
       const token = fontLineHeights[key]
       if (!token || typeof token !== 'object') return
@@ -658,7 +678,7 @@ export function exportTokensJson(): object {
         if (Number.isFinite(jsonValue.value)) {
           result.tokens.font['line-heights'][key] = {
             $type: 'dimension',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
@@ -666,15 +686,24 @@ export function exportTokensJson(): object {
   }
 
   // Remove empty sections (but preserve order)
-  if (result.tokens.colors && Object.keys(result.tokens.colors).length === 0) delete result.tokens.colors
+  if (result.tokens.colors && Object.keys(result.tokens.colors).length === 0)
+    delete result.tokens.colors
   // Don't delete typefaces if it has $type (it's a special structure)
-  if (result.tokens.font.typefaces && !result.tokens.font.typefaces.$type && Object.keys(result.tokens.font.typefaces).length === 0) delete result.tokens.font.typefaces
+  if (
+    result.tokens.font.typefaces &&
+    !result.tokens.font.typefaces.$type &&
+    Object.keys(result.tokens.font.typefaces).length === 0
+  )
+    delete result.tokens.font.typefaces
   if (Object.keys(result.tokens.font.sizes).length === 0) delete result.tokens.font.sizes
   if (Object.keys(result.tokens.font.weights).length === 0) delete result.tokens.font.weights
   if (Object.keys(result.tokens.font.cases).length === 0) delete result.tokens.font.cases
-  if (Object.keys(result.tokens.font.decorations).length === 0) delete result.tokens.font.decorations
-  if (Object.keys(result.tokens.font['letter-spacings']).length === 0) delete result.tokens.font['letter-spacings']
-  if (Object.keys(result.tokens.font['line-heights']).length === 0) delete result.tokens.font['line-heights']
+  if (Object.keys(result.tokens.font.decorations).length === 0)
+    delete result.tokens.font.decorations
+  if (Object.keys(result.tokens.font['letter-spacings']).length === 0)
+    delete result.tokens.font['letter-spacings']
+  if (Object.keys(result.tokens.font['line-heights']).length === 0)
+    delete result.tokens.font['line-heights']
   if (Object.keys(result.tokens.font.styles).length === 0) delete result.tokens.font.styles
   if (Object.keys(result.tokens.font).length === 0) delete result.tokens.font
   if (Object.keys(result.tokens.sizes).length === 0) delete result.tokens.sizes
@@ -691,8 +720,8 @@ export function exportTokensJson(): object {
   result.$extensions = {
     'recursica.metadata': {
       exportedAt: new Date().toISOString(),
-      version: packageJson.version
-    }
+      version: packageJson.version,
+    },
   }
 
   // Validate the exported JSON before returning
@@ -712,19 +741,37 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
 
     let normalized = obj
       // Fix malformed: {brand.palettes.core.white} / core.black -> semantic contrast keys
-      .replace(/\{brand\.palettes\.core\.white\}/g, '{brand.palettes.core-colors.low-contrast.tone}')
-      .replace(/\{brand\.palettes\.core\.black\}/g, '{brand.palettes.core-colors.high-contrast.tone}')
+      .replace(
+        /\{brand\.palettes\.core\.white\}/g,
+        '{brand.palettes.core-colors.low-contrast.tone}',
+      )
+      .replace(
+        /\{brand\.palettes\.core\.black\}/g,
+        '{brand.palettes.core-colors.high-contrast.tone}',
+      )
       // Fix malformed references: {brand.palettes.palette.2.000.on.tone} -> {brand.palettes.palette-2.000.color.on-tone}
-      .replace(/{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.on\.tone}/g, '{brand.palettes.palette-$1.$2.color.on-tone}')
-      .replace(/{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.tone}/g, '{brand.palettes.palette-$1.$2.color.tone}')
+      .replace(
+        /{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.on\.tone}/g,
+        '{brand.palettes.palette-$1.$2.color.on-tone}',
+      )
+      .replace(
+        /{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.tone}/g,
+        '{brand.palettes.palette-$1.$2.color.tone}',
+      )
       // Fix refs missing .color: {brand.palettes.X.600.tone} -> {brand.palettes.X.600.color.tone}
-      .replace(/\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g, '{brand.palettes.$1.$2.color.tone}')
-      .replace(/\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g, '{brand.palettes.$1.$2.color.on-tone}')
+      .replace(
+        /\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
+        '{brand.palettes.$1.$2.color.tone}',
+      )
+      .replace(
+        /\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
+        '{brand.palettes.$1.$2.color.on-tone}',
+      )
       // Fix spurious .color. subgroup in core-colors refs: core-colors entries are flat
       // (alert.tone) not nested (alert.color.tone). Strip the invalid .color. intermediary.
       .replace(
         /\{(brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.[^.}]+)\.color\.(tone|on-tone|interactive)\}/g,
-        '{$1.$2}'
+        '{$1.$2}',
       )
       // Fix malformed token references: {tokens.colors.scale.01-100} -> {tokens.colors.scale-01.100}
       .replace(/{tokens\.colors\.scale\.(\d+)-(\d{3,4})}/g, '{tokens.colors.scale-$1.$2}')
@@ -734,53 +781,75 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
       .replace(
         /\{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)\}/g,
         (_, mode, leaf) => {
-          if (leaf === 'black') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
-          if (leaf === 'white') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
+          if (leaf === 'black')
+            return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
+          if (leaf === 'white')
+            return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
           return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
-        }
+        },
       )
       // Then catch the theme-agnostic form.
-      .replace(
-        /\{brand\.palettes\.core-colors\.([a-z0-9-]+)\}/g,
-        (_, leaf) => {
-          if (leaf === 'black') return '{brand.palettes.core-colors.high-contrast.tone}'
-          if (leaf === 'white') return '{brand.palettes.core-colors.low-contrast.tone}'
-          return `{brand.palettes.core-colors.${leaf}.tone}`
-        }
-      )
+      .replace(/\{brand\.palettes\.core-colors\.([a-z0-9-]+)\}/g, (_, leaf) => {
+        if (leaf === 'black') return '{brand.palettes.core-colors.high-contrast.tone}'
+        if (leaf === 'white') return '{brand.palettes.core-colors.low-contrast.tone}'
+        return `{brand.palettes.core-colors.${leaf}.tone}`
+      })
       // Fix theme-qualified palettes.core.* (no hyphen) → palettes.core-colors.*.tone
-      .replace(
-        /\{brand\.modes\.(light|dark)\.palettes\.core\.([a-z0-9-]+)\}/g,
-        (_, mode, leaf) => {
-          if (leaf === 'black') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
-          if (leaf === 'white') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
-          return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
-        }
-      )
+      .replace(/\{brand\.modes\.(light|dark)\.palettes\.core\.([a-z0-9-]+)\}/g, (_, mode, leaf) => {
+        if (leaf === 'black')
+          return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
+        if (leaf === 'white')
+          return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
+        return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
+      })
       // Fix bare shortcut refs {brand.palettes.white} / {brand.palettes.black}
-      .replace(
-        /\{brand\.palettes\.(white|black)\}/g,
-        (_, leaf) => leaf === 'black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'
+      .replace(/\{brand\.palettes\.(white|black)\}/g, (_, leaf) =>
+        leaf === 'black'
+          ? '{brand.palettes.core-colors.high-contrast.tone}'
+          : '{brand.palettes.core-colors.low-contrast.tone}',
       )
-
 
     if (stripThemes) {
       normalized = normalized
         // Core-colors: normalize to theme-agnostic semantic keys
-        .replace(/{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g, (_, _mode, leaf, suffix) => {
-          const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
-          return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
-        })
-        .replace(/{brand\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g, (_, _mode, leaf, suffix) => {
-          const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
-          return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
-        })
+        .replace(
+          /{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
+          (_, _mode, leaf, suffix) => {
+            const sem =
+              leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
+            return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
+          },
+        )
+        .replace(
+          /{brand\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
+          (_, _mode, leaf, suffix) => {
+            const sem =
+              leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
+            return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
+          },
+        )
         // Core-black/core-white: normalize to semantic contrast keys
-        .replace(/{brand\.modes\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) => (which === 'core-black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'))
-        .replace(/{brand\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) => (which === 'core-black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'))
+        .replace(
+          /{brand\.modes\.(light|dark)\.palettes\.(core-white|core-black)}/g,
+          (_, _mode, which) =>
+            which === 'core-black'
+              ? '{brand.palettes.core-colors.high-contrast.tone}'
+              : '{brand.palettes.core-colors.low-contrast.tone}',
+        )
+        .replace(/{brand\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) =>
+          which === 'core-black'
+            ? '{brand.palettes.core-colors.high-contrast.tone}'
+            : '{brand.palettes.core-colors.low-contrast.tone}',
+        )
         // Already short form: {brand.palettes.core-black} / core-white -> semantic keys
-        .replace(/\{brand\.palettes\.core-black\}/g, '{brand.palettes.core-colors.high-contrast.tone}')
-        .replace(/\{brand\.palettes\.core-white\}/g, '{brand.palettes.core-colors.low-contrast.tone}')
+        .replace(
+          /\{brand\.palettes\.core-black\}/g,
+          '{brand.palettes.core-colors.high-contrast.tone}',
+        )
+        .replace(
+          /\{brand\.palettes\.core-white\}/g,
+          '{brand.palettes.core-colors.low-contrast.tone}',
+        )
         // Remove theme from all other palette references
         .replace(/{brand\.modes\.(light|dark)\.palettes\./g, '{brand.palettes.')
         .replace(/{brand\.(light|dark)\.palettes\./g, '{brand.palettes.')
@@ -821,41 +890,51 @@ function normalizeUIKitBrandReferences(obj: any, currentPath: string = ''): any 
       // ── Layer element text path: cssVarToRef flattens `text.color` into `text-color` ──
       // Fix: {brand.layers.layer-N.elements.text-color} → {brand.layers.layer-N.elements.text.color}
       // Also handles theme-qualified variants that haven't been stripped yet
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.text-(color|warning|success|alert)}/g,
-        '{brand.layers.$1.elements.text.$2}')
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.text-(color|warning|success|alert)}/g,
+        '{brand.layers.$1.elements.text.$2}',
+      )
       // ── Layer element interactive path: cssVarToRef flattens `interactive.tone` into `interactive-tone` ──
       // Fix: {brand.layers.layer-N.elements.interactive-tone} → {brand.layers.layer-N.elements.interactive.tone}
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.interactive-(tone|tone-hover|on-tone|on-tone-hover)}/g,
-        '{brand.layers.$1.elements.interactive.$2}')
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.interactive-(tone|tone-hover|on-tone|on-tone-hover)}/g,
+        '{brand.layers.$1.elements.interactive.$2}',
+      )
       // ── Core palette path: cssVarToRef flattens `core-colors` into `core` ──
       // Fix: {brand.palettes.core.black.tone} → {brand.palettes.core-colors.high-contrast.tone}
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.palettes\.core\.([a-z0-9-]+)(?:\.(tone|on-tone))?}/g,
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core\.([a-z0-9-]+)(?:\.(tone|on-tone))?}/g,
         (_, leaf, suffix) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}${suffix ? '.' + suffix : '.tone'}}`
-        })
+        },
+      )
       // ── Core-colors toneless: ensure `.tone` suffix and semantic keys ──
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.([a-z0-9-]+)}/g,
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.([a-z0-9-]+)}/g,
         (_, leaf) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}.tone}`
-        })
+        },
+      )
       // ── Core-colors spurious .color. subgroup: alert.color.tone → alert.tone ──
       .replace(
         /\{(brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.[^.}]+)\.color\.(tone|on-tone|interactive)\}/g,
-        '{$1.$2}'
+        '{$1.$2}',
       )
       // ── Palette refs missing .color. segment ──
-      .replace(/\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
-        '{brand.palettes.$1.$2.color.tone}')
-      .replace(/\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
-        '{brand.palettes.$1.$2.color.on-tone}')
+      .replace(
+        /\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
+        '{brand.palettes.$1.$2.color.tone}',
+      )
+      .replace(
+        /\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
+        '{brand.palettes.$1.$2.color.on-tone}',
+      )
       // ── Remove theme prefix from all brand references ──
       .replace(/{brand\.modes\.(light|dark)\./g, '{brand.')
       // ── Remove theme prefix from all ui-kit references ──
       .replace(/{ui-kit\.modes\.(light|dark)\./g, '{ui-kit.')
-
-
 
     return normalized
   }
@@ -899,15 +978,17 @@ function ensurePaletteDefaults(result: any): void {
 
     for (const paletteKey of Object.keys(palettes)) {
       if (paletteKey === 'core-colors') continue
-      
+
       const palette = palettes[paletteKey]
       if (!palette || typeof palette !== 'object') continue
 
       let step = steps[paletteKey] || (paletteKey === 'neutral' ? '050' : '500')
-      
+
       // Ensure the step actually exists in the palette; if not, pick the closest or any available step
       if (!palette[step]) {
-        const availableSteps = Object.keys(palette).filter(k => !k.startsWith('$') && k !== 'default')
+        const availableSteps = Object.keys(palette).filter(
+          (k) => !k.startsWith('$') && k !== 'default',
+        )
         if (availableSteps.length > 0) {
           // Try to find the closest step to 500, or just pick the first one
           availableSteps.sort((a, b) => Math.abs(parseInt(a) - 500) - Math.abs(parseInt(b) - 500))
@@ -931,7 +1012,13 @@ function ensurePaletteDefaults(result: any): void {
 
       const color = palette.default?.color
       if (!color || typeof color !== 'object') {
-        palette.default = { color: { $type: 'color', tone: { $type: 'color', $value: toneRef }, 'on-tone': { $type: 'color', $value: onToneRef } } }
+        palette.default = {
+          color: {
+            $type: 'color',
+            tone: { $type: 'color', $value: toneRef },
+            'on-tone': { $type: 'color', $value: onToneRef },
+          },
+        }
         continue
       }
 
@@ -939,13 +1026,17 @@ function ensurePaletteDefaults(result: any): void {
         color.tone = { $type: 'color', $value: toneRef }
       }
       const toneValue = color.tone.$value
-      const stepMatch = typeof toneValue === 'string' ? toneValue.match(/\.(?:neutral|palette-\d+)\.(\d{3,4})\.color\.tone/) : null
+      const stepMatch =
+        typeof toneValue === 'string'
+          ? toneValue.match(/\.(?:neutral|palette-\d+)\.(\d{3,4})\.color\.tone/)
+          : null
       const resolvedStep = stepMatch ? stepMatch[1] : step
 
       if (!color['on-tone'] || typeof color['on-tone'] !== 'object') {
-        const baseRef = typeof toneValue === 'string' && toneValue.startsWith('{')
-          ? toneValue.replace(/\.color\.tone\s*\}$/, '.color.on-tone}')
-          : `{brand.modes.${mode}.palettes.${paletteKey}.${resolvedStep}.color.on-tone}`
+        const baseRef =
+          typeof toneValue === 'string' && toneValue.startsWith('{')
+            ? toneValue.replace(/\.color\.tone\s*\}$/, '.color.on-tone}')
+            : `{brand.modes.${mode}.palettes.${paletteKey}.${resolvedStep}.color.on-tone}`
         color['on-tone'] = { $type: 'color', $value: baseRef }
       }
 
@@ -958,8 +1049,6 @@ function ensurePaletteDefaults(result: any): void {
     }
   }
 }
-
-
 
 /**
  * Ensures all palette tone/on-tone tokens have the required DTCG $type: "color" property.
@@ -1082,9 +1171,9 @@ export function exportBrandJson(): object {
       $extensions: {
         'recursica.metadata': {
           exportedAt: new Date().toISOString(),
-          version: packageJson.version
-        }
-      }
+          version: packageJson.version,
+        },
+      },
     }
   }
 
@@ -1106,13 +1195,18 @@ export function exportBrandJson(): object {
     if (!obj || typeof obj !== 'object') return
     const themesBlock = obj.modes || obj
     if (!themesBlock || typeof themesBlock !== 'object') return
-    
+
     const walkAndInjectTheme = (node: any, mode: string) => {
       if (!node || typeof node !== 'object') return
       for (const key in node) {
         const val = node[key]
         if (typeof val === 'string') {
-          if (val.startsWith('{brand.') && !val.startsWith('{brand.modes.') && !val.startsWith('{brand.dimensions.') && !val.startsWith('{brand.typography.')) {
+          if (
+            val.startsWith('{brand.') &&
+            !val.startsWith('{brand.modes.') &&
+            !val.startsWith('{brand.dimensions.') &&
+            !val.startsWith('{brand.typography.')
+          ) {
             node[key] = val.replace('{brand.', `{brand.modes.${mode}.`)
           }
         } else if (typeof val === 'object') {
@@ -1127,7 +1221,7 @@ export function exportBrandJson(): object {
         }
       }
     }
-    
+
     for (const mode of ['light', 'dark']) {
       if (themesBlock[mode]) {
         walkAndInjectTheme(themesBlock[mode], mode)
@@ -1145,9 +1239,9 @@ export function exportBrandJson(): object {
     $extensions: {
       'recursica.metadata': {
         exportedAt: new Date().toISOString(),
-        version: packageJson.version
-      }
-    }
+        version: packageJson.version,
+      },
+    },
   }
 
   // Validate the exported JSON before returning
@@ -1215,9 +1309,9 @@ export function exportUIKitJson(): object {
       $extensions: {
         'recursica.metadata': {
           exportedAt: new Date().toISOString(),
-          version: packageJson.version
-        }
-      }
+          version: packageJson.version,
+        },
+      },
     }
   }
 
@@ -1239,12 +1333,27 @@ export function exportUIKitJson(): object {
   const walkAndConvertFonts = (obj: any) => {
     if (!obj || typeof obj !== 'object') return
     for (const key in obj) {
-      if (key === 'text-decoration' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
+      if (
+        key === 'text-decoration' &&
+        obj[key]?.$value &&
+        typeof obj[key].$value === 'string' &&
+        !obj[key].$value.startsWith('{')
+      ) {
         obj[key].$value = `{tokens.font.decorations.${obj[key].$value}}`
-      } else if (key === 'text-transform' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
+      } else if (
+        key === 'text-transform' &&
+        obj[key]?.$value &&
+        typeof obj[key].$value === 'string' &&
+        !obj[key].$value.startsWith('{')
+      ) {
         const val = obj[key].$value === 'none' ? 'original' : obj[key].$value
         obj[key].$value = `{tokens.font.cases.${val}}`
-      } else if (key === 'font-style' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
+      } else if (
+        key === 'font-style' &&
+        obj[key]?.$value &&
+        typeof obj[key].$value === 'string' &&
+        !obj[key].$value.startsWith('{')
+      ) {
         obj[key].$value = `{tokens.font.styles.${obj[key].$value}}`
       } else if (typeof obj[key] === 'object') {
         walkAndConvertFonts(obj[key])
@@ -1260,16 +1369,13 @@ export function exportUIKitJson(): object {
   // matches the shape of the source rather than re-inflating it.
   const normalized = collapseLayers(normalizedFull)
 
-
-
-
   // Add metadata with export timestamp (DTCG-compliant: use $extensions.recursica.metadata)
   normalized.$extensions = {
     ...((normalized.$extensions as Record<string, unknown>) ?? {}),
     'recursica.metadata': {
       exportedAt: new Date().toISOString(),
-      version: packageJson.version
-    }
+      version: packageJson.version,
+    },
   }
 
   // Validate the exported JSON before returning
@@ -1379,7 +1485,7 @@ function parseCssVarName(varName: string): {
         layer,
         baseName,
         hasTheme: true,
-        hasLayer: true
+        hasLayer: true,
       }
     }
 
@@ -1391,7 +1497,7 @@ function parseCssVarName(varName: string): {
       layer: null,
       baseName,
       hasTheme: true,
-      hasLayer: false
+      hasLayer: false,
     }
   }
 
@@ -1409,7 +1515,7 @@ function parseCssVarName(varName: string): {
       layer,
       baseName,
       hasTheme: false,
-      hasLayer: true
+      hasLayer: true,
     }
   }
 
@@ -1419,7 +1525,7 @@ function parseCssVarName(varName: string): {
     layer: null,
     baseName: varName,
     hasTheme: false,
-    hasLayer: false
+    hasLayer: false,
   }
 }
 
@@ -1489,11 +1595,13 @@ function convertKeyHyphensToUnderscores(varName: string): string {
       'variants-styles-',
       'variants-sizes-',
       'field-',
-      'form-'
+      'form-',
     ]
 
     for (const ending of knownPathEndings) {
-      const pattern = new RegExp(`^(--recursica_ui-kit_.+?-${ending.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(.+)$`)
+      const pattern = new RegExp(
+        `^(--recursica_ui-kit_.+?-${ending.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(.+)$`,
+      )
       const match = varName.match(pattern)
       if (match) {
         const prefix = match[1]
@@ -1507,7 +1615,8 @@ function convertKeyHyphensToUnderscores(varName: string): string {
     // and convert hyphens to underscores in it
     // This handles cases like: --recursica_ui-kit_globals_icon_style
     const parts = varName.split('-')
-    if (parts.length > 4) { // At least: --, recursica, ui, kit, ...
+    if (parts.length > 4) {
+      // At least: --, recursica, ui, kit, ...
       // Keep prefix up to and including the second-to-last segment
       const prefixParts = parts.slice(0, -1)
       const lastPart = parts[parts.length - 1]
@@ -1532,9 +1641,7 @@ function convertKeyHyphensToUnderscores(varName: string): string {
 /**
  * Groups CSS variables by theme and layer for scoped export
  */
-function groupVarsByThemeAndLayer(
-  vars: Array<[string, string]>
-): {
+function groupVarsByThemeAndLayer(vars: Array<[string, string]>): {
   byTheme: Map<'light' | 'dark', Array<[string, string]>> // [baseName, value] - only vars with theme but no layer
   byLayer: Map<string, Array<[string, string]>> // [baseName, value] - only vars with layer but no theme
   byThemeAndLayer: Map<string, Map<string, Array<[string, string]>>> // [theme][layer] -> [baseName, value] - vars with both
@@ -1584,12 +1691,13 @@ function groupVarsByThemeAndLayer(
  * Exports CSS stylesheet - can export specific, scoped, or both
  * Returns an object with 'specific' and/or 'scoped' CSS strings
  */
-export function exportCssStylesheet(options: { specific?: boolean; scoped?: boolean } = { specific: true, scoped: true }): { specific?: string; scoped?: string } {
+export function exportCssStylesheet(
+  options: { specific?: boolean; scoped?: boolean } = { specific: true, scoped: true },
+): { specific?: string; scoped?: string } {
   const vars = getAllCssVars()
 
   // Filter to only --recursica_ variables
-  const allRecursicaVars = Object.entries(vars)
-    .filter(([name]) => name.startsWith('--recursica_'))
+  const allRecursicaVars = Object.entries(vars).filter(([name]) => name.startsWith('--recursica_'))
 
   // Group by category: tokens, brand, ui-kit
   const tokensVars: Array<[string, string]> = []
@@ -1671,7 +1779,7 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
       // Convert kebab-case to Title Case for display
       const displayName = componentName
         .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ')
       components.add(displayName)
     }
@@ -1684,7 +1792,7 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
       // Convert kebab-case to Title Case
       const displayFamily = family
         .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ')
       colorFamilies.add(displayFamily)
     }
@@ -1944,10 +2052,19 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
  *
  * Before validation, color scale keys are compacted to sequential numbering
  */
-export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boolean; uikit?: boolean; manifest?: boolean; cssSpecific?: boolean; cssScoped?: boolean } = { tokens: true, brand: true, uikit: true }): Promise<void> {
+export async function downloadJsonFiles(
+  files: {
+    tokens?: boolean
+    brand?: boolean
+    uikit?: boolean
+    manifest?: boolean
+    cssSpecific?: boolean
+    cssScoped?: boolean
+  } = { tokens: true, brand: true, uikit: true },
+): Promise<void> {
   const rawTokens = exportTokensJson()
-  const rawBrand  = exportBrandJson()
-  const rawUikit  = exportUIKitJson()
+  const rawBrand = exportBrandJson()
+  const rawUikit = exportUIKitJson()
 
   // recursica_manifest.json travels with the other three and is assumed to share their
   // version, so every file in one export call is stamped with the same exportedAt instant
@@ -1961,10 +2078,16 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
   let rawManifest: object | undefined
   if (files.manifest) {
     try {
-      rawManifest = exportManifestJson(rawTokens as JsonLike, rawBrand as JsonLike, rawUikit as JsonLike)
+      rawManifest = exportManifestJson(
+        rawTokens as JsonLike,
+        rawBrand as JsonLike,
+        rawUikit as JsonLike,
+      )
       ;(rawManifest as JsonLike).$extensions['recursica.metadata'].exportedAt = exportedAt
     } catch (error) {
-      throw new Error(`Cannot export manifest.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export manifest.json: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
   }
 
@@ -1975,7 +2098,9 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
     try {
       validateTokensJson(rawTokens as JsonLike)
     } catch (error) {
-      throw new Error(`Cannot export tokens.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export tokens.json: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
     selectedFiles.push({ content: rawTokens, filename: EXPORT_FILENAME_TOKENS, isJson: true })
   }
@@ -1984,7 +2109,9 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
     try {
       validateBrandJson(rawBrand as JsonLike)
     } catch (error) {
-      throw new Error(`Cannot export brand.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export brand.json: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
     selectedFiles.push({ content: rawBrand, filename: EXPORT_FILENAME_BRAND, isJson: true })
   }
@@ -1993,7 +2120,9 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
     try {
       validateUIKitJson(rawUikit as JsonLike)
     } catch (error) {
-      throw new Error(`Cannot export uikit.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export uikit.json: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
     selectedFiles.push({ content: rawUikit, filename: EXPORT_FILENAME_UIKIT, isJson: true })
   }
@@ -2054,4 +2183,3 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
     URL.revokeObjectURL(url)
   }
 }
-

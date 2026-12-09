@@ -4,26 +4,26 @@ import { pathToExportedName, exportedNameToPath, internalNameToPath } from './ex
 describe('pathToExportedName', () => {
   it('produces --recursica_ prefix and underscore-joined path', () => {
     expect(pathToExportedName(['tokens', 'colors', 'scale-02', '500'])).toBe(
-      '--recursica_tokens_colors_scale-02_500'
+      '--recursica_tokens_colors_scale-02_500',
     )
   })
 
   it('handles each namespace prefix', () => {
     expect(pathToExportedName(['tokens', 'sizes', 'sm'])).toBe('--recursica_tokens_sizes_sm')
     expect(pathToExportedName(['brand', 'modes', 'light', 'palettes', 'neutral', '500'])).toBe(
-      '--recursica_brand_modes_light_palettes_neutral_500'
+      '--recursica_brand_modes_light_palettes_neutral_500',
     )
     expect(pathToExportedName(['ui-kit', 'globals', 'form', 'properties', 'label-field-gap'])).toBe(
-      '--recursica_ui-kit_globals_form_properties_label-field-gap'
+      '--recursica_ui-kit_globals_form_properties_label-field-gap',
     )
   })
 
   it('escapes underscore in segment to __', () => {
     expect(pathToExportedName(['ui-kit', 'globals', 'form', 'label_field_gap'])).toBe(
-      '--recursica_ui-kit_globals_form_label__field__gap'
+      '--recursica_ui-kit_globals_form_label__field__gap',
     )
     expect(pathToExportedName(['a', 'key_with_many_underscores', 'c'])).toBe(
-      '--recursica_a_key__with__many__underscores_c'
+      '--recursica_a_key__with__many__underscores_c',
     )
     expect(pathToExportedName(['a', 'b__c', 'd'])).toBe('--recursica_a_b____c_d')
   })
@@ -157,33 +157,23 @@ describe('internalNameToPath', () => {
   })
 
   it('maps brand internal names to path', () => {
-    expect(
-      internalNameToPath('--recursica_brand_palettes_neutral_500_color_tone')
-    ).toEqual(['brand', 'palettes', 'neutral', '500', 'color', 'tone'])
-    expect(
-      internalNameToPath('--recursica_brand_modes_light_palettes_neutral_500_color_tone')
-    ).toEqual([
+    expect(internalNameToPath('--recursica_brand_palettes_neutral_500_color_tone')).toEqual([
       'brand',
-      'modes',
-      'light',
       'palettes',
       'neutral',
       '500',
       'color',
       'tone',
     ])
+    expect(
+      internalNameToPath('--recursica_brand_modes_light_palettes_neutral_500_color_tone'),
+    ).toEqual(['brand', 'modes', 'light', 'palettes', 'neutral', '500', 'color', 'tone'])
   })
 
   it('maps ui-kit internal names to path', () => {
     expect(
-      internalNameToPath('--recursica_ui-kit_globals_form_properties_label-field-gap-horizontal')
-    ).toEqual([
-      'ui-kit',
-      'globals',
-      'form',
-      'properties',
-      'label-field-gap-horizontal',
-    ])
+      internalNameToPath('--recursica_ui-kit_globals_form_properties_label-field-gap-horizontal'),
+    ).toEqual(['ui-kit', 'globals', 'form', 'properties', 'label-field-gap-horizontal'])
   })
 
   it('returns [] for non-recursica names', () => {

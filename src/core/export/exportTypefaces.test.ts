@@ -11,7 +11,9 @@ import { exportTokensJson } from './jsonExport'
 import bundledTokens from '../../../recursica_tokens.json'
 
 // The typefaces shipped in the bundled tokens file — the "original" the export reads for metadata.
-const BUNDLED = Object.keys((bundledTokens as any).tokens.font.typefaces).filter(k => !k.startsWith('$'))
+const BUNDLED = Object.keys((bundledTokens as any).tokens.font.typefaces).filter(
+  (k) => !k.startsWith('$'),
+)
 
 const typeface = (family: string, generic = 'sans-serif') => ({
   $type: 'fontFamily',
@@ -32,7 +34,7 @@ vi.mock('../store/varsStore', () => ({
 
 const exportedTypefaces = () => {
   const out: any = exportTokensJson()
-  return Object.keys(out?.tokens?.font?.typefaces ?? {}).filter(k => !k.startsWith('$'))
+  return Object.keys(out?.tokens?.font?.typefaces ?? {}).filter((k) => !k.startsWith('$'))
 }
 
 describe('typeface export', () => {

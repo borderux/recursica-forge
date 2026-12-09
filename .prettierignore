@@ -1,8 +1,8 @@
 # Generated output
-dist
-coverage
-export
-public
+/dist
+/coverage
+/export
+/public
 **/__screenshots__
 package-lock.json
 CHANGELOG.md
