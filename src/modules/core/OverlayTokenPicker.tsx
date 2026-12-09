@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
-import { updateCssVar } from '../../core/css/updateCssVar'
+import { removeCssVar, updateCssVar } from '../../core/css/updateCssVar'
 import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import Dropdown from '../toolbar/menu/dropdown/Dropdown'
 import { Label } from '../../components/adapters/Label'
@@ -459,7 +459,6 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
             onClick={(e) => {
               e.stopPropagation()
               try {
-                const { removeCssVar } = require('../../core/css/updateCssVar')
                 removeCssVar(overlayColorVar)
                 
                 if (themeJson) {

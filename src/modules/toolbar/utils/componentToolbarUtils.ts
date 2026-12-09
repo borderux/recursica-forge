@@ -5,6 +5,7 @@
 import uikitJson from '../../../../recursica_ui-kit.json'
 import { toCssVarName } from '../../../components/utils/cssVarNames'
 import { getVarsStore } from '../../../core/store/varsStore'
+import { readCssVar } from '../../../core/css/readCssVar'
 
 export interface ComponentVariant {
   propName: string // e.g., "color", "size"
@@ -628,7 +629,6 @@ export function getComponentCssVarsForVariants(
 ): Array<{ cssVar: string; value: string; type: string; prop: ComponentProp }> {
   const structure = parseComponentStructure(componentName)
   const vars: Array<{ cssVar: string; value: string; type: string; prop: ComponentProp }> = []
-  const { readCssVar } = require('../../core/css/readCssVar')
 
   structure.props.forEach(prop => {
     // Skip variant-specific props that don't match selected variants
