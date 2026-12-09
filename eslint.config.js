@@ -26,11 +26,16 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
-    // @eslint-react reimplements the official hooks rules. The official plugin owns them:
-    // it runs the React Compiler's analysis, and @eslint-react's static-components rule
-    // misreads every adapter's `const Component = useComponent(...)` registry lookup as a
-    // component created during render.
+    // @eslint-react reimplements the official hooks rules; the official plugin owns them, as it
+    // runs the React Compiler's analysis.
+    //
+    // static-components is off in both. This codebase gets components from lookups that return
+    // the same component every render — `useComponent(...)` (memoized per kit) and
+    // `iconNameToReactComponent(...)` (a static map) — and the rule reports each one as a
+    // component created during render. @eslint-react/no-nested-component-definitions still
+    // catches the real mistake: a component defined inline inside another.
     rules: {
+      'react-hooks/static-components': 'off',
       '@eslint-react/error-boundaries': 'off',
       '@eslint-react/exhaustive-deps': 'off',
       '@eslint-react/purity': 'off',
@@ -65,6 +70,16 @@ export default defineConfig([
     },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+
+  // Backlog: rules the existing code breaks hundreds of times. They warn while it is cleaned up;
+  // delete each line once its warnings reach zero, so the rule is an error again.
+  {
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': 'warn',
     },
   },
 

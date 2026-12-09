@@ -110,15 +110,12 @@ export default function ElevationControl({
               return match ? parseInt(match[1], 10) : 0
             }
 
-            const getValueLabel = React.useCallback(
-              (value: number) => {
-                const token = tokens[Math.round(value)]
-                if (!token) return 'None'
-                const elevationNum = getElevationNumber(token)
-                return elevationNum === 0 ? 'None' : String(elevationNum)
-              },
-              [tokens],
-            )
+            const getValueLabel = (value: number) => {
+              const token = tokens[Math.round(value)]
+              if (!token) return 'None'
+              const elevationNum = getElevationNumber(token)
+              return elevationNum === 0 ? 'None' : String(elevationNum)
+            }
 
             const minToken = tokens[0]
             const maxToken = tokens[tokens.length - 1]
@@ -176,15 +173,12 @@ export default function ElevationControl({
                 return match ? parseInt(match[1], 10) : 0
               }
 
-              const getValueLabel = React.useCallback(
-                (value: number) => {
-                  const token = tokens[Math.round(value)]
-                  if (!token) return 'None'
-                  const elevationNum = getElevationNumber(token)
-                  return elevationNum === 0 ? 'None' : String(elevationNum)
-                },
-                [tokens],
-              )
+              const getValueLabel = (value: number) => {
+                const token = tokens[Math.round(value)]
+                if (!token) return 'None'
+                const elevationNum = getElevationNumber(token)
+                return elevationNum === 0 ? 'None' : String(elevationNum)
+              }
 
               const minToken = tokens[0]
               const maxToken = tokens[tokens.length - 1]
@@ -239,15 +233,12 @@ export default function ElevationControl({
             return match ? parseInt(match[1], 10) : 0
           }
 
-          const getValueLabel = React.useCallback(
-            (value: number) => {
-              const token = tokens[Math.round(value)]
-              if (!token) return 'None'
-              const elevationNum = getElevationNumber(token)
-              return elevationNum === 0 ? 'None' : String(elevationNum)
-            },
-            [tokens],
-          )
+          const getValueLabel = (value: number) => {
+            const token = tokens[Math.round(value)]
+            if (!token) return 'None'
+            const elevationNum = getElevationNumber(token)
+            return elevationNum === 0 ? 'None' : String(elevationNum)
+          }
 
           const minToken = tokens[0]
           const maxToken = tokens[tokens.length - 1]

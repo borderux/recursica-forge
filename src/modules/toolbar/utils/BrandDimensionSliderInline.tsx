@@ -283,19 +283,6 @@ export default function BrandDimensionSliderInline({
     }
   }
 
-  // Ensure we have valid tokens before rendering
-  if (tokens.length === 0) {
-    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
-  }
-
-  // Ensure selectedIndex is within bounds
-  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-  const minLabel = minToken?.label || 'None'
-  const maxLabel = maxToken?.label || 'Xl'
-
   // Create a function that calculates the value label from the current slider value
   // This ensures it updates when the slider changes
   const getValueLabel = useCallback(
@@ -314,6 +301,19 @@ export default function BrandDimensionSliderInline({
     },
     [tokens],
   )
+
+  // Ensure we have valid tokens before rendering
+  if (tokens.length === 0) {
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
+  }
+
+  // Ensure selectedIndex is within bounds
+  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
+
+  const minToken = tokens[0]
+  const maxToken = tokens[tokens.length - 1]
+  const minLabel = minToken?.label || 'None'
+  const maxLabel = maxToken?.label || 'Xl'
 
   return (
     <Slider

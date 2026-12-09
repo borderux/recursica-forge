@@ -208,11 +208,6 @@ export default function IconGroupToolbar({
   const maxWidthVisible = true
   const maxWidthLabel = groupedPropsConfig?.['max-width']?.label || 'Max width'
 
-  // Check visibility from toolbar config
-  const iconSizeVisible = true || true
-  const iconGapVisible = true || true
-  const closeIconSizeVisible = true
-
   // Get visibility and theme-agnostic CSS vars for logical icon settings
   const showIconConfig = groupedPropsConfig?.['showIcon']
   const iconNameConfig = groupedPropsConfig?.['iconName']
@@ -376,7 +371,7 @@ export default function IconGroupToolbar({
           />
         </div>
       )}
-      {isShowIconActive && iconSizeVar && iconSizeVisible && (
+      {isShowIconActive && iconSizeVar && (
         <div className="icon-group-control">
           <BrandDimensionSliderInline
             targetCssVar={iconSizeVar}
@@ -386,7 +381,7 @@ export default function IconGroupToolbar({
           />
         </div>
       )}
-      {closeIconSizeVar && closeIconSizeVisible && (
+      {closeIconSizeVar && (
         <div className="icon-group-control">
           <BrandDimensionSliderInline
             targetCssVar={closeIconSizeVar}
@@ -396,7 +391,7 @@ export default function IconGroupToolbar({
           />
         </div>
       )}
-      {isShowIconActive && iconGapVar && iconGapVisible && (
+      {isShowIconActive && iconGapVar && (
         <div className="icon-group-control">
           <BrandDimensionSliderInline
             targetCssVar={iconGapVar}

@@ -345,8 +345,9 @@ function useBullets() {
   // Cycle: default, icon, hc, avatar × 2
   const leftBullets = [
     undefined, // default dot
-    StarIcon ? <StarIcon size={14} /> : undefined, // icon
+    StarIcon ? <StarIcon key="icon-star" size={14} /> : undefined, // icon
     <ThemeIcon
+      key="icon-alt-check"
       size={28}
       radius="xl"
       variant="filled"
@@ -354,7 +355,7 @@ function useBullets() {
     >
       {CheckIcon ? <CheckIcon size={14} /> : null}
     </ThemeIcon>, // icon-alt
-    <div className="recursica-timeline-avatar-container">
+    <div key="avatar-smith" className="recursica-timeline-avatar-container">
       <Avatar
         sizeVariant="small"
         colorVariant="image"
@@ -363,8 +364,9 @@ function useBullets() {
       />
     </div>, // avatar
     undefined, // default dot
-    BellIcon ? <BellIcon size={14} /> : undefined, // icon
+    BellIcon ? <BellIcon key="icon-bell" size={14} /> : undefined, // icon
     <ThemeIcon
+      key="icon-alt-warning"
       size={28}
       radius="xl"
       variant="filled"
@@ -372,7 +374,7 @@ function useBullets() {
     >
       {WarningIcon ? <WarningIcon size={14} /> : null}
     </ThemeIcon>, // icon-alt
-    <div className="recursica-timeline-avatar-container">
+    <div key="avatar-elder" className="recursica-timeline-avatar-container">
       <Avatar
         sizeVariant="small"
         colorVariant="image"
@@ -384,8 +386,9 @@ function useBullets() {
 
   const rightBullets = [
     undefined,
-    BellIcon ? <BellIcon size={14} /> : undefined,
+    BellIcon ? <BellIcon key="icon-bell" size={14} /> : undefined,
     <ThemeIcon
+      key="icon-alt-heart"
       size={28}
       radius="xl"
       variant="filled"
@@ -393,7 +396,7 @@ function useBullets() {
     >
       {HeartIcon ? <HeartIcon size={14} /> : null}
     </ThemeIcon>,
-    <div className="recursica-timeline-avatar-container">
+    <div key="avatar-shaman" className="recursica-timeline-avatar-container">
       <Avatar
         sizeVariant="small"
         colorVariant="image"
@@ -402,8 +405,9 @@ function useBullets() {
       />
     </div>,
     undefined,
-    InfoIcon ? <InfoIcon size={14} /> : undefined,
+    InfoIcon ? <InfoIcon key="icon-info" size={14} /> : undefined,
     <ThemeIcon
+      key="icon-alt-star"
       size={28}
       radius="xl"
       variant="filled"
@@ -411,7 +415,7 @@ function useBullets() {
     >
       {StarIcon ? <StarIcon size={14} /> : null}
     </ThemeIcon>,
-    <div className="recursica-timeline-avatar-container">
+    <div key="avatar-scout" className="recursica-timeline-avatar-container">
       <Avatar
         sizeVariant="small"
         colorVariant="image"

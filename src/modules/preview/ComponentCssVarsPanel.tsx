@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react'
+import { useMemo, useState } from 'react'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
 import { useVars } from '../vars/VarsContext'
@@ -342,13 +342,10 @@ export default function ComponentCssVarsPanel({
                               extractTokenFromCssVar(currentValue || '') || undefined
                             const currentIdx =
                               sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
-                            const getValueLabel = useCallback(
-                              (value: number) => {
-                                const token = sortedTokens[Math.round(value)]
-                                return token?.label || token?.name || String(value)
-                              },
-                              [sortedTokens],
-                            )
+                            const getValueLabel = (value: number) => {
+                              const token = sortedTokens[Math.round(value)]
+                              return token?.label || token?.name || String(value)
+                            }
                             const minToken = sortedTokens[0]
                             const maxToken = sortedTokens[sortedTokens.length - 1]
                             return (
@@ -442,13 +439,10 @@ export default function ComponentCssVarsPanel({
                   )
                   const currentTokenName = extractTokenFromCssVar(currentValue || '') || undefined
                   const currentIdx = sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
-                  const getValueLabel = useCallback(
-                    (value: number) => {
-                      const token = sortedTokens[Math.round(value)]
-                      return token?.label || token?.name || String(value)
-                    },
-                    [sortedTokens],
-                  )
+                  const getValueLabel = (value: number) => {
+                    const token = sortedTokens[Math.round(value)]
+                    return token?.label || token?.name || String(value)
+                  }
                   const minToken = sortedTokens[0]
                   const maxToken = sortedTokens[sortedTokens.length - 1]
                   return (

@@ -105,11 +105,6 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
       }
       const pluralKind = pluralMap[kind] || kind
       return `var(--recursica_tokens_font_${pluralKind}_${key})`
-    } else if (category === 'colors' && rest.length >= 2) {
-      // New format: colors/scale-XX/level
-      const [scale, level] = rest
-      const normalizedLevel = level === '1000' ? '1000' : String(level).padStart(3, '0')
-      return `var(--recursica_tokens_colors_${scale}_${normalizedLevel})`
     }
   } catch {
     return null

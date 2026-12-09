@@ -275,253 +275,234 @@ export default function BorderGroupToolbar({
   const borderColorVar = borderColorCssVars[0] || borderColorProp?.cssVar || ''
   const borderStyleVar = borderStyleCssVars[0] || borderStyleProp?.cssVar || ''
 
-  // Border Size Control
-  const BorderSizeControl = useMemo(() => {
-    if (!borderSizeVar) return null
+  const styleConfig = groupedPropsConfig?.[stylePropName] as
+    (ToolbarPropConfig & { options?: BorderStyleOption[] }) | undefined
+  const styleOptions = styleConfig?.options ?? []
 
-    return () => {
-      const { uikit } = useVars()
-      const globalRef = useGlobalRefControl(borderSizeVar, uikit)
-      const isAttached = globalRef.isAttached
-      const finalEditIcon = globalRef.editIcon
-      const finalOnEditIconClick = globalRef.handleGlobeClick
-      const finalEditIconTitle = globalRef.editIconTitle
-
-      const [value, setValue] = useState(() => {
-        const currentValue = readCssVar(borderSizeVar)
-        const resolvedValue = readCssVarResolved(borderSizeVar)
-        const valueStr = resolvedValue || currentValue || '0px'
-        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-        return match ? Math.max(0, Math.min(10, parseFloat(match[1]))) : 0
-      })
-
-      useEffect(() => {
-        const handleUpdate = (event?: Event) => {
-          if (event && event.type === 'cssVarsUpdated') {
-            const updatedVars = (event as CustomEvent).detail?.cssVars
-            if (updatedVars && Array.isArray(updatedVars)) {
-              const hasRelevantUpdate = isVarInChain(borderSizeVar, updatedVars)
-              if (!hasRelevantUpdate) return
-            }
-          }
-
-          setTimeout(() => {
-            const currentValue = readCssVar(borderSizeVar)
-            const resolvedValue = readCssVarResolved(borderSizeVar)
-            const valueStr = resolvedValue || currentValue || '0px'
-            const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-            if (match) {
-              setValue(Math.max(0, Math.min(10, parseFloat(match[1]))))
-            }
-          }, 0)
-        }
-        window.addEventListener('cssVarsUpdated', handleUpdate as EventListener)
-        window.addEventListener('cssVarsReset', handleUpdate as EventListener)
-        return () => {
-          window.removeEventListener('cssVarsUpdated', handleUpdate as EventListener)
-          window.removeEventListener('cssVarsReset', handleUpdate as EventListener)
-        }
-      }, [borderSizeVar])
-
-      const handleChange = useCallback(
-        (val: number | [number, number]) => {
-          const numValue = typeof val === 'number' ? val : val[0]
-          const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-          setValue(clampedValue)
-          updateCssVar(borderSizeVar, `${clampedValue}px`)
-          window.dispatchEvent(
-            new CustomEvent('cssVarsUpdated', {
-              detail: { cssVars: [borderSizeVar] },
-            }),
-          )
-        },
-        [borderSizeVar],
-      )
-
-      const handleChangeCommitted = useCallback(
-        (val: number | [number, number]) => {
-          const numValue = typeof val === 'number' ? val : val[0]
-          const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-          setValue(clampedValue)
-          updateCssVar(borderSizeVar, `${clampedValue}px`)
-          window.dispatchEvent(
-            new CustomEvent('cssVarsUpdated', {
-              detail: { cssVars: [borderSizeVar] },
-            }),
-          )
-        },
-        [borderSizeVar],
-      )
-
-      return (
-        <Slider
-          value={value}
-          onChange={handleChange}
-          onChangeCommitted={handleChangeCommitted}
-          min={0}
-          max={10}
-          step={1}
-          layer="layer-1"
-          layout="stacked"
-          showInput={false}
-          showValueLabel={true}
-          valueLabel={(val) => `${Math.round(val)}px`}
-          minLabel="0px"
-          maxLabel="10px"
-          showMinMaxLabels={false}
-          disabled={isAttached}
-          label={
-            <Label
-              layer="layer-1"
-              layout="stacked"
-              editIcon={finalEditIcon}
-              onEditIconClick={finalOnEditIconClick}
-              editIconTitle={finalEditIconTitle}
-            >
-              Size
-            </Label>
-          }
-        />
-      )
-    }
-  }, [borderSizeVar])
-
-  // Border Radius Control - use brand border radius slider
-  const BorderRadiusControl = useMemo(() => {
-    if (!borderRadiusVar) return null
-
-    return () => {
-      const { uikit } = useVars()
-      const globalRef = useGlobalRefControl(borderRadiusVar, uikit)
-      const isAttached = globalRef.isAttached
-      const finalEditIcon = globalRef.editIcon
-      const finalOnEditIconClick = globalRef.handleGlobeClick
-      const finalEditIconTitle = globalRef.editIconTitle
-
-      return (
-        <BrandBorderRadiusSlider
-          targetCssVar={borderRadiusVar}
-          label="Corner radius"
-          layer="layer-1"
-          disabled={isAttached}
-          editIcon={finalEditIcon}
-          onEditIconClick={finalOnEditIconClick}
-          editIconTitle={finalEditIconTitle}
-        />
-      )
-    }
-  }, [borderRadiusVar])
-
-  // Border Color Control
-  const BorderColorControl = useMemo(() => {
-    if (!includeColor || !borderColorVar) return null
-
-    return () => {
-      const { uikit } = useVars()
-      const globalRef = useGlobalRefControl(borderColorVar, uikit)
-      const isAttached = globalRef.isAttached
-      const finalEditIcon = globalRef.editIcon
-      const finalOnEditIconClick = globalRef.handleGlobeClick
-      const finalEditIconTitle = globalRef.editIconTitle
-
-      return (
-        <PaletteColorControl
-          targetCssVar={borderColorVar}
-          targetCssVars={borderColorCssVars.length > 1 ? borderColorCssVars : undefined}
-          currentValueCssVar={borderColorVar}
-          label="Color"
-          disabled={isAttached}
-          editIcon={finalEditIcon}
-          onEditIconClick={finalOnEditIconClick}
-          editIconTitle={finalEditIconTitle}
-        />
-      )
-    }
-  }, [includeColor, borderColorVar, borderColorCssVars])
-
-  // Border Style Control
-  const BorderStyleControl = useMemo(() => {
-    if (!borderStyleVar) return null
-
-    const styleConfig = groupedPropsConfig?.[stylePropName] as
-      (ToolbarPropConfig & { options?: any[] }) | undefined
-    if (!styleConfig?.options?.length) return null
-
-    return () => {
-      const currentValue = useCssVar(borderStyleVar, '')
-      const cleanValue =
-        (typeof currentValue === 'string' ? currentValue : String(currentValue))
-          .trim()
-          .replace(/^["']|["']$/g, '') ||
-        (typeof styleConfig.options![0] === 'string'
-          ? styleConfig.options![0]
-          : ((styleConfig.options![0] as any).value ?? ''))
-
-      const dropdownItems = styleConfig.options!.map((opt: any) => {
-        if (typeof opt === 'string') {
-          return { value: opt, label: toSentenceCase(opt) }
-        }
-        const IconComp = opt.icon ? iconNameToReactComponent(opt.icon) : null
-        return {
-          value: opt.value,
-          label: opt.label,
-          leadingIcon: IconComp ? <IconComp size={16} /> : undefined,
-        }
-      })
-
-      return (
-        <div style={{ marginBottom: '8px' }}>
-          <Dropdown
-            items={dropdownItems}
-            value={cleanValue}
-            onChange={(value) => {
-              const varsToUpdate =
-                borderStyleCssVars.length > 0 ? borderStyleCssVars : [borderStyleVar]
-              varsToUpdate.forEach((v) => updateCssVar(v, value))
-              window.dispatchEvent(
-                new CustomEvent('cssVarsUpdated', {
-                  detail: { cssVars: varsToUpdate },
-                }),
-              )
-            }}
-            label="Style"
-            layer="layer-1"
-            layout="stacked"
-            disableTopBottomMargin={true}
-          />
-        </div>
-      )
-    }
-  }, [borderStyleVar, borderStyleCssVars, groupedPropsConfig, stylePropName])
-
-  // Check visibility from toolbar config
-  const borderSizeVisible = true
-  const borderRadiusVisible = true
-  const borderStyleVisible = true
-  const borderColorVisible = true || true
-
+  // Each control is keyed by its CSS variable, so it starts over from that variable's value when
+  // the selected variant points it at a different one.
   return (
     <div className="border-group-toolbar">
-      {BorderSizeControl && borderSizeVisible && (
+      {borderSizeVar && (
         <div className="border-group-control">
-          <BorderSizeControl />
+          <BorderSizeSlider key={borderSizeVar} cssVar={borderSizeVar} />
         </div>
       )}
-      {BorderRadiusControl && borderRadiusVisible && (
+      {borderRadiusVar && (
         <div className="border-group-control">
-          <BorderRadiusControl />
+          <BorderRadiusControl key={borderRadiusVar} cssVar={borderRadiusVar} />
         </div>
       )}
-      {BorderStyleControl && borderStyleVisible && (
+      {borderStyleVar && styleOptions.length > 0 && (
         <div className="border-group-control">
-          <BorderStyleControl />
+          <BorderStyleControl
+            key={borderStyleVar}
+            cssVar={borderStyleVar}
+            cssVars={borderStyleCssVars}
+            options={styleOptions}
+          />
         </div>
       )}
-      {BorderColorControl && borderColorVisible && (
+      {includeColor && borderColorVar && (
         <div className="border-group-control">
-          <BorderColorControl />
+          <BorderColorControl
+            key={borderColorVar}
+            cssVar={borderColorVar}
+            cssVars={borderColorCssVars}
+          />
         </div>
       )}
+    </div>
+  )
+}
+
+function BorderSizeSlider({ cssVar }: { cssVar: string }) {
+  const { uikit } = useVars()
+  const globalRef = useGlobalRefControl(cssVar, uikit)
+
+  const [value, setValue] = useState(() => {
+    const currentValue = readCssVar(cssVar)
+    const resolvedValue = readCssVarResolved(cssVar)
+    const valueStr = resolvedValue || currentValue || '0px'
+    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+    return match ? Math.max(0, Math.min(10, parseFloat(match[1]))) : 0
+  })
+
+  useEffect(() => {
+    const handleUpdate = (event?: Event) => {
+      if (event && event.type === 'cssVarsUpdated') {
+        const updatedVars = (event as CustomEvent).detail?.cssVars
+        if (updatedVars && Array.isArray(updatedVars)) {
+          const hasRelevantUpdate = isVarInChain(cssVar, updatedVars)
+          if (!hasRelevantUpdate) return
+        }
+      }
+
+      setTimeout(() => {
+        const currentValue = readCssVar(cssVar)
+        const resolvedValue = readCssVarResolved(cssVar)
+        const valueStr = resolvedValue || currentValue || '0px'
+        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+        if (match) {
+          setValue(Math.max(0, Math.min(10, parseFloat(match[1]))))
+        }
+      }, 0)
+    }
+    window.addEventListener('cssVarsUpdated', handleUpdate as EventListener)
+    window.addEventListener('cssVarsReset', handleUpdate as EventListener)
+    return () => {
+      window.removeEventListener('cssVarsUpdated', handleUpdate as EventListener)
+      window.removeEventListener('cssVarsReset', handleUpdate as EventListener)
+    }
+  }, [cssVar])
+
+  const handleChange = useCallback(
+    (val: number | [number, number]) => {
+      const numValue = typeof val === 'number' ? val : val[0]
+      const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
+      setValue(clampedValue)
+      updateCssVar(cssVar, `${clampedValue}px`)
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [cssVar] },
+        }),
+      )
+    },
+    [cssVar],
+  )
+
+  const handleChangeCommitted = useCallback(
+    (val: number | [number, number]) => {
+      const numValue = typeof val === 'number' ? val : val[0]
+      const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
+      setValue(clampedValue)
+      updateCssVar(cssVar, `${clampedValue}px`)
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [cssVar] },
+        }),
+      )
+    },
+    [cssVar],
+  )
+
+  return (
+    <Slider
+      value={value}
+      onChange={handleChange}
+      onChangeCommitted={handleChangeCommitted}
+      min={0}
+      max={10}
+      step={1}
+      layer="layer-1"
+      layout="stacked"
+      showInput={false}
+      showValueLabel={true}
+      valueLabel={(val) => `${Math.round(val)}px`}
+      minLabel="0px"
+      maxLabel="10px"
+      showMinMaxLabels={false}
+      disabled={globalRef.isAttached}
+      label={
+        <Label
+          layer="layer-1"
+          layout="stacked"
+          editIcon={globalRef.editIcon}
+          onEditIconClick={globalRef.handleGlobeClick}
+          editIconTitle={globalRef.editIconTitle}
+        >
+          Size
+        </Label>
+      }
+    />
+  )
+}
+
+function BorderRadiusControl({ cssVar }: { cssVar: string }) {
+  const { uikit } = useVars()
+  const globalRef = useGlobalRefControl(cssVar, uikit)
+
+  return (
+    <BrandBorderRadiusSlider
+      targetCssVar={cssVar}
+      label="Corner radius"
+      layer="layer-1"
+      disabled={globalRef.isAttached}
+      editIcon={globalRef.editIcon}
+      onEditIconClick={globalRef.handleGlobeClick}
+      editIconTitle={globalRef.editIconTitle}
+    />
+  )
+}
+
+function BorderColorControl({ cssVar, cssVars }: { cssVar: string; cssVars: string[] }) {
+  const { uikit } = useVars()
+  const globalRef = useGlobalRefControl(cssVar, uikit)
+
+  return (
+    <PaletteColorControl
+      targetCssVar={cssVar}
+      targetCssVars={cssVars.length > 1 ? cssVars : undefined}
+      currentValueCssVar={cssVar}
+      label="Color"
+      disabled={globalRef.isAttached}
+      editIcon={globalRef.editIcon}
+      onEditIconClick={globalRef.handleGlobeClick}
+      editIconTitle={globalRef.editIconTitle}
+    />
+  )
+}
+
+type BorderStyleOption = string | { value: string; label: string; icon?: string }
+
+function BorderStyleControl({
+  cssVar,
+  cssVars,
+  options,
+}: {
+  cssVar: string
+  cssVars: string[]
+  options: BorderStyleOption[]
+}) {
+  const currentValue = useCssVar(cssVar, '')
+  const firstOption = options[0]
+  const cleanValue =
+    (typeof currentValue === 'string' ? currentValue : String(currentValue))
+      .trim()
+      .replace(/^["']|["']$/g, '') ||
+    (typeof firstOption === 'string' ? firstOption : (firstOption.value ?? ''))
+
+  const dropdownItems = options.map((opt) => {
+    if (typeof opt === 'string') {
+      return { value: opt, label: toSentenceCase(opt) }
+    }
+    const IconComp = opt.icon ? iconNameToReactComponent(opt.icon) : null
+    return {
+      value: opt.value,
+      label: opt.label,
+      leadingIcon: IconComp ? <IconComp size={16} /> : undefined,
+    }
+  })
+
+  return (
+    <div style={{ marginBottom: '8px' }}>
+      <Dropdown
+        items={dropdownItems}
+        value={cleanValue}
+        onChange={(value) => {
+          const varsToUpdate = cssVars.length > 0 ? cssVars : [cssVar]
+          varsToUpdate.forEach((v) => updateCssVar(v, value))
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: varsToUpdate },
+            }),
+          )
+        }}
+        label="Style"
+        layer="layer-1"
+        layout="stacked"
+        disableTopBottomMargin={true}
+      />
     </div>
   )
 }

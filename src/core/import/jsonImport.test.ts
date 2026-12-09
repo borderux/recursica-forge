@@ -5,6 +5,9 @@ import * as varsStoreModule from '../store/varsStore'
 
 import { validateImportedReferences, ImportValidationError } from './importHydration'
 import { validateReferences } from '../utils/validateJsonSchemas'
+import tokensJson from '../../../recursica_tokens.json'
+import brandJson from '../../../recursica_brand.json'
+import uikitJson from '../../../recursica_ui-kit.json'
 
 // Mock validateJsonSchemas
 vi.mock('../utils/validateJsonSchemas', async (importOriginal) => {
@@ -67,11 +70,6 @@ describe('detectDirtyData', () => {
   })
 
   it('should return false when data matches original', () => {
-    // Import the actual JSON files to get their structure
-    const tokensJson = require('../../../recursica_tokens.json')
-    const brandJson = require('../../../recursica_brand.json')
-    const uikitJson = require('../../../recursica_ui-kit.json')
-
     // Normalize to match what detectDirtyData expects
     const originalTokens = tokensJson
     const originalBrand = (brandJson as any)?.brand ? brandJson : { brand: brandJson }

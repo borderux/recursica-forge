@@ -314,26 +314,24 @@ export function FileInput({
                   overflow: 'visible',
                 }}
               >
-                {(leadingIcon || true) && (
-                  <div
-                    style={{
-                      width: finalIconSize,
-                      height: finalIconSize,
-                      flexShrink: 0,
-                      color: `var(${leadingIconVar})`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {leadingIcon ||
-                      (DefaultUploadIcon ? (
-                        <DefaultUploadIcon width="100%" height="100%" />
-                      ) : (
-                        <span style={{ fontSize: '1.2em' }}>↑</span>
-                      ))}
-                  </div>
-                )}
+                <div
+                  style={{
+                    width: finalIconSize,
+                    height: finalIconSize,
+                    flexShrink: 0,
+                    color: `var(${leadingIconVar})`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {leadingIcon ||
+                    (DefaultUploadIcon ? (
+                      <DefaultUploadIcon width="100%" height="100%" />
+                    ) : (
+                      <span style={{ fontSize: '1.2em' }}>↑</span>
+                    ))}
+                </div>
                 {multiple && Array.isArray(value) && value.length > 0 ? (
                   <div
                     className="recursica-file-input-chips-scroll"
@@ -486,26 +484,24 @@ export function FileInput({
                     overflow: 'visible',
                   }}
                 >
-                  {(leadingIcon || true) && (
-                    <div
-                      style={{
-                        width: finalIconSize,
-                        height: finalIconSize,
-                        flexShrink: 0,
-                        color: `var(${leadingIconVar})`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {leadingIcon ||
-                        (DefaultUploadIcon ? (
-                          <DefaultUploadIcon width="100%" height="100%" />
-                        ) : (
-                          <span style={{ fontSize: '1.2em' }}>↑</span>
-                        ))}
-                    </div>
-                  )}
+                  <div
+                    style={{
+                      width: finalIconSize,
+                      height: finalIconSize,
+                      flexShrink: 0,
+                      color: `var(${leadingIconVar})`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {leadingIcon ||
+                      (DefaultUploadIcon ? (
+                        <DefaultUploadIcon width="100%" height="100%" />
+                      ) : (
+                        <span style={{ fontSize: '1.2em' }}>↑</span>
+                      ))}
+                  </div>
                   {multiple && Array.isArray(value) && value.length > 0 ? (
                     <div
                       className="recursica-file-input-chips-scroll"

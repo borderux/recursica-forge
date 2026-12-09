@@ -294,18 +294,6 @@ function BrandDimensionSliderInline({
     }
   }
 
-  if (tokens.length === 0) {
-    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
-  }
-
-  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-  const currentToken = tokens[safeSelectedIndex]
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-  const minLabel = minToken?.label || 'None'
-  const maxLabel = maxToken?.label || 'Xl'
-
   const getValueLabel = useCallback(
     (value: number) => {
       const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
@@ -317,6 +305,18 @@ function BrandDimensionSliderInline({
     },
     [tokens],
   )
+
+  if (tokens.length === 0) {
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
+  }
+
+  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
+  const currentToken = tokens[safeSelectedIndex]
+
+  const minToken = tokens[0]
+  const maxToken = tokens[tokens.length - 1]
+  const minLabel = minToken?.label || 'None'
+  const maxLabel = maxToken?.label || 'Xl'
 
   return (
     <Slider
@@ -493,29 +493,12 @@ function ElevationSliderInline({
     }
   }
 
-  if (tokens.length === 0) {
-    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
-  }
-
-  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-
   // Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
   const getElevationNumber = (token: (typeof tokens)[0] | undefined): number => {
     if (!token) return 0
     const match = token.name.match(/elevation-(\d+)/)
     return match ? parseInt(match[1], 10) : 0
   }
-
-  // Min label: "None" for elevation-0, otherwise the number
-  const minElevationNum = getElevationNumber(minToken)
-  const minLabel = minElevationNum === 0 ? 'None' : String(minElevationNum)
-
-  // Max label: just the number
-  const maxElevationNum = getElevationNumber(maxToken)
-  const maxLabel = String(maxElevationNum)
 
   const getValueLabel = useCallback(
     (value: number) => {
@@ -527,6 +510,23 @@ function ElevationSliderInline({
     },
     [tokens],
   )
+
+  if (tokens.length === 0) {
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
+  }
+
+  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
+
+  const minToken = tokens[0]
+  const maxToken = tokens[tokens.length - 1]
+
+  // Min label: "None" for elevation-0, otherwise the number
+  const minElevationNum = getElevationNumber(minToken)
+  const minLabel = minElevationNum === 0 ? 'None' : String(minElevationNum)
+
+  // Max label: just the number
+  const maxElevationNum = getElevationNumber(maxToken)
+  const maxLabel = String(maxElevationNum)
 
   return (
     <Slider

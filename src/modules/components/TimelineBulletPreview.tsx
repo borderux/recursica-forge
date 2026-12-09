@@ -272,14 +272,15 @@ function useBullets(bulletType: string) {
 
   if (bulletType === 'icon') {
     return [
-      StarIcon ? <StarIcon size={14} /> : undefined,
-      CheckIcon ? <CheckIcon size={14} /> : undefined,
+      StarIcon ? <StarIcon key="icon-star" size={14} /> : undefined,
+      CheckIcon ? <CheckIcon key="icon-check" size={14} /> : undefined,
     ]
   }
 
   if (bulletType === 'icon-alternative') {
     return [
       <ThemeIcon
+        key="icon-alt-star"
         size={28}
         radius="xl"
         variant="filled"
@@ -288,6 +289,7 @@ function useBullets(bulletType: string) {
         {StarIcon ? <StarIcon size={14} /> : null}
       </ThemeIcon>,
       <ThemeIcon
+        key="icon-alt-check"
         size={28}
         radius="xl"
         variant="filled"
@@ -300,14 +302,14 @@ function useBullets(bulletType: string) {
 
   if (bulletType === 'avatar') {
     return [
-      <div className="recursica-timeline-avatar-container">
+      <div key="avatar-smith" className="recursica-timeline-avatar-container">
         <img
           src="/goblin-avatar-smith.png"
           className="recursica-timeline-avatar-bullet"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       </div>,
-      <div className="recursica-timeline-avatar-container">
+      <div key="avatar-elder" className="recursica-timeline-avatar-container">
         <img
           src="/goblin-avatar-elder.png"
           className="recursica-timeline-avatar-bullet"

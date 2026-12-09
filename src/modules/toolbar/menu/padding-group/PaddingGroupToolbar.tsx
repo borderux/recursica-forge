@@ -186,25 +186,20 @@ export default function PaddingGroupToolbar({
   const verticalPaddingVar = verticalPaddingProp?.cssVar || ''
 
   // Check visibility from toolbar config
-  const paddingVisible = !groupedPropsConfig || true
-  const horizontalVisible = true || true
-  const verticalVisible = true || true
-  const topBottomMarginVisible = !!groupedPropsConfig?.['top-bottom-margin'] && true
+  const topBottomMarginVisible = !!groupedPropsConfig?.['top-bottom-margin']
 
   // Render single padding control
   if (isSinglePadding && singlePaddingVar) {
     return (
       <div className="padding-group-toolbar">
-        {paddingVisible && (
-          <div className="padding-group-control">
-            <BrandDimensionSliderInline
-              targetCssVar={singlePaddingVar}
-              label="Padding"
-              dimensionCategory="general"
-              layer="layer-1"
-            />
-          </div>
-        )}
+        <div className="padding-group-control">
+          <BrandDimensionSliderInline
+            targetCssVar={singlePaddingVar}
+            label="Padding"
+            dimensionCategory="general"
+            layer="layer-1"
+          />
+        </div>
       </div>
     )
   }
@@ -212,7 +207,7 @@ export default function PaddingGroupToolbar({
   // Render grouped padding controls
   return (
     <div className="padding-group-toolbar">
-      {horizontalPaddingVar && horizontalVisible && (
+      {horizontalPaddingVar && (
         <div className="padding-group-control">
           <BrandDimensionSliderInline
             targetCssVar={horizontalPaddingVar}
@@ -222,7 +217,7 @@ export default function PaddingGroupToolbar({
           />
         </div>
       )}
-      {verticalPaddingVar && verticalVisible && (
+      {verticalPaddingVar && (
         <div className="padding-group-control">
           <BrandDimensionSliderInline
             targetCssVar={verticalPaddingVar}

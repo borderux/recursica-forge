@@ -314,22 +314,20 @@ export default function FileInput({
         }}
         {...mantine}
       />
-      {(leadingIcon || true) && (
-        <div
-          style={{
-            width: finalIconSize,
-            height: finalIconSize,
-            flexShrink: 0,
-            color: `var(${leadingIconVar})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {leadingIcon ||
-            (DefaultUploadIcon ? <DefaultUploadIcon width="100%" height="100%" /> : '↑')}
-        </div>
-      )}
+      <div
+        style={{
+          width: finalIconSize,
+          height: finalIconSize,
+          flexShrink: 0,
+          color: `var(${leadingIconVar})`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {leadingIcon ||
+          (DefaultUploadIcon ? <DefaultUploadIcon width="100%" height="100%" /> : '↑')}
+      </div>
       {multiple && Array.isArray(value) && value.length > 0 ? (
         <div
           className="recursica-file-input-chips-scroll"

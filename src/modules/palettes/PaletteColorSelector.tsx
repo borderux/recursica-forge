@@ -238,10 +238,6 @@ export default function PaletteColorSelector({
                 familyName = aliasToScaleKey[scaleOrAlias] || scaleOrAlias
               }
             }
-            // Handle old color format (color.family.level)
-            else if (parsed.path.length >= 2 && parsed.path[0] === 'colors') {
-              familyName = parsed.path[1]
-            }
 
             if (familyName) {
               // Store the mapping for this specific palette key
@@ -724,8 +720,6 @@ export default function PaletteColorSelector({
                     }
                   }
                 }
-              } else if (parsed.path[0] === 'colors') {
-                familyForMode = parsed.path[1]
               }
               break
             }

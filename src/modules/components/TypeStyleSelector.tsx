@@ -238,14 +238,8 @@ export default function TypeStyleSelector({
     [targetCssVar, targetCssVars],
   )
 
-  if (typeStyleTokens.length === 0) {
-    return (
-      <div style={{ padding: '12px', fontSize: 12, opacity: 0.7 }}>No type styles available</div>
-    )
-  }
-
   const tokens = typeStyleTokens.map((t, index) => ({ name: t.name, label: t.label, index }))
-  const currentIdx = tokens.findIndex((t) => t.name === selectedToken) || 0
+
   const getValueLabel = useCallback(
     (value: number) => {
       const token = tokens[Math.round(value)]
@@ -254,6 +248,14 @@ export default function TypeStyleSelector({
     },
     [tokens, typeStyleTokens],
   )
+
+  if (typeStyleTokens.length === 0) {
+    return (
+      <div style={{ padding: '12px', fontSize: 12, opacity: 0.7 }}>No type styles available</div>
+    )
+  }
+
+  const currentIdx = tokens.findIndex((t) => t.name === selectedToken) || 0
   const minToken = tokens[0]
   const maxToken = tokens[tokens.length - 1]
 

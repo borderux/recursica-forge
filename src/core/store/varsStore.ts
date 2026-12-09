@@ -3642,15 +3642,6 @@ class VarsStore {
                     }
                     break // Found it, move to next palette
                   }
-                } else if (parsed.path[0] === 'colors' && parsed.path.length >= 2) {
-                  const refFamily = parsed.path[1]
-                  if (refFamily === familyAlias) {
-                    // This palette uses this color - add it if not already added
-                    if (!result.find((r) => r.paletteKey === paletteKey && r.mode === mode)) {
-                      result.push({ paletteKey, mode })
-                    }
-                    break // Found it, move to next palette
-                  }
                 }
               }
             }

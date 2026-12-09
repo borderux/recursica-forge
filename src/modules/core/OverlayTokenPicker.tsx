@@ -387,8 +387,6 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
   const swatch = 24
   const gap = 4
 
-  if (!anchorElement) return null
-
   // Collect all swatches in a flat list (no palette grouping)
   const allSwatches = useMemo(() => {
     const swatches: Array<{
@@ -429,6 +427,8 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
     return swatches
   }, [coreColors, paletteKeys, paletteLevels, modeLower])
+
+  if (!anchorElement) return null
 
   return (
     <FloatingPalette

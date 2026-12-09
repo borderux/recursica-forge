@@ -180,15 +180,6 @@ export default function OpacitySlider({
     }
   }
 
-  if (opacityTokens.length === 0) {
-    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
-  }
-
-  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, opacityTokens.length - 1))
-  const currentToken = opacityTokens[safeSelectedIndex]
-  const minToken = opacityTokens[0]
-  const maxToken = opacityTokens[opacityTokens.length - 1]
-
   // Create a function that calculates the value label from the current slider value
   const getValueLabel = useCallback(
     (value: number) => {
@@ -198,6 +189,15 @@ export default function OpacitySlider({
     },
     [opacityTokens],
   )
+
+  if (opacityTokens.length === 0) {
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
+  }
+
+  const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, opacityTokens.length - 1))
+  const currentToken = opacityTokens[safeSelectedIndex]
+  const minToken = opacityTokens[0]
+  const maxToken = opacityTokens[opacityTokens.length - 1]
 
   return (
     <Slider

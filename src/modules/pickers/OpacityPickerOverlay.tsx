@@ -246,9 +246,10 @@ export default function OpacityPickerOverlay({
     handleClose()
   }
 
+  const { mode } = useThemeMode()
+
   if (!anchorElement && !propTokenName) return null
 
-  const { mode } = useThemeMode()
   return (
     <FloatingPalette
       anchorElement={anchorElement}
