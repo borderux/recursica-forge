@@ -44,3 +44,5 @@ scratch/
 
 # vitest browser-mode failure screenshots (transient)
 __screenshots__/
+# Vitest 5 attachments, including browser-mode failure screenshots (transient)
+.vitest/
