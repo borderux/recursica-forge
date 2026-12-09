@@ -42,12 +42,15 @@ describe('Table Component (Adapter)', () => {
     )
   }
 
-  const waitForTable = async (container: HTMLElement) => {
+  // The table parts load lazily, so the <table> can be on the page before its cells are: wait
+  // for the text the test reads, not just the table.
+  const waitForTable = async (container: HTMLElement, ...texts: string[]) => {
     return await waitFor(
       () => {
         // `table`, not `.recursica-table`: that class only exists on the local adapter's Table.
         const el = container.querySelector('table')
         if (!el) throw new Error('Table not found')
+        texts.forEach((text) => screen.getByText(text))
         return el
       },
       { timeout: 90000 },
@@ -71,7 +74,7 @@ describe('Table Component (Adapter)', () => {
         </TableTbody>
       </Table>,
     )
-    await waitForTable(container)
+    await waitForTable(container, 'Header 1', 'Row 1 Col 1')
     expect(screen.getByText('Header 1')).toBeInTheDocument()
     expect(screen.getByText('Row 1 Col 1')).toBeInTheDocument()
     // Cells must sit in real sections, with nothing (no LayerScope div, no error marker)
@@ -114,7 +117,7 @@ describe('Table Component (Adapter)', () => {
         </TableTfoot>
       </Table>,
     )
-    await waitForTable(container)
+    await waitForTable(container, 'Name', 'Zog', 'Total')
     // Table parts skip LayerScope, so each cell's parent is the row itself (no wrapper div).
     expect(screen.getByText('Name').closest('th')?.parentElement?.tagName).toBe('TR')
     expect(screen.getByText('Zog').closest('td')?.parentElement?.tagName).toBe('TR')
