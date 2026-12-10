@@ -18,6 +18,9 @@ Please visit the [recursica-forge GitHub repository](https://github.com/borderux
 - Start dev server: `npm run dev`
 - Run tests: `npm test`
 - Type-check: `npm run type-check`
+- Lint and format: `npm run lint`, `npm run format`
+
+A pre-commit hook, installed by `npm install`, runs ESLint and Prettier on the files you stage. Lint errors block the commit; formatting is fixed and re-staged for you.
 
 For more details, see the [README.md](./README.md).
 

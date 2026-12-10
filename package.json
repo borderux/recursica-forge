@@ -36,7 +36,8 @@
     "release": "changeset publish",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -81,7 +82,9 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "happy-dom": "^20.10.6",
+    "husky": "^9.1.7",
     "jsdom": "^27.0.0",
+    "lint-staged": "^17.7.0",
     "playwright": "^1.61.1",
     "prettier": "^3.10.2",
     "tsx": "^4.19.2",
@@ -89,5 +92,12 @@
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write --ignore-unknown"
+    ],
+    "*.{json,md,css,html,yml,yaml}": "prettier --write --ignore-unknown"
   }
 }
