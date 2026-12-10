@@ -777,7 +777,7 @@ export default function SegmentedControl({
 
     let lastMutationTime = 0
     const mutationDebounceMs = 16 // ~1 frame at 60fps
-    let lastValues = new Map<string, string>()
+    const lastValues = new Map<string, string>()
 
     // Initialize last values
     for (const cssVar of relevantCssVars) {

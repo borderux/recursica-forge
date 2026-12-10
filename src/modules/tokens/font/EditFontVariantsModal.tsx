@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useThemeMode } from '../../theme/ThemeModeContext'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
@@ -31,74 +31,72 @@ const parseWeightsAndStylesFromUrl = (url: string): { weights: number[]; styles:
   const weights: number[] = []
   const styles: string[] = []
 
-  try {
-    const urlObj = new URL(url)
-    const familyParams = urlObj.searchParams.getAll('family')
+  const urlObj = new URL(url)
+  const familyParams = urlObj.searchParams.getAll('family')
 
-    if (familyParams.length > 0) {
-      const param = familyParams[0]
+  if (familyParams.length > 0) {
+    const param = familyParams[0]
 
-      // First try combined axis format: ital,wght@0,100;0,200;...;1,100;1,200;...
-      const combinedMatch = param.match(/ital,wght@([^:&]+)/)
-      if (combinedMatch) {
-        const tuples = combinedMatch[1].split(';')
-        let hasNormal = false
-        let hasItalic = false
-        tuples.forEach((tuple) => {
-          const parts = tuple.split(',')
-          if (parts.length === 2) {
-            const ital = parseInt(parts[0].trim(), 10)
-            const weight = parseInt(parts[1].trim(), 10)
-            if (!isNaN(weight) && weight >= 100 && weight <= 900 && !weights.includes(weight)) {
+    // First try combined axis format: ital,wght@0,100;0,200;...;1,100;1,200;...
+    const combinedMatch = param.match(/ital,wght@([^:&]+)/)
+    if (combinedMatch) {
+      const tuples = combinedMatch[1].split(';')
+      let hasNormal = false
+      let hasItalic = false
+      tuples.forEach((tuple) => {
+        const parts = tuple.split(',')
+        if (parts.length === 2) {
+          const ital = parseInt(parts[0].trim(), 10)
+          const weight = parseInt(parts[1].trim(), 10)
+          if (!isNaN(weight) && weight >= 100 && weight <= 900 && !weights.includes(weight)) {
+            weights.push(weight)
+          }
+          if (ital === 0) hasNormal = true
+          if (ital === 1) hasItalic = true
+        }
+      })
+      if (hasNormal) styles.push('normal')
+      if (hasItalic) styles.push('italic')
+    } else {
+      // Fallback: Parse separate axis format
+      // Parse weights: wght@100..900 or wght@100;200;300
+      const wghtMatch = param.match(/wght@([^:&]+)/)
+      if (wghtMatch) {
+        const wghtValue = wghtMatch[1]
+        // Check if it's a range like 100..900
+        const rangeMatch = wghtValue.match(/^(\d+)\.\.(\d+)$/)
+        if (rangeMatch) {
+          const start = parseInt(rangeMatch[1], 10)
+          const end = parseInt(rangeMatch[2], 10)
+          // Add common weights in range (100, 200, 300, 400, 500, 600, 700, 800, 900)
+          for (let w = start; w <= end; w += 100) {
+            if (w >= 100 && w <= 900) weights.push(w)
+          }
+        } else {
+          // Parse individual weights like 100;200;300 or 400
+          const weightList = wghtValue.split(';')
+          weightList.forEach((w) => {
+            const weight = parseInt(w.trim(), 10)
+            if (!isNaN(weight) && weight >= 100 && weight <= 900) {
               weights.push(weight)
             }
-            if (ital === 0) hasNormal = true
-            if (ital === 1) hasItalic = true
-          }
-        })
-        if (hasNormal) styles.push('normal')
-        if (hasItalic) styles.push('italic')
-      } else {
-        // Fallback: Parse separate axis format
-        // Parse weights: wght@100..900 or wght@100;200;300
-        const wghtMatch = param.match(/wght@([^:&]+)/)
-        if (wghtMatch) {
-          const wghtValue = wghtMatch[1]
-          // Check if it's a range like 100..900
-          const rangeMatch = wghtValue.match(/^(\d+)\.\.(\d+)$/)
-          if (rangeMatch) {
-            const start = parseInt(rangeMatch[1], 10)
-            const end = parseInt(rangeMatch[2], 10)
-            // Add common weights in range (100, 200, 300, 400, 500, 600, 700, 800, 900)
-            for (let w = start; w <= end; w += 100) {
-              if (w >= 100 && w <= 900) weights.push(w)
-            }
-          } else {
-            // Parse individual weights like 100;200;300 or 400
-            const weightList = wghtValue.split(';')
-            weightList.forEach((w) => {
-              const weight = parseInt(w.trim(), 10)
-              if (!isNaN(weight) && weight >= 100 && weight <= 900) {
-                weights.push(weight)
-              }
-            })
-          }
+          })
         }
+      }
 
-        // Parse styles: ital@0;1 or ital@1
-        const italMatch = param.match(/ital@([^:&]+)/)
-        if (italMatch) {
-          const italValue = italMatch[1]
-          if (italValue.includes('0') || italValue.includes('1')) {
-            styles.push('normal')
-            if (italValue.includes('1')) {
-              styles.push('italic')
-            }
+      // Parse styles: ital@0;1 or ital@1
+      const italMatch = param.match(/ital@([^:&]+)/)
+      if (italMatch) {
+        const italValue = italMatch[1]
+        if (italValue.includes('0') || italValue.includes('1')) {
+          styles.push('normal')
+          if (italValue.includes('1')) {
+            styles.push('italic')
           }
         }
       }
     }
-  } catch {}
+  }
 
   // If no weights found, assume regular (400)
   if (weights.length === 0) {
@@ -350,7 +348,15 @@ export function EditFontVariantsModal({
 
   // Set selected combinations from current variants when modal opens
   // Also set sequence from currentSequence
-  useEffect(() => {
+  const openSyncDeps = { open, currentVariants, currentSequence, tokensJson, fontName }
+  const [prevOpenSyncDeps, setPrevOpenSyncDeps] = useState<typeof openSyncDeps | null>(null)
+  if (
+    prevOpenSyncDeps === null ||
+    (Object.keys(openSyncDeps) as Array<keyof typeof openSyncDeps>).some(
+      (k) => openSyncDeps[k] !== prevOpenSyncDeps[k],
+    )
+  ) {
+    setPrevOpenSyncDeps(openSyncDeps)
     if (open) {
       if (currentSequence) {
         setSelectedSequence(currentSequence)
@@ -378,28 +384,29 @@ export function EditFontVariantsModal({
       // If variants exists, show only those
       setSelectedCombos(variantsToSelectedCombos(variants))
     }
-  }, [
-    open,
-    currentUrl,
-    currentVariants,
-    currentSequence,
-    allWeightStyleCombos,
-    availableSequences,
-    tokensJson,
-    fontName,
-  ])
+  }
 
   // Update selected combinations when sequence changes
   // Since variants are stored by font name, changing sequence doesn't change variants
   // But we should still show the variants for the current font
-  useEffect(() => {
+  const sequenceSyncDeps = { open, selectedSequence, tokensJson, fontName }
+  const [prevSequenceSyncDeps, setPrevSequenceSyncDeps] = useState<typeof sequenceSyncDeps | null>(
+    null,
+  )
+  if (
+    prevSequenceSyncDeps === null ||
+    (Object.keys(sequenceSyncDeps) as Array<keyof typeof sequenceSyncDeps>).some(
+      (k) => sequenceSyncDeps[k] !== prevSequenceSyncDeps[k],
+    )
+  ) {
+    setPrevSequenceSyncDeps(sequenceSyncDeps)
     if (open && selectedSequence) {
       // Variants are stored by font name, so always get them by font name
       // The sequence dropdown is just for changing which sequence the font is assigned to
       const variants = getVariantsForFont()
       setSelectedCombos(variantsToSelectedCombos(variants))
     }
-  }, [selectedSequence, open, allWeightStyleCombos, tokensJson, fontName])
+  }
 
   const handleAccept = () => {
     // Only require Google Fonts URL if we're actually editing variants for a Google Font
@@ -418,7 +425,7 @@ export function EditFontVariantsModal({
 
     try {
       let finalUrl: string | undefined = undefined
-      let variants: Array<{ weight: string; style: string }> = []
+      const variants: Array<{ weight: string; style: string }> = []
 
       // Only build URL and variants if we have a Google Fonts URL
       if (isGoogleFont) {
@@ -451,7 +458,7 @@ export function EditFontVariantsModal({
 
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
-          let weightKey = 'regular' // default
+          let weightKey: string // default
           if (combo.weight <= 150) weightKey = 'thin'
           else if (combo.weight <= 250) weightKey = 'extra-light'
           else if (combo.weight <= 350) weightKey = 'light'
@@ -475,7 +482,7 @@ export function EditFontVariantsModal({
             .filter((c): c is { weight: number; style: string; id: string } => c !== undefined)
 
           selectedComboArray.forEach((combo) => {
-            let weightKey = 'regular'
+            let weightKey: string
             if (combo.weight <= 150) weightKey = 'thin'
             else if (combo.weight <= 250) weightKey = 'extra-light'
             else if (combo.weight <= 350) weightKey = 'light'

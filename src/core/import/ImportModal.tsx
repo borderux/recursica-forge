@@ -54,6 +54,12 @@ function toSentenceCase(filename: string) {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase()
 }
 
+/** The fixture to load on open when the stored import mode is test-files (dev only). */
+function getInitialTestFile(storedMode: ImportMode): string | undefined {
+  if (storedMode !== 'test-files' || !import.meta.env.DEV) return undefined
+  return Object.keys(devTestFilesMap).sort()[0]
+}
+
 interface ImportModalProps {
   show: boolean
   onClose: () => void
@@ -91,51 +97,56 @@ export function ImportModal({
 
   const navigate = useNavigate()
 
-  const handleTestFileSelect = async (path: string) => {
+  // Loads a test fixture; callers set the loading state before calling it.
+  const loadTestFile = (path: string) =>
+    (devTestFilesMap[path] as () => Promise<any>)()
+      .then((module) => {
+        const partial = module.default || module
+
+        // Shallow-merge focal components from the partial over the current uikit state.
+        // This reconstitutes a complete ui-kit so the import pipeline receives a valid full file.
+        const currentUikit = getVarsStore().getState().uikit as any
+        const currentComponents = currentUikit?.['ui-kit']?.components ?? {}
+        const partialComponents = partial?.['ui-kit']?.components ?? {}
+
+        const merged = {
+          'ui-kit': {
+            ...currentUikit?.['ui-kit'],
+            components: {
+              ...currentComponents,
+              ...partialComponents,
+            },
+          },
+        }
+
+        setTestFileJson(merged)
+        onGithubFilesFetched({ uikit: merged }, [path.split('/').pop() || ''])
+      })
+      .catch(() => {
+        setError('Failed to load test file')
+      })
+      .finally(() => setLoading(false))
+
+  const handleTestFileSelect = (path: string) => {
     setSelectedTestFile(path)
     setLoading(true)
     setError(null)
     onClearFiles()
-    try {
-      const module = await (devTestFilesMap[path] as () => Promise<any>)()
-      const partial = module.default || module
-
-      // Shallow-merge focal components from the partial over the current uikit state.
-      // This reconstitutes a complete ui-kit so the import pipeline receives a valid full file.
-      const currentUikit = getVarsStore().getState().uikit as any
-      const currentComponents = currentUikit?.['ui-kit']?.components ?? {}
-      const partialComponents = partial?.['ui-kit']?.components ?? {}
-
-      const merged = {
-        'ui-kit': {
-          ...currentUikit?.['ui-kit'],
-          components: {
-            ...currentComponents,
-            ...partialComponents,
-          },
-        },
-      }
-
-      setTestFileJson(merged)
-      onGithubFilesFetched({ uikit: merged }, [path.split('/').pop() || ''])
-    } catch (err) {
-      setError('Failed to load test file')
-    } finally {
-      setLoading(false)
-    }
+    loadTestFile(path)
   }
 
-  // Initialization
-  useEffect(() => {
+  // Initialization: reset state each time the modal opens or closes
+  const [prevShow, setPrevShow] = useState(false)
+  if (show !== prevShow) {
+    setPrevShow(show)
     if (show) {
       const storedMode = localStorage.getItem(IMPORT_MODE_STORAGE_KEY) as ImportMode
       if (storedMode === 'local' || storedMode === 'github' || storedMode === 'test-files') {
         setMode(storedMode)
-        if (storedMode === 'test-files' && import.meta.env.DEV) {
-          const keys = Object.keys(devTestFilesMap).sort()
-          if (keys.length > 0) {
-            handleTestFileSelect(keys[0])
-          }
+        const initialTestFile = getInitialTestFile(storedMode)
+        if (initialTestFile) {
+          setSelectedTestFile(initialTestFile)
+          setLoading(true)
         }
       }
 
@@ -148,10 +159,56 @@ export function ImportModal({
       const storedAuth = getStoredAuth()
       if (storedAuth) {
         setToken(storedAuth.accessToken)
-        validateAndLoadUser(storedAuth.accessToken)
+        setLoading(true)
       }
     } else {
       setUploadedFiles([])
+    }
+  }
+
+  // GitHub Logic
+  const validateAndLoadUser = (authToken: string) =>
+    getAuthenticatedUser(authToken)
+      .then((userData) => {
+        setUser(userData)
+        setGithubStep('repositories')
+        return loadRepositories(authToken)
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to validate token')
+        clearAuth()
+        setToken('')
+        setGithubStep('auth')
+      })
+      .finally(() => setLoading(false))
+
+  const loadRepositories = async (authToken: string) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const repos = await getUserRepositories(authToken)
+      const sorted = [...repos].sort((a, b) => a.full_name.localeCompare(b.full_name))
+      setRepositories([SANDBOX_ENTRY, ...sorted])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load repositories')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load the stored test fixture and validate stored auth when the modal opens
+  useEffect(() => {
+    if (show) {
+      const initialTestFile = getInitialTestFile(
+        localStorage.getItem(IMPORT_MODE_STORAGE_KEY) as ImportMode,
+      )
+      if (initialTestFile) {
+        onClearFiles()
+        loadTestFile(initialTestFile)
+      }
+
+      const storedAuth = getStoredAuth()
+      if (storedAuth) validateAndLoadUser(storedAuth.accessToken)
     }
   }, [show])
 
@@ -167,39 +224,6 @@ export function ImportModal({
       if (keys.length > 0) {
         handleTestFileSelect(keys[0])
       }
-    }
-  }
-
-  // GitHub Logic
-  const validateAndLoadUser = async (authToken: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const userData = await getAuthenticatedUser(authToken)
-      setUser(userData)
-      setGithubStep('repositories')
-      await loadRepositories(authToken)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to validate token')
-      clearAuth()
-      setToken('')
-      setGithubStep('auth')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadRepositories = async (authToken: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const repos = await getUserRepositories(authToken)
-      const sorted = [...repos].sort((a, b) => a.full_name.localeCompare(b.full_name))
-      setRepositories([SANDBOX_ENTRY, ...sorted])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load repositories')
-    } finally {
-      setLoading(false)
     }
   }
 

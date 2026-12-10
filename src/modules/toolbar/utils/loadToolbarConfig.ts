@@ -133,7 +133,7 @@ export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
   // Convert component name to kebab-case for file name and uikit lookup
   const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
 
-  let staticConfig: ToolbarConfig | null = null
+  let staticConfig: ToolbarConfig | null
 
   switch (componentKey) {
     case 'button':

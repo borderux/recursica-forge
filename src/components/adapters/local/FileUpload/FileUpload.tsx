@@ -4,7 +4,7 @@
  * Mantine-specific FileUpload component that uses CSS variables for theming.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useId } from 'react'
 import type { FileUploadProps as AdapterFileUploadProps } from '../dispatch/FileUpload'
 import {
   buildComponentCssVarPath,
@@ -47,7 +47,9 @@ export default function FileUpload({
   // Extract props that shouldn't be passed to DOM elements
   const { optional, labelAlign, labelSize, disableTopBottomMargin, ...domProps } = restProps
 
-  const uniqueId = id || `file-upload-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+
+  const uniqueId = id || `file-upload-${generatedId}`
 
   // Get CSS variables for colors based on state variant
   const backgroundVar = buildComponentCssVarPath(

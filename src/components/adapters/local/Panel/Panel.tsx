@@ -7,7 +7,7 @@
  */
 
 import { Paper, Box } from '@mantine/core'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from '@phosphor-icons/react'
 import { Button } from '../dispatch/Button'
@@ -39,30 +39,29 @@ export default function Panel({
   const { mode } = useThemeMode()
   const [isClosing, setIsClosing] = useState(false)
   const [shouldRender, setShouldRender] = useState(isOpen)
-  const closingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Sync rendering and closing animation with isOpen prop
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen)
     if (isOpen) {
       setShouldRender(true)
       setIsClosing(false)
-      if (closingTimerRef.current) clearTimeout(closingTimerRef.current)
     } else if (shouldRender) {
       // isOpen became false, but we are still rendering: start exit animation
       setIsClosing(true)
-      closingTimerRef.current = setTimeout(() => {
-        setShouldRender(false)
-        setIsClosing(false)
-      }, 200)
     }
-  }, [isOpen, shouldRender])
+  }
 
-  // Clean up timer on unmount
+  // Unmount once the exit animation has played; reopening clears the timer
   useEffect(() => {
-    return () => {
-      if (closingTimerRef.current) clearTimeout(closingTimerRef.current)
-    }
-  }, [])
+    if (!isClosing) return
+    const timer = setTimeout(() => {
+      setShouldRender(false)
+      setIsClosing(false)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [isClosing])
 
   const handleClose = useCallback(() => {
     if (!onClose) return

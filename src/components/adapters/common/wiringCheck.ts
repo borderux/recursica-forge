@@ -80,7 +80,7 @@ export type AssertWired<
   ForgeProps,
   RealComponent,
   Ignore extends string = never,
-  Rename extends RenameMap<ForgeProps> = {},
+  Rename extends RenameMap<ForgeProps> = Record<never, string>,
 > =
   Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore> extends never
     ? true

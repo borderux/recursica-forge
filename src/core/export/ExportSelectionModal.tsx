@@ -5,7 +5,7 @@
  * and optionally export CSS variables as a stylesheet
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
@@ -70,18 +70,11 @@ export function ExportSelectionModal({
   })
 
   const [mode, setMode] = useState<'files' | 'test-files'>('files')
-  const [selectedTestFile, setSelectedTestFile] = useState<string>('')
+  // Initialize selected test file to the first fixture
+  const [selectedTestFile, setSelectedTestFile] = useState<string>(
+    () => Object.keys(devTestFilesMap).sort()[0] ?? '',
+  )
   const [isDownloading, setIsDownloading] = useState(false)
-
-  // Initialize selected test file
-  useEffect(() => {
-    if (import.meta.env.DEV && mode === 'test-files' && selectedTestFile === '') {
-      const keys = Object.keys(devTestFilesMap).sort()
-      if (keys.length > 0) {
-        setSelectedTestFile(keys[0])
-      }
-    }
-  }, [mode, selectedTestFile])
 
   const handleTestFileDownload = async () => {
     if (!selectedTestFile) return

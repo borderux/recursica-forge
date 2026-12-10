@@ -59,7 +59,7 @@ export function getConstants() {
     state.theme?.modes?.light?.palettes ||
     state.theme?.palettes ||
     {}
-  let paletteNames = Object.keys(lightPalettes).filter((k) => k !== 'core-colors')
+  const paletteNames = Object.keys(lightPalettes).filter((k) => k !== 'core-colors')
   if (!paletteNames.includes('neutral')) paletteNames.push('neutral')
   if (!paletteNames.includes('core-colors')) paletteNames.push('core-colors')
 
@@ -544,7 +544,7 @@ export function randomizeNumberValue(
   const isFloat = !Number.isInteger(val)
 
   // Infer a reasonable max if none provided based on typical CSS property scales
-  let min = assumedMin
+  const min = assumedMin
   let max = assumedMax
 
   if (max === undefined) {
@@ -564,7 +564,7 @@ export function randomizeNumberValue(
   // Pick direction: true for up, false for down
   const goUp = Math.random() > 0.5
 
-  let shiftAmount = 0
+  let shiftAmount: number
   if (goUp) {
     // Up to 20% of the diff between current and max
     shiftAmount = Math.random() * (diffHigh * 0.2)

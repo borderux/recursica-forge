@@ -10,7 +10,7 @@
  * or by the "Add variant" button in the toolbar header for zero-variant components.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../../components/adapters/Modal'
 import { TextField } from '../../../components/adapters/TextField'
 import { Dropdown } from '../../../components/adapters/Dropdown'
@@ -53,7 +53,11 @@ export function CreateVariantModal({
   const [nameError, setNameError] = useState<string | null>(null)
 
   // Reset state on open
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  const [prevExistingVariantNames, setPrevExistingVariantNames] = useState(existingVariantNames)
+  if (isOpen !== prevIsOpen || existingVariantNames !== prevExistingVariantNames) {
+    setPrevIsOpen(isOpen)
+    setPrevExistingVariantNames(existingVariantNames)
     if (isOpen) {
       setSourceVariant(existingVariantNames[0] ?? '')
       setCustomAxisName('')
@@ -61,7 +65,7 @@ export function CreateVariantModal({
       setAxisError(null)
       setNameError(null)
     }
-  }, [isOpen, existingVariantNames])
+  }
 
   const handleAxisChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value

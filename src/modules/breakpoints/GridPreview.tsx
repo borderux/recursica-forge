@@ -6,7 +6,7 @@
  */
 
 import { genericLayerProperty, palette, tokenOpacity } from '../../core/css/cssVarBuilder'
-import { styleOf, type Grid, type SizeToken, type Style } from './TypeAndBreakpointsPage'
+import { styleOf, type Grid, type SizeToken, type Style } from './typeAndBreakpointsModel'
 
 /**
  * The preview shows a heading, a subheading and a paragraph — enough to judge a layout. Each line

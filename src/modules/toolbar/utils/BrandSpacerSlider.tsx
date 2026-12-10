@@ -105,23 +105,21 @@ export default function BrandSpacerSlider({
     }
   }, [theme, mode])
 
-  // Track selected token
-  const [selectedToken, setSelectedToken] = useState<string | undefined>(undefined)
   // Track if we just set a value to prevent immediate re-read
   const justSetValueRef = useRef<string | null>(null)
 
-  // Helper to read CSS var and set initial value
-  const readInitialValue = useCallback(() => {
-    // Check inline style first (user overrides are always inline)
-    const inlineValue =
+  // Read the inline (user override) value of the target CSS var
+  const readInlineValue = useCallback(
+    () =>
       typeof document !== 'undefined'
         ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : ''
+        : '',
+    [targetCssVar],
+  )
 
-    // If we just set this value, don't re-read immediately
-    if (justSetValueRef.current === inlineValue) {
-      return
-    }
+  const readCurrentToken = useCallback((): string | undefined => {
+    // Check inline style first (user overrides are always inline)
+    const inlineValue = readInlineValue()
 
     // Use inline value if available, otherwise fall back to readCssVar (which checks computed)
     const currentValue = inlineValue || readCssVar(targetCssVar)
@@ -131,8 +129,7 @@ export default function BrandSpacerSlider({
       const noneToken = tokens.find(
         (t) => t.name.includes('spacer-none') || (t.value === 0 && t.name.includes('spacer')),
       )
-      setSelectedToken(noneToken?.name || tokens[0]?.name)
-      return
+      return noneToken?.name || tokens[0]?.name
     }
 
     // Check if it's a CSS var reference
@@ -148,8 +145,7 @@ export default function BrandSpacerSlider({
       })
 
       if (matchingToken) {
-        setSelectedToken(matchingToken.name)
-        return
+        return matchingToken.name
       }
 
       // Try to resolve and match by pixel value
@@ -166,16 +162,14 @@ export default function BrandSpacerSlider({
               noneTokenByName &&
               (noneTokenByName.value === 0 || noneTokenByName.name.includes('spacer-none'))
             ) {
-              setSelectedToken(noneTokenByName.name)
-              return
+              return noneTokenByName.name
             }
             // Otherwise, find the "none" token by name or value
             const noneToken =
               tokens.find((t) => t.name.includes('spacer-none')) ||
               tokens.find((t) => t.value === 0 && t.name.includes('spacer'))
             if (noneToken) {
-              setSelectedToken(noneToken.name)
-              return
+              return noneToken.name
             }
           }
 
@@ -193,21 +187,33 @@ export default function BrandSpacerSlider({
             )
 
           if (matchingToken && Math.abs((matchingToken.value ?? 0) - pxValue) < 1) {
-            setSelectedToken(matchingToken.name)
-            return
+            return matchingToken.name
           }
         }
       }
     }
 
     // Default to first token (which should be "none" at 0px) if no match
-    setSelectedToken(tokens[0]?.name)
-  }, [targetCssVar, tokens])
+    return tokens[0]?.name
+  }, [targetCssVar, tokens, readInlineValue])
 
-  // Read initial value when component mounts or targetCssVar changes
-  useEffect(() => {
-    readInitialValue()
-  }, [readInitialValue])
+  const [selectedToken, setSelectedToken] = useState<string | undefined>(() => readCurrentToken())
+
+  // Re-read the selection when the target var or token list changes
+  const readDeps = [targetCssVar, tokens]
+  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
+  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
+    setPrevReadDeps(readDeps)
+    setSelectedToken(readCurrentToken())
+  }
+
+  const readInitialValue = useCallback(() => {
+    // If we just set this value, don't re-read immediately
+    if (justSetValueRef.current === readInlineValue()) {
+      return
+    }
+    setSelectedToken(readCurrentToken())
+  }, [readInlineValue, readCurrentToken])
 
   // Listen for reset events and CSS var updates to re-read initial value
   useEffect(() => {

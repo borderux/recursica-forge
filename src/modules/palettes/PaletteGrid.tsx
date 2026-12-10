@@ -2,7 +2,7 @@
  * PaletteGrid
  * Copied from modules/theme/PaletteGrid.tsx and adapted for the palettes module.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import {
   PaletteScaleHeader,
@@ -82,16 +82,14 @@ export default function PaletteGrid({
   }, [])
   const families = useMemo(() => {
     const fams = new Set<string>(Object.keys((tokensJson as any)?.tokens?.colors || {}))
-    try {
-      const overrides = readOverrides() as Record<string, any>
-      Object.keys(overrides || {}).forEach((name) => {
-        if (typeof name !== 'string') return
-        if (!name.startsWith('color/')) return
-        const parts = name.split('/')
-        const fam = parts[1]
-        if (fam && fam !== 'translucent') fams.add(fam)
-      })
-    } catch {}
+    const overrides = readOverrides() as Record<string, any>
+    Object.keys(overrides || {}).forEach((name) => {
+      if (typeof name !== 'string') return
+      if (!name.startsWith('color/')) return
+      const parts = name.split('/')
+      const fam = parts[1]
+      if (fam && fam !== 'translucent') fams.add(fam)
+    })
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -149,35 +147,21 @@ export default function PaletteGrid({
     return null
   }, [themeIndex, mode, paletteKey, families])
 
+  // Start from the family the theme actually uses; later dropdown changes are not overridden
   const [selectedFamily, setSelectedFamily] = useState<string>(() => {
+    if (detectFamilyFromTheme) return detectFamilyFromTheme
     if (typeof initialFamily === 'string' && initialFamily) return initialFamily
     if (paletteKey === 'neutral') return 'gray'
     return families[0] || ''
   })
 
-  // Track if this is the initial mount to only sync on first load
-  const isInitialMount = useRef(true)
   const userChangedFamily = useRef(false)
-
-  // Update selectedFamily when theme changes to reflect actual family being used
-  // Only sync on initial mount (not when user changes dropdown)
   useEffect(() => {
-    if (isInitialMount.current) {
-      const detected = detectFamilyFromTheme
-      if (detected) {
-        setSelectedFamily(detected)
-      }
-      isInitialMount.current = false
-    }
-  }, [detectFamilyFromTheme])
-  useEffect(() => {
-    try {
-      window.dispatchEvent(
-        new CustomEvent('paletteFamilyChanged', {
-          detail: { key: paletteKey, family: selectedFamily },
-        }),
-      )
-    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('paletteFamilyChanged', {
+        detail: { key: paletteKey, family: selectedFamily },
+      }),
+    )
   }, [paletteKey, selectedFamily])
   const [, forceVersion] = useState(0)
   const [paletteFamilyChangedVersion, setPaletteFamilyChangedVersion] = useState(0)
@@ -196,13 +180,11 @@ export default function PaletteGrid({
   }, [])
   // Use shared AA util for on-tone selection
   const getTokenValueByName = (name: string): string | undefined => {
-    try {
-      const overrides = readOverrides() as Record<string, any>
-      if (overrides && Object.prototype.hasOwnProperty.call(overrides, name)) {
-        const ov = overrides[name]
-        if (ov != null) return String(ov)
-      }
-    } catch {}
+    const overrides = readOverrides() as Record<string, any>
+    if (overrides && Object.prototype.hasOwnProperty.call(overrides, name)) {
+      const ov = overrides[name]
+      if (ov != null) return String(ov)
+    }
     const parts = (name || '').split('/')
     if (parts[0] === 'colors' && parts.length >= 3)
       return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
@@ -293,13 +275,21 @@ export default function PaletteGrid({
   // Keep a ref that always mirrors the latest memo value so event handlers
   // (which close over stale values) can read the current resolved default.
   const resolveDefaultRef = useRef(resolveDefaultLevelForPalette)
-  resolveDefaultRef.current = resolveDefaultLevelForPalette
+  useLayoutEffect(() => {
+    resolveDefaultRef.current = resolveDefaultLevelForPalette
+  }, [resolveDefaultLevelForPalette])
 
-  // Update primary level when mode changes or when palettePrimaryLevelChanged event fires
-  useEffect(() => {
-    // On mode/palette change, reset to the theme default
+  // On mode/palette change, reset to the theme default
+  const [prevMode, setPrevMode] = useState(mode)
+  const [prevPaletteKey, setPrevPaletteKey] = useState(paletteKey)
+  if (mode !== prevMode || paletteKey !== prevPaletteKey) {
+    setPrevMode(mode)
+    setPrevPaletteKey(paletteKey)
     setPrimaryLevelStr(resolveDefaultLevelForPalette)
+  }
 
+  // Update primary level when palettePrimaryLevelChanged event fires
+  useEffect(() => {
     // Listen for palettePrimaryLevelChanged events
     const handlePrimaryLevelChanged = ((ev: CustomEvent) => {
       const detail = ev.detail
@@ -362,41 +352,35 @@ export default function PaletteGrid({
 
     // Dispatch event to notify components that palette vars may have changed
     // This ensures components re-render with correct on-tones when navigating
-    try {
-      window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-    } catch {}
+    window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
   }, [mode, overrideVersion, paletteFamilyChangedVersion])
   const handleSetPrimary = (lvl: string) => {
     setPrimaryLevelStr(lvl)
 
     // Explicit user action: update CSS vars and write to JSON for the CURRENT mode
     const modeKey = mode.toLowerCase()
-    try {
-      // 1. Update CSS vars so primary reflects the chosen level immediately
-      updateCssVar(
-        palette(modeKey, paletteKey, 'primary', 'color_tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
-      )
-      updateCssVar(
-        palette(modeKey, paletteKey, 'primary', 'color_on-tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
-      )
+    // 1. Update CSS vars so primary reflects the chosen level immediately
+    updateCssVar(
+      palette(modeKey, paletteKey, 'primary', 'color_tone'),
+      `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
+    )
+    updateCssVar(
+      palette(modeKey, paletteKey, 'primary', 'color_on-tone'),
+      `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
+    )
 
-      // 2. Write the new default into the brand JSON and the CSS delta so it persists across reloads.
-      // updateCssVar handles syncing the DOM, tracking the delta, and updating the JSON (via updateBrandValue internally).
-      updateCssVar(
-        palette(modeKey, paletteKey, 'default', 'color_tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
-      )
-      updateCssVar(
-        palette(modeKey, paletteKey, 'default', 'color_on-tone'),
-        `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
-      )
+    // 2. Write the new default into the brand JSON and the CSS delta so it persists across reloads.
+    // updateCssVar handles syncing the DOM, tracking the delta, and updating the JSON (via updateBrandValue internally).
+    updateCssVar(
+      palette(modeKey, paletteKey, 'default', 'color_tone'),
+      `var(${palette(modeKey, paletteKey, lvl, 'color_tone')})`,
+    )
+    updateCssVar(
+      palette(modeKey, paletteKey, 'default', 'color_on-tone'),
+      `var(${palette(modeKey, paletteKey, lvl, 'color_on-tone')})`,
+    )
 
-      try {
-        window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-      } catch {}
-    } catch {}
+    window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
   }
 
   const { mode: themeMode } = useThemeMode()

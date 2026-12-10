@@ -74,91 +74,85 @@ export function buildLayerVars(
     type?: 'tone' | 'on-tone'
     refMode?: 'light' | 'dark'
   } | null => {
-    try {
-      const raw = ((): any => {
-        if (typeof input === 'string') return input
-        if (input && typeof input === 'object') {
-          if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-          if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-        }
-        return ''
-      })()
-      const s = typeof raw === 'string' ? raw.trim() : ''
-      if (!s) return null
+    const raw = ((): any => {
+      if (typeof input === 'string') return input
+      if (input && typeof input === 'object') {
+        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
+        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
+      }
+      return ''
+    })()
+    const s = typeof raw === 'string' ? raw.trim() : ''
+    if (!s) return null
 
-      // Use centralized parser for brace references
-      if (s.startsWith('{') && s.endsWith('}')) {
-        const parsed = parseTokenReference(s, context)
-        if (parsed && parsed.type === 'brand') {
-          const pathParts = parsed.path
-          // Check if it's a palette reference: palettes.{paletteKey}.{level}.color.{tone|on-tone}
-          if (pathParts.length >= 4 && pathParts[0] === 'palettes') {
-            const paletteKey = pathParts[1]
-            const levelStr = pathParts[2].toLowerCase()
-            const level = levelStr === 'default' ? 'primary' : levelStr
-            if (pathParts[3] === 'color' && pathParts.length >= 5) {
-              const type = (pathParts[4] === 'on-tone' ? 'on-tone' : 'tone') as 'tone' | 'on-tone'
-              return { paletteKey, level, type, refMode: parsed.mode || mode }
-            } else if (pathParts.length === 3) {
-              // Just palettes.{paletteKey}.{level} - assume tone
-              return { paletteKey, level, type: 'tone', refMode: parsed.mode || mode }
-            }
+    // Use centralized parser for brace references
+    if (s.startsWith('{') && s.endsWith('}')) {
+      const parsed = parseTokenReference(s, context)
+      if (parsed && parsed.type === 'brand') {
+        const pathParts = parsed.path
+        // Check if it's a palette reference: palettes.{paletteKey}.{level}.color.{tone|on-tone}
+        if (pathParts.length >= 4 && pathParts[0] === 'palettes') {
+          const paletteKey = pathParts[1]
+          const levelStr = pathParts[2].toLowerCase()
+          const level = levelStr === 'default' ? 'primary' : levelStr
+          if (pathParts[3] === 'color' && pathParts.length >= 5) {
+            const type = (pathParts[4] === 'on-tone' ? 'on-tone' : 'tone') as 'tone' | 'on-tone'
+            return { paletteKey, level, type, refMode: parsed.mode || mode }
+          } else if (pathParts.length === 3) {
+            // Just palettes.{paletteKey}.{level} - assume tone
+            return { paletteKey, level, type: 'tone', refMode: parsed.mode || mode }
           }
         }
       }
+    }
 
-      // Legacy palette var format
-      if (/^var\(\s*--palette-[a-z0-9\-]+-(?:[0-9]{3,4}|000|050|primary)-tone\s*\)$/i.test(s)) {
-        const m = /^var\(\s*--palette-([a-z0-9\-]+)-([0-9]{3,4}|000|050|primary)-tone\s*\)$/i.exec(
+    // Legacy palette var format
+    if (/^var\(\s*--palette-[a-z0-9-]+-(?:[0-9]{3,4}|000|050|primary)-tone\s*\)$/i.test(s)) {
+      const m = /^var\(\s*--palette-([a-z0-9-]+)-([0-9]{3,4}|000|050|primary)-tone\s*\)$/i.exec(s)
+      if (m) return { paletteKey: m[1], level: m[2] }
+    }
+    // Brand-scoped palette var format (both old hyphen and new underscore format)
+    if (
+      /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-][a-z0-9-]+[_-](?:[0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.test(
+        s,
+      )
+    ) {
+      const m =
+        /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-]([a-z0-9-]+)[_-]([0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.exec(
           s,
         )
-        if (m) return { paletteKey: m[1], level: m[2] }
-      }
-      // Brand-scoped palette var format (both old hyphen and new underscore format)
-      if (
-        /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-][a-z0-9\-]+[_-](?:[0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.test(
-          s,
-        )
-      ) {
-        const m =
-          /^var\(\s*--recursica[_-]brand[_-](?:modes[_-])?(?:light|dark)[_-]palettes[_-]([a-z0-9\-]+)[_-]([0-9]{3,4}|000|050|primary)[_-]tone\s*\)$/i.exec(
-            s,
-          )
-        if (m) return { paletteKey: m[1], level: m[2] }
-      }
-    } catch {}
+      if (m) return { paletteKey: m[1], level: m[2] }
+    }
     return null
   }
   const parseCoreTokenRef = (
     name: 'interactive' | 'alert' | 'warning' | 'success' | 'high-contrast' | 'low-contrast',
   ): { family: string; level: string } | null => {
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const core: any =
-        modes?.[mode]?.palettes?.['core']?.['$value'] ||
-        modes?.[mode]?.palettes?.['core'] ||
-        modes?.[mode]?.palettes?.['core-colors']?.['$value'] ||
-        modes?.[mode]?.palettes?.['core-colors'] ||
-        modes?.[mode]?.palettes?.core?.['$value'] ||
-        modes?.[mode]?.palettes?.core ||
-        {}
-      const v: any = core?.[name]
-      const s =
-        typeof v === 'string' ? v : typeof v?.['$value'] === 'string' ? String(v['$value']) : ''
-      if (!s) return null
-      // Use centralized parser
-      const parsed = parseTokenReference(s, context)
-      if (
-        parsed &&
-        parsed.type === 'token' &&
-        parsed.path.length >= 3 &&
-        parsed.path[0] === 'colors'
-      ) {
-        return { family: parsed.path[1], level: parsed.path[2] }
-      }
-    } catch {}
+    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const modes = root?.modes || root
+    const core: any =
+      modes?.[mode]?.palettes?.['core']?.['$value'] ||
+      modes?.[mode]?.palettes?.['core'] ||
+      modes?.[mode]?.palettes?.['core-colors']?.['$value'] ||
+      modes?.[mode]?.palettes?.['core-colors'] ||
+      modes?.[mode]?.palettes?.core?.['$value'] ||
+      modes?.[mode]?.palettes?.core ||
+      {}
+    const v: any = core?.[name]
+    const s =
+      typeof v === 'string' ? v : typeof v?.['$value'] === 'string' ? String(v['$value']) : ''
+    if (!s) return null
+    // Use centralized parser
+    const parsed = parseTokenReference(s, context)
+    if (
+      parsed &&
+      parsed.type === 'token' &&
+      parsed.path.length >= 3 &&
+      parsed.path[0] === 'colors'
+    ) {
+      return { family: parsed.path[1], level: parsed.path[2] }
+    }
     return null
   }
   const getTokenHex = (family: string, level: string): string | undefined => {
@@ -167,63 +161,61 @@ export function buildLayerVars(
   }
   // Simplified: just use direct mapping (no CSS var reading during resolution)
   const parseCoreVarName = (input: any): string | null => {
-    try {
-      const raw = ((): any => {
-        if (typeof input === 'string') return input
-        if (input && typeof input === 'object') {
-          if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-          if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-        }
-        return ''
-      })()
-      const s = typeof raw === 'string' ? raw.trim() : ''
-      if (!s) return null
-      // Direct var(--palette-*) → map to recursica brand core var
-      const mVar =
-        /^var\(\s*(--palette-(high-contrast|low-contrast|interactive|alert|warning|success))\s*\)\s*$/i.exec(
-          s,
-        )
-      if (mVar) {
-        const label = (mVar[2] || '').toLowerCase()
-        return paletteCore(mode, label)
+    const raw = ((): any => {
+      if (typeof input === 'string') return input
+      if (input && typeof input === 'object') {
+        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
+        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
       }
-      // Use centralized parser for brace references
-      if (s.startsWith('{') && s.endsWith('}')) {
-        const parsed = parseTokenReference(s, context)
-        if (parsed && parsed.type === 'brand') {
-          const pathParts = parsed.path
-          // Check if it's a core color reference: palettes.core-colors.{color} or palettes.core.{color} or palettes.{color}
-          if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
-            let color: string | undefined
-            if (
-              pathParts.length >= 3 &&
-              (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
-            ) {
-              color = pathParts[2]
-            } else if (
-              pathParts.length === 2 &&
-              (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')
-            ) {
-              color = pathParts[1]
-            }
-            if (
-              color &&
-              [
-                'high-contrast',
-                'low-contrast',
-                'interactive',
-                'alert',
-                'warning',
-                'success',
-              ].includes(color.toLowerCase())
-            ) {
-              const refMode = parsed.mode || mode
-              return `--recursica_brand_modes_${refMode}_palettes_core-colors_${color.toLowerCase()}`
-            }
+      return ''
+    })()
+    const s = typeof raw === 'string' ? raw.trim() : ''
+    if (!s) return null
+    // Direct var(--palette-*) → map to recursica brand core var
+    const mVar =
+      /^var\(\s*(--palette-(high-contrast|low-contrast|interactive|alert|warning|success))\s*\)\s*$/i.exec(
+        s,
+      )
+    if (mVar) {
+      const label = (mVar[2] || '').toLowerCase()
+      return paletteCore(mode, label)
+    }
+    // Use centralized parser for brace references
+    if (s.startsWith('{') && s.endsWith('}')) {
+      const parsed = parseTokenReference(s, context)
+      if (parsed && parsed.type === 'brand') {
+        const pathParts = parsed.path
+        // Check if it's a core color reference: palettes.core-colors.{color} or palettes.core.{color} or palettes.{color}
+        if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
+          let color: string | undefined
+          if (
+            pathParts.length >= 3 &&
+            (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
+          ) {
+            color = pathParts[2]
+          } else if (
+            pathParts.length === 2 &&
+            (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')
+          ) {
+            color = pathParts[1]
+          }
+          if (
+            color &&
+            [
+              'high-contrast',
+              'low-contrast',
+              'interactive',
+              'alert',
+              'warning',
+              'success',
+            ].includes(color.toLowerCase())
+          ) {
+            const refMode = parsed.mode || mode
+            return `--recursica_brand_modes_${refMode}_palettes_core-colors_${color.toLowerCase()}`
           }
         }
       }
-    } catch {}
+    }
     return null
   }
   // AA compliance calculations removed - will be handled reactively in Phase 3
@@ -291,76 +283,69 @@ export function buildLayerVars(
   const missingPaletteSurfaces: string[] = []
   // Coerce any input (brace ref/var/hex) into a palette/core var reference if possible; otherwise null
   const coerceToVarRef = (rawInput: any): string | null => {
-    try {
-      // Try to resolve to CSS var using centralized parser
-      const cssVar = resolveTokenReferenceToCssVar(rawInput, context)
-      if (cssVar) return cssVar
+    // Try to resolve to CSS var using centralized parser
+    const cssVar = resolveTokenReferenceToCssVar(rawInput, context)
+    if (cssVar) return cssVar
 
-      // Already a CSS var
-      if (typeof rawInput === 'string' && /^\s*var\(--/.test(rawInput))
-        return String(rawInput).trim()
+    // Already a CSS var
+    if (typeof rawInput === 'string' && /^\s*var\(--/.test(rawInput)) return String(rawInput).trim()
 
-      // Resolve to get potential var reference
-      const resolved = resolveRef(rawInput)
-      if (typeof resolved === 'string') {
-        const asVar = /^\s*var\(--/.test(resolved) ? resolved.trim() : null
-        if (asVar) return asVar
-        // If resolved to hex, map black/white to core vars
-        const hex = resolved.trim()
-        if (/^#?[0-9a-f]{6}$/i.test(hex)) {
-          const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-          if (h === '#ffffff' || h === '#000000') return mapBWHexToVar(h)
-          // Other hex values should be in JSON as token references
-        }
+    // Resolve to get potential var reference
+    const resolved = resolveRef(rawInput)
+    if (typeof resolved === 'string') {
+      const asVar = /^\s*var\(--/.test(resolved) ? resolved.trim() : null
+      if (asVar) return asVar
+      // If resolved to hex, map black/white to core vars
+      const hex = resolved.trim()
+      if (/^#?[0-9a-f]{6}$/i.test(hex)) {
+        const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
+        if (h === '#ffffff' || h === '#000000') return mapBWHexToVar(h)
+        // Other hex values should be in JSON as token references
       }
-    } catch {}
+    }
     return null
   }
   const parseSizeTokenRef = (input: any): string | null => {
-    try {
-      const raw = ((): any => {
-        if (typeof input === 'string') return input
-        if (input && typeof input === 'object') {
-          if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-          if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-        }
-        return ''
-      })()
-      const s = typeof raw === 'string' ? raw.trim() : ''
-      if (!s) return null
-      const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
-      const m = /^(?:tokens|token)\.size\.([a-z0-9\-_]+)$/i.exec(inner)
-      if (m) return m[1]
-      // Support both old format (--tokens-size-*) and new format (--recursica_tokens_sizes_*)
-      if (/^var\(\s*(--recursica_)?tokens[_-]sizes?[_-][a-z0-9\-_]+\s*\)\s*$/i.test(s)) {
-        const mv = /^var\(\s*((?:--recursica_)?tokens[_-]sizes?[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
-        if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]sizes?[_-]/, '')
+    const raw = ((): any => {
+      if (typeof input === 'string') return input
+      if (input && typeof input === 'object') {
+        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
+        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
       }
-    } catch {}
+      return ''
+    })()
+    const s = typeof raw === 'string' ? raw.trim() : ''
+    if (!s) return null
+    const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
+    const m = /^(?:tokens|token)\.size\.([a-z0-9\-_]+)$/i.exec(inner)
+    if (m) return m[1]
+    // Support both old format (--tokens-size-*) and new format (--recursica_tokens_sizes_*)
+    if (/^var\(\s*(--recursica_)?tokens[_-]sizes?[_-][a-z0-9\-_]+\s*\)\s*$/i.test(s)) {
+      const mv = /^var\(\s*((?:--recursica_)?tokens[_-]sizes?[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
+      if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]sizes?[_-]/, '')
+    }
     return null
   }
   const parseOpacityTokenRef = (input: any): string | null => {
-    try {
-      const raw = ((): any => {
-        if (typeof input === 'string') return input
-        if (input && typeof input === 'object') {
-          if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-          if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-        }
-        return ''
-      })()
-      const s = typeof raw === 'string' ? raw.trim() : ''
-      if (!s) return null
-      const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
-      const m = /^(?:tokens|token)\.opacity\.([a-z0-9\-_]+)$/i.exec(inner)
-      if (m) return m[1]
-      // Support both old format (--tokens-opacity-*) and new format (--recursica_tokens_opacities_*)
-      if (/^var\(\s*(--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+\s*\)\s*$/i.test(s)) {
-        const mv =
-          /^var\(\s*((?:--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
-        if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]opacit(?:y|ies)[_-]/, '')
+    const raw = ((): any => {
+      if (typeof input === 'string') return input
+      if (input && typeof input === 'object') {
+        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
+        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
       }
-    } catch {}
+      return ''
+    })()
+    const s = typeof raw === 'string' ? raw.trim() : ''
+    if (!s) return null
+    const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
+    const m = /^(?:tokens|token)\.opacity\.([a-z0-9\-_]+)$/i.exec(inner)
+    if (m) return m[1]
+    // Support both old format (--tokens-opacity-*) and new format (--recursica_tokens_opacities_*)
+    if (/^var\(\s*(--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+\s*\)\s*$/i.test(s)) {
+      const mv =
+        /^var\(\s*((?:--recursica_)?tokens[_-]opacit(?:y|ies)[_-][a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
+      if (mv) return mv[1].replace(/^--(recursica_)?tokens[_-]opacit(?:y|ies)[_-]/, '')
+    }
     return null
   }
   const applyForLayer = (spec: any, prefix: string) => {
@@ -412,39 +397,37 @@ export function buildLayerVars(
     }
     // Helper: attempt to map numeric size (e.g., 0, '0', '0px') to a size token suffix
     const pickSizeTokenByNumeric = (val: any): string | null => {
-      try {
-        const toNum = (x: any): number | null => {
-          if (x == null) return null
-          if (typeof x === 'number') return x
-          const s = String(x).trim()
-          if (!s) return null
-          const m = /^-?\d+(\.\d+)?(px)?$/.exec(s)
-          if (!m) return null
-          return Number.parseFloat(s.replace(/px$/i, ''))
-        }
-        const n = toNum(val)
-        if (n == null || Number.isNaN(n)) return null
-        const sizeSrc: any = (tokens as any)?.tokens?.size || {}
-        let bestKey: string | null = null
-        let bestDelta = Number.POSITIVE_INFINITY
-        Object.keys(sizeSrc).forEach((short) => {
-          if (short.startsWith('$')) return
-          const got = tokenIndex.get(`size/${short}`)
-          const num =
-            typeof got === 'number'
-              ? got
-              : Number(got && (got as any).value != null ? (got as any).value : got)
-          if (Number.isFinite(num)) {
-            const delta = Math.abs(num - n)
-            if (delta < bestDelta) {
-              bestDelta = delta
-              bestKey = short
-            }
+      const toNum = (x: any): number | null => {
+        if (x == null) return null
+        if (typeof x === 'number') return x
+        const s = String(x).trim()
+        if (!s) return null
+        const m = /^-?\d+(\.\d+)?(px)?$/.exec(s)
+        if (!m) return null
+        return Number.parseFloat(s.replace(/px$/i, ''))
+      }
+      const n = toNum(val)
+      if (n == null || Number.isNaN(n)) return null
+      const sizeSrc: any = (tokens as any)?.tokens?.size || {}
+      let bestKey: string | null = null
+      let bestDelta = Number.POSITIVE_INFINITY
+      Object.keys(sizeSrc).forEach((short) => {
+        if (short.startsWith('$')) return
+        const got = tokenIndex.get(`size/${short}`)
+        const num =
+          typeof got === 'number'
+            ? got
+            : Number(got && (got as any).value != null ? (got as any).value : got)
+        if (Number.isFinite(num)) {
+          const delta = Math.abs(num - n)
+          if (delta < bestDelta) {
+            bestDelta = delta
+            bestKey = short
           }
-        })
-        // choose nearest available size token (no exact match required)
-        if (bestKey != null) return bestKey
-      } catch {}
+        }
+      })
+      // choose nearest available size token (no exact match required)
+      if (bestKey != null) return bestKey
       return null
     }
     if (padVarRef) {
@@ -736,7 +719,7 @@ export function buildLayerVars(
     const itextHoverRaw = extractValue(spec?.elements?.interactive?.['text-hover'])
 
     // Legacy support: check for old 'color' property
-    let icolorRaw = extractValue(spec?.elements?.interactive?.color)
+    const icolorRaw = extractValue(spec?.elements?.interactive?.color)
     const icolorVar = coerceToVarRef(icolorRaw)
 
     const ihRaw = spec?.elements?.interactive?.['high-emphasis']
@@ -862,13 +845,11 @@ export function buildLayerVars(
 
   // Report layers missing palette surface references (silently via event only)
   if (missingPaletteSurfaces.length > 0) {
-    try {
-      window.dispatchEvent(
-        new CustomEvent('missingLayerPaletteRefs', {
-          detail: { layers: missingPaletteSurfaces.slice() },
-        }),
-      )
-    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('missingLayerPaletteRefs', {
+        detail: { layers: missingPaletteSurfaces.slice() },
+      }),
+    )
   }
 
   return result

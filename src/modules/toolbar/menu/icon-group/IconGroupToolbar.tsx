@@ -7,7 +7,7 @@ import { getVarsStore } from '../../../../core/store/varsStore'
  * for component icon groups.
  */
 
-import React, { useMemo, useState, useCallback } from 'react'
+import { createElement, useEffect, useMemo, useState, useCallback } from 'react'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
@@ -205,7 +205,6 @@ export default function IconGroupToolbar({
     return structure.props.find((p) => p.name.toLowerCase() === 'max-width')
   }, [structure])
   const maxWidthVar = maxWidthProp?.cssVar || ''
-  const maxWidthVisible = true
   const maxWidthLabel = groupedPropsConfig?.['max-width']?.label || 'Max width'
 
   // Get visibility and theme-agnostic CSS vars for logical icon settings
@@ -356,12 +355,12 @@ export default function IconGroupToolbar({
               {
                 value: 'start',
                 label: 'Start',
-                icon: StartIconComp ? React.createElement(StartIconComp, { size: 16 }) : undefined,
+                icon: StartIconComp ? createElement(StartIconComp, { size: 16 }) : undefined,
               },
               {
                 value: 'end',
                 label: 'End',
-                icon: EndIconComp ? React.createElement(EndIconComp, { size: 16 }) : undefined,
+                icon: EndIconComp ? createElement(EndIconComp, { size: 16 }) : undefined,
               },
             ]}
             value={String(iconPositionValue) || 'end'}
@@ -401,109 +400,11 @@ export default function IconGroupToolbar({
           />
         </div>
       )}
-      {maxWidthVar &&
-        maxWidthVisible &&
-        groupedPropsConfig?.['max-width'] &&
-        (() => {
-          const MaxWidthSlider = () => {
-            const { uikit } = useVars()
-            const globalRef = useGlobalRefControl(maxWidthVar, uikit)
-
-            const minValue = 100
-            const maxValue = 500
-            const [value, setValue] = useState(() => {
-              const raw = readCssVar(maxWidthVar)
-              const resolvedValue =
-                typeof document !== 'undefined'
-                  ? document.documentElement.style.getPropertyValue(maxWidthVar) || raw
-                  : raw
-              const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
-              return match ? Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))) : 200
-            })
-
-            React.useEffect(() => {
-              const handleUpdate = () => {
-                const raw = readCssVar(maxWidthVar)
-                const resolvedValue =
-                  document.documentElement.style.getPropertyValue(maxWidthVar) || raw
-                const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
-                if (match) {
-                  setValue(Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))))
-                }
-              }
-              window.addEventListener('cssVarsUpdated', handleUpdate)
-              window.addEventListener('cssVarsReset', handleUpdate)
-              return () => {
-                window.removeEventListener('cssVarsUpdated', handleUpdate)
-                window.removeEventListener('cssVarsReset', handleUpdate)
-              }
-            }, [])
-
-            const handleChange = useCallback(
-              (val: number | [number, number]) => {
-                const num = Math.max(
-                  minValue,
-                  Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
-                )
-                setValue(num)
-                document.documentElement.style.setProperty(maxWidthVar, `${num}px`)
-              },
-              [maxWidthVar],
-            )
-
-            const handleChangeCommitted = useCallback(
-              (val: number | [number, number]) => {
-                const num = Math.max(
-                  minValue,
-                  Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
-                )
-                setValue(num)
-                document.documentElement.style.setProperty(maxWidthVar, `${num}px`)
-                updateCssVar(maxWidthVar, `${num}px`)
-                window.dispatchEvent(
-                  new CustomEvent('cssVarsUpdated', { detail: { cssVars: [maxWidthVar] } }),
-                )
-              },
-              [maxWidthVar],
-            )
-
-            return (
-              <Slider
-                value={value}
-                onChange={handleChange}
-                onChangeCommitted={handleChangeCommitted}
-                min={minValue}
-                max={maxValue}
-                step={1}
-                layer="layer-1"
-                layout="stacked"
-                showInput={false}
-                showValueLabel={true}
-                valueLabel={(v: number) => `${v}px`}
-                minLabel={`${minValue}px`}
-                maxLabel={`${maxValue}px`}
-                showMinMaxLabels={false}
-                disabled={globalRef.isAttached}
-                label={
-                  <Label
-                    layer="layer-1"
-                    layout="stacked"
-                    editIcon={globalRef.editIcon}
-                    onEditIconClick={globalRef.handleGlobeClick}
-                    editIconTitle={globalRef.editIconTitle}
-                  >
-                    {maxWidthLabel}
-                  </Label>
-                }
-              />
-            )
-          }
-          return (
-            <div className="icon-group-control">
-              <MaxWidthSlider />
-            </div>
-          )
-        })()}
+      {maxWidthVar && groupedPropsConfig?.['max-width'] && (
+        <div className="icon-group-control">
+          <MaxWidthSlider key={maxWidthVar} cssVar={maxWidthVar} label={maxWidthLabel} />
+        </div>
+      )}
       {includeColors &&
         iconColorProps.map((colorProp, index) => {
           const colorPropName = colorProp.name.toLowerCase()
@@ -539,5 +440,96 @@ export default function IconGroupToolbar({
         )
       })}
     </div>
+  )
+}
+
+function MaxWidthSlider({ cssVar, label }: { cssVar: string; label: string }) {
+  const { uikit } = useVars()
+  const globalRef = useGlobalRefControl(cssVar, uikit)
+
+  const minValue = 100
+  const maxValue = 500
+  const [value, setValue] = useState(() => {
+    const raw = readCssVar(cssVar)
+    const resolvedValue =
+      typeof document !== 'undefined'
+        ? document.documentElement.style.getPropertyValue(cssVar) || raw
+        : raw
+    const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
+    return match ? Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))) : 200
+  })
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      const raw = readCssVar(cssVar)
+      const resolvedValue = document.documentElement.style.getPropertyValue(cssVar) || raw
+      const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
+      if (match) {
+        setValue(Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))))
+      }
+    }
+    window.addEventListener('cssVarsUpdated', handleUpdate)
+    window.addEventListener('cssVarsReset', handleUpdate)
+    return () => {
+      window.removeEventListener('cssVarsUpdated', handleUpdate)
+      window.removeEventListener('cssVarsReset', handleUpdate)
+    }
+  }, [])
+
+  const handleChange = useCallback(
+    (val: number | [number, number]) => {
+      const num = Math.max(
+        minValue,
+        Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
+      )
+      setValue(num)
+      document.documentElement.style.setProperty(cssVar, `${num}px`)
+    },
+    [cssVar],
+  )
+
+  const handleChangeCommitted = useCallback(
+    (val: number | [number, number]) => {
+      const num = Math.max(
+        minValue,
+        Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
+      )
+      setValue(num)
+      document.documentElement.style.setProperty(cssVar, `${num}px`)
+      updateCssVar(cssVar, `${num}px`)
+      window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: [cssVar] } }))
+    },
+    [cssVar],
+  )
+
+  return (
+    <Slider
+      value={value}
+      onChange={handleChange}
+      onChangeCommitted={handleChangeCommitted}
+      min={minValue}
+      max={maxValue}
+      step={1}
+      layer="layer-1"
+      layout="stacked"
+      showInput={false}
+      showValueLabel={true}
+      valueLabel={(v: number) => `${v}px`}
+      minLabel={`${minValue}px`}
+      maxLabel={`${maxValue}px`}
+      showMinMaxLabels={false}
+      disabled={globalRef.isAttached}
+      label={
+        <Label
+          layer="layer-1"
+          layout="stacked"
+          editIcon={globalRef.editIcon}
+          onEditIconClick={globalRef.handleGlobeClick}
+          editIconTitle={globalRef.editIconTitle}
+        >
+          {label}
+        </Label>
+      }
+    />
   )
 }

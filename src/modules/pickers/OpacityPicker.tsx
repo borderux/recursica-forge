@@ -47,61 +47,61 @@ export default function OpacityPicker() {
 
   // Extract token name from CSS variable value (handles nested var() references)
   const extractTokenFromCssVar = (cssVar: string): string | null => {
-    try {
-      // First try reading the raw value
-      const rawValue = readCssVar(cssVar)
-      if (!rawValue) return null
+    // First try reading the raw value
+    const rawValue = readCssVar(cssVar)
+    if (!rawValue) return null
 
-      // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid) or old format (opacity)
-      let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid) or old format (opacity)
+    let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    if (match) return `opacity/${match[1]}`
+
+    // If no direct match, try resolving nested var() references
+    // This handles cases where the CSS var references another CSS var that references the token
+    const resolvedValue = readCssVarResolved(cssVar)
+    if (resolvedValue) {
+      // Try matching the resolved value (might be a var() reference)
+      match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
       if (match) return `opacity/${match[1]}`
 
-      // If no direct match, try resolving nested var() references
-      // This handles cases where the CSS var references another CSS var that references the token
-      const resolvedValue = readCssVarResolved(cssVar)
-      if (resolvedValue) {
-        // Try matching the resolved value (might be a var() reference)
-        match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-        if (match) return `opacity/${match[1]}`
+      // If resolved to a numeric value, try to find matching token by value
+      const resolvedNum = parseFloat(resolvedValue)
+      if (!isNaN(resolvedNum)) {
+        // Normalize to 0-1 range for comparison
+        const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
 
-        // If resolved to a numeric value, try to find matching token by value
-        const resolvedNum = parseFloat(resolvedValue)
-        if (!isNaN(resolvedNum)) {
-          // Normalize to 0-1 range for comparison
-          const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
+        const tokensRoot: any = (tokensJson as any)?.tokens || {}
+        const opacitiesRoot: any = tokensRoot?.opacities || tokensRoot?.opacity || {}
 
-          const tokensRoot: any = (tokensJson as any)?.tokens || {}
-          const opacitiesRoot: any = tokensRoot?.opacities || tokensRoot?.opacity || {}
-
-          // Try to find a matching token by value
-          for (const [key, obj] of Object.entries(opacitiesRoot)) {
-            if (key.startsWith('$')) continue
-            const tokenValue = (obj as any)?.$value
-            const tokenNum = typeof tokenValue === 'number' ? tokenValue : Number(tokenValue)
-            if (!isNaN(tokenNum)) {
-              const tokenNormalized = tokenNum <= 1 ? tokenNum : tokenNum / 100
-              // Match if values are very close (within 0.001)
-              if (Math.abs(tokenNormalized - normalized) < 0.001) {
-                return `opacity/${key}`
-              }
+        // Try to find a matching token by value
+        for (const [key, obj] of Object.entries(opacitiesRoot)) {
+          if (key.startsWith('$')) continue
+          const tokenValue = (obj as any)?.$value
+          const tokenNum = typeof tokenValue === 'number' ? tokenValue : Number(tokenValue)
+          if (!isNaN(tokenNum)) {
+            const tokenNormalized = tokenNum <= 1 ? tokenNum : tokenNum / 100
+            // Match if values are very close (within 0.001)
+            if (Math.abs(tokenNormalized - normalized) < 0.001) {
+              return `opacity/${key}`
             }
           }
         }
       }
-    } catch {}
+    }
     return null
   }
 
-  // Update currentToken whenever targetCssVar changes or CSS vars are updated
-  useEffect(() => {
-    if (!targetCssVar) {
-      setCurrentToken(null)
-      return
-    }
+  // Update currentToken whenever targetCssVar or tokens change
+  const [prevTargetCssVar, setPrevTargetCssVar] = useState(targetCssVar)
+  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
+  if (targetCssVar !== prevTargetCssVar || tokensJson !== prevTokensJson) {
+    setPrevTargetCssVar(targetCssVar)
+    setPrevTokensJson(tokensJson)
+    setCurrentToken(targetCssVar ? extractTokenFromCssVar(targetCssVar) : null)
+  }
 
-    // Extract current token from CSS var value
-    const current = extractTokenFromCssVar(targetCssVar)
-    setCurrentToken(current)
+  // Update currentToken when CSS vars are updated
+  useEffect(() => {
+    if (!targetCssVar) return
 
     // Listen for CSS var changes and token override changes to update currentToken
     const handleUpdate = () => {
@@ -123,20 +123,23 @@ export default function OpacityPicker() {
     }
   }, [targetCssVar, tokensJson])
 
-  ;(window as any).openOpacityPicker = (el: HTMLElement, cssVar: string) => {
-    setAnchor(el)
-    setTargetCssVar(cssVar)
-    // Extract current token from CSS var value (will also be updated by useEffect)
-    const current = extractTokenFromCssVar(cssVar)
-    setCurrentToken(current)
-    // Calculate absolute position (relative to document, not viewport)
-    const rect = el.getBoundingClientRect()
-    const scrollX = window.pageXOffset || document.documentElement.scrollLeft
-    const scrollY = window.pageYOffset || document.documentElement.scrollTop
-    const top = rect.bottom + scrollY + 8
-    const left = Math.min(rect.left + scrollX, window.innerWidth - 260)
-    setPos({ top, left })
-  }
+  // Re-registered after every render so the handler always sees the latest tokens
+  useEffect(() => {
+    ;(window as any).openOpacityPicker = (el: HTMLElement, cssVar: string) => {
+      setAnchor(el)
+      setTargetCssVar(cssVar)
+      // Extract current token from CSS var value (will also be updated by useEffect)
+      const current = extractTokenFromCssVar(cssVar)
+      setCurrentToken(current)
+      // Calculate absolute position (relative to document, not viewport)
+      const rect = el.getBoundingClientRect()
+      const scrollX = window.pageXOffset || document.documentElement.scrollLeft
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop
+      const top = rect.bottom + scrollY + 8
+      const left = Math.min(rect.left + scrollX, window.innerWidth - 260)
+      setPos({ top, left })
+    }
+  })
 
   const handleSelect = (tokenName: string) => {
     if (!targetCssVar) return
@@ -221,9 +224,7 @@ export default function OpacityPicker() {
     // Use setTimeout to ensure CSS var update completes first
     if (isEmphasisOpacity) {
       setTimeout(() => {
-        try {
-          window.dispatchEvent(new CustomEvent('recheckAllPaletteOnTones'))
-        } catch {}
+        window.dispatchEvent(new CustomEvent('recheckAllPaletteOnTones'))
       }, 50)
     }
 

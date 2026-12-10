@@ -430,7 +430,6 @@ function TypographySliderInline({
     return options.sort((a, b) => a.fontSize - b.fontSize)
   }, [theme, mode])
 
-  const [selectedIndex, setSelectedIndex] = useState<number>(0)
   const justSetValueRef = useRef<string | null>(null)
 
   const extractTextSizeKey = useCallback(
@@ -471,24 +470,22 @@ function TypographySliderInline({
     [targetCssVar],
   )
 
-  const readInitialValue = useCallback(() => {
-    const inlineValue =
+  const readInlineValue = useCallback(
+    () =>
       typeof document !== 'undefined'
         ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : ''
+        : '',
+    [targetCssVar],
+  )
 
-    if (justSetValueRef.current === inlineValue) {
-      return
-    }
-
-    const currentValue = inlineValue || readCssVar(targetCssVar)
+  const readCurrentIndex = useCallback((): number => {
+    const currentValue = readInlineValue() || readCssVar(targetCssVar)
 
     if (!currentValue) {
       const resolvedValue = readCssVarResolved(targetCssVar)
       if (!resolvedValue) {
         // Default to first token (usually smallest)
-        setSelectedIndex(0)
-        return
+        return 0
       }
     }
 
@@ -497,17 +494,30 @@ function TypographySliderInline({
       const matchingIndex = tokens.findIndex((t) => t.sizeKey === sizeKey)
 
       if (matchingIndex >= 0) {
-        setSelectedIndex(matchingIndex)
-        return
+        return matchingIndex
       }
     }
 
-    setSelectedIndex(0)
-  }, [targetCssVar, tokens, extractTextSizeKey])
+    return 0
+  }, [targetCssVar, tokens, extractTextSizeKey, readInlineValue])
 
-  useEffect(() => {
-    readInitialValue()
-  }, [readInitialValue])
+  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
+
+  // Re-read the selected index when the target var or token list changes
+  const [prevTargetCssVar, setPrevTargetCssVar] = useState(targetCssVar)
+  const [prevTokens, setPrevTokens] = useState(tokens)
+  if (targetCssVar !== prevTargetCssVar || tokens !== prevTokens) {
+    setPrevTargetCssVar(targetCssVar)
+    setPrevTokens(tokens)
+    setSelectedIndex(readCurrentIndex())
+  }
+
+  const readInitialValue = useCallback(() => {
+    if (justSetValueRef.current === readInlineValue()) {
+      return
+    }
+    setSelectedIndex(readCurrentIndex())
+  }, [readInlineValue, readCurrentIndex])
 
   useEffect(() => {
     const handleReset = () => {
@@ -690,19 +700,19 @@ function ElevationSliderInline({
     return 'elevation-0'
   }, [primaryVar, mode])
 
-  const [currentElevationName, setCurrentElevationName] = useState(() => getCurrentElevationName())
+  // Bumped whenever the CSS var changes so the elevation value is re-read
+  const [cssVarsVersion, setCssVarsVersion] = useState(0)
 
-  useEffect(() => {
-    const newElevationName = getCurrentElevationName()
-    setCurrentElevationName(newElevationName)
-  }, [primaryVar, mode, getCurrentElevationName])
+  const currentElevationName = useMemo(
+    () => getCurrentElevationName(),
+    [getCurrentElevationName, cssVarsVersion],
+  )
 
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (!detail?.cssVars || detail.cssVars.includes(primaryVar)) {
-        const newElevationName = getCurrentElevationName()
-        setCurrentElevationName(newElevationName)
+        setCssVarsVersion((v) => v + 1)
       }
     }
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
@@ -711,7 +721,7 @@ function ElevationSliderInline({
       window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
       window.removeEventListener('cssVarsReset', handleCssVarUpdate)
     }
-  }, [primaryVar, getCurrentElevationName])
+  }, [primaryVar])
 
   // Convert elevation options to tokens array
   const tokens = useMemo(() => {
@@ -760,7 +770,7 @@ function ElevationSliderInline({
       if (selectedToken) {
         const elevationValue = `{brand.modes.${mode}.elevations.${selectedToken.name}}`
         updateCssVar(primaryVar, elevationValue)
-        setCurrentElevationName(selectedToken.name)
+        setCssVarsVersion((v) => v + 1)
 
         requestAnimationFrame(() => {
           window.dispatchEvent(

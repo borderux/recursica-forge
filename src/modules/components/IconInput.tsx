@@ -6,7 +6,7 @@
  * If the icon is not in the kit, uses a fallback icon.
  */
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { iconNameToReactComponent } from './iconUtils'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
@@ -33,9 +33,11 @@ export default function IconInput({ targetCssVar, targetCssVars = [], label }: I
   const [inputValue, setInputValue] = useState(currentIconName)
 
   // Update input value when CSS variable changes
-  useEffect(() => {
+  const [prevIconName, setPrevIconName] = useState(currentIconName)
+  if (currentIconName !== prevIconName) {
+    setPrevIconName(currentIconName)
     setInputValue(currentIconName)
-  }, [currentIconName])
+  }
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -1,7 +1,7 @@
 import '../theme/index.css'
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import PaletteGrid from './PaletteGrid'
-import { getTokenLevelForMode, pickOnToneWithOpacity } from './PaletteColorSelector'
+import { getTokenLevelForMode, pickOnToneWithOpacity } from './paletteLevels'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import {
@@ -947,28 +947,24 @@ export default function PalettesPage() {
     while (existing.has(`palette-${i}`)) i += 1
     const nextKey = `palette-${i}`
 
-    try {
-      // Also clean up any lingering local storage state for deleted palettes
-      document.documentElement.style.removeProperty(`--recursica_brand_palette_deleted_${nextKey}`)
+    // Also clean up any lingering local storage state for deleted palettes
+    document.documentElement.style.removeProperty(`--recursica_brand_palette_deleted_${nextKey}`)
 
-      // Initialize theme JSON for this palette using the unused color scale
-      initializePaletteTheme(nextKey, family)
+    // Initialize theme JSON for this palette using the unused color scale
+    initializePaletteTheme(nextKey, family)
 
-      // Add palette entry with the unused color scale as initialFamily
-      const newPalette: PaletteEntry = {
-        key: nextKey,
-        title: `Palette ${i}`,
-        defaultLevel: 500,
-        initialFamily: family,
-      }
-      const updatedPalettes = [...palettes, newPalette]
-      writePalettes(updatedPalettes)
-
-      // Show toast with scroll action
-      showToast(`Palette ${i} added`, nextKey)
-    } catch (err) {
-      throw err
+    // Add palette entry with the unused color scale as initialFamily
+    const newPalette: PaletteEntry = {
+      key: nextKey,
+      title: `Palette ${i}`,
+      defaultLevel: 500,
+      initialFamily: family,
     }
+    const updatedPalettes = [...palettes, newPalette]
+    writePalettes(updatedPalettes)
+
+    // Show toast with scroll action
+    showToast(`Palette ${i} added`, nextKey)
   }
 
   // Delete-palette modal state
@@ -982,11 +978,9 @@ export default function PalettesPage() {
     setDeleteConfirmPalette(null)
     setFallbackPalette('neutral')
 
-    try {
-      window.dispatchEvent(
-        new CustomEvent('paletteDeleted', { detail: { key: deleteConfirmPalette } }),
-      )
-    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('paletteDeleted', { detail: { key: deleteConfirmPalette } }),
+    )
   }
 
   // Generate descriptive labels: Grayscale for neutral (index 0), then Primary, Secondary, etc.
@@ -1016,19 +1010,22 @@ export default function PalettesPage() {
   const [showAddPaletteModal, setShowAddPaletteModal] = useState(false)
   const [selectedScaleKey, setSelectedScaleKey] = useState<string>('')
 
-  const showToast = useCallback((message: string, paletteKey: string) => {
-    // Clear any existing timer
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current)
-    }
-    setToastMessage(message)
-    setToastPaletteKey(paletteKey)
-    // Auto-dismiss after 5 seconds
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null)
-      setToastPaletteKey(null)
-    }, 5000)
-  }, [])
+  const showToast = useCallback(
+    (message: string, paletteKey: string) => {
+      // Clear any existing timer
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+      setToastMessage(message)
+      setToastPaletteKey(paletteKey)
+      // Auto-dismiss after 5 seconds
+      toastTimerRef.current = setTimeout(() => {
+        setToastMessage(null)
+        setToastPaletteKey(null)
+      }, 5000)
+    },
+    [setToastMessage, setToastPaletteKey],
+  )
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -1036,7 +1033,7 @@ export default function PalettesPage() {
     }
     setToastMessage(null)
     setToastPaletteKey(null)
-  }, [])
+  }, [setToastMessage, setToastPaletteKey])
 
   const scrollToPalette = useCallback(
     (paletteKey: string) => {

@@ -9,11 +9,11 @@
  * instead of one per step.
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Panel } from '../../components/adapters/Panel'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import type { Grid, SizeToken } from './TypeAndBreakpointsPage'
+import type { Grid, SizeToken } from './typeAndBreakpointsModel'
 
 const MIN_COLUMNS = 2
 const MAX_COLUMNS = 24
@@ -48,9 +48,12 @@ export default function BreakpointPanel({
   // Slider positions while dragging. Null means "read the stored value".
   const [draft, setDraft] = useState<Partial<Record<keyof Grid | 'edge', number>>>({})
 
-  useEffect(() => {
+  // Drop the draft when switching breakpoint or reopening the panel
+  const [draftFor, setDraftFor] = useState({ name: grid.name, open })
+  if (draftFor.name !== grid.name || draftFor.open !== open) {
+    setDraftFor({ name: grid.name, open })
     setDraft({})
-  }, [grid.name, open])
+  }
 
   if (!open) return null
 

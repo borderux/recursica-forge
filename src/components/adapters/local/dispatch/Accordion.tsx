@@ -68,14 +68,14 @@ export function Accordion({
     items.filter((item) => item.defaultOpen || item.open).map((item) => item.id),
   )
 
-  useEffect(() => {
-    if (!isControlled) {
-      // Drop any open items that no longer exist
-      setInternalOpenItems((prev) => prev.filter((id) => items.some((item) => item.id === id)))
-    }
-  }, [items, isControlled])
-
-  const openItems = isControlled ? controlledOpenItems : internalOpenItems
+  // Open items that no longer exist are dropped on read
+  const openItems = useMemo(
+    () =>
+      isControlled
+        ? controlledOpenItems
+        : internalOpenItems.filter((id) => items.some((item) => item.id === id)),
+    [isControlled, controlledOpenItems, internalOpenItems, items],
+  )
   const prevOpenItemsRef = useRef<string[]>(openItems)
 
   useEffect(() => {

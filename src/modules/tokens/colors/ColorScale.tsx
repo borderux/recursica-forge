@@ -62,8 +62,13 @@ export function ColorScale({
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Sync local state when displayFamilyName changes externally
-  useEffect(() => {
+  const [prevDisplayFamilyName, setPrevDisplayFamilyName] = useState(displayFamilyName)
+  if (displayFamilyName !== prevDisplayFamilyName) {
+    setPrevDisplayFamilyName(displayFamilyName)
     setLocalName(displayFamilyName)
+  }
+
+  useEffect(() => {
     // Clear any pending debounce timer when name changes externally (e.g., from "name this color" button)
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)

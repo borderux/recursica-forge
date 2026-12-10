@@ -53,7 +53,7 @@ function getSizeOrder(label: string): number {
   }
 
   // Check if it's a known size name
-  if (sizeOrder.hasOwnProperty(normalized)) {
+  if (Object.hasOwn(sizeOrder, normalized)) {
     return sizeOrder[normalized]
   }
 
@@ -69,29 +69,27 @@ export default function DimensionsPage() {
   // Get available size tokens (exclude elevation tokens - those are only in brand, not tokens)
   const availableSizeTokens = useMemo(() => {
     const tokens: Array<{ name: string; value: number; label: string }> = []
-    try {
-      const src: any = (tokensJson as any)?.tokens?.sizes || (tokensJson as any)?.tokens?.size || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-        .forEach((k) => {
-          const raw = src[k]?.$value
-          const v =
-            raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
-          const num = typeof v === 'number' ? v : Number(v)
-          if (Number.isFinite(num)) {
-            const baseLabel = k.replace('-', '.')
-            const label =
-              baseLabel === 'none'
-                ? 'None'
-                : baseLabel === 'default'
-                  ? 'Default'
-                  : baseLabel.endsWith('x')
-                    ? baseLabel
-                    : `${baseLabel}x`
-            tokens.push({ name: k, value: num, label })
-          }
-        })
-    } catch {}
+    const src: any = (tokensJson as any)?.tokens?.sizes || (tokensJson as any)?.tokens?.size || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const raw = src[k]?.$value
+        const v =
+          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const num = typeof v === 'number' ? v : Number(v)
+        if (Number.isFinite(num)) {
+          const baseLabel = k.replace('-', '.')
+          const label =
+            baseLabel === 'none'
+              ? 'None'
+              : baseLabel === 'default'
+                ? 'Default'
+                : baseLabel.endsWith('x')
+                  ? baseLabel
+                  : `${baseLabel}x`
+          tokens.push({ name: k, value: num, label })
+        }
+      })
     return tokens.sort((a, b) => {
       // Sort by numeric value only (lowest to highest) so slider stops are in increasing order
       return a.value - b.value
@@ -101,62 +99,58 @@ export default function DimensionsPage() {
   // Extract dimensions from theme JSON and read current values
   const dimensions = useMemo(() => {
     const entries: DimensionEntry[] = []
-    try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const dims = root?.dimensions
-      if (!dims || typeof dims !== 'object') return entries
+    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+    const dims = root?.dimensions
+    if (!dims || typeof dims !== 'object') return entries
 
-      const traverse = (obj: any, path: string[], labelPrefix: string) => {
-        Object.keys(obj).forEach((key) => {
-          if (key.startsWith('$')) return
-          const value = obj[key]
-          const currentPath = [...path, key]
+    const traverse = (obj: any, path: string[], labelPrefix: string) => {
+      Object.keys(obj).forEach((key) => {
+        if (key.startsWith('$')) return
+        const value = obj[key]
+        const currentPath = [...path, key]
 
-          if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
-            // This is a dimension value - use just the key as the label (not the full path)
-            const tokenRef = value.$value
-            let tokenName: string | null = null
-            if (typeof tokenRef === 'string') {
-              const parsed = parseTokenReference(tokenRef)
-              if (
-                parsed &&
-                parsed.type === 'token' &&
-                parsed.path.length >= 2 &&
-                parsed.path[0] === 'sizes'
-              ) {
-                tokenName = parsed.path.slice(1).join('.')
-              }
+        if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
+          // This is a dimension value - use just the key as the label (not the full path)
+          const tokenRef = value.$value
+          let tokenName: string | null = null
+          if (typeof tokenRef === 'string') {
+            const parsed = parseTokenReference(tokenRef)
+            if (
+              parsed &&
+              parsed.type === 'token' &&
+              parsed.path.length >= 2 &&
+              parsed.path[0] === 'sizes'
+            ) {
+              tokenName = parsed.path.slice(1).join('.')
             }
-            const cssVarName = `--recursica_brand_dimensions_${currentPath.join('_')}`
-
-            // Read current pixel value from CSS variable
-            let currentValue = 0
-            try {
-              const cssValue = readCssVarResolved(cssVarName)
-              if (cssValue) {
-                const match = cssValue.match(/^(-?\d+(?:\.\d+)?)/)
-                if (match) {
-                  currentValue = parseFloat(match[1])
-                }
-              }
-            } catch {}
-
-            entries.push({
-              path: currentPath,
-              label: toTitleCase(key),
-              currentToken: tokenName,
-              cssVar: cssVarName,
-              currentValue,
-            })
-          } else if (value && typeof value === 'object') {
-            // Continue traversing (don't pass labelPrefix to avoid prefixing)
-            traverse(value, currentPath, '')
           }
-        })
-      }
+          const cssVarName = `--recursica_brand_dimensions_${currentPath.join('_')}`
 
-      traverse(dims, [], '')
-    } catch {}
+          // Read current pixel value from CSS variable
+          let currentValue = 0
+          const cssValue = readCssVarResolved(cssVarName)
+          if (cssValue) {
+            const match = cssValue.match(/^(-?\d+(?:\.\d+)?)/)
+            if (match) {
+              currentValue = parseFloat(match[1])
+            }
+          }
+
+          entries.push({
+            path: currentPath,
+            label: toTitleCase(key),
+            currentToken: tokenName,
+            cssVar: cssVarName,
+            currentValue,
+          })
+        } else if (value && typeof value === 'object') {
+          // Continue traversing (don't pass labelPrefix to avoid prefixing)
+          traverse(value, currentPath, '')
+        }
+      })
+    }
+
+    traverse(dims, [], '')
     return entries
   }, [themeJson])
 

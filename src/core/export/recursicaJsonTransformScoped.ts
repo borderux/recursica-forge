@@ -1456,7 +1456,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
       continue
     }
 
-    let formatted = formatValue(value, path, allRootNames, errors, {
+    const formatted = formatValue(value, path, allRootNames, errors, {
       refNamer: nameRefFor('light'),
     })
     if (formatted == null) continue // nothing to emit (non-string null with no type fallback)

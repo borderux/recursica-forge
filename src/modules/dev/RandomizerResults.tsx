@@ -162,7 +162,7 @@ export function RandomizerResults() {
   })
 
   const formatPath = (path: string) => {
-    let clean = path.replace(/\.\$value$/, '')
+    const clean = path.replace(/\.\$value$/, '')
     if (clean.startsWith('theme.brand.modes.')) {
       const parts = clean.split('.')
       // parts[3] is light/dark

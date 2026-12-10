@@ -85,50 +85,48 @@ export function resolveCssVarToHex(
   depth = 0,
 ): string | null {
   if (depth > 10) return null
-  try {
-    const trimmed = cssVar.trim()
-    if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
-      const h = trimmed.toLowerCase()
-      return h.startsWith('#') ? h : `#${h}`
-    }
+  const trimmed = cssVar.trim()
+  if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
+    const h = trimmed.toLowerCase()
+    return h.startsWith('#') ? h : `#${h}`
+  }
 
-    const varName = unwrapVar(trimmed)
-    if (varName) {
-      const value = readCssVar(varName)
-      if (value) {
-        return resolveCssVarToHex(value, tokenIndex, depth + 1)
-      }
-      // If the primary variable is empty/not set in the DOM, check for a fallback
-      const fallback = getVarFallback(trimmed)
-      if (fallback) {
-        return resolveCssVarToHex(fallback, tokenIndex, depth + 1)
-      }
+  const varName = unwrapVar(trimmed)
+  if (varName) {
+    const value = readCssVar(varName)
+    if (value) {
+      return resolveCssVarToHex(value, tokenIndex, depth + 1)
     }
+    // If the primary variable is empty/not set in the DOM, check for a fallback
+    const fallback = getVarFallback(trimmed)
+    if (fallback) {
+      return resolveCssVarToHex(fallback, tokenIndex, depth + 1)
+    }
+  }
 
-    // Extract token color reference using central parser
-    const colorParsed = extractColorToken(trimmed)
-    if (colorParsed) {
-      // Try new format first (colors/family/level), then old format (color/family/level) for backwards compatibility
-      let hex = tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
-      if (typeof hex !== 'string') {
-        hex = tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
-      }
-      if (typeof hex === 'string') {
-        const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-        return h
-      }
+  // Extract token color reference using central parser
+  const colorParsed = extractColorToken(trimmed)
+  if (colorParsed) {
+    // Try new format first (colors/family/level), then old format (color/family/level) for backwards compatibility
+    let hex = tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
+    if (typeof hex !== 'string') {
+      hex = tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
     }
+    if (typeof hex === 'string') {
+      const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
+      return h
+    }
+  }
 
-    // Try palette var reference using central parser
-    const brandParsed = parseBrandCssVar(trimmed)
-    if (brandParsed && brandParsed.type === 'palette') {
-      const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
-      const paletteValue = readCssVar(paletteVarName)
-      if (paletteValue) {
-        return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
-      }
+  // Try palette var reference using central parser
+  const brandParsed = parseBrandCssVar(trimmed)
+  if (brandParsed && brandParsed.type === 'palette') {
+    const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
+    const paletteValue = readCssVar(paletteVarName)
+    if (paletteValue) {
+      return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
     }
-  } catch {}
+  }
   return null
 }
 

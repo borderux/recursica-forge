@@ -24,6 +24,15 @@ import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Toast.css'
 
+function readElevation(elevationVar: string) {
+  const value = readCssVar(elevationVar)
+  return value ? parseElevationValue(value) : undefined
+}
+
+function readElevationMode(elevationVar: string) {
+  return extractElevationMode(readCssVar(elevationVar), elevationVar)
+}
+
 export default function Toast({
   children,
   variant = 'default',
@@ -160,48 +169,34 @@ export default function Toast({
     return buildComponentCssVarPath('Toast', 'properties', 'elevation', mode)
   }, [mode])
 
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  const [elevationModeFromVar, setElevationModeFromVar] = useState<'light' | 'dark' | undefined>(
-    () => {
-      const value = readCssVar(elevationVar)
-      return extractElevationMode(value, elevationVar)
-    },
+  const [elevationFromVar, setElevationFromVar] = useState(() => readElevation(elevationVar))
+  const [elevationModeFromVar, setElevationModeFromVar] = useState(() =>
+    readElevationMode(elevationVar),
   )
 
   // Re-read elevation when elevationVar changes
-  useEffect(() => {
-    const value = readCssVar(elevationVar)
-    const parsed = value ? parseElevationValue(value) : undefined
-    const extractedMode = extractElevationMode(value, elevationVar)
-    setElevationFromVar(parsed)
-    setElevationModeFromVar(extractedMode)
-  }, [elevationVar, mode])
+  const [prevElevationVar, setPrevElevationVar] = useState(elevationVar)
+  if (elevationVar !== prevElevationVar) {
+    setPrevElevationVar(elevationVar)
+    setElevationFromVar(readElevation(elevationVar))
+    setElevationModeFromVar(readElevationMode(elevationVar))
+  }
 
   // Listen for CSS variable updates
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
-        const value = readCssVar(elevationVar)
-        const parsed = value ? parseElevationValue(value) : undefined
-        const extractedMode = extractElevationMode(value, elevationVar)
-        setElevationFromVar(parsed)
-        setElevationModeFromVar(extractedMode)
+        setElevationFromVar(readElevation(elevationVar))
+        setElevationModeFromVar(readElevationMode(elevationVar))
       }
     }
 
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
 
     const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationVar)
-      const parsed = value ? parseElevationValue(value) : undefined
-      const extractedMode = extractElevationMode(value, elevationVar)
-      setElevationFromVar(parsed)
-      setElevationModeFromVar(extractedMode)
+      setElevationFromVar(readElevation(elevationVar))
+      setElevationModeFromVar(readElevationMode(elevationVar))
     })
     observer.observe(document.documentElement, {
       attributes: true,

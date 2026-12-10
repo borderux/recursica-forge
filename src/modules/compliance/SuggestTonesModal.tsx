@@ -58,14 +58,20 @@ export function SuggestTonesModal({ issue, isOpen, onClose, onApply }: SuggestTo
     emphasisOpacity: number
   }>({ tones: [], family: '', level: '', emphasisOpacity: 1 })
 
-  useEffect(() => {
-    if (!isOpen) {
+  // Clear suggestions on close; show loading while they are computed for a newly opened issue
+  const [prevRequest, setPrevRequest] = useState({ isOpen: false, issue })
+  if (isOpen !== prevRequest.isOpen || issue !== prevRequest.issue) {
+    setPrevRequest({ isOpen, issue })
+    if (isOpen) {
+      setIsLoading(true)
+    } else {
       setSuggestData({ tones: [], family: '', level: '', emphasisOpacity: 1 })
       setIsLoading(false)
-      return
     }
+  }
 
-    setIsLoading(true)
+  useEffect(() => {
+    if (!isOpen) return
 
     // Defer computation so the modal can mount immediately
     const timerId = setTimeout(() => {

@@ -24,23 +24,21 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      // Support both plural (sizes) and singular (size) for backwards compatibility
-      const src: any =
-        (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num =
-            typeof v === 'number'
-              ? v
-              : typeof v === 'object' && v && typeof v.value === 'number'
-                ? v.value
-                : Number(v)
-          if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
-        })
-    } catch {}
+    // Support both plural (sizes) and singular (size) for backwards compatibility
+    const src: any =
+      (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num =
+          typeof v === 'number'
+            ? v
+            : typeof v === 'object' && v && typeof v.value === 'number'
+              ? v.value
+              : Number(v)
+        if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
+      })
     return list
   }, [tokensJson])
 

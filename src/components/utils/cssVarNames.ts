@@ -119,7 +119,7 @@ export function buildComponentCssVarPath(component: ComponentName, ...args: stri
 
   // Normalize 'variants/states/default/properties' to 'properties' since default interaction
   // state values are merged directly into base component-level properties.
-  let finalSegments = [...normalizedSegments]
+  const finalSegments = [...normalizedSegments]
   for (let i = 0; i <= finalSegments.length - 4; i++) {
     if (
       finalSegments[i] === 'variants' &&

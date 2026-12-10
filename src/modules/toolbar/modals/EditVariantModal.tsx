@@ -6,7 +6,7 @@
  * toolbar footer (only enabled when custom variants exist).
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Modal } from '../../../components/adapters/Modal'
 import { TextField } from '../../../components/adapters/TextField'
 import { Dropdown } from '../../../components/adapters/Dropdown'
@@ -57,21 +57,29 @@ export function EditVariantModal({
   }, [selectedKey, customVariants])
 
   // Reset selection + prefill the name when opened or when the chosen variant changes.
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  const [prevCustomVariants, setPrevCustomVariants] = useState(customVariants)
+  if (isOpen !== prevIsOpen || customVariants !== prevCustomVariants) {
+    setPrevIsOpen(isOpen)
+    setPrevCustomVariants(customVariants)
     if (isOpen && customVariants.length > 0) {
       setSelectedKey(`${customVariants[0].axisCategory}:${customVariants[0].name}`)
     }
-  }, [isOpen, customVariants])
+  }
 
   // Prefill the name field with the current variant's name whenever the modal opens or the
   // selected variant changes — gated on isOpen so reopening always repopulates (even if the user
   // had cleared the field and the selected variant reference is unchanged).
-  useEffect(() => {
+  const [prevNameIsOpen, setPrevNameIsOpen] = useState(isOpen)
+  const [prevSelected, setPrevSelected] = useState(selected)
+  if (isOpen !== prevNameIsOpen || selected !== prevSelected) {
+    setPrevNameIsOpen(isOpen)
+    setPrevSelected(selected)
     if (isOpen && selected) {
       setName(denormalize(selected.name))
       setNameError(null)
     }
-  }, [isOpen, selected])
+  }
 
   // Names on the selected variant's axis, excluding the variant itself (so keeping the name is valid).
   const otherNames = useMemo(() => {

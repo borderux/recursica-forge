@@ -58,7 +58,10 @@ function clearStorage() {
 }
 
 export function useSaveReminder(onExport: () => void) {
-  const [visible, setVisible] = useState(false)
+  // Dev convenience: ?remind=1 immediately shows the toast for testing.
+  const [visible, setVisible] = useState(
+    () => new URLSearchParams(window.location.search).get('remind') === '1',
+  )
 
   // Threshold snapshot at the moment the reminder was last shown.
   // When dismissed the reminder rearms at the NEXT threshold crossing.
@@ -107,11 +110,10 @@ export function useSaveReminder(onExport: () => void) {
     return () => window.removeEventListener('cssVarsUpdated', handleChange)
   }, [maybeTrigger])
 
-  // Dev convenience: ?remind=1 immediately shows the toast for testing.
+  // Strip the ?remind=1 flag from the URL once it has been read.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('remind') === '1') {
-      setVisible(true)
       params.delete('remind')
       const clean = params.toString()
       window.history.replaceState(null, '', window.location.pathname + (clean ? `?${clean}` : ''))

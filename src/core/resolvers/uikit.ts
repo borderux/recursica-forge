@@ -83,7 +83,7 @@ function resolveTokenRef(
     // If it doesn't exist yet, return null to defer resolution
     if (vars && cssVar.startsWith('var(--recursica_ui-kit_')) {
       const varName = cssVar.replace(/^var\(|\)$/g, '')
-      if (!vars.hasOwnProperty(varName)) {
+      if (!Object.hasOwn(vars, varName)) {
         // Variable doesn't exist yet - return null to defer resolution
         // The second pass will handle this
         return null

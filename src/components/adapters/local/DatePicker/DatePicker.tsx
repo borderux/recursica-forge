@@ -9,7 +9,7 @@
  *   - Button component for Cancel/Select actions
  */
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react'
 import type { DatePickerProps as AdapterDatePickerProps } from '../dispatch/DatePicker'
 import {
   buildComponentCssVarPath,
@@ -150,7 +150,8 @@ export default function DatePicker({
   const { optional, labelAlign, labelSize, dateFormat, readOnly, ...domProps } = restProps
 
   // Generate unique ID if not provided
-  const uniqueId = id || `date-picker-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `date-picker-${generatedId}`
 
   // State for the calendar popover
   const [isOpen, setIsOpen] = useState(false)
@@ -167,11 +168,11 @@ export default function DatePicker({
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   // Sync selectedDate with controlled value
-  useEffect(() => {
-    if (value !== undefined) {
-      setSelectedDate(value)
-    }
-  }, [value])
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
+    if (value !== undefined) setSelectedDate(value)
+  }
 
   // Determine effective state
   const effectiveState = isOpen ? 'focus' : state
@@ -688,7 +689,7 @@ export default function DatePicker({
       />
       <style>{`
           /* Value text styles - scoped to this instance */
-          #${uniqueId}.recursica-date-picker-input {
+          #${CSS.escape(uniqueId)}.recursica-date-picker-input {
             font-family: var(${valueFontFamilyVar}) !important;
             font-size: var(${valueFontSizeVar}) !important;
             font-weight: var(${valueFontWeightVar}) !important;
@@ -699,7 +700,7 @@ export default function DatePicker({
             font-style: var(${valueFontStyleVar}) !important;
           }
           /* Placeholder styles */
-          #${uniqueId}.recursica-date-picker-input::placeholder {
+          #${CSS.escape(uniqueId)}.recursica-date-picker-input::placeholder {
             color: var(${textVar}) !important;
             opacity: var(${placeholderOpacityVar}) !important;
           }

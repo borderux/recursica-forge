@@ -140,7 +140,6 @@ export default function TypeStylePanel({
   const [linkModal, setLinkModal] = useState<{ cssProp: string; label: string } | null>(null)
   // Which property's core style is open for editing, if any.
   const [corePanel, setCorePanel] = useState<{ cssProp: string; label: string } | null>(null)
-  const lockedForRef = useRef<(cssProp: string) => boolean>(() => false)
 
   // Listen for reset events to refresh font options
   // Clear local slider overrides so they re-derive from CSS vars
@@ -161,12 +160,20 @@ export default function TypeStylePanel({
   }, [])
 
   // Re-read values when panel opens or selected prefixes change
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevSelectedPrefixes, setPrevSelectedPrefixes] = useState(selectedPrefixes)
+  if (open !== prevOpen || selectedPrefixes !== prevSelectedPrefixes) {
+    setPrevOpen(open)
+    setPrevSelectedPrefixes(selectedPrefixes)
     if (open && selectedPrefixes.length > 0) {
       setLocalSizeIdx(null)
       setLocalWeightIdx(null)
       setLocalSpacingIdx(null)
       setLocalLineHeightIdx(null)
+    }
+  }
+  useEffect(() => {
+    if (open && selectedPrefixes.length > 0) {
       const timeoutId = setTimeout(() => {
         setUpdateKey((k) => k + 1)
       }, 100)
@@ -188,15 +195,13 @@ export default function TypeStylePanel({
   // options
   const sizeOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
-    try {
-      // Check both plural and singular forms
-      const fontSizes =
-        (tokens as any)?.tokens?.font?.sizes || (tokens as any)?.tokens?.font?.size || {}
-      Object.entries(fontSizes).forEach(([k, rec]: [string, any]) => {
-        const value = getTokenValue(rec)
-        out.push({ short: k, label: toTitleCase(k), value })
-      })
-    } catch {}
+    // Check both plural and singular forms
+    const fontSizes =
+      (tokens as any)?.tokens?.font?.sizes || (tokens as any)?.tokens?.font?.size || {}
+    Object.entries(fontSizes).forEach(([k, rec]: [string, any]) => {
+      const value = getTokenValue(rec)
+      out.push({ short: k, label: toTitleCase(k), value })
+    })
     return out
   }, [tokens])
   // ---------------------------------------------------------------------------
@@ -266,55 +271,53 @@ export default function TypeStylePanel({
 
   const weightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
-    try {
-      const fontWeights =
-        (tokens as any)?.tokens?.font?.weights || (tokens as any)?.tokens?.font?.weight || {}
+    const fontWeights =
+      (tokens as any)?.tokens?.font?.weights || (tokens as any)?.tokens?.font?.weight || {}
 
-      let allowedWeightKeys: Set<string> | null = null
+    let allowedWeightKeys: Set<string> | null = null
 
-      if (open && selectedPrefixes.length > 0) {
-        let hasFontsWithVariants = false
-        const intersectingWeights = new Set<string>()
-        let isFirstFont = true
+    if (open && selectedPrefixes.length > 0) {
+      let hasFontsWithVariants = false
+      const intersectingWeights = new Set<string>()
+      let isFirstFont = true
 
-        selectedPrefixes.forEach((prefix) => {
-          const cssVar = `--recursica_brand_typography_${prefixToCssVarName(prefix)}-font-family`
-          const variants = getVariantsForFontCssVar(cssVar)
+      selectedPrefixes.forEach((prefix) => {
+        const cssVar = `--recursica_brand_typography_${prefixToCssVarName(prefix)}-font-family`
+        const variants = getVariantsForFontCssVar(cssVar)
 
-          if (variants) {
-            hasFontsWithVariants = true
-            const fontWeightKeys = new Set<string>()
-            variants.forEach((variant) => {
-              if (variant && typeof variant.weight === 'string') {
-                const weightMatch = variant.weight.match(
-                  /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
-                )
-                if (weightMatch?.[1]) fontWeightKeys.add(weightMatch[1])
-              }
-            })
-
-            if (isFirstFont) {
-              fontWeightKeys.forEach((k) => intersectingWeights.add(k))
-              isFirstFont = false
-            } else {
-              const toRemove: string[] = []
-              intersectingWeights.forEach((k) => {
-                if (!fontWeightKeys.has(k)) toRemove.push(k)
-              })
-              toRemove.forEach((k) => intersectingWeights.delete(k))
+        if (variants) {
+          hasFontsWithVariants = true
+          const fontWeightKeys = new Set<string>()
+          variants.forEach((variant) => {
+            if (variant && typeof variant.weight === 'string') {
+              const weightMatch = variant.weight.match(
+                /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
+              )
+              if (weightMatch?.[1]) fontWeightKeys.add(weightMatch[1])
             }
+          })
+
+          if (isFirstFont) {
+            fontWeightKeys.forEach((k) => intersectingWeights.add(k))
+            isFirstFont = false
+          } else {
+            const toRemove: string[] = []
+            intersectingWeights.forEach((k) => {
+              if (!fontWeightKeys.has(k)) toRemove.push(k)
+            })
+            toRemove.forEach((k) => intersectingWeights.delete(k))
           }
-        })
-
-        if (hasFontsWithVariants) allowedWeightKeys = intersectingWeights
-      }
-
-      Object.entries(fontWeights).forEach(([k, rec]: [string, any]) => {
-        if (allowedWeightKeys && !allowedWeightKeys.has(k)) return
-        const value = getTokenValue(rec)
-        out.push({ short: k, label: toTitleCase(k), value })
+        }
       })
-    } catch {}
+
+      if (hasFontsWithVariants) allowedWeightKeys = intersectingWeights
+    }
+
+    Object.entries(fontWeights).forEach(([k, rec]: [string, any]) => {
+      if (allowedWeightKeys && !allowedWeightKeys.has(k)) return
+      const value = getTokenValue(rec)
+      out.push({ short: k, label: toTitleCase(k), value })
+    })
     return out
   }, [tokens, open, selectedPrefixes, updateKey, getVariantsForFontCssVar])
 
@@ -364,32 +367,28 @@ export default function TypeStylePanel({
   }, [tokens, open, selectedPrefixes, updateKey, getVariantsForFontCssVar])
   const spacingOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
-    try {
-      // Check both plural and singular forms
-      const letterSpacings =
-        (tokens as any)?.tokens?.font?.['letter-spacings'] ||
-        (tokens as any)?.tokens?.font?.['letter-spacing'] ||
-        {}
-      Object.entries(letterSpacings).forEach(([k, rec]: [string, any]) => {
-        const value = getTokenValue(rec)
-        out.push({ short: k, label: toTitleCase(k), value })
-      })
-    } catch {}
+    // Check both plural and singular forms
+    const letterSpacings =
+      (tokens as any)?.tokens?.font?.['letter-spacings'] ||
+      (tokens as any)?.tokens?.font?.['letter-spacing'] ||
+      {}
+    Object.entries(letterSpacings).forEach(([k, rec]: [string, any]) => {
+      const value = getTokenValue(rec)
+      out.push({ short: k, label: toTitleCase(k), value })
+    })
     return out
   }, [tokens])
   const lineHeightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
-    try {
-      // Check both plural and singular forms
-      const lineHeights =
-        (tokens as any)?.tokens?.font?.['line-heights'] ||
-        (tokens as any)?.tokens?.font?.['line-height'] ||
-        {}
-      Object.entries(lineHeights).forEach(([k, rec]: [string, any]) => {
-        const value = getTokenValue(rec)
-        out.push({ short: k, label: toTitleCase(k), value })
-      })
-    } catch {}
+    // Check both plural and singular forms
+    const lineHeights =
+      (tokens as any)?.tokens?.font?.['line-heights'] ||
+      (tokens as any)?.tokens?.font?.['line-height'] ||
+      {}
+    Object.entries(lineHeights).forEach(([k, rec]: [string, any]) => {
+      const value = getTokenValue(rec)
+      out.push({ short: k, label: toTitleCase(k), value })
+    })
     return out
   }, [tokens])
   // Font style segmented control options — filtered to only what the current font supports
@@ -461,28 +460,26 @@ export default function TypeStylePanel({
       'octonary',
     ]
 
-    try {
-      const brandRoot: any = (theme as any)?.brand || theme || {}
-      const brandFonts: any = brandRoot?.fonts || {}
+    const brandRoot: any = (theme as any)?.brand || theme || {}
+    const brandFonts: any = brandRoot?.fonts || {}
 
-      TOKEN_ORDER.forEach((key) => {
-        if (!brandFonts[key] || brandFonts[key].$value === undefined) return
+    TOKEN_ORDER.forEach((key) => {
+      if (!brandFonts[key] || brandFonts[key].$value === undefined) return
 
-        // Resolve the actual CSS font-family string via the live CSS var
-        const cssVar = `--recursica_brand_fonts_${key}`
-        const resolvedValue = readVarResolved(cssVar) || readVar(cssVar) || ''
-        const cleanFontName = resolvedValue
-          .split(',')[0]
-          .trim()
-          .replace(/^['"]|['"]$/g, '')
+      // Resolve the actual CSS font-family string via the live CSS var
+      const cssVar = `--recursica_brand_fonts_${key}`
+      const resolvedValue = readVarResolved(cssVar) || readVar(cssVar) || ''
+      const cleanFontName = resolvedValue
+        .split(',')[0]
+        .trim()
+        .replace(/^['"]|['"]$/g, '')
 
-        const displayLabel = cleanFontName
-          ? `${toTitleCase(key)} (${cleanFontName})`
-          : toTitleCase(key)
+      const displayLabel = cleanFontName
+        ? `${toTitleCase(key)} (${cleanFontName})`
+        : toTitleCase(key)
 
-        out.push({ short: key, label: displayLabel, value: resolvedValue || cleanFontName })
-      })
-    } catch {}
+      out.push({ short: key, label: displayLabel, value: resolvedValue || cleanFontName })
+    })
 
     return out
   }, [theme, updateKey])
@@ -590,6 +587,23 @@ export default function TypeStylePanel({
     return ''
   }
 
+  /**
+   * Whether a property still follows the core style at this breakpoint. Same idea as the global
+   * ref link on component properties: linked by default, broken the moment you set a value here,
+   * and relinkable from the icon.
+   */
+  const isLinked = useCallback(
+    (cssProp: string) => {
+      if (!editingBreakpoint) return false
+      const entry = CSS_PROP_TO_TYPE_PROP[cssProp]
+      if (!entry) return false
+      return !selectedPrefixes.some((prefix) =>
+        overrideRef(theme, breakpoint!, prefixToCssVarName(prefix), entry.key),
+      )
+    },
+    [editingBreakpoint, breakpoint, theme, selectedPrefixes],
+  )
+
   // Directly update CSS variables like component toolbar does
   const updateCssVarValue = useCallback(
     (
@@ -609,7 +623,7 @@ export default function TypeStylePanel({
       // enforced here too: a property following the core style cannot be written from this panel.
       // A write aimed at the core style is exempt — that is the point of the core panel.
       const toCore = opts?.toCore === true
-      if (!toCore && lockedForRef.current(property)) return
+      if (!toCore && editingBreakpoint && isLinked(property)) return
       const cssVars: string[] = []
 
       selectedPrefixes.forEach((prefix) => {
@@ -696,24 +710,16 @@ export default function TypeStylePanel({
         }
       }
     },
-    [selectedPrefixes, tokens, theme, familyOptions, editingBreakpoint, breakpoint, setTheme],
-  )
-
-  /**
-   * Whether a property still follows the core style at this breakpoint. Same idea as the global
-   * ref link on component properties: linked by default, broken the moment you set a value here,
-   * and relinkable from the icon.
-   */
-  const isLinked = useCallback(
-    (cssProp: string) => {
-      if (!editingBreakpoint) return false
-      const entry = CSS_PROP_TO_TYPE_PROP[cssProp]
-      if (!entry) return false
-      return !selectedPrefixes.some((prefix) =>
-        overrideRef(theme, breakpoint!, prefixToCssVarName(prefix), entry.key),
-      )
-    },
-    [editingBreakpoint, breakpoint, theme, selectedPrefixes],
+    [
+      selectedPrefixes,
+      tokens,
+      theme,
+      familyOptions,
+      editingBreakpoint,
+      breakpoint,
+      setTheme,
+      isLinked,
+    ],
   )
 
   const relink = useCallback(
@@ -792,7 +798,6 @@ export default function TypeStylePanel({
 
   /** True while this property still follows the core style, so its control stays read-only. */
   const lockedFor = (cssProp: string) => editingBreakpoint && isLinked(cssProp)
-  lockedForRef.current = lockedFor
 
   /** Greys out and stops clicks on a control whose own disabled state is cosmetic only. */
   const lockedStyle = (cssProp: string): React.CSSProperties =>
@@ -1151,6 +1156,14 @@ export default function TypeStylePanel({
     [sortedLineHeightTokens],
   )
 
+  // A slider position held for the previous font family means nothing for the new one; drop it so
+  // the weight slider re-reads the applied weight (which the effect below may snap to a valid one).
+  const [weightIdxFamily, setWeightIdxFamily] = useState(currentFamilyToken)
+  if (weightIdxFamily !== currentFamilyToken) {
+    setWeightIdxFamily(currentFamilyToken)
+    setLocalWeightIdx(null)
+  }
+
   // Track the previous computed family token so we can tell a genuine user-initiated
   // family change from an updateKey-driven recomputation (which transitions '' → 'primary'
   // on first interaction and must NOT trigger weight/style auto-correction).
@@ -1180,7 +1193,6 @@ export default function TypeStylePanel({
       if (!isValid) {
         const firstWeight = sortedWeightTokens[0]
         if (firstWeight) {
-          setLocalWeightIdx(0)
           updateCssVarValue('font-weight', firstWeight.short)
         }
       }

@@ -69,7 +69,7 @@ export function storeAuth(auth: GitHubAuth): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
   } catch (error) {
-    throw new Error('Failed to store GitHub authentication')
+    throw new Error('Failed to store GitHub authentication', { cause: error })
   }
 }
 

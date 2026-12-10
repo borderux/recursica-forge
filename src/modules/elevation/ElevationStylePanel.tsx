@@ -124,13 +124,15 @@ export default function ElevationStylePanel({
   const activePaletteLevel = statePaletteSel?.paletteLevel ?? defaultPaletteLevel
 
   // Reset local state when selection changes
-  React.useEffect(() => {
+  const [prevFirstKey, setPrevFirstKey] = React.useState(firstKey)
+  if (firstKey !== prevFirstKey) {
+    setPrevFirstKey(firstKey)
     setLocalBlur(null)
     setLocalSpread(null)
     setLocalOffsetX(null)
     setLocalOffsetY(null)
     setLocalOpacity(null)
-  }, [firstKey])
+  }
 
   // ─── Mutable values ref ──────────────────────────────────────────────────────
   // Refs are never stale in closures, so every handler always reads the latest
@@ -146,16 +148,18 @@ export default function ElevationStylePanel({
     paletteLevel: activePaletteLevel,
   })
 
-  // Keep the ref current on every render (cheap, synchronous)
-  valuesRef.current = {
-    blur: activeBlur,
-    spread: activeSpread,
-    offsetX: activeOffsetX,
-    offsetY: activeOffsetY,
-    opacity: activeOpacity,
-    paletteKey: activePaletteKey,
-    paletteLevel: activePaletteLevel,
-  }
+  // Keep the ref current after every render
+  React.useLayoutEffect(() => {
+    valuesRef.current = {
+      blur: activeBlur,
+      spread: activeSpread,
+      offsetX: activeOffsetX,
+      offsetY: activeOffsetY,
+      opacity: activeOpacity,
+      paletteKey: activePaletteKey,
+      paletteLevel: activePaletteLevel,
+    }
+  })
 
   // ─── Factory helper ──────────────────────────────────────────────────────────
   // Reads directly from valuesRef.current which every handler writes to

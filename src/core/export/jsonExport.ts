@@ -886,7 +886,7 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
  */
 function normalizeUIKitBrandReferences(obj: any, currentPath: string = ''): any {
   if (typeof obj === 'string') {
-    let normalized = obj
+    const normalized = obj
       // ── Layer element text path: cssVarToRef flattens `text.color` into `text-color` ──
       // Fix: {brand.layers.layer-N.elements.text-color} → {brand.layers.layer-N.elements.text.color}
       // Also handles theme-qualified variants that haven't been stripped yet
@@ -2087,6 +2087,7 @@ export async function downloadJsonFiles(
     } catch (error) {
       throw new Error(
         `Cannot export manifest.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
       )
     }
   }
@@ -2100,6 +2101,7 @@ export async function downloadJsonFiles(
     } catch (error) {
       throw new Error(
         `Cannot export tokens.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
       )
     }
     selectedFiles.push({ content: rawTokens, filename: EXPORT_FILENAME_TOKENS, isJson: true })
@@ -2111,6 +2113,7 @@ export async function downloadJsonFiles(
     } catch (error) {
       throw new Error(
         `Cannot export brand.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
       )
     }
     selectedFiles.push({ content: rawBrand, filename: EXPORT_FILENAME_BRAND, isJson: true })
@@ -2122,6 +2125,7 @@ export async function downloadJsonFiles(
     } catch (error) {
       throw new Error(
         `Cannot export uikit.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
       )
     }
     selectedFiles.push({ content: rawUikit, filename: EXPORT_FILENAME_UIKIT, isJson: true })

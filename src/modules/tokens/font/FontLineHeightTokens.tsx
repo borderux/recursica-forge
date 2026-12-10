@@ -17,20 +17,18 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
         return Number((v as any).value)
       return typeof v === 'number' ? v : Number(v)
     }
-    try {
-      // Support both plural (line-heights) and singular (line-height) for backwards compatibility
-      const src: any =
-        (tokensJson as any)?.tokens?.font?.['line-heights'] ||
-        (tokensJson as any)?.tokens?.font?.['line-height'] ||
-        {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num = extractNum(v)
-          if (Number.isFinite(num)) list.push({ name: `font/line-height/${k}`, value: num })
-        })
-    } catch {}
+    // Support both plural (line-heights) and singular (line-height) for backwards compatibility
+    const src: any =
+      (tokensJson as any)?.tokens?.font?.['line-heights'] ||
+      (tokensJson as any)?.tokens?.font?.['line-height'] ||
+      {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num = extractNum(v)
+        if (Number.isFinite(num)) list.push({ name: `font/line-height/${k}`, value: num })
+      })
     return list
   }, [tokensJson])
 
@@ -46,18 +44,16 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
   const getVal = (name: string): number => {
     // Read directly from tokensJson - support both plural and singular
     const key = name.replace('font/line-height/', '')
-    try {
-      const v =
-        (tokensJson as any)?.tokens?.font?.['line-heights']?.[key]?.$value ||
-        (tokensJson as any)?.tokens?.font?.['line-height']?.[key]?.$value
-      // Handle both bare number and { value, unit } dimension object
-      const raw =
-        v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
-          ? (v as any).value
-          : v
-      const n = typeof raw === 'number' ? raw : parseFloat(raw)
-      if (Number.isFinite(n)) return n
-    } catch {}
+    const v =
+      (tokensJson as any)?.tokens?.font?.['line-heights']?.[key]?.$value ||
+      (tokensJson as any)?.tokens?.font?.['line-height']?.[key]?.$value
+    // Handle both bare number and { value, unit } dimension object
+    const raw =
+      v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
+        ? (v as any).value
+        : v
+    const n = typeof raw === 'number' ? raw : parseFloat(raw)
+    if (Number.isFinite(n)) return n
     // sensible fallbacks if tokens are missing
     const fallbackDef = 1
     const fallbackD = 0.1

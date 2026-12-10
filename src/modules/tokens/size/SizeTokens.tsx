@@ -19,30 +19,25 @@ export default function SizeTokens() {
   // Original values from the static JSON import (for reset)
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    try {
-      const src: any =
-        (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-        .forEach((k) => {
-          const raw = src[k]?.$value
-          const v =
-            raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
-          const num = typeof v === 'number' ? v : Number(v)
-          if (Number.isFinite(num)) map[k] = num
-        })
-    } catch {}
+    const src: any =
+      (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const raw = src[k]?.$value
+        const v =
+          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const num = typeof v === 'number' ? v : Number(v)
+        if (Number.isFinite(num)) map[k] = num
+      })
     return map
   }, [])
 
   // Token keys in their original order
   const tokenKeys = useMemo(() => {
-    try {
-      const src: any =
-        (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
-      return Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-    } catch {}
-    return []
+    const src: any =
+      (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
+    return Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
   }, [])
 
   // Read current values from CSS variables

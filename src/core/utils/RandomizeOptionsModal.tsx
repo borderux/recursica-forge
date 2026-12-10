@@ -5,7 +5,7 @@
  * Keeps only global Tokens and Brand/Theme randomization options.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
 import { Checkbox } from '../../components/adapters/Checkbox'
@@ -96,14 +96,14 @@ function getDefaultOptions(): RandomizeOptions {
 }
 
 export function RandomizeOptionsModal({ show, onRandomize, onCancel }: RandomizeOptionsModalProps) {
-  const [options, setOptions] = useState<RandomizeOptions>(getDefaultOptions())
+  const [options, setOptions] = useState<RandomizeOptions>(getDefaultOptions)
 
   // Reset to all selected when modal opens
-  useEffect(() => {
-    if (show) {
-      setOptions(getDefaultOptions())
-    }
-  }, [show])
+  const [prevShow, setPrevShow] = useState(show)
+  if (show !== prevShow) {
+    setPrevShow(show)
+    if (show) setOptions(getDefaultOptions())
+  }
 
   // Helpers to check selection status
   const isSelected = (section: 'tokens' | 'theme', key: string): boolean => {

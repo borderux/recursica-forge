@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import OpacityTokens from './opacity/OpacityTokens'
 import SizeTokens from './size/SizeTokens'
@@ -15,19 +14,13 @@ export default function TokensPage() {
   const location = useLocation()
   const { mode } = useThemeMode()
 
-  // Determine selected nav item from URL pathname
-  const getSelectedFromPath = (): NavItem => {
-    if (location.pathname === '/tokens/font') return 'font'
-    if (location.pathname === '/tokens/opacity') return 'opacity'
-    return 'color' // default (including /tokens)
-  }
-
-  const [selected, setSelected] = useState<NavItem>(getSelectedFromPath())
-
-  // Update selected when pathname changes
-  useEffect(() => {
-    setSelected(getSelectedFromPath())
-  }, [location.pathname])
+  // Selected nav item comes from the URL pathname
+  const selected: NavItem =
+    location.pathname === '/tokens/font'
+      ? 'font'
+      : location.pathname === '/tokens/opacity'
+        ? 'opacity'
+        : 'color'
 
   const layer0Surface = genericLayerProperty(0, 'surface')
   const layer0TextColor = genericLayerText(0, 'color')

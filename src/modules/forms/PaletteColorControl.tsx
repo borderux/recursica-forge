@@ -82,17 +82,15 @@ export default function PaletteColorControl({
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
     const staticPalettes: string[] = []
     const modeLower = mode.toLowerCase()
-    try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
-      Object.keys(modePal).forEach((k) => {
-        if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
-          staticPalettes.push(k)
-        }
-      })
-    } catch {}
+    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const modes = root?.modes || root
+    const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
+    Object.keys(modePal).forEach((k) => {
+      if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
+        staticPalettes.push(k)
+      }
+    })
     return Array.from(new Set([...dynamic, ...staticPalettes]))
   }, [palettes, themeJson, mode])
 
@@ -100,22 +98,20 @@ export default function PaletteColorControl({
     const levelsByPalette: Record<string, string[]> = {}
     const modeLower = mode.toLowerCase()
     paletteKeys.forEach((pk) => {
-      try {
-        const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-        // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-        const modes = root?.modes || root
-        const paletteData: any =
-          modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk]
-        if (paletteData) {
-          const levels = Object.keys(paletteData).filter((k) => /^(\d{2,4}|000|1000)$/.test(k))
-          levels.sort((a, b) => {
-            const aNum = a === '000' ? 0 : a === '050' ? 50 : a === '1000' ? 1000 : Number(a)
-            const bNum = b === '000' ? 0 : b === '050' ? 50 : b === '1000' ? 1000 : Number(b)
-            return bNum - aNum
-          })
-          levelsByPalette[pk] = levels
-        }
-      } catch {}
+      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+      const modes = root?.modes || root
+      const paletteData: any =
+        modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk]
+      if (paletteData) {
+        const levels = Object.keys(paletteData).filter((k) => /^(\d{2,4}|000|1000)$/.test(k))
+        levels.sort((a, b) => {
+          const aNum = a === '000' ? 0 : a === '050' ? 50 : a === '1000' ? 1000 : Number(a)
+          const bNum = b === '000' ? 0 : b === '050' ? 50 : b === '1000' ? 1000 : Number(b)
+          return bNum - aNum
+        })
+        levelsByPalette[pk] = levels
+      }
       if (!levelsByPalette[pk]) {
         levelsByPalette[pk] = [
           '1000',
@@ -280,254 +276,15 @@ export default function PaletteColorControl({
     }
   }, [displayCssVar, targetCssVar, targetCssVars])
 
-  // Compute display label reactively based on CSS variable value
-  const computedDisplayLabel = useMemo(() => {
-    // First try to find palette reference in the CSS variable chain
-    let paletteValue = findPaletteInChain(displayCssVar)
-    let cssValue = paletteValue || readCssVar(displayCssVar)
-
-    // If we didn't find a palette reference in the chain, try resolving to hex and matching
-    if (!paletteValue && cssValue) {
-      // Resolve deeper to handle UIKit variables that chain to other variables
-      const resolvedHex = readCssVarResolved(displayCssVar, 10)
-      if (resolvedHex && /^#[0-9a-f]{6}$/i.test(resolvedHex.trim())) {
-        const normalizedResolvedHex = resolvedHex.trim().toLowerCase()
-        // Try to find which palette this hex matches
-        for (const pk of paletteKeys) {
-          const levels = paletteLevels[pk] || []
-          for (const level of levels) {
-            const paletteCssVar = buildPaletteCssVar(pk, level)
-            const paletteHex = readCssVarResolved(paletteCssVar, 10)
-            if (paletteHex && paletteHex.trim().toLowerCase() === normalizedResolvedHex) {
-              // Found a match! Return the palette reference format
-              cssValue = `var(${paletteCssVar})`
-              paletteValue = cssValue
-              break
-            }
-          }
-          if (paletteValue) break
-        }
-      }
-    }
-
-    // If we found a palette value through hex matching, extract and return it
-    if (paletteValue) {
-      // Use central parser to extract palette/core info
-      const brandParsed = parseBrandCssVar(paletteValue)
-      if (brandParsed && brandParsed.type === 'core-color') {
-        const coreKey = brandParsed.path
-        // Handle interactive colors (path segments joined by _)
-        if (
-          coreKey === 'interactive' ||
-          coreKey === 'interactive_tone' ||
-          coreKey === 'interactive-tone'
-        ) {
-          return 'Core / Interactive'
-        }
-        if (
-          coreKey === 'interactive_hover_tone' ||
-          coreKey === 'interactive-hover-tone' ||
-          coreKey === 'interactive-hover' ||
-          coreKey === 'interactive_hover'
-        ) {
-          return 'Core / Interactive / Hover'
-        }
-        const formattedCore = formatPaletteName(
-          coreKey
-            .replace(/_/g, '-')
-            .replace(/-on-tone$/, '')
-            .replace(/-tone$/, ''),
-        )
-        return `Core / ${formattedCore}`
-      }
-      if (brandParsed && brandParsed.type === 'palette') {
-        const { paletteName: paletteKey, level } = brandParsed
-        if (paletteKey === 'core-interactive') {
-          if (level === 'default') return 'Core / Interactive'
-          if (level === 'hover') return 'Core / Interactive / Hover'
-          return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
-        }
-        const formattedPalette = formatPaletteName(paletteKey)
-        if (level === 'default') return formattedPalette
-        const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-        return `${formattedPalette} / ${displayLevel}`
-      }
-    }
-
-    if (!cssValue) {
-      // Check if the CSS variable exists (even if it's a UIKit variable)
-      const rawValue = readCssVar(displayCssVar)
-      if (rawValue && rawValue.trim()) {
-        // CSS variable is set, but we couldn't parse it - try resolving deeper
-        const resolvedHex = readCssVarResolved(displayCssVar, 10)
-        if (resolvedHex && /^#[0-9a-f]{6}$/i.test(resolvedHex.trim())) {
-          const normalizedResolvedHex = resolvedHex.trim().toLowerCase()
-          const modeLower = mode.toLowerCase()
-
-          // PRIORITY 1: Check core colors FIRST (before regular palettes)
-          const coreColorKeys = [
-            'high-contrast',
-            'high-contrast-tone',
-            'low-contrast',
-            'low-contrast-tone',
-            'interactive-default-tone',
-            'interactive-default',
-            'interactive-hover-tone',
-            'interactive-hover',
-            'alert-tone',
-            'alert',
-            'warning-tone',
-            'warning',
-            'success-tone',
-            'success',
-          ]
-          for (const coreKey of coreColorKeys) {
-            const coreCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${coreKey.replace(/-tone$/, '_tone')}`
-            const coreHex = readCssVarResolved(coreCssVar, 10)
-            if (coreHex && coreHex.trim().toLowerCase() === normalizedResolvedHex) {
-              // Found a core color match! Format and return
-              const normalizedKey = coreKey.replace(/-tone$/, '')
-              if (normalizedKey === 'interactive' || normalizedKey === 'interactive-default') {
-                return 'Core / Interactive'
-              }
-              if (normalizedKey === 'interactive-hover') {
-                return 'Core / Interactive / Hover'
-              }
-              const formattedCore = formatPaletteName(normalizedKey)
-              return `Core / ${formattedCore}`
-            }
-          }
-
-          // PRIORITY 2: Only check regular palettes if no core color match was found
-          for (const pk of paletteKeys) {
-            const levels = paletteLevels[pk] || []
-            for (const level of levels) {
-              const paletteCssVar = buildPaletteCssVar(pk, level)
-              const paletteHex = readCssVarResolved(paletteCssVar, 10)
-              if (paletteHex && paletteHex.trim().toLowerCase() === normalizedResolvedHex) {
-                // Found a match! Display the palette name and level
-                // Special handling for core-interactive palette
-                if (pk === 'core-interactive') {
-                  if (level === 'default') {
-                    return 'Core / Interactive'
-                  } else if (level === 'hover') {
-                    return 'Core / Interactive / Hover'
-                  } else {
-                    return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
-                  }
-                }
-                const formattedPalette = formatPaletteName(pk)
-                if (level === 'default') {
-                  return formattedPalette
-                }
-                const displayLevel =
-                  level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-                return `${formattedPalette} / ${displayLevel}`
-              }
-            }
-          }
-          // It's a valid color but doesn't match any palette
-          return 'Custom color'
-        }
-        return 'Set'
-      }
-      return fallbackLabel
-    }
-
-    // Extract palette name and level from var() reference using central parsers
-    const brandParsedCss = parseBrandCssVar(cssValue)
-    // Also try extracting from color-mix if not a direct match
-    let brandParsedColorMix: ReturnType<typeof parseBrandCssVar> = null
-    if (!brandParsedCss && cssValue.includes('color-mix')) {
-      const innerMatch = cssValue.match(/var\s*\(\s*(--[^)]+)\s*\)/)
-      if (innerMatch) {
-        brandParsedColorMix = parseBrandCssVar(innerMatch[1])
-      }
-    }
-    const brandResult = brandParsedCss || brandParsedColorMix
-
-    // Try extracting color token
-    let colorTokenResult = extractColorToken(cssValue)
-    if (!colorTokenResult) {
-      colorTokenResult = extractColorTokenFromColorMix(cssValue)
-    }
-
-    if (brandResult && (brandResult.type === 'palette' || brandResult.type === 'core-color')) {
-      if (brandResult.type === 'palette') {
-        const { paletteName: paletteKey, level } = brandResult
-        if (paletteKey === 'core-interactive') {
-          if (level === 'default') return 'Core / Interactive'
-          if (level === 'hover') return 'Core / Interactive / Hover'
-          return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
-        }
-        const formattedPalette = formatPaletteName(paletteKey)
-        if (level === 'default') return formattedPalette
-        const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-        return `${formattedPalette} / ${displayLevel}`
-      }
-    }
-
-    if (colorTokenResult) {
-      const { family, level } = colorTokenResult
-      // Try to find matching palette swatch for this token
-      const paletteMatch = findPaletteForToken(family, level)
-      if (paletteMatch) {
-        const formattedPalette = formatPaletteName(paletteMatch.paletteKey)
-        const displayLevel = paletteMatch.level === 'primary' ? 'primary' : paletteMatch.level
-        return `${formattedPalette} / ${displayLevel}`
-      }
-      // Fallback to token name if no palette match found
-      const formattedFamily = formatPaletteName(family)
-      return `${formattedFamily} / ${level}`
-    }
-
-    if (cssValue.startsWith('#') || cssValue.startsWith('rgb')) {
-      return 'Custom color'
-    }
-
-    // If it's a var() reference but doesn't match our patterns, try resolving deeper
-    // This handles UIKit component variables that chain to palette references
-    if (cssValue.trim().startsWith('var(') || cssValue.trim().includes('var(')) {
-      // Try resolving deeper to find palette references in the chain
-      const resolvedHex = readCssVarResolved(displayCssVar, 10)
-      if (resolvedHex && /^#[0-9a-f]{6}$/i.test(resolvedHex.trim())) {
-        const normalizedResolvedHex = resolvedHex.trim().toLowerCase()
-        // Try to find which palette this hex matches
-        for (const pk of paletteKeys) {
-          const levels = paletteLevels[pk] || []
-          for (const level of levels) {
-            const paletteCssVar = buildPaletteCssVar(pk, level)
-            const paletteHex = readCssVarResolved(paletteCssVar, 10)
-            if (paletteHex && paletteHex.trim().toLowerCase() === normalizedResolvedHex) {
-              // Found a match! Display the palette name and level
-              const formattedPalette = formatPaletteName(pk)
-              const displayLevel = level === 'primary' ? 'primary' : level
-              return `${formattedPalette} / ${displayLevel}`
-            }
-          }
-        }
-        // It's a valid color but doesn't match any palette
-        return 'Custom color'
-      }
-      // It's a valid CSS variable reference, just not one we can parse nicely
-      return 'Set'
-    }
-
-    return fallbackLabel
-  }, [displayCssVar, paletteKeys, paletteLevels, mode, fallbackLabel, refreshKey])
-
-  const [displayLabel, setDisplayLabel] = useState<string>(computedDisplayLabel)
-
-  // Helper function to update display label from CSS variable
-  const updateDisplayLabel = () => {
+  // Reads the display label from the CSS variable
+  const readDisplayLabel = (): string => {
     // First try to find palette reference in the CSS variable chain
     let paletteValue = findPaletteInChain(displayCssVar)
     let cssValue = paletteValue || readCssVar(displayCssVar)
 
     // If the value is explicitly 'transparent', treat it as None/unset
     if (cssValue === 'transparent') {
-      setDisplayLabel(fallbackLabel)
-      return
+      return fallbackLabel
     }
 
     // If we didn't find a palette reference in the chain, try resolving to hex and matching
@@ -597,8 +354,7 @@ export default function PaletteColorControl({
           coreKey === 'interactive_tone' ||
           coreKey === 'interactive-tone'
         ) {
-          setDisplayLabel('Core / Interactive')
-          return
+          return 'Core / Interactive'
         }
         if (
           coreKey === 'interactive_hover_tone' ||
@@ -606,8 +362,7 @@ export default function PaletteColorControl({
           coreKey === 'interactive-hover' ||
           coreKey === 'interactive_hover'
         ) {
-          setDisplayLabel('Core / Interactive / Hover')
-          return
+          return 'Core / Interactive / Hover'
         }
         const formattedCore = formatPaletteName(
           coreKey
@@ -615,32 +370,25 @@ export default function PaletteColorControl({
             .replace(/-on-tone$/, '')
             .replace(/-tone$/, ''),
         )
-        setDisplayLabel(`Core / ${formattedCore}`)
-        return
+        return `Core / ${formattedCore}`
       }
 
       if (brandParsed && brandParsed.type === 'palette') {
         const { paletteName: paletteKey, level } = brandParsed
         if (paletteKey === 'core-interactive') {
           if (level === 'default') {
-            setDisplayLabel('Core / Interactive')
+            return 'Core / Interactive'
           } else if (level === 'hover') {
-            setDisplayLabel('Core / Interactive / Hover')
-          } else {
-            setDisplayLabel(
-              `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
-            )
+            return 'Core / Interactive / Hover'
           }
-          return
+          return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
         }
         const formattedPalette = formatPaletteName(paletteKey)
         if (level === 'default') {
-          setDisplayLabel(formattedPalette)
-        } else {
-          const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-          setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
+          return formattedPalette
         }
-        return
+        const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+        return `${formattedPalette} / ${displayLevel}`
       }
     }
 
@@ -680,14 +428,11 @@ export default function PaletteColorControl({
               // Found a core color match! Format and display
               const normalizedKey = coreKey.replace(/-tone$/, '')
               if (normalizedKey === 'interactive' || normalizedKey === 'interactive-default') {
-                setDisplayLabel('Core / Interactive')
+                return 'Core / Interactive'
               } else if (normalizedKey === 'interactive-hover') {
-                setDisplayLabel('Core / Interactive / Hover')
-              } else {
-                const formattedCore = formatPaletteName(normalizedKey)
-                setDisplayLabel(`Core / ${formattedCore}`)
+                return 'Core / Interactive / Hover'
               }
-              return
+              return `Core / ${formatPaletteName(normalizedKey)}`
             }
           }
 
@@ -702,38 +447,29 @@ export default function PaletteColorControl({
                 // Special handling for core-interactive palette
                 if (pk === 'core-interactive') {
                   if (level === 'default') {
-                    setDisplayLabel('Core / Interactive')
+                    return 'Core / Interactive'
                   } else if (level === 'hover') {
-                    setDisplayLabel('Core / Interactive / Hover')
-                  } else {
-                    setDisplayLabel(
-                      `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
-                    )
+                    return 'Core / Interactive / Hover'
                   }
-                  return
+                  return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
                 }
                 const formattedPalette = formatPaletteName(pk)
                 if (level === 'default') {
-                  setDisplayLabel(formattedPalette)
-                } else {
-                  const displayLevel =
-                    level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-                  setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
+                  return formattedPalette
                 }
-                return
+                const displayLevel =
+                  level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+                return `${formattedPalette} / ${displayLevel}`
               }
             }
           }
           // It's a valid color but doesn't match any palette
-          setDisplayLabel('Custom color')
-          return
+          return 'Custom color'
         }
         // It's set but we can't display it nicely - show a generic "Set" message
-        setDisplayLabel('Set')
-        return
+        return 'Set'
       }
-      setDisplayLabel(fallbackLabel)
-      return
+      return fallbackLabel
     }
 
     // Extract palette name and level from var() reference using central parsers
@@ -756,22 +492,18 @@ export default function PaletteColorControl({
       const { paletteName: paletteKey, level } = brandResult2
       if (paletteKey === 'core-interactive') {
         if (level === 'default') {
-          setDisplayLabel('Core / Interactive')
+          return 'Core / Interactive'
         } else if (level === 'hover') {
-          setDisplayLabel('Core / Interactive / Hover')
-        } else {
-          setDisplayLabel(`Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`)
+          return 'Core / Interactive / Hover'
         }
-        return
+        return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
       }
       const formattedPalette = formatPaletteName(paletteKey)
       if (level === 'default') {
-        setDisplayLabel(formattedPalette)
-      } else {
-        const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-        setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
+        return formattedPalette
       }
-      return
+      const displayLevel = level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+      return `${formattedPalette} / ${displayLevel}`
     }
 
     if (colorTokenResult2) {
@@ -781,19 +513,16 @@ export default function PaletteColorControl({
       if (paletteMatch) {
         const formattedPalette = formatPaletteName(paletteMatch.paletteKey)
         const displayLevel = paletteMatch.level === 'primary' ? 'primary' : paletteMatch.level
-        setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
-        return
+        return `${formattedPalette} / ${displayLevel}`
       }
       // Fallback to token name if no palette match found
       const formattedFamily = formatPaletteName(family)
-      setDisplayLabel(`${formattedFamily} / ${level}`)
-      return
+      return `${formattedFamily} / ${level}`
     }
 
     // If it's a direct color value
     if (cssValue.startsWith('#') || cssValue.startsWith('rgb')) {
-      setDisplayLabel('Custom color')
-      return
+      return 'Custom color'
     }
 
     // If it's a var() reference but doesn't match our patterns, try resolving deeper
@@ -814,59 +543,51 @@ export default function PaletteColorControl({
               // Special handling for core-interactive palette
               if (pk === 'core-interactive') {
                 if (level === 'default') {
-                  setDisplayLabel('Core / Interactive')
+                  return 'Core / Interactive'
                 } else if (level === 'hover') {
-                  setDisplayLabel('Core / Interactive / Hover')
-                } else {
-                  setDisplayLabel(
-                    `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`,
-                  )
+                  return 'Core / Interactive / Hover'
                 }
-                return
+                return `Core / Interactive / ${level.charAt(0).toUpperCase() + level.slice(1)}`
               }
               const formattedPalette = formatPaletteName(pk)
               if (level === 'default') {
-                setDisplayLabel(formattedPalette)
-              } else {
-                const displayLevel =
-                  level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
-                setDisplayLabel(`${formattedPalette} / ${displayLevel}`)
+                return formattedPalette
               }
-              return
+              const displayLevel =
+                level === 'primary' ? 'primary' : level === 'hover' ? 'Hover' : level
+              return `${formattedPalette} / ${displayLevel}`
             }
           }
         }
         // It's a valid color but doesn't match any palette
-        setDisplayLabel('Custom color')
-        return
+        return 'Custom color'
       }
       // It's a valid CSS variable reference, just not one we can parse nicely
-      setDisplayLabel('Set')
-      return
+      return 'Set'
     }
 
-    setDisplayLabel(fallbackLabel)
+    return fallbackLabel
   }
 
-  // Sync display label state with computed value
-  useEffect(() => {
-    setDisplayLabel(computedDisplayLabel)
-  }, [computedDisplayLabel])
+  // Bumped by the delayed re-reads below so the label picks up CSS variables set after mount
+  const [labelReadVersion, setLabelReadVersion] = useState(0)
 
-  // Update display label based on CSS variable value (for refresh mechanism)
-  useEffect(() => {
-    // Read immediately
-    updateDisplayLabel()
+  const displayLabel = useMemo(
+    () => readDisplayLabel(),
+    [displayCssVar, fallbackLabel, refreshKey, paletteKeys, paletteLevels, mode, labelReadVersion],
+  )
 
-    // Also read after a short delay to catch CSS variables that might be set via computed styles
+  // Re-read the display label after short delays (for refresh mechanism)
+  useEffect(() => {
+    // Read after a short delay to catch CSS variables that might be set via computed styles
     // This ensures we read the value even if it's set by varsStore after component mount
     const timeoutId = setTimeout(() => {
-      updateDisplayLabel()
+      setLabelReadVersion((v) => v + 1)
     }, 10)
 
     // Also read after a longer delay to catch any async CSS variable updates
     const timeoutId2 = setTimeout(() => {
-      updateDisplayLabel()
+      setLabelReadVersion((v) => v + 1)
     }, 100)
 
     return () => {

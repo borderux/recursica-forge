@@ -8,7 +8,7 @@
  * The 'width' CSS variable applies to both the time input container and the period dropdown.
  */
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
 import type { TimePickerProps as AdapterTimePickerProps } from '../dispatch/TimePicker'
 import {
   buildComponentCssVarPath,
@@ -64,7 +64,8 @@ export default function TimePicker({
 }: AdapterTimePickerProps & { labelId?: string; helpId?: string; errorId?: string }) {
   const { mode } = useThemeMode()
   const { optional, labelAlign, labelSize, editIcon, editIconGap, ...domProps } = restProps
-  const uniqueId = id || `time-picker-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `time-picker-${generatedId}`
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Time picker popover state
@@ -74,9 +75,11 @@ export default function TimePicker({
   const [internalTime, setInternalTime] = useState<string>(value || defaultValue || '')
 
   // Keep internal time in sync with controlled value
-  useEffect(() => {
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
     if (value !== undefined) setInternalTime(value)
-  }, [value])
+  }
 
   // Internal period state for AM/PM Dropdown
   const [internalPeriod, setInternalPeriod] = useState<'AM' | 'PM'>(period)
@@ -481,7 +484,7 @@ export default function TimePicker({
           {...mantine}
         />
         <style>{`
-          #${uniqueId}.recursica-time-picker-input {
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input {
             font-family: var(${valueFontFamilyVar}) !important;
             font-size: var(${valueFontSizeVar}) !important;
             font-weight: var(${valueFontWeightVar}) !important;
@@ -491,21 +494,21 @@ export default function TimePicker({
             text-transform: var(${valueTextTransformVar}) !important;
             font-style: var(${valueFontStyleVar}) !important;
           }
-          #${uniqueId}.recursica-time-picker-input:not([data-has-value="true"]) {
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input:not([data-has-value="true"]) {
             opacity: var(${placeholderOpacityVar}) !important;
           }
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit,
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit-fields-wrapper,
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit-hour-field,
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit-minute-field,
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit-ampm-field,
-          #${uniqueId}.recursica-time-picker-input::-webkit-datetime-edit-text {
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit,
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit-fields-wrapper,
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit-hour-field,
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit-minute-field,
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit-ampm-field,
+          #${CSS.escape(uniqueId)}.recursica-time-picker-input::-webkit-datetime-edit-text {
             text-decoration: var(${valueTextDecorationVar}) !important;
             font-style: var(${valueFontStyleVar}) !important;
             font-weight: var(${valueFontWeightVar}) !important;
             text-transform: var(${valueTextTransformVar}) !important;
           }
-          .recursica-time-picker-wrapper:has(#${uniqueId}:focus),
+          .recursica-time-picker-wrapper:has(#${CSS.escape(uniqueId)}:focus),
           .recursica-time-picker-wrapper.focus {
             box-shadow: inset 0 0 0 var(${focusBorderSizeVar}) var(${focusBorderVar}) !important;
           }

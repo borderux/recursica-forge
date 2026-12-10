@@ -105,38 +105,36 @@ export default function ElementsModalDemo() {
 
   // Extract current opacity token from CSS variable
   const extractTokenFromCssVar = (cssVar: string): string | null => {
-    try {
-      const rawValue = readCssVar(cssVar)
-      if (!rawValue) return null
+    const rawValue = readCssVar(cssVar)
+    if (!rawValue) return null
 
-      // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid)
-      let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid)
+    let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    if (match) return match[1]
+
+    // If no direct match, try resolving nested var() references
+    const resolvedValue = readCssVarResolved(cssVar)
+    if (resolvedValue) {
+      match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
       if (match) return match[1]
 
-      // If no direct match, try resolving nested var() references
-      const resolvedValue = readCssVarResolved(cssVar)
-      if (resolvedValue) {
-        match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-        if (match) return match[1]
-
-        // If resolved to a numeric value, try to find matching token by value
-        const resolvedNum = parseFloat(resolvedValue)
-        if (!isNaN(resolvedNum)) {
-          const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-          const src =
-            (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-          for (const [key, val] of Object.entries(src)) {
-            if (key.startsWith('$')) continue
-            const v = (val as any)?.$value
-            const num = typeof v === 'number' ? v : Number(v)
-            const tokenNormalized = num <= 1 ? num : num / 100
-            if (Math.abs(tokenNormalized - normalized) < 0.01) {
-              return key
-            }
+      // If resolved to a numeric value, try to find matching token by value
+      const resolvedNum = parseFloat(resolvedValue)
+      if (!isNaN(resolvedNum)) {
+        const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
+        const src =
+          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+        for (const [key, val] of Object.entries(src)) {
+          if (key.startsWith('$')) continue
+          const v = (val as any)?.$value
+          const num = typeof v === 'number' ? v : Number(v)
+          const tokenNormalized = num <= 1 ? num : num / 100
+          if (Math.abs(tokenNormalized - normalized) < 0.01) {
+            return key
           }
         }
       }
-    } catch {}
+    }
     return null
   }
 

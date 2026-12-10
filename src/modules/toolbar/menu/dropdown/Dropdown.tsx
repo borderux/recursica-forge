@@ -54,13 +54,6 @@ export default function Dropdown({
     }
   }, [open, setOpen])
 
-  // Sync internal state with controlled prop
-  useEffect(() => {
-    if (controlledOpen !== undefined) {
-      setInternalOpen(controlledOpen)
-    }
-  }, [controlledOpen])
-
   // Calculate menu position to prevent it from going off-screen
   useEffect(() => {
     if (!open || !ref.current || !menuRef.current) {

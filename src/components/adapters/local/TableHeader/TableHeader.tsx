@@ -51,8 +51,8 @@ export default function TableHeader({
   )
 
   // Colors
-  let textColorVar = ''
-  let cellColorVar = ''
+  let textColorVar: string
+  let cellColorVar: string
   const horizontalDividerColorVar = buildComponentCssVarPath(
     'TableHeader',
     'properties',

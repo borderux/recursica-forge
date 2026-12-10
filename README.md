@@ -18,7 +18,7 @@ This project uses [Changesets](https://github.com/changesets/changesets) to mana
 
 ## Architecture Overview
 
-- VarsContext (`src/modules/vars/VarsContext.tsx`)
+- VarsProvider (`src/modules/vars/VarsProvider.tsx`) and the `useVars` hook (`src/modules/vars/VarsContext.ts`)
   - Central store for `tokens`, `theme` (Brand), `uikit`, and `palettes`
   - Seeds/persists localStorage, applies core CSS variables
   - Computes minimal `resolvedTheme` for palette mappings (light/dark)

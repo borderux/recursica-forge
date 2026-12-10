@@ -74,16 +74,12 @@ export function PaletteScaleHeader({
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>({})
+  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const headerRef = useRef<HTMLTableCellElement>(null)
   const { updateToken, theme } = useVars()
 
   // Load family names from CSS vars
   useEffect(() => {
-    try {
-      const names = getAllFamilyNames()
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch {}
     const onNames = (ev: Event) => {
       try {
         const detail: any = (ev as CustomEvent).detail
@@ -235,13 +231,11 @@ export function PaletteScaleHeader({
               anchorElement={openPicker.anchorElement}
               onClose={() => setOpenPicker(null)}
               onNameFromHex={async (fam: string, hex: string) => {
-                try {
-                  const { getFriendlyNamePreferNtc } = await import('../utils/colorNaming')
-                  const label = await getFriendlyNamePreferNtc(hex)
-                  if (label) {
-                    setFamilyNameByAlias(fam, label)
-                  }
-                } catch {}
+                const { getFriendlyNamePreferNtc } = await import('../utils/colorNaming')
+                const label = await getFriendlyNamePreferNtc(hex)
+                if (label) {
+                  setFamilyNameByAlias(fam, label)
+                }
               }}
               displayFamilyName={displayFamilyName}
               onChange={(hex: string, cascadeDown: boolean, cascadeUp: boolean) => {
@@ -320,9 +314,7 @@ export function PaletteScaleHeader({
                   }
                 }
 
-                try {
-                  window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-                } catch {}
+                window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
               }}
             />
           )

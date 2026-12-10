@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useMemo, useState, useCallback, lazy, Suspense } from 'react'
 import { useParams, useLocation } from 'react-router-dom'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
@@ -50,7 +50,7 @@ import { slugToComponentName } from './componentUrlUtils'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { getTypographyStyle } from '../components/typographyStyles'
 import { Button } from '../../components/adapters/Button'
-import { useDebugMode } from './PreviewPage'
+import { useDebugMode } from './DebugModeContext'
 import ComponentDebugTable from './ComponentDebugTable'
 import {
   parseComponentStructure,
@@ -60,6 +60,33 @@ import VariantSwitch from '../toolbar/menu/dropdown/VariantSwitch'
 import { extractBraceContent, parseTokenReference } from '../../core/utils/tokenReferenceParser'
 import type { ComponentName } from '../../components/registry/types'
 import { layerProperty, genericLayerProperty, layerText } from '../../core/css/cssVarBuilder'
+
+/**
+ * The preview's starting variants and layer: the component's defaults, with deep-link query
+ * overrides applied (e.g. `?layer=layer-2&states=error&style=solid`).
+ */
+function readUrlSelection(
+  search: string,
+  defaults: Record<string, string>,
+  structure: ReturnType<typeof parseComponentStructure> | null,
+): { variants: Record<string, string>; layer: string } {
+  const variants = { ...defaults }
+  let layer = 'layer-0'
+  const params = new URLSearchParams(search)
+  const layerParam = params.get('layer')
+  if (layerParam && /^layer-\d+$/.test(layerParam)) {
+    layer = layerParam
+  }
+  if (structure) {
+    for (const variant of structure.variants) {
+      const paramValue = params.get(variant.propName)
+      if (paramValue && variant.variants.includes(paramValue)) {
+        variants[variant.propName] = paramValue
+      }
+    }
+  }
+  return { variants, layer }
+}
 
 export default function ComponentDetailPage() {
   const { componentName: componentSlug } = useParams<{ componentName: string }>()
@@ -106,6 +133,31 @@ export default function ComponentDetailPage() {
     return initial
   }, [componentStructure])
 
+  // Toolbar state - alternative layers removed. Variants and layer start from the component's
+  // defaults with URL query overrides applied, and reset whenever the URL or component changes.
+  const [selectionFor, setSelectionFor] = useState({
+    url: location.pathname + location.search,
+    defaults: getInitialVariants,
+  })
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(
+    () => readUrlSelection(location.search, getInitialVariants, componentStructure).variants,
+  )
+  const [selectedLayer, setSelectedLayer] = useState<string>(
+    () => readUrlSelection(location.search, getInitialVariants, componentStructure).layer,
+  )
+  const [activeState, setActiveState] = useState<string>('base')
+  const [componentElevation, setComponentElevation] = useState<string | undefined>(undefined)
+  const [openPropControl, setOpenPropControl] = useState<Set<string>>(new Set())
+
+  const url = location.pathname + location.search
+  if (selectionFor.url !== url || selectionFor.defaults !== getInitialVariants) {
+    setSelectionFor({ url, defaults: getInitialVariants })
+    const selection = readUrlSelection(location.search, getInitialVariants, componentStructure)
+    setSelectedVariants(selection.variants)
+    setSelectedLayer(selection.layer)
+    setOpenPropControl(new Set())
+  }
+
   // Bridges the toolbar's active interaction-state tab to `selectedVariants.states`, which is what
   // the state-aware previews (date picker, text field, …) read. "base" maps to "default" (no state
   // override). Stable identity so the toolbar's notify effect doesn't refire every render.
@@ -117,41 +169,6 @@ export default function ComponentDetailPage() {
       state === 'error' || state === 'disabled' || state === 'visited' ? state : 'default'
     setSelectedVariants((prev) => ({ ...prev, states: forced }))
   }, [])
-
-  // Toolbar state - alternative layers removed
-  const [selectedVariants, setSelectedVariants] =
-    useState<Record<string, string>>(getInitialVariants)
-  const [selectedLayer, setSelectedLayer] = useState<string>('layer-0')
-  const [activeState, setActiveState] = useState<string>('base')
-  const [componentElevation, setComponentElevation] = useState<string | undefined>(undefined)
-  const [openPropControl, setOpenPropControl] = useState<Set<string>>(new Set())
-
-  // Reset variants to first option when component changes, then apply URL query overrides
-  useEffect(() => {
-    const initial = { ...getInitialVariants }
-    let layer = 'layer-0'
-
-    // Apply query param overrides for deep linking (e.g., ?layer=layer-2&states=error&style=solid)
-    const params = new URLSearchParams(location.search)
-    const layerParam = params.get('layer')
-    if (layerParam && /^layer-\d+$/.test(layerParam)) {
-      layer = layerParam
-    }
-
-    // Apply variant overrides from query params
-    if (componentStructure) {
-      for (const variant of componentStructure.variants) {
-        const paramValue = params.get(variant.propName)
-        if (paramValue && variant.variants.includes(paramValue)) {
-          initial[variant.propName] = paramValue
-        }
-      }
-    }
-
-    setSelectedVariants(initial)
-    setSelectedLayer(layer)
-    setOpenPropControl(new Set())
-  }, [componentName, location.pathname, location.search, getInitialVariants, componentStructure])
 
   // Get layer label for display
   const layerLabel = useMemo(() => {
@@ -255,41 +272,39 @@ export default function ComponentDetailPage() {
     if (!component) return undefined
     let elevationLevel: string | null = null
 
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const modes = root?.modes || root
+    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+    const modes = root?.modes || root
 
-      // Read the actual elevation reference for ALL layers (including layer 0)
-      const layerSpec: any =
-        modes?.[mode]?.layers?.[`layer-${layerNum}`] ||
-        modes?.[mode]?.layer?.[`layer-${layerNum}`] ||
-        root?.[mode]?.layers?.[`layer-${layerNum}`] ||
-        root?.[mode]?.layer?.[`layer-${layerNum}`] ||
-        {}
-      const v: any = layerSpec?.properties?.elevation?.$value
-      if (typeof v === 'string') {
-        // Use centralized parser to extract elevation name
-        const braceContent = extractBraceContent(v)
-        if (braceContent !== null) {
-          const parsed = parseTokenReference(v, { currentMode: mode, theme })
-          if (parsed && parsed.type === 'brand') {
-            const pathStr = parsed.path.join('.')
-            const m = /elevations?\.(elevation-(\d+))$/i.exec(pathStr)
-            if (m) elevationLevel = m[2]
-          }
-        }
-        // Also check for direct elevation name format (e.g., "elevation-2")
-        if (elevationLevel === null && /^elevation-\d+$/.test(v.trim())) {
-          const match = v.trim().match(/elevation-(\d+)/)
-          if (match) elevationLevel = match[1]
+    // Read the actual elevation reference for ALL layers (including layer 0)
+    const layerSpec: any =
+      modes?.[mode]?.layers?.[`layer-${layerNum}`] ||
+      modes?.[mode]?.layer?.[`layer-${layerNum}`] ||
+      root?.[mode]?.layers?.[`layer-${layerNum}`] ||
+      root?.[mode]?.layer?.[`layer-${layerNum}`] ||
+      {}
+    const v: any = layerSpec?.properties?.elevation?.$value
+    if (typeof v === 'string') {
+      // Use centralized parser to extract elevation name
+      const braceContent = extractBraceContent(v)
+      if (braceContent !== null) {
+        const parsed = parseTokenReference(v, { currentMode: mode, theme })
+        if (parsed && parsed.type === 'brand') {
+          const pathStr = parsed.path.join('.')
+          const m = /elevations?\.(elevation-(\d+))$/i.exec(pathStr)
+          if (m) elevationLevel = m[2]
         }
       }
-
-      // Fallback to layer number if no elevation reference found
-      if (elevationLevel === null) {
-        elevationLevel = layerNum
+      // Also check for direct elevation name format (e.g., "elevation-2")
+      if (elevationLevel === null && /^elevation-\d+$/.test(v.trim())) {
+        const match = v.trim().match(/elevation-(\d+)/)
+        if (match) elevationLevel = match[1]
       }
-    } catch {}
+    }
+
+    // Fallback to layer number if no elevation reference found
+    if (elevationLevel === null) {
+      elevationLevel = layerNum
+    }
 
     // If no elevation found, return undefined
     if (elevationLevel === null) {

@@ -2,7 +2,6 @@ import type { JsonLike } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
 import {
   resolveTokenReferenceToCssVar,
-  resolveTokenReferenceToValue,
   extractBraceContent,
   parseTokenReference,
   type TokenReferenceContext,
@@ -93,21 +92,19 @@ export function buildPaletteVars(
     // Extract $value if v is an object with $value property (e.g., { $type: "number", $value: "{tokens.opacity.smoky}" })
     const rawValue = v && typeof v === 'object' && '$value' in v ? v.$value : v
     // Try to resolve using centralized parser
-    try {
-      if (typeof rawValue === 'string') {
-        const parsed = parseTokenReference(rawValue, context)
-        if (
-          parsed &&
-          parsed.type === 'token' &&
-          parsed.path.length >= 2 &&
-          parsed.path[0] === 'opacities'
-        ) {
-          const tokenName = parsed.path[1]
-          // Standardize on plural 'opacities' to match tokenRefs.ts and varsStore mapping
-          return `var(${tokenOpacity(tokenName)})`
-        }
+    if (typeof rawValue === 'string') {
+      const parsed = parseTokenReference(rawValue, context)
+      if (
+        parsed &&
+        parsed.type === 'token' &&
+        parsed.path.length >= 2 &&
+        parsed.path[0] === 'opacities'
+      ) {
+        const tokenName = parsed.path[1]
+        // Standardize on plural 'opacities' to match tokenRefs.ts and varsStore mapping
+        return `var(${tokenOpacity(tokenName)})`
       }
-    } catch {}
+    }
     // If that didn't work, try resolving and checking the result
     const s = resolveBraceRef(rawValue, tokenIndex)
     if (s != null) {
@@ -136,16 +133,14 @@ export function buildPaletteVars(
   }
 
   // Read brand-level text emphasis from Brand JSON and emit brand vars
-  try {
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    const modes = root?.modes || root
-    const text: any =
-      (mode === 'Light' ? modes?.light?.['text-emphasis'] : modes?.dark?.['text-emphasis']) || {}
-    const high = getOpacityVar(text['high'])
-    const low = getOpacityVar(text['low'])
-    vars[textEmphasisVar(modeLower, 'high')] = high
-    vars[textEmphasisVar(modeLower, 'low')] = low
-  } catch {}
+  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+  const modes = root?.modes || root
+  const text: any =
+    (mode === 'Light' ? modes?.light?.['text-emphasis'] : modes?.dark?.['text-emphasis']) || {}
+  const high = getOpacityVar(text['high'])
+  const low = getOpacityVar(text['low'])
+  vars[textEmphasisVar(modeLower, 'high')] = high
+  vars[textEmphasisVar(modeLower, 'low')] = low
 
   // Helper function to convert color values to CSS variable references
   const getColorVar = (v: any, depth: number = 0): string => {
@@ -168,7 +163,7 @@ export function buildPaletteVars(
         // Check if it's a core color shortcut: palettes.core-colors.{color} or palettes.{color}
         if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
           let color: string | undefined
-          let refMode = parsed.mode || modeLower
+          const refMode = parsed.mode || modeLower
           if (
             pathParts.length >= 3 &&
             (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
@@ -182,20 +177,18 @@ export function buildPaletteVars(
           }
           if (color && ['high-contrast', 'low-contrast'].includes(color.toLowerCase())) {
             // Resolve to the actual tone value from core-colors, not to the CSS var itself
-            try {
-              const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-              const modes = root?.modes || root
-              const coreColorsRaw: any =
-                (refMode === 'light'
-                  ? modes?.light?.palettes?.['core-colors']
-                  : modes?.dark?.palettes?.['core-colors']) || {}
-              const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
-              const colorDef: any = coreColors?.[color]
-              if (colorDef?.tone) {
-                // Recursively resolve the tone value (should be a token reference)
-                return getColorVar(colorDef.tone, depth + 1)
-              }
-            } catch {}
+            const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+            const modes = root?.modes || root
+            const coreColorsRaw: any =
+              (refMode === 'light'
+                ? modes?.light?.palettes?.['core-colors']
+                : modes?.dark?.palettes?.['core-colors']) || {}
+            const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
+            const colorDef: any = coreColors?.[color]
+            if (colorDef?.tone) {
+              // Recursively resolve the tone value (should be a token reference)
+              return getColorVar(colorDef.tone, depth + 1)
+            }
             // Fallback to CSS var if resolution fails
             return `var(${paletteCore(refMode, color)})`
           }
@@ -395,16 +388,6 @@ export function buildPaletteVars(
           // - Old format: {tokens.color.family.level} -> --recursica_tokens_color_{family}-{level}
           // - New format: {tokens.colors.scale-XX.level} -> --recursica_tokens_colors_{scale_XX}-{level}
           toneVar = resolveTokenReferenceToCssVar(toneRaw, context)
-
-          // If that didn't work, check whether the raw value resolved to a hex (unrecoverable)
-          if (!toneVar) {
-            try {
-              const resolvedHex = resolveTokenReferenceToValue(toneRaw, context)
-              if (resolvedHex && typeof resolvedHex === 'string' && resolvedHex.startsWith('#')) {
-                // Tone reference resolved to hex color instead of token — unrecoverable
-              }
-            } catch {}
-          }
         }
       }
 
@@ -631,89 +614,85 @@ export function buildPaletteVars(
 
   // Process core-colors.interactive with states (default/hover) and types (tone/on-tone)
   // Also process other core-colors (alert, warning, success, black, white)
-  try {
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    const modes = root?.modes || root
-    const coreColorsRaw: any =
-      (mode === 'Light'
-        ? modes?.light?.palettes?.['core-colors']
-        : modes?.dark?.palettes?.['core-colors']) || {}
-    // Handle $value wrapper: core-colors may be { $type: "color", $value: { black: {...}, interactive: {...} } }
-    const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
+  const coreColorsRaw: any =
+    (mode === 'Light'
+      ? modes?.light?.palettes?.['core-colors']
+      : modes?.dark?.palettes?.['core-colors']) || {}
+  // Handle $value wrapper: core-colors may be { $type: "color", $value: { black: {...}, interactive: {...} } }
+  const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
 
-    // Process interactive with states
-    const interactive: any = coreColors?.interactive || {}
-    const defaultState: any = interactive?.default || {}
-    if (defaultState?.tone) {
-      const toneValue = getColorVar(defaultState.tone)
-      vars[paletteCore(modeLower, 'interactive', 'default', 'tone')] = toneValue
+  // Process interactive with states
+  const interactive: any = coreColors?.interactive || {}
+  const defaultState: any = interactive?.default || {}
+  if (defaultState?.tone) {
+    const toneValue = getColorVar(defaultState.tone)
+    vars[paletteCore(modeLower, 'interactive', 'default', 'tone')] = toneValue
+  }
+  if (defaultState?.['on-tone']) {
+    const onToneValue = getColorVar(defaultState['on-tone'])
+    vars[paletteCore(modeLower, 'interactive', 'default', 'on-tone')] = onToneValue
+  }
+
+  const hoverState: any = interactive?.hover || {}
+  if (hoverState?.tone) {
+    const toneValue = getColorVar(hoverState.tone)
+    vars[paletteCore(modeLower, 'interactive', 'hover', 'tone')] = toneValue
+  }
+  if (hoverState?.['on-tone']) {
+    const onToneValue = getColorVar(hoverState['on-tone'])
+    vars[paletteCore(modeLower, 'interactive', 'hover', 'on-tone')] = onToneValue
+  }
+
+  // ─── Core color on-tone computation ───
+  // Black/White: hardcoded opposites. Alert/Warning/Success: stepping algorithm.
+  const coreWhiteRef = `var(${paletteCore(modeLower, 'low-contrast')})`
+  const coreBlackRef = `var(${paletteCore(modeLower, 'high-contrast')})`
+
+  // Read emphasis opacities for stepping contrast checks
+  // The vars may contain var() references like "var(--recursica_tokens_opacities_solid, 1)"
+  // or plain numeric strings like "0.87". Extract the number.
+
+  const coreColorKeys = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
+  coreColorKeys.forEach((colorKey) => {
+    const colorDef: any = coreColors?.[colorKey]
+    if (colorDef?.tone) {
+      const toneValue = getColorVar(colorDef.tone)
+      vars[paletteCore(modeLower, colorKey, 'tone')] = toneValue
+      vars[paletteCore(modeLower, colorKey)] = toneValue
     }
-    if (defaultState?.['on-tone']) {
-      const onToneValue = getColorVar(defaultState['on-tone'])
-      vars[paletteCore(modeLower, 'interactive', 'default', 'on-tone')] = onToneValue
+
+    // ─── On-tone computation ───
+    // All core colors: read on-tone from theme JSON as-is.
+    // Theme JSON is the single source of truth. Compliance fixes write corrected
+    // on-tones via writeCssVarsDirect(). We do NOT re-derive here.
+    // Fallback: black→white, white→black for default cases.
+    if (colorDef?.['on-tone']) {
+      const onToneValue = getColorVar(colorDef['on-tone'])
+      vars[paletteCore(modeLower, colorKey, 'on-tone')] = onToneValue
+    } else if (colorKey === 'high-contrast') {
+      vars[paletteCore(modeLower, 'high-contrast', 'on-tone')] = coreWhiteRef
+    } else if (colorKey === 'low-contrast') {
+      vars[paletteCore(modeLower, 'low-contrast', 'on-tone')] = coreBlackRef
     }
 
-    const hoverState: any = interactive?.hover || {}
-    if (hoverState?.tone) {
-      const toneValue = getColorVar(hoverState.tone)
-      vars[paletteCore(modeLower, 'interactive', 'hover', 'tone')] = toneValue
-    }
-    if (hoverState?.['on-tone']) {
-      const onToneValue = getColorVar(hoverState['on-tone'])
-      vars[paletteCore(modeLower, 'interactive', 'hover', 'on-tone')] = onToneValue
-    }
-
-    // ─── Core color on-tone computation ───
-    // Black/White: hardcoded opposites. Alert/Warning/Success: stepping algorithm.
-    const coreWhiteRef = `var(${paletteCore(modeLower, 'low-contrast')})`
-    const coreBlackRef = `var(${paletteCore(modeLower, 'high-contrast')})`
-
-    // Read emphasis opacities for stepping contrast checks
-    // The vars may contain var() references like "var(--recursica_tokens_opacities_solid, 1)"
-    // or plain numeric strings like "0.87". Extract the number.
-
-    const coreColorKeys = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
-    coreColorKeys.forEach((colorKey) => {
-      const colorDef: any = coreColors?.[colorKey]
-      if (colorDef?.tone) {
-        const toneValue = getColorVar(colorDef.tone)
-        vars[paletteCore(modeLower, colorKey, 'tone')] = toneValue
-        vars[paletteCore(modeLower, colorKey)] = toneValue
+    // Interactive
+    if (colorDef?.interactive) {
+      if (
+        typeof colorDef.interactive === 'object' &&
+        !colorDef.interactive.$value &&
+        colorDef.interactive['on-tone']
+      ) {
+        const interactiveOnToneValue = getColorVar(colorDef.interactive['on-tone'])
+        vars[paletteCore(modeLower, colorKey, 'interactive', 'on-tone')] = interactiveOnToneValue
+      } else if (typeof colorDef.interactive === 'object' && colorDef.interactive.$value) {
+        const interactiveValue = getColorVar(colorDef.interactive)
+        vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
+      } else {
+        const interactiveValue = getColorVar(colorDef.interactive)
+        vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
       }
-
-      // ─── On-tone computation ───
-      // All core colors: read on-tone from theme JSON as-is.
-      // Theme JSON is the single source of truth. Compliance fixes write corrected
-      // on-tones via writeCssVarsDirect(). We do NOT re-derive here.
-      // Fallback: black→white, white→black for default cases.
-      if (colorDef?.['on-tone']) {
-        const onToneValue = getColorVar(colorDef['on-tone'])
-        vars[paletteCore(modeLower, colorKey, 'on-tone')] = onToneValue
-      } else if (colorKey === 'high-contrast') {
-        vars[paletteCore(modeLower, 'high-contrast', 'on-tone')] = coreWhiteRef
-      } else if (colorKey === 'low-contrast') {
-        vars[paletteCore(modeLower, 'low-contrast', 'on-tone')] = coreBlackRef
-      }
-
-      // Interactive
-      if (colorDef?.interactive) {
-        if (
-          typeof colorDef.interactive === 'object' &&
-          !colorDef.interactive.$value &&
-          colorDef.interactive['on-tone']
-        ) {
-          const interactiveOnToneValue = getColorVar(colorDef.interactive['on-tone'])
-          vars[paletteCore(modeLower, colorKey, 'interactive', 'on-tone')] = interactiveOnToneValue
-        } else if (typeof colorDef.interactive === 'object' && colorDef.interactive.$value) {
-          const interactiveValue = getColorVar(colorDef.interactive)
-          vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
-        } else {
-          const interactiveValue = getColorVar(colorDef.interactive)
-          vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
-        }
-      }
-    })
-  } catch {}
+    }
+  })
 
   return vars
 }

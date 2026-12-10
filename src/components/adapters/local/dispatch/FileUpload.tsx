@@ -5,7 +5,7 @@
  * Based on ReadOnlyField for the container look, but includes upload actions.
  */
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState, useMemo, useId } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import {
   buildComponentCssVarPath,
@@ -80,7 +80,8 @@ export function FileUpload({
   const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
-  const fieldId = id || `file-upload-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const fieldId = id || `file-upload-${generatedId}`
   const labelId = `${fieldId}-label`
   const helpId = helpText ? `${fieldId}-help` : undefined
   const errorId = errorText ? `${fieldId}-error` : undefined

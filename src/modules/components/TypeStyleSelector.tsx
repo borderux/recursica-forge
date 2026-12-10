@@ -193,9 +193,21 @@ export default function TypeStyleSelector({
     }
   }, [targetCssVar, targetCssVars, typeStyleTokens, extractTypeStyleName, theme])
 
-  useEffect(() => {
+  // Read the initial value on mount and whenever the inputs it reads from change
+  const [readFor, setReadFor] = useState<{
+    targetCssVar: string
+    typeStyleTokens: typeof typeStyleTokens
+    theme: typeof theme
+  } | null>(null)
+  if (
+    readFor === null ||
+    readFor.targetCssVar !== targetCssVar ||
+    readFor.typeStyleTokens !== typeStyleTokens ||
+    readFor.theme !== theme
+  ) {
+    setReadFor({ targetCssVar, typeStyleTokens, theme })
     readInitialValue()
-  }, [readInitialValue])
+  }
 
   // Listen for CSS var reset events to re-read the initial value
   useEffect(() => {

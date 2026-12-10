@@ -47,12 +47,16 @@ export default function FloatingPalette({
   const padding = `var(${genericLayerProperty(3, 'padding')})`
   const textColor = `var(${genericLayerText(3, 'color')})`
 
+  // Clear the position when the anchor goes away
+  const [prevAnchorElement, setPrevAnchorElement] = useState(anchorElement)
+  if (anchorElement !== prevAnchorElement) {
+    setPrevAnchorElement(anchorElement)
+    if (!anchorElement) setPosition(null)
+  }
+
   // Calculate position from the anchor element using page coordinates
   useEffect(() => {
-    if (!anchorElement) {
-      setPosition(null)
-      return
-    }
+    if (!anchorElement) return
     positionAdjusted.current = false
 
     const calculatePosition = () => {
@@ -62,7 +66,7 @@ export default function FloatingPalette({
 
       // Default: open below the anchor, aligned to its left edge
       let x = rect.left + scrollX
-      let y = rect.bottom + scrollY + 4
+      const y = rect.bottom + scrollY + 4
 
       // Right-edge guard: align right edge of palette with right edge of anchor
       const knownWidth = ref.current?.offsetWidth || 300

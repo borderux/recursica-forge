@@ -47,15 +47,10 @@ export default function TextStyleToolbar({
   const { theme, tokens: tokensFromVars, uikit } = useVars()
   const { mode } = useThemeMode()
 
-  // State to track whether all properties are shown
-  // Reset when component mounts (accordion opens)
-  const [showAllProperties, setShowAllProperties] = useState(false)
-
-  // Reset showAllProperties when component mounts (accordion opens)
-  useEffect(() => {
-    // Auto-expand if we have specific allowed properties, otherwise start compact
-    setShowAllProperties(!!allowedProps)
-  }, [allowedProps])
+  // Whether the user expanded the full property list; starts compact on mount (accordion opens)
+  const [expandedAllProperties, setExpandedAllProperties] = useState(false)
+  // Auto-expand if we have specific allowed properties, otherwise start compact
+  const showAllProperties = !!allowedProps || expandedAllProperties
 
   const isAllowed = useCallback(
     (propName: string) => {
@@ -957,8 +952,14 @@ export default function TextStyleToolbar({
   )
   const [currentFontSizeToken, setCurrentFontSizeToken] = useState<string | undefined>(undefined)
 
-  // Initialize current token selections
-  useEffect(() => {
+  // Read the current token selections from the CSS vars; a property with no matching token is left out
+  const readInitialTokens = useCallback(() => {
+    const found: {
+      fontSize?: string
+      fontWeight?: string
+      letterSpacing?: string
+      lineHeight?: string
+    } = {}
     const fontWeightValue = readCssVarResolved(fontWeightVar) || readCssVar(fontWeightVar) || ''
     const letterSpacingValue =
       readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
@@ -969,7 +970,7 @@ export default function TextStyleToolbar({
     if (fontSizeValue) {
       const sizeParsed = parseTokenCssVar(fontSizeValue)
       if (sizeParsed && sizeParsed.type === 'font') {
-        setCurrentFontSizeToken(tokenFont('sizes', sizeParsed.key))
+        found.fontSize = tokenFont('sizes', sizeParsed.key)
       } else {
         // Try to match by resolved pixel value
         const resolved = readCssVarResolved(fontSizeVar)
@@ -977,7 +978,7 @@ export default function TextStyleToolbar({
           // First try to find a CSS variable reference in the resolved value
           const sizeParsedResolved = parseTokenCssVar(resolved)
           if (sizeParsedResolved && sizeParsedResolved.type === 'font') {
-            setCurrentFontSizeToken(tokenFont('sizes', sizeParsedResolved.key))
+            found.fontSize = tokenFont('sizes', sizeParsedResolved.key)
           } else {
             // Try to match by pixel/rem/em value
             const pixelMatch = resolved.match(/([\d.]+)(px|rem|em)/)
@@ -1001,7 +1002,7 @@ export default function TextStyleToolbar({
 
               // Only use the match if it's reasonably close (within 2px)
               if (closestDiff <= 2) {
-                setCurrentFontSizeToken(closestToken.cssVar)
+                found.fontSize = closestToken.cssVar
               }
             }
           }
@@ -1013,7 +1014,7 @@ export default function TextStyleToolbar({
     if (fontWeightValue) {
       const weightParsed = parseTokenCssVar(fontWeightValue)
       if (weightParsed && weightParsed.type === 'font') {
-        setCurrentFontWeightToken(tokenFont('weights', weightParsed.key))
+        found.fontWeight = tokenFont('weights', weightParsed.key)
       } else {
         // Try to match by numeric value
         const numMatch = fontWeightValue.match(/(\d+)/)
@@ -1021,7 +1022,7 @@ export default function TextStyleToolbar({
           const numValue = parseInt(numMatch[1], 10)
           const matchingToken = fontWeights.find((w) => w.value === numValue)
           if (matchingToken) {
-            setCurrentFontWeightToken(matchingToken.cssVar)
+            found.fontWeight = matchingToken.cssVar
           }
         }
       }
@@ -1031,7 +1032,7 @@ export default function TextStyleToolbar({
     if (letterSpacingValue) {
       const spacingParsed = parseTokenCssVar(letterSpacingValue)
       if (spacingParsed && spacingParsed.type === 'font') {
-        setCurrentLetterSpacingToken(tokenFont('letter-spacings', spacingParsed.key))
+        found.letterSpacing = tokenFont('letter-spacings', spacingParsed.key)
       } else {
         // Try to match by resolved value (letter spacing is typically in em units)
         const resolved = readCssVarResolved(letterSpacingVar)
@@ -1066,7 +1067,7 @@ export default function TextStyleToolbar({
               // Use a percentage-based tolerance: 5% of the value or 0.0001, whichever is larger
               const tolerance = Math.max(Math.abs(emValue) * 0.05, 0.0001)
               if (closestDiff <= tolerance) {
-                setCurrentLetterSpacingToken(closestToken.cssVar)
+                found.letterSpacing = closestToken.cssVar
               }
             }
           }
@@ -1078,7 +1079,7 @@ export default function TextStyleToolbar({
     if (lineHeightValue) {
       const heightParsed = parseTokenCssVar(lineHeightValue)
       if (heightParsed && heightParsed.type === 'font') {
-        setCurrentLineHeightToken(tokenFont('line-heights', heightParsed.key))
+        found.lineHeight = tokenFont('line-heights', heightParsed.key)
       } else {
         // Try to match by resolved value (line height can be unitless, px, em, or rem)
         const resolved = readCssVarResolved(lineHeightVar)
@@ -1115,13 +1116,14 @@ export default function TextStyleToolbar({
               // Use a percentage-based tolerance: 1% of the value or 0.01, whichever is larger
               const tolerance = Math.max(Math.abs(numericValue) * 0.01, 0.01)
               if (closestDiff <= tolerance) {
-                setCurrentLineHeightToken(closestToken.cssVar)
+                found.lineHeight = closestToken.cssVar
               }
             }
           }
         }
       }
     }
+    return found
   }, [
     fontWeightVar,
     letterSpacingVar,
@@ -1132,6 +1134,18 @@ export default function TextStyleToolbar({
     letterSpacings,
     lineHeights,
   ])
+
+  // Initialize current token selections on mount and whenever the reader's inputs change
+  const initialTokens = useMemo(() => readInitialTokens(), [readInitialTokens])
+  const [prevInitialTokens, setPrevInitialTokens] = useState<typeof initialTokens | null>(null)
+  if (initialTokens !== prevInitialTokens) {
+    setPrevInitialTokens(initialTokens)
+    if (initialTokens.fontSize !== undefined) setCurrentFontSizeToken(initialTokens.fontSize)
+    if (initialTokens.fontWeight !== undefined) setCurrentFontWeightToken(initialTokens.fontWeight)
+    if (initialTokens.letterSpacing !== undefined)
+      setCurrentLetterSpacingToken(initialTokens.letterSpacing)
+    if (initialTokens.lineHeight !== undefined) setCurrentLineHeightToken(initialTokens.lineHeight)
+  }
 
   // Listen for CSS var updates
   useEffect(() => {
@@ -1669,7 +1683,7 @@ export default function TextStyleToolbar({
       {!showAllProperties && !allowedProps && (
         <div className="text-style-control">
           <Button
-            onClick={() => setShowAllProperties(true)}
+            onClick={() => setExpandedAllProperties(true)}
             variant="outline"
             size="small"
             layer="layer-0"

@@ -11,44 +11,42 @@ function resolveCssVarToHex(
   depth = 0,
 ): string | null {
   if (depth > 10) return null
-  try {
-    const trimmed = cssVar.trim()
-    // If it's already a hex, return it
-    if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
-      const h = trimmed.toLowerCase()
-      return h.startsWith('#') ? h : `#${h}`
-    }
+  const trimmed = cssVar.trim()
+  // If it's already a hex, return it
+  if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
+    const h = trimmed.toLowerCase()
+    return h.startsWith('#') ? h : `#${h}`
+  }
 
-    // If it's a var(), extract the var name and resolve
-    const varName = unwrapVar(trimmed)
-    if (varName) {
-      const value = readCssVar(varName)
-      if (value) {
-        return resolveCssVarToHex(value, tokenIndex, depth + 1)
-      }
+  // If it's a var(), extract the var name and resolve
+  const varName = unwrapVar(trimmed)
+  if (varName) {
+    const value = readCssVar(varName)
+    if (value) {
+      return resolveCssVarToHex(value, tokenIndex, depth + 1)
     }
+  }
 
-    // Try to get from token index if it's a token reference
-    const colorParsed = extractColorToken(trimmed)
-    if (colorParsed) {
-      const normalizedLevel = colorParsed.level === '000' ? '050' : colorParsed.level
-      const hex = tokenIndex.get(`color/${colorParsed.family}/${normalizedLevel}`)
-      if (typeof hex === 'string') {
-        const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-        return h
-      }
+  // Try to get from token index if it's a token reference
+  const colorParsed = extractColorToken(trimmed)
+  if (colorParsed) {
+    const normalizedLevel = colorParsed.level === '000' ? '050' : colorParsed.level
+    const hex = tokenIndex.get(`color/${colorParsed.family}/${normalizedLevel}`)
+    if (typeof hex === 'string') {
+      const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
+      return h
     }
+  }
 
-    // Try palette var reference using central parser
-    const brandParsed = parseBrandCssVar(trimmed)
-    if (brandParsed && brandParsed.type === 'palette') {
-      const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
-      const paletteValue = readCssVar(paletteVarName)
-      if (paletteValue) {
-        return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
-      }
+  // Try palette var reference using central parser
+  const brandParsed = parseBrandCssVar(trimmed)
+  if (brandParsed && brandParsed.type === 'palette') {
+    const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
+    const paletteValue = readCssVar(paletteVarName)
+    if (paletteValue) {
+      return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
     }
-  } catch {}
+  }
   return null
 }
 

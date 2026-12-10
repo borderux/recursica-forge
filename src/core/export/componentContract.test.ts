@@ -96,7 +96,7 @@ describe('component contract for every component', () => {
     for (const m of section.matchAll(/^(\[data-recursica[^\n]*) \{\n([\s\S]*?)\n\}/gm)) {
       if (new RegExp(`\\[data-recursica-${states}\\]`).test(m[1])) continue
       for (const n of m[2].matchAll(
-        /^  (--recursica_ui-kit_components_[^:\s]+_properties_[^:\s]+):/gm,
+        /^ {2}(--recursica_ui-kit_components_[^:\s]+_properties_[^:\s]+):/gm,
       ))
         names.add(n[1])
     }

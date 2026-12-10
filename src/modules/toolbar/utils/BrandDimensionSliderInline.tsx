@@ -131,25 +131,24 @@ export default function BrandDimensionSliderInline({
     }
   }, [theme, mode, dimensionCategory, refreshKey])
 
-  const [selectedIndex, setSelectedIndex] = useState<number>(0)
   const justSetValueRef = useRef<string | null>(null)
 
-  const readInitialValue = useCallback(() => {
-    const inlineValue =
+  const readInlineValue = useCallback(
+    () =>
       typeof document !== 'undefined'
         ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : ''
+        : '',
+    [targetCssVar],
+  )
 
-    if (justSetValueRef.current === inlineValue) {
-      return
-    }
+  const readCurrentIndex = useCallback((): number => {
+    const inlineValue = readInlineValue()
 
     const currentValue = inlineValue || readCssVar(targetCssVar)
 
     if (!currentValue || currentValue === 'null' || currentValue === '') {
       const noneIndex = tokens.findIndex((t) => t.key === 'none')
-      setSelectedIndex(noneIndex >= 0 ? noneIndex : 0)
-      return
+      return noneIndex >= 0 ? noneIndex : 0
     }
 
     if (currentValue.trim().startsWith('var(--recursica_')) {
@@ -166,8 +165,7 @@ export default function BrandDimensionSliderInline({
       })
 
       if (matchingIndex >= 0) {
-        setSelectedIndex(matchingIndex)
-        return
+        return matchingIndex
       }
     }
 
@@ -182,8 +180,7 @@ export default function BrandDimensionSliderInline({
         ) {
           const noneIndex = tokens.findIndex((t) => t.key === 'none')
           if (noneIndex >= 0) {
-            setSelectedIndex(noneIndex)
-            return
+            return noneIndex
           }
         }
 
@@ -198,18 +195,31 @@ export default function BrandDimensionSliderInline({
           )
 
         if (matchingIndex && matchingIndex.diff < 1) {
-          setSelectedIndex(matchingIndex.index)
-          return
+          return matchingIndex.index
         }
       }
     }
 
-    setSelectedIndex(0)
-  }, [targetCssVar, tokens, dimensionCategory])
+    return 0
+  }, [targetCssVar, tokens, dimensionCategory, readInlineValue])
 
-  useEffect(() => {
-    readInitialValue()
-  }, [readInitialValue])
+  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
+
+  // Re-read the selection when the target var or token list changes
+  const readDeps = [targetCssVar, tokens, dimensionCategory]
+  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
+  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
+    setPrevReadDeps(readDeps)
+    setSelectedIndex(readCurrentIndex())
+  }
+
+  const readInitialValue = useCallback(() => {
+    // If we just set this value, don't re-read immediately
+    if (justSetValueRef.current === readInlineValue()) {
+      return
+    }
+    setSelectedIndex(readCurrentIndex())
+  }, [readInlineValue, readCurrentIndex])
 
   useEffect(() => {
     const handleReset = () => {

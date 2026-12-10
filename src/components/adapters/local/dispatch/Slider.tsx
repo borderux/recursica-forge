@@ -75,9 +75,9 @@ export function Slider({
   mantine,
 }: SliderProps) {
   // Use showMinMaxInput as a master toggle if showInput/showMinMaxLabels/showValueLabel aren't explicitly provided
-  let finalShowInput = showInput ?? (showMinMaxInput ? true : false)
+  const finalShowInput = showInput ?? (showMinMaxInput ? true : false)
   const finalShowMinMaxLabels = showMinMaxLabels ?? true
-  let finalShowValueLabel = showValueLabel || (showMinMaxInput && !finalShowInput)
+  const finalShowValueLabel = showValueLabel || (showMinMaxInput && !finalShowInput)
 
   const Component = useComponent('Slider')
   const { mode } = useThemeMode()

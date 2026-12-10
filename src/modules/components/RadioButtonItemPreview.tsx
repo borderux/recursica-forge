@@ -23,9 +23,11 @@ export default function RadioButtonItemPreview({
   const isDisabled = activeState === 'disabled'
 
   const [selected, setSelected] = useState(selectionState === 'selected')
-  useEffect(() => {
+  const [prevSelectionState, setPrevSelectionState] = useState(selectionState)
+  if (selectionState !== prevSelectionState) {
+    setPrevSelectionState(selectionState)
     setSelected(selectionState === 'selected')
-  }, [selectionState])
+  }
 
   useEffect(() => {
     const handleCssVarUpdate = () => {

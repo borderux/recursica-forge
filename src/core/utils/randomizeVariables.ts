@@ -43,9 +43,7 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
   const state = store.getState()
 
   // Clear any previous randomizer diff to avoid stale data per user request
-  try {
-    sessionStorage.removeItem('randomizer_diffs')
-  } catch (e) {}
+  sessionStorage.removeItem('randomizer_diffs')
 
   const initialTokens = JSON.parse(JSON.stringify(state.tokens)) as JsonLike
   const initialTheme = getVarsStore().getLatestThemeCopy() as JsonLike

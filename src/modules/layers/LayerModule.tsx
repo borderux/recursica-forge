@@ -33,17 +33,13 @@ export default function LayerModule({
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const handler = () => setVersion((v) => v + 1)
-    try {
-      window.addEventListener('tokenOverridesChanged', handler as any)
-      window.addEventListener('paletteReset', handler as any)
-      window.addEventListener('paletteVarsChanged', handler as any)
-    } catch {}
+    window.addEventListener('tokenOverridesChanged', handler as any)
+    window.addEventListener('paletteReset', handler as any)
+    window.addEventListener('paletteVarsChanged', handler as any)
     return () => {
-      try {
-        window.removeEventListener('tokenOverridesChanged', handler as any)
-        window.removeEventListener('paletteReset', handler as any)
-        window.removeEventListener('paletteVarsChanged', handler as any)
-      } catch {}
+      window.removeEventListener('tokenOverridesChanged', handler as any)
+      window.removeEventListener('paletteReset', handler as any)
+      window.removeEventListener('paletteVarsChanged', handler as any)
     }
   }, [])
   const layerId = level != null ? String(level) : '0'
@@ -54,14 +50,12 @@ export default function LayerModule({
   const paletteBackground = null
 
   const getTokenValue = (name: string): any => {
-    try {
-      const t: any = (tokens as any)?.tokens || {}
-      const parts = name.split('/')
-      if (parts[0] === 'colors' && parts[1] && parts[2])
-        return t?.colors?.[parts[1]]?.[parts[2]]?.$value
-      if (parts[0] === 'opacity' && parts[1]) return t?.opacity?.[parts[1]]?.$value
-      if (parts[0] === 'size' && parts[1]) return t?.size?.[parts[1]]?.$value
-    } catch {}
+    const t: any = (tokens as any)?.tokens || {}
+    const parts = name.split('/')
+    if (parts[0] === 'colors' && parts[1] && parts[2])
+      return t?.colors?.[parts[1]]?.[parts[2]]?.$value
+    if (parts[0] === 'opacity' && parts[1]) return t?.opacity?.[parts[1]]?.$value
+    if (parts[0] === 'size' && parts[1]) return t?.size?.[parts[1]]?.$value
     return undefined
   }
   const resolveBraceRef = (input: any, depth = 0): any => {
@@ -145,30 +139,28 @@ export default function LayerModule({
     }
 
     // Fallback to theme JSON
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-      const modes = root?.modes || root
+    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+    // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
+    const modes = root?.modes || root
 
-      // For regular layers
-      const layerSpec: any =
-        modes?.[mode]?.layers?.[`layer-${layerId}`] ||
-        modes?.[mode]?.layer?.[`layer-${layerId}`] ||
-        root?.[mode]?.layers?.[`layer-${layerId}`] ||
-        root?.[mode]?.layer?.[`layer-${layerId}`] ||
-        {}
-      const v: any = layerSpec?.properties?.elevation?.$value
-      if (typeof v === 'string') {
-        // Match both old format (brand.light.elevations.elevation-X) and new format (brand.modes.light.elevations.elevation-X)
-        const m = v.match(/elevations?\.(elevation-(\d+))/i)
-        if (m) return m[2]
-        // Also check for direct elevation name format
-        if (/^elevation-\d+$/.test(v.trim())) {
-          const match = v.trim().match(/elevation-(\d+)/)
-          if (match) return match[1]
-        }
+    // For regular layers
+    const layerSpec: any =
+      modes?.[mode]?.layers?.[`layer-${layerId}`] ||
+      modes?.[mode]?.layer?.[`layer-${layerId}`] ||
+      root?.[mode]?.layers?.[`layer-${layerId}`] ||
+      root?.[mode]?.layer?.[`layer-${layerId}`] ||
+      {}
+    const v: any = layerSpec?.properties?.elevation?.$value
+    if (typeof v === 'string') {
+      // Match both old format (brand.light.elevations.elevation-X) and new format (brand.modes.light.elevations.elevation-X)
+      const m = v.match(/elevations?\.(elevation-(\d+))/i)
+      if (m) return m[2]
+      // Also check for direct elevation name format
+      if (/^elevation-\d+$/.test(v.trim())) {
+        const match = v.trim().match(/elevation-(\d+)/)
+        if (match) return match[1]
       }
-    } catch {}
+    }
     return String(layerId)
   }, [theme, layerId, mode, elevationFromCssVar])
   const cssVarBoxShadow = `var(--recursica_brand_elevations_elevation-${elevationLevel}_x-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_y-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_blur, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_spread, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_shadow-color, var(--recursica_tokens_colors_scale-02_1000))`
@@ -263,37 +255,35 @@ export default function LayerModule({
       })(),
       margin: '0 0 12px 0',
     }
-    try {
-      const raw = localStorage.getItem('recursica_type_token_choices')
-      if (raw) {
-        const choices = JSON.parse(raw || '{}') || {}
-        const c = choices[prefix]
-        if (c) {
-          if (c.family) base.fontFamily = c.family
-          if (c.size) {
-            const entry = Object.values(tokens as Record<string, any>).find(
-              (e: any) => e && e.name === `font/size/${c.size}`,
-            )
-            const val = entry ? (entry as any).value : undefined
-            if (val != null) base.fontSize = pxOrUndefined(String(val))
-          }
-          if (c.weight) {
-            const entry = Object.values(tokens as Record<string, any>).find(
-              (e: any) => e && e.name === `font/weight/${c.weight}`,
-            )
-            const val = entry ? (entry as any).value : undefined
-            if (val != null) base.fontWeight = val as any
-          }
-          if (c.spacing) {
-            const entry = Object.values(tokens as Record<string, any>).find(
-              (e: any) => e && e.name === `font/letter-spacing/${c.spacing}`,
-            )
-            const val = entry ? (entry as any).value : undefined
-            if (val != null) base.letterSpacing = typeof val === 'number' ? `${val}em` : val
-          }
+    const raw = localStorage.getItem('recursica_type_token_choices')
+    if (raw) {
+      const choices = JSON.parse(raw || '{}') || {}
+      const c = choices[prefix]
+      if (c) {
+        if (c.family) base.fontFamily = c.family
+        if (c.size) {
+          const entry = Object.values(tokens as Record<string, any>).find(
+            (e: any) => e && e.name === `font/size/${c.size}`,
+          )
+          const val = entry ? (entry as any).value : undefined
+          if (val != null) base.fontSize = pxOrUndefined(String(val))
+        }
+        if (c.weight) {
+          const entry = Object.values(tokens as Record<string, any>).find(
+            (e: any) => e && e.name === `font/weight/${c.weight}`,
+          )
+          const val = entry ? (entry as any).value : undefined
+          if (val != null) base.fontWeight = val as any
+        }
+        if (c.spacing) {
+          const entry = Object.values(tokens as Record<string, any>).find(
+            (e: any) => e && e.name === `font/letter-spacing/${c.spacing}`,
+          )
+          const val = entry ? (entry as any).value : undefined
+          if (val != null) base.letterSpacing = typeof val === 'number' ? `${val}em` : val
         }
       }
-    } catch {}
+    }
     return base
   }
   const headingStyle = buildTypeStyle('h3')

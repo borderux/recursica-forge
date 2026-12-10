@@ -25,9 +25,11 @@ export default function CheckboxItemPreview({
 
   // Local checked mirror so the box stays interactive, re-synced whenever the selector changes.
   const [checked, setChecked] = useState(checkedState === 'checked')
-  useEffect(() => {
+  const [prevCheckedState, setPrevCheckedState] = useState(checkedState)
+  if (checkedState !== prevCheckedState) {
+    setPrevCheckedState(checkedState)
     setChecked(checkedState === 'checked')
-  }, [checkedState])
+  }
 
   // Listen for CSS variable updates to force re-render
   useEffect(() => {

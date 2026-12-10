@@ -110,7 +110,7 @@ export const apiService = {
       return data
     } catch (jsonError) {
       console.error('Error parsing JSON response:', jsonError)
-      throw new Error('Invalid response from server')
+      throw new Error('Invalid response from server', { cause: jsonError })
     }
   },
 }

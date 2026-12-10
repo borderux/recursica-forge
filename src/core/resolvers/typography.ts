@@ -99,135 +99,131 @@ export function buildTypographyVars(
   // Deleted font families (no longer persisted — always empty on fresh load)
   const deletedFamilies: Record<string, true> = {}
 
-  try {
-    const src: any = (tokens as any)?.tokens?.font || {}
-    const emitCategory = (category: string, unitHint?: string) => {
-      const pluralCategory = pluralMap[category] || category
-      // Try plural first, then singular for backwards compatibility
-      const cat: any = src?.[pluralCategory] || src?.[category] || {}
-      Object.keys(cat).forEach((short) => {
-        if (short.startsWith('$')) return
-        // Skip if this font family/typeface is marked as deleted
-        const tokenName = `font/${category}/${short}`
-        if (deletedFamilies[tokenName]) {
-          // Skip creating CSS variable for deleted font family
-          return
-        }
+  const src: any = (tokens as any)?.tokens?.font || {}
+  const emitCategory = (category: string, unitHint?: string) => {
+    const pluralCategory = pluralMap[category] || category
+    // Try plural first, then singular for backwards compatibility
+    const cat: any = src?.[pluralCategory] || src?.[category] || {}
+    Object.keys(cat).forEach((short) => {
+      if (short.startsWith('$')) return
+      // Skip if this font family/typeface is marked as deleted
+      const tokenName = `font/${category}/${short}`
+      if (deletedFamilies[tokenName]) {
+        // Skip creating CSS variable for deleted font family
+        return
+      }
 
-        // Check if there's an override value first
-        const overrideKey = `font/${category}/${short}`
-        const overrideValue = effectiveOverrides[overrideKey]
+      // Check if there's an override value first
+      const overrideKey = `font/${category}/${short}`
+      const overrideValue = effectiveOverrides[overrideKey]
 
-        // Use override value if it exists, otherwise use token value
-        let valueStr: string | undefined = undefined
-        if (overrideValue !== undefined && overrideValue !== null && String(overrideValue).trim()) {
-          valueStr = String(overrideValue)
-        } else {
-          const raw = cat[short]?.$value
-          // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
-          if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-            if (Array.isArray(raw) && raw.length > 0) {
-              valueStr = typeof raw[0] === 'string' ? raw[0] : ''
-            } else if (typeof raw === 'string') {
-              valueStr = raw
-            }
+      // Use override value if it exists, otherwise use token value
+      let valueStr: string | undefined = undefined
+      if (overrideValue !== undefined && overrideValue !== null && String(overrideValue).trim()) {
+        valueStr = String(overrideValue)
+      } else {
+        const raw = cat[short]?.$value
+        // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
+        if (category === 'family' || category === 'typeface' || category === 'typefaces') {
+          if (Array.isArray(raw) && raw.length > 0) {
+            valueStr = typeof raw[0] === 'string' ? raw[0] : ''
           } else if (typeof raw === 'string') {
             valueStr = raw
-          } else if (typeof raw === 'number') {
-            valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
-          } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-            const val: any = (raw as any).value
-            const unit: any = (raw as any).unit
-            if (typeof val === 'number')
-              valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
-            else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
           }
+        } else if (typeof raw === 'string') {
+          valueStr = raw
+        } else if (typeof raw === 'number') {
+          valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
+        } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          const val: any = (raw as any).value
+          const unit: any = (raw as any).unit
+          if (typeof val === 'number')
+            valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
+          else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
         }
+      }
 
-        // For font families/typefaces, skip if:
-        // 1. Explicitly deleted (in deletedFamilies)
-        // 2. Override is explicitly null/empty (user deleted it)
-        // 3. No value found (neither override nor token has a value)
+      // For font families/typefaces, skip if:
+      // 1. Explicitly deleted (in deletedFamilies)
+      // 2. Override is explicitly null/empty (user deleted it)
+      // 3. No value found (neither override nor token has a value)
+      if (category === 'family' || category === 'typeface' || category === 'typefaces') {
+        if (
+          overrideValue === null ||
+          (overrideValue !== undefined && String(overrideValue).trim() === '')
+        ) {
+          return
+        }
+        if (!valueStr) {
+          return
+        }
+      }
+      if (typeof valueStr === 'string' && valueStr) {
+        // For font families/typefaces, use the cached actual font-family name from CSS
         if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-          if (
-            overrideValue === null ||
-            (overrideValue !== undefined && String(overrideValue).trim() === '')
-          ) {
-            return
-          }
-          if (!valueStr) {
-            return
-          }
+          // Strip any existing quotes from the value before formatting
+          // The value might have quotes from JSON, but we want to format it fresh
+          const cleanValue = valueStr.trim().replace(/^["']|["']$/g, '')
+          valueStr = safeGetCachedFontFamilyName(cleanValue)
         }
-        if (typeof valueStr === 'string' && valueStr) {
-          // For font families/typefaces, use the cached actual font-family name from CSS
-          if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-            // Strip any existing quotes from the value before formatting
-            // The value might have quotes from JSON, but we want to format it fresh
-            const cleanValue = valueStr.trim().replace(/^["']|["']$/g, '')
-            valueStr = safeGetCachedFontFamilyName(cleanValue)
-          }
-          // Use plural form for CSS var name
-          vars[tokenFont(pluralCategory, short)] = valueStr
-        }
-      })
-    }
-    emitCategory('family') // string font-family stack
-    emitCategory('typefaces') // specific font family name (plural)
-    emitCategory('sizes', 'px') // numeric → px (plural)
-    emitCategory('weights') // numeric or named (plural)
-    emitCategory('letter-spacings') // (plural) — unit is carried by the token dimension
-    emitCategory('line-heights') // unitless or string (plural)
-    emitCategory('cases') // text case values
-    emitCategory('decorations') // text decoration values
-    emitCategory('styles') // font style values
-  } catch {}
+        // Use plural form for CSS var name
+        vars[tokenFont(pluralCategory, short)] = valueStr
+      }
+    })
+  }
+  emitCategory('family') // string font-family stack
+  emitCategory('typefaces') // specific font family name (plural)
+  emitCategory('sizes', 'px') // numeric → px (plural)
+  emitCategory('weights') // numeric or named (plural)
+  emitCategory('letter-spacings') // (plural) — unit is carried by the token dimension
+  emitCategory('line-heights') // unitless or string (plural)
+  emitCategory('cases') // text case values
+  emitCategory('decorations') // text decoration values
+  emitCategory('styles') // font style values
 
   // Also emit CSS variables from overrides for font families/typefaces
   // This ensures custom-added font families and overridden values get CSS variables
   // Only create CSS variables for font families that exist in overrides
-  try {
-    Object.keys(effectiveOverrides).forEach((name) => {
-      if (name.startsWith('font/typeface/') || name.startsWith('font/family/')) {
-        const key = name.replace('font/typeface/', '').replace('font/family/', '')
-        const category = name.startsWith('font/typeface/') ? 'typeface' : 'family'
-        const overrideValue = effectiveOverrides[name]
+  Object.keys(effectiveOverrides).forEach((name) => {
+    if (name.startsWith('font/typeface/') || name.startsWith('font/family/')) {
+      const key = name.replace('font/typeface/', '').replace('font/family/', '')
+      const category = name.startsWith('font/typeface/') ? 'typeface' : 'family'
+      const overrideValue = effectiveOverrides[name]
 
-        // Handle array values (e.g., ["Lexend", "sans-serif"]) - take first element
-        let value = ''
-        if (Array.isArray(overrideValue) && overrideValue.length > 0) {
-          value = typeof overrideValue[0] === 'string' ? overrideValue[0] : ''
+      // Handle array values (e.g., ["Lexend", "sans-serif"]) - take first element
+      let value: string
+      if (Array.isArray(overrideValue) && overrideValue.length > 0) {
+        value = typeof overrideValue[0] === 'string' ? overrideValue[0] : ''
+      } else {
+        value = String(overrideValue || '')
+      }
+
+      // Skip if deleted
+      const tokenName = `font/${category}/${key}`
+      if (deletedFamilies[tokenName]) return
+
+      // Only create CSS variable if value is not empty
+      // Empty values mean the font family was deleted
+      if (value && value.trim()) {
+        // For font families/typefaces, use the cached actual font-family name from CSS
+        if (category === 'family' || category === 'typeface' || category === 'typefaces') {
+          // Strip any existing quotes from the value before formatting
+          // The value might be stored with quotes, but we want to format it fresh
+          const cleanValue = value.trim().replace(/^["']|["']$/g, '')
+          const finalValue = safeGetCachedFontFamilyName(cleanValue)
+          const pluralCategory = category === 'typeface' ? 'typefaces' : category
+          vars[tokenFont(pluralCategory, key)] = finalValue
         } else {
-          value = String(overrideValue || '')
-        }
-
-        // Skip if deleted
-        const tokenName = `font/${category}/${key}`
-        if (deletedFamilies[tokenName]) return
-
-        // Only create CSS variable if value is not empty
-        // Empty values mean the font family was deleted
-        if (value && value.trim()) {
-          // For font families/typefaces, use the cached actual font-family name from CSS
-          if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-            // Strip any existing quotes from the value before formatting
-            // The value might be stored with quotes, but we want to format it fresh
-            const cleanValue = value.trim().replace(/^["']|["']$/g, '')
-            const finalValue = safeGetCachedFontFamilyName(cleanValue)
-            const pluralCategory = category === 'typeface' ? 'typefaces' : category
-            vars[tokenFont(pluralCategory, key)] = finalValue
-          } else {
-            const pluralCategory = category === 'typeface' ? 'typefaces' : category
-            vars[tokenFont(pluralCategory, key)] = value
-            // Backwards compatibility
-            if (pluralCategory !== category) {
-              vars[tokenFont(category, key)] = value
-            }
+          const pluralCategory = category === 'typeface' ? 'typefaces' : category
+          vars[tokenFont(pluralCategory, key)] = value
+          // Backwards compatibility
+          if (pluralCategory !== category) {
+            vars[tokenFont(category, key)] = value
           }
         }
       }
-    })
-  } catch {}
+    }
+  })
 
   const getFontToken = (path: string): any => {
     // Allow overrides of font tokens using the same flat key naming used elsewhere
@@ -288,66 +284,62 @@ export function buildTypographyVars(
       'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height' | 'brand-fonts'
     suffix: string
   } | null => {
-    try {
-      const s =
-        typeof ref === 'string'
-          ? ref.trim()
-          : ref && typeof ref === 'object'
-            ? String(((ref as any).$value ?? (ref as any).value) || '').trim()
-            : ''
-      if (!s) return null
-      const inner = extractBraceContent(s) || s
+    const s =
+      typeof ref === 'string'
+        ? ref.trim()
+        : ref && typeof ref === 'object'
+          ? String(((ref as any).$value ?? (ref as any).value) || '').trim()
+          : ''
+    if (!s) return null
+    const inner = extractBraceContent(s) || s
 
-      // Handle brand.fonts.* references (new architecture: brand owns sequencing)
-      const brandFontsMatch = inner.match(/^brand\.fonts\.([a-z0-9\-_]+)$/i)
-      if (brandFontsMatch) return { category: 'brand-fonts', suffix: brandFontsMatch[1] }
+    // Handle brand.fonts.* references (new architecture: brand owns sequencing)
+    const brandFontsMatch = inner.match(/^brand\.fonts\.([a-z0-9\-_]+)$/i)
+    if (brandFontsMatch) return { category: 'brand-fonts', suffix: brandFontsMatch[1] }
 
-      // Map of categories to their plural forms for matching
-      const catMap: Array<{
-        singular: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height'
-        plural: string
-      }> = [
-        { singular: 'family', plural: 'families' },
-        { singular: 'typeface', plural: 'typefaces' },
-        { singular: 'size', plural: 'sizes' },
-        { singular: 'weight', plural: 'weights' },
-        { singular: 'letter-spacing', plural: 'letter-spacings' },
-        { singular: 'line-height', plural: 'line-heights' },
-      ]
-      for (const { singular, plural } of catMap) {
-        // Try both singular and plural forms (e.g., tokens.font.typeface.primary or tokens.font.typefaces.primary)
-        const re = new RegExp(
-          `^(?:tokens|token)\\.font\\.(?:${singular}|${plural})\\.([a-z0-9\\-_]+)$`,
-          'i',
-        )
-        const m = inner.match(re)
-        if (m) return { category: singular, suffix: m[1] }
-        const varRe = new RegExp(
-          `^var\\(\\s*--tokens-font-(?:${singular}|${plural})-([a-z0-9\\-_]+)\\s*\\)\\s*$`,
-          'i',
-        )
-        const mv = s.match(varRe)
-        if (mv) return { category: singular, suffix: mv[1] }
-      }
-    } catch {}
+    // Map of categories to their plural forms for matching
+    const catMap: Array<{
+      singular: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height'
+      plural: string
+    }> = [
+      { singular: 'family', plural: 'families' },
+      { singular: 'typeface', plural: 'typefaces' },
+      { singular: 'size', plural: 'sizes' },
+      { singular: 'weight', plural: 'weights' },
+      { singular: 'letter-spacing', plural: 'letter-spacings' },
+      { singular: 'line-height', plural: 'line-heights' },
+    ]
+    for (const { singular, plural } of catMap) {
+      // Try both singular and plural forms (e.g., tokens.font.typeface.primary or tokens.font.typefaces.primary)
+      const re = new RegExp(
+        `^(?:tokens|token)\\.font\\.(?:${singular}|${plural})\\.([a-z0-9\\-_]+)$`,
+        'i',
+      )
+      const m = inner.match(re)
+      if (m) return { category: singular, suffix: m[1] }
+      const varRe = new RegExp(
+        `^var\\(\\s*--tokens-font-(?:${singular}|${plural})-([a-z0-9\\-_]+)\\s*\\)\\s*$`,
+        'i',
+      )
+      const mv = s.match(varRe)
+      if (mv) return { category: singular, suffix: mv[1] }
+    }
     return null
   }
 
   const resolveTokenRef = (ref: any) => {
-    try {
-      if (typeof ref === 'string') {
-        const parsed = parseTokenReference(ref)
-        if (
-          parsed &&
-          parsed.type === 'token' &&
-          parsed.path.length >= 2 &&
-          parsed.path[0] === 'font'
-        ) {
-          const path = parsed.path.slice(1).join('/')
-          return getFontToken(path)
-        }
+    if (typeof ref === 'string') {
+      const parsed = parseTokenReference(ref)
+      if (
+        parsed &&
+        parsed.type === 'token' &&
+        parsed.path.length >= 2 &&
+        parsed.path[0] === 'font'
+      ) {
+        const path = parsed.path.slice(1).join('/')
+        return getFontToken(path)
       }
-    } catch {}
+    }
     return resolveBraceRef(ref, tokenIndex)
   }
 
@@ -358,14 +350,12 @@ export function buildTypographyVars(
 
     // If it's a token reference string (e.g., {tokens.font.decorations.none}), resolve it to CSS variable
     if (valStr.startsWith('{') && valStr.endsWith('}')) {
-      try {
-        const context: TokenReferenceContext = {
-          theme,
-          currentMode: 'light',
-        }
-        const cssVar = resolveTokenReferenceToCssVar(valStr, context)
-        if (cssVar) return cssVar
-      } catch {}
+      const context: TokenReferenceContext = {
+        theme,
+        currentMode: 'light',
+      }
+      const cssVar = resolveTokenReferenceToCssVar(valStr, context)
+      if (cssVar) return cssVar
     }
 
     // If it's already a CSS variable, return as-is
@@ -374,21 +364,19 @@ export function buildTypographyVars(
     }
 
     // Otherwise, try to find token by matching value
-    try {
-      const pluralCategory = pluralMap[category] || category
-      const src: any =
-        (tokens as any)?.tokens?.font?.[pluralCategory] ||
-        (tokens as any)?.tokens?.font?.[category] ||
-        {}
-      for (const [key, token] of Object.entries(src)) {
-        if (key.startsWith('$')) continue
-        const tokenVal = (token as any)?.['$value']
-        if (tokenVal == null) continue
-        if (String(tokenVal).trim() === valStr) {
-          return `var(--recursica_tokens_font_${pluralCategory}_${key})`
-        }
+    const pluralCategory = pluralMap[category] || category
+    const src: any =
+      (tokens as any)?.tokens?.font?.[pluralCategory] ||
+      (tokens as any)?.tokens?.font?.[category] ||
+      {}
+    for (const [key, token] of Object.entries(src)) {
+      if (key.startsWith('$')) continue
+      const tokenVal = (token as any)?.['$value']
+      if (tokenVal == null) continue
+      if (String(tokenVal).trim() === valStr) {
+        return `var(--recursica_tokens_font_${pluralCategory}_${key})`
       }
-    } catch {}
+    }
     return null
   }
 
@@ -533,41 +521,39 @@ export function buildTypographyVars(
       if (value == null) return null
       const valStr = String(value).trim()
       if (!valStr) return null
-      try {
-        // Map singular category to plural for token lookup
-        const categoryToPlural: Record<string, string> = {
-          family: 'families',
-          typeface: 'typefaces',
-          size: 'sizes',
-          weight: 'weights',
-          'letter-spacing': 'letter-spacings',
-          'line-height': 'line-heights',
+      // Map singular category to plural for token lookup
+      const categoryToPlural: Record<string, string> = {
+        family: 'families',
+        typeface: 'typefaces',
+        size: 'sizes',
+        weight: 'weights',
+        'letter-spacing': 'letter-spacings',
+        'line-height': 'line-heights',
+      }
+      const pluralCategory = categoryToPlural[category] || category
+      // Try plural form first, then singular for backwards compatibility
+      const src: any =
+        (tokens as any)?.tokens?.font?.[pluralCategory] ||
+        (tokens as any)?.tokens?.font?.[category] ||
+        {}
+      for (const [key, token] of Object.entries(src)) {
+        if (key.startsWith('$')) continue
+        const tokenVal = (token as any)?.['$value']
+        if (tokenVal == null) continue
+        let tokenValStr: string | undefined
+        if (typeof tokenVal === 'string') tokenValStr = tokenVal
+        else if (typeof tokenVal === 'number') tokenValStr = String(tokenVal)
+        else if (tokenVal && typeof tokenVal === 'object') {
+          const v = (tokenVal as any).value
+          const u = (tokenVal as any).unit
+          if (typeof v === 'number') tokenValStr = u ? `${v}${u}` : String(v)
+          else if (typeof v === 'string') tokenValStr = u ? `${v}${u}` : String(v)
         }
-        const pluralCategory = categoryToPlural[category] || category
-        // Try plural form first, then singular for backwards compatibility
-        const src: any =
-          (tokens as any)?.tokens?.font?.[pluralCategory] ||
-          (tokens as any)?.tokens?.font?.[category] ||
-          {}
-        for (const [key, token] of Object.entries(src)) {
-          if (key.startsWith('$')) continue
-          const tokenVal = (token as any)?.['$value']
-          if (tokenVal == null) continue
-          let tokenValStr: string | undefined
-          if (typeof tokenVal === 'string') tokenValStr = tokenVal
-          else if (typeof tokenVal === 'number') tokenValStr = String(tokenVal)
-          else if (tokenVal && typeof tokenVal === 'object') {
-            const v = (tokenVal as any).value
-            const u = (tokenVal as any).unit
-            if (typeof v === 'number') tokenValStr = u ? `${v}${u}` : String(v)
-            else if (typeof v === 'string') tokenValStr = u ? `${v}${u}` : String(v)
-          }
-          if (tokenValStr && tokenValStr.trim() === valStr) {
-            // Use plural form for CSS var name
-            return `var(--recursica_tokens_font_${pluralCategory}_${key})`
-          }
+        if (tokenValStr && tokenValStr.trim() === valStr) {
+          // Use plural form for CSS var name
+          return `var(--recursica_tokens_font_${pluralCategory}_${key})`
         }
-      } catch {}
+      }
       return null
     }
 
@@ -740,7 +726,7 @@ export function buildTypographyVars(
     }
 
     if (transform != null) {
-      let brandVal: string | null = null
+      let brandVal: string | null
       if (transformToken) {
         brandVal = `var(--recursica_tokens_font_cases_${transformToken.suffix})`
       } else {
@@ -752,13 +738,11 @@ export function buildTypographyVars(
           transform.trim().startsWith('{') &&
           transform.trim().endsWith('}')
         ) {
-          try {
-            const context: TokenReferenceContext = {
-              theme,
-              currentMode: 'light',
-            }
-            brandVal = resolveTokenReferenceToCssVar(transform.trim(), context)
-          } catch {}
+          const context: TokenReferenceContext = {
+            theme,
+            currentMode: 'light',
+          }
+          brandVal = resolveTokenReferenceToCssVar(transform.trim(), context)
         }
       }
       if (brandVal) {
@@ -770,7 +754,7 @@ export function buildTypographyVars(
     }
 
     if (decoration != null) {
-      let brandVal: string | null = null
+      let brandVal: string | null
       if (decorationToken) {
         brandVal = `var(--recursica_tokens_font_decorations_${decorationToken.suffix})`
       } else {
@@ -782,13 +766,11 @@ export function buildTypographyVars(
           decoration.trim().startsWith('{') &&
           decoration.trim().endsWith('}')
         ) {
-          try {
-            const context: TokenReferenceContext = {
-              theme,
-              currentMode: 'light',
-            }
-            brandVal = resolveTokenReferenceToCssVar(decoration.trim(), context)
-          } catch {}
+          const context: TokenReferenceContext = {
+            theme,
+            currentMode: 'light',
+          }
+          brandVal = resolveTokenReferenceToCssVar(decoration.trim(), context)
         }
       }
       if (brandVal) {

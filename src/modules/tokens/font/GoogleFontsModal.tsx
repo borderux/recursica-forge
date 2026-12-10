@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Button } from '../../../components/adapters/Button'
 import { Checkbox } from '../../../components/adapters/Checkbox'
@@ -59,16 +59,14 @@ export function GoogleFontsModal({
     currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
   const [selectedSequence, setSelectedSequence] = useState<string>(defaultSequence)
 
-  // Update selectedSequence when modal opens or currentSequence changes
-  useEffect(() => {
-    if (open) {
-      const newDefault =
-        currentSequence ||
-        availableSequences[availableSequences.length - 1] ||
-        availableSequences[0]
-      setSelectedSequence(newDefault)
-    }
-  }, [open, currentSequence, availableSequences])
+  // Update selectedSequence when modal opens or the default sequence changes
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDefaultSequence, setPrevDefaultSequence] = useState(defaultSequence)
+  if (open !== prevOpen || defaultSequence !== prevDefaultSequence) {
+    setPrevOpen(open)
+    setPrevDefaultSequence(defaultSequence)
+    if (open) setSelectedSequence(defaultSequence)
+  }
   const [availableFonts, setAvailableFonts] = useState<string[]>([])
   const [selectedFontIndex, setSelectedFontIndex] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -101,14 +99,16 @@ export function GoogleFontsModal({
   const layer3Base = `--recursica_brand_layer_3_properties`
 
   // Initialize selectedCombos when modal opens or tab changes
-  useEffect(() => {
-    if (open) {
-      if (activeTab === 'custom' && selectedCombos.size === 0) {
-        // Select all combinations by default for custom tab
-        setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
-      }
+  const [prevCombosOpen, setPrevCombosOpen] = useState(open)
+  const [prevActiveTab, setPrevActiveTab] = useState(activeTab)
+  if (open !== prevCombosOpen || activeTab !== prevActiveTab) {
+    setPrevCombosOpen(open)
+    setPrevActiveTab(activeTab)
+    if (open && activeTab === 'custom' && selectedCombos.size === 0) {
+      // Select all combinations by default for custom tab
+      setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
     }
-  }, [open, activeTab, allWeightStyleCombos])
+  }
 
   // Extract font family names from Google Fonts URL
   const extractFontNamesFromGoogleUrl = (url: string): string[] => {
@@ -419,7 +419,7 @@ export function GoogleFontsModal({
 
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
-          let weightKey = 'regular' // default
+          let weightKey: string // default
           if (combo.weight <= 150) weightKey = 'thin'
           else if (combo.weight <= 250) weightKey = 'extra-light'
           else if (combo.weight <= 350) weightKey = 'light'
@@ -500,7 +500,7 @@ export function GoogleFontsModal({
 
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
-          let weightKey = 'regular' // default
+          let weightKey: string // default
           if (combo.weight <= 150) weightKey = 'thin'
           else if (combo.weight <= 250) weightKey = 'extra-light'
           else if (combo.weight <= 350) weightKey = 'light'

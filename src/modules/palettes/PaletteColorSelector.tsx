@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useVars } from '../vars/VarsContext'
+import { getTokenLevelForMode, pickOnToneWithOpacity } from './paletteLevels'
 import { readOverrides } from '../theme/tokenOverrides'
 import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
@@ -21,112 +22,6 @@ type PaletteColorSelectorProps = {
   primaryLevel: string
   headerLevels: string[]
   onFamilyChange?: (family: string) => void
-}
-
-// Dark mode reverses the palette levels: palette 1000 = lightest token (000),
-// palette 000 = darkest token (1000). This map defines the reversal.
-const DARK_MODE_LEVEL_MAP: Record<string, string> = {
-  '000': '1000',
-  '050': '900',
-  '100': '800',
-  '200': '700',
-  '300': '600',
-  '400': '500',
-  '500': '400',
-  '600': '300',
-  '700': '200',
-  '800': '100',
-  '900': '050',
-  '1000': '000',
-}
-
-/**
- * Get the token level to use for a given palette level.
- * In light mode, palette levels map 1:1 to token levels.
- * In dark mode, they are reversed (e.g., palette 1000 → token 000).
- */
-export function getTokenLevelForMode(
-  paletteLevel: string,
-  mode: 'Light' | 'Dark' | 'light' | 'dark',
-): string {
-  const modeLower = mode.toLowerCase()
-  if (modeLower === 'dark') {
-    return DARK_MODE_LEVEL_MAP[paletteLevel] || paletteLevel
-  }
-  return paletteLevel
-}
-
-// readCssVarNumber is now imported from centralized utility
-
-// Determine the correct on-tone color considering opacity for AA compliance.
-// Returns the semantic core-color key ('high-contrast' or 'low-contrast') that
-// provides the best readability against the given tone hex in the given mode.
-export function pickOnToneWithOpacity(
-  toneHex: string,
-  modeLabel: 'Light' | 'Dark',
-): 'high-contrast' | 'low-contrast' {
-  const AA = 4.5
-  const modeLower = modeLabel.toLowerCase()
-
-  const hcHex =
-    readCssVarResolved(paletteCore(modeLower, 'high-contrast')) ||
-    (modeLower === 'dark' ? '#fcfcfc' : '#131313')
-  const lcHex =
-    readCssVarResolved(paletteCore(modeLower, 'low-contrast')) ||
-    (modeLower === 'dark' ? '#131313' : '#fcfcfc')
-
-  const hc = hcHex.startsWith('#') ? hcHex.toLowerCase() : `#${hcHex.toLowerCase()}`
-  const lc = lcHex.startsWith('#') ? lcHex.toLowerCase() : `#${lcHex.toLowerCase()}`
-
-  const hcBaseContrast = contrastRatio(toneHex, hc)
-  const lcBaseContrast = contrastRatio(toneHex, lc)
-
-  const highEmphasisOpacity = readCssVarNumber(
-    `--recursica_brand_modes_${modeLower}_text-emphasis_high`,
-  )
-  const lowEmphasisOpacity = readCssVarNumber(
-    `--recursica_brand_modes_${modeLower}_text-emphasis_low`,
-  )
-
-  const hcHighContrast = contrastRatio(
-    toneHex,
-    blendHexWithOpacity(hc, toneHex, highEmphasisOpacity),
-  )
-  const hcLowContrast = contrastRatio(toneHex, blendHexWithOpacity(hc, toneHex, lowEmphasisOpacity))
-  const lcHighContrast = contrastRatio(
-    toneHex,
-    blendHexWithOpacity(lc, toneHex, highEmphasisOpacity),
-  )
-  const lcLowContrast = contrastRatio(toneHex, blendHexWithOpacity(lc, toneHex, lowEmphasisOpacity))
-
-  const hcMeetsHighAA = hcHighContrast >= AA
-  const hcMeetsLowAA = hcLowContrast >= AA
-  const hcMeetsBothAA = hcMeetsHighAA && hcMeetsLowAA
-
-  const lcMeetsHighAA = lcHighContrast >= AA
-  const lcMeetsLowAA = lcLowContrast >= AA
-  const lcMeetsBothAA = lcMeetsHighAA && lcMeetsLowAA
-
-  if (hcMeetsBothAA && lcMeetsBothAA) {
-    if (Math.abs(hcBaseContrast - lcBaseContrast) > 1.0) {
-      return hcBaseContrast >= lcBaseContrast ? 'high-contrast' : 'low-contrast'
-    }
-    return hcLowContrast >= lcLowContrast ? 'high-contrast' : 'low-contrast'
-  }
-
-  if (hcMeetsBothAA) return 'high-contrast'
-  if (lcMeetsBothAA) return 'low-contrast'
-
-  if (hcMeetsLowAA && !lcMeetsLowAA) return 'high-contrast'
-  if (lcMeetsLowAA && !hcMeetsLowAA) return 'low-contrast'
-
-  if (hcMeetsHighAA && !lcMeetsHighAA) return 'high-contrast'
-  if (lcMeetsHighAA && !hcMeetsHighAA) return 'low-contrast'
-
-  if (Math.abs(hcBaseContrast - lcBaseContrast) > 0.5) {
-    return hcBaseContrast >= lcBaseContrast ? 'high-contrast' : 'low-contrast'
-  }
-  return hcLowContrast >= lcLowContrast ? 'high-contrast' : 'low-contrast'
 }
 
 export default function PaletteColorSelector({
@@ -268,23 +163,21 @@ export default function PaletteColorSelector({
     }
 
     // Add from overrides
-    try {
-      const overrides = readOverrides() as Record<string, any>
-      Object.keys(overrides || {}).forEach((name) => {
-        if (typeof name !== 'string') return
-        if (name.startsWith('color/')) {
-          const parts = name.split('/')
-          const fam = parts[1]
-          if (fam && fam !== 'translucent') fams.add(fam)
-        } else if (name.startsWith('colors/')) {
-          const parts = name.split('/')
-          const scaleOrAlias = parts[1]
-          if (scaleOrAlias && scaleOrAlias.startsWith('scale-')) {
-            fams.add(scaleOrAlias)
-          }
+    const overrides = readOverrides() as Record<string, any>
+    Object.keys(overrides || {}).forEach((name) => {
+      if (typeof name !== 'string') return
+      if (name.startsWith('color/')) {
+        const parts = name.split('/')
+        const fam = parts[1]
+        if (fam && fam !== 'translucent') fams.add(fam)
+      } else if (name.startsWith('colors/')) {
+        const parts = name.split('/')
+        const scaleOrAlias = parts[1]
+        if (scaleOrAlias && scaleOrAlias.startsWith('scale-')) {
+          fams.add(scaleOrAlias)
         }
-      })
-    } catch {}
+      }
+    })
 
     fams.delete('translucent')
     const list = Array.from(fams)
@@ -387,23 +280,16 @@ export default function PaletteColorSelector({
     return families[0] || ''
   })
 
-  // Track whether the user explicitly picked a family so the sync effect below
-  // does not immediately revert the selection while setTheme is still propagating.
-  const userChangedRef = useRef(false)
-
   // Sync selectedFamily when the theme changes externally (import, reset, randomize).
-  // Skip the sync for one cycle after a user-initiated dropdown change to prevent
-  // the stale detectFamilyFromTheme value from reverting the new selection.
-  useEffect(() => {
-    if (userChangedRef.current) {
-      userChangedRef.current = false
-      return
+  // Only a change in the detected family syncs, so a user-initiated dropdown change is not
+  // reverted by the stale detected value while setTheme is still propagating.
+  const [prevDetectedFamily, setPrevDetectedFamily] = useState(detectFamilyFromTheme)
+  if (detectFamilyFromTheme !== prevDetectedFamily) {
+    setPrevDetectedFamily(detectFamilyFromTheme)
+    if (detectFamilyFromTheme) {
+      setSelectedFamily(detectFamilyFromTheme)
     }
-    const detected = detectFamilyFromTheme
-    if (detected && detected !== selectedFamily) {
-      setSelectedFamily(detected)
-    }
-  }, [detectFamilyFromTheme, selectedFamily])
+  }
 
   // Also listen for theme reset to force refresh
   useEffect(() => {
@@ -732,52 +618,6 @@ export default function PaletteColorSelector({
 
     if (!familyForMode) return
 
-    // For each palette level, read the ACTUAL token reference from theme JSON to get the
-    // correct token level. This is critical because in dark mode, palette levels are reversed:
-    // palette level 1000 maps to the lightest token (e.g., token level 000), not 1000.
-    headerLevels.forEach((lvl) => {
-      // Read the tone reference for THIS specific level from the theme JSON
-      // to determine the actual token level (which may differ from the palette level in dark mode)
-      let tokenName: string | null = null
-      const toneRef = paletteTheme?.[lvl]?.color?.tone?.$value
-      if (typeof toneRef === 'string') {
-        const tokenIndex = buildTokenIndex(tokensJson)
-        const context: TokenReferenceContext = {
-          currentMode: modeLower as 'light' | 'dark',
-          tokenIndex,
-        }
-        const parsed = parseTokenReference(toneRef, context)
-        if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
-          // Build the token name from the parsed reference (e.g., colors/scale-01/000)
-          tokenName = parsed.path.join('/')
-        }
-      }
-
-      // Fallback: if we couldn't read from theme JSON, use the palette level directly
-      if (!tokenName) {
-        if (familyForMode.startsWith('scale-')) {
-          tokenName = `colors/${familyForMode}/${lvl}`
-        } else {
-          let foundScale = false
-          for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-            if (!scaleKey.startsWith('scale-')) continue
-            const scaleObj = scale as any
-            if (scaleObj?.alias === familyForMode) {
-              tokenName = `colors/${scaleKey}/${lvl}`
-              foundScale = true
-              break
-            }
-          }
-          if (!foundScale) {
-            tokenName = `color/${familyForMode}/${lvl}`
-          }
-        }
-      }
-
-      // CSS vars are generated by buildPaletteVars from theme JSON
-      // No direct updateCssVar calls — recomputeAndApplyAll handles this
-    })
-
     hasInitialized.current = true
     lastMode.current = mode
   }, [mode, paletteKey, headerLevels, getTokenValueByName, themeJson, tokensJson])
@@ -884,9 +724,7 @@ export default function PaletteColorSelector({
       // Compliance scan runs via scheduleComplianceScan after setTheme → recomputeAndApplyAll
 
       // Dispatch event to notify that palette vars changed (user-initiated action)
-      try {
-        window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-      } catch {}
+      window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
 
       // Call optional callback
       onFamilyChange?.(family)
@@ -897,7 +735,6 @@ export default function PaletteColorSelector({
 
   const handleFamilySelect = (family: string) => {
     if (family !== selectedFamily) {
-      userChangedRef.current = true
       setSelectedFamily(family)
       updatePaletteForFamily(family)
     }
@@ -1005,6 +842,28 @@ export default function PaletteColorSelector({
   )
 }
 
+let ntcReadyPromise: Promise<void> | null = null
+function ensureNtcLoaded(): Promise<void> {
+  if ((window as any).ntc) return Promise.resolve()
+  if (ntcReadyPromise) return ntcReadyPromise
+  ntcReadyPromise = new Promise<void>((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = 'https://chir.ag/projects/ntc/ntc.js'
+    s.async = true
+    s.onload = () => resolve()
+    s.onerror = () => reject(new Error('Failed to load ntc.js'))
+    document.head.appendChild(s)
+  })
+  return ntcReadyPromise
+}
+
+async function getNtcName(hex: string): Promise<string | null> {
+  await ensureNtcLoaded()
+  const res = (window as any).ntc?.name?.(hex)
+  if (Array.isArray(res) && typeof res[1] === 'string' && res[1]) return res[1]
+  return null
+}
+
 // FamilyDropdown component
 function FamilyDropdown({
   paletteKey,
@@ -1022,30 +881,6 @@ function FamilyDropdown({
   const { mode } = useThemeMode()
   const [tokenVersion, setTokenVersion] = useState(0)
 
-  let ntcReadyPromise: Promise<void> | null = null
-  function ensureNtcLoaded(): Promise<void> {
-    if ((window as any).ntc) return Promise.resolve()
-    if (ntcReadyPromise) return ntcReadyPromise
-    ntcReadyPromise = new Promise<void>((resolve, reject) => {
-      const s = document.createElement('script')
-      s.src = 'https://chir.ag/projects/ntc/ntc.js'
-      s.async = true
-      s.onload = () => resolve()
-      s.onerror = () => reject(new Error('Failed to load ntc.js'))
-      document.head.appendChild(s)
-    })
-    return ntcReadyPromise
-  }
-
-  async function getNtcName(hex: string): Promise<string | null> {
-    try {
-      await ensureNtcLoaded()
-      const res = (window as any).ntc?.name?.(hex)
-      if (Array.isArray(res) && typeof res[1] === 'string' && res[1]) return res[1]
-    } catch {}
-    return null
-  }
-
   useEffect(() => {
     const handler = () => setTokenVersion((v) => v + 1)
     window.addEventListener('tokenOverridesChanged', handler as any)
@@ -1058,31 +893,29 @@ function FamilyDropdown({
 
   useEffect(() => {
     ;(async () => {
-      try {
-        const map = getAllFamilyNames()
-        let changed = false
+      const map = getAllFamilyNames()
+      let changed = false
+      for (const fam of families) {
+        const { alias, primaryHex } = getFamilyInfo(fam)
+        // Use alias as the key for friendly names
+        if (map[alias]) continue
+        if (typeof primaryHex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(primaryHex.trim())) {
+          const normalized = primaryHex.startsWith('#') ? primaryHex : `#${primaryHex}`
+          const label = await getNtcName(normalized)
+          if (label && label.trim()) {
+            map[alias] = label.trim()
+            changed = true
+          }
+        }
+      }
+      if (changed) {
+        // Persist each changed name to CSS var
         for (const fam of families) {
-          const { alias, primaryHex } = getFamilyInfo(fam)
-          // Use alias as the key for friendly names
-          if (map[alias]) continue
-          if (typeof primaryHex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(primaryHex.trim())) {
-            const normalized = primaryHex.startsWith('#') ? primaryHex : `#${primaryHex}`
-            const label = await getNtcName(normalized)
-            if (label && label.trim()) {
-              map[alias] = label.trim()
-              changed = true
-            }
-          }
+          const { alias } = getFamilyInfo(fam)
+          if (map[alias]) setFamilyNameByAlias(alias, map[alias])
         }
-        if (changed) {
-          // Persist each changed name to CSS var
-          for (const fam of families) {
-            const { alias } = getFamilyInfo(fam)
-            if (map[alias]) setFamilyNameByAlias(alias, map[alias])
-          }
-          setTokenVersion((v) => v + 1)
-        }
-      } catch {}
+        setTokenVersion((v) => v + 1)
+      }
     })()
   }, [families, getFamilyInfo])
 

@@ -1,4 +1,4 @@
-import { useState, ReactNode, useEffect } from 'react'
+import { useState, ReactNode } from 'react'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import './AccordionSection.css'
@@ -30,13 +30,16 @@ export default function AccordionSection({
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
 
-  // Layer1 base for expanded content
-
-  useEffect(() => {
+  // Open the uncontrolled section when defaultOpen turns on
+  const [prevDefaultOpen, setPrevDefaultOpen] = useState(defaultOpen)
+  const [prevIsControlled, setPrevIsControlled] = useState(isControlled)
+  if (defaultOpen !== prevDefaultOpen || isControlled !== prevIsControlled) {
+    setPrevDefaultOpen(defaultOpen)
+    setPrevIsControlled(isControlled)
     if (!isControlled && defaultOpen) {
       setInternalOpen(defaultOpen)
     }
-  }, [defaultOpen, isControlled])
+  }
 
   const PlusIcon = iconNameToReactComponent('plus')
   const MinusIcon = iconNameToReactComponent('minus')

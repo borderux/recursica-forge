@@ -30,19 +30,15 @@ import { getVarsStore } from '../../../core/store/varsStore'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { UiKit } from '../../uikit/UiKitContext'
 import { useThemeMode } from '../../theme/ThemeModeContext'
+import { useJsonExport } from '../../../core/export/useJsonExport'
 import {
-  useJsonExport,
   ExportComplianceModal,
   ExportSelectionModalWrapper,
   ExportValidationErrorModal,
   GitHubExportModalWrapper,
 } from '../../../core/export/exportWithCompliance'
-import {
-  useJsonImport,
-  ImportDirtyDataModal,
-  ImportErrorModal,
-  processUploadedFilesAsync,
-} from '../../../core/import/importWithDirtyData'
+import { ImportDirtyDataModal, ImportErrorModal } from '../../../core/import/importWithDirtyData'
+import { useJsonImport, processUploadedFilesAsync } from '../../../core/import/useJsonImport'
 import { Button } from '../../../components/adapters/Button'
 import { Toast } from '../../../components/adapters/Toast'
 import { Tooltip } from '../../../components/adapters/Tooltip'
@@ -80,6 +76,20 @@ import { useVersionCheck } from '../../../core/hooks/useVersionCheck'
 if (!isLocalAdapter) {
   void import('@mantine/dates/styles.css').then(
     () => import('@recursica/adapter-mantine-v8/style.css'),
+  )
+}
+
+// Logo SVG
+function LogoIcon() {
+  return (
+    <svg width="65" height="44" viewBox="0 0 65 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M2.73689 0C1.22535 0 0 1.23486 0 2.75813V40.2687C0 41.792 1.22535 43.0269 2.73689 43.0269H61.3063C62.8178 43.0269 64.0431 41.792 64.0431 40.2687V2.75813C64.0431 1.23486 62.8178 0 61.3063 0H2.73689ZM4.10533 38.8628C4.10533 20.1314 18.8106 4.86124 37.2217 4.1372V38.8628H4.10533ZM45.4323 38.8628C42.4092 38.8628 39.9585 36.3931 39.9585 33.3465H45.4323V38.8628ZM59.8947 24.2447H39.9585V4.15383C50.6584 4.836 59.2177 13.4618 59.8947 24.2447ZM59.8674 27.0028C59.2296 33.2132 54.3317 38.1491 48.1692 38.7918V27.0028H59.8674ZM43.5165 27.0297C41.5515 27.0297 39.9585 28.635 39.9585 30.6153H43.5165V27.0297Z"
+        fill={`var(--recursica_brand_palettes_palette-1_primary_color_tone)`}
+      />
+    </svg>
   )
 }
 
@@ -145,6 +155,14 @@ export default function MantineShell({
   const location = useLocation()
   const navigate = useNavigate()
 
+  // Hidden /random route trigger: open the randomize modal when Navigate state asks for it
+  const showRandomRequested = !!(location.state as any)?.showRandom
+  const [prevShowRandomRequested, setPrevShowRandomRequested] = useState(false)
+  if (showRandomRequested !== prevShowRandomRequested) {
+    setPrevShowRandomRequested(showRandomRequested)
+    if (showRandomRequested) setShowRandomizeModal(true)
+  }
+
   // Sync ?mode= query param on navigation — switches theme and cleans URL
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -159,9 +177,8 @@ export default function MantineShell({
       navigate(location.pathname + (cleanSearch ? `?${cleanSearch}` : ''), { replace: true })
     }
 
-    // Handle hidden /random route trigger from Navigate state
+    // Clear the hidden /random route trigger from Navigate state
     if (location.state && (location.state as any).showRandom) {
-      setShowRandomizeModal(true)
       const newState = { ...location.state } as any
       delete newState.showRandom
       navigate(location.pathname + location.search, {
@@ -191,18 +208,6 @@ export default function MantineShell({
   const headerTabAlignmentRaw = useRawCssVar(headerTabAlignmentVar, 'left')
   const headerTabContentAlignment = (headerTabAlignmentRaw?.trim().replace(/^["']|["']$/g, '') ||
     'left') as 'left' | 'center' | 'right'
-
-  // Logo SVG
-  const LogoIcon = () => (
-    <svg width="65" height="44" viewBox="0 0 65 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M2.73689 0C1.22535 0 0 1.23486 0 2.75813V40.2687C0 41.792 1.22535 43.0269 2.73689 43.0269H61.3063C62.8178 43.0269 64.0431 41.792 64.0431 40.2687V2.75813C64.0431 1.23486 62.8178 0 61.3063 0H2.73689ZM4.10533 38.8628C4.10533 20.1314 18.8106 4.86124 37.2217 4.1372V38.8628H4.10533ZM45.4323 38.8628C42.4092 38.8628 39.9585 36.3931 39.9585 33.3465H45.4323V38.8628ZM59.8947 24.2447H39.9585V4.15383C50.6584 4.836 59.2177 13.4618 59.8947 24.2447ZM59.8674 27.0028C59.2296 33.2132 54.3317 38.1491 48.1692 38.7918V27.0028H59.8674ZM43.5165 27.0297C41.5515 27.0297 39.9585 28.635 39.9585 30.6153H43.5165V27.0297Z"
-        fill={`var(--recursica_brand_palettes_palette-1_primary_color_tone)`}
-      />
-    </svg>
-  )
 
   const onFileSelect = async (files: FileList | null) => {
     if (!files || files.length === 0) {

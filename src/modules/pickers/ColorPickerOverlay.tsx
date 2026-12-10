@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
+import { useLayoutEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { hexToHsv, hsvToHex, toKebabCase } from '../tokens/colors/colorUtils'
 
 import { useVars } from '../vars/VarsContext'
@@ -43,18 +43,22 @@ export function ColorPickerOverlay({
 
   // Keep refs to state so mousemove handlers always see the latest values
   const hsvRef = useRef(hsvState)
-  hsvRef.current = hsvState
   const cascadeDownRef = useRef(cascadeDown)
-  cascadeDownRef.current = cascadeDown
   const cascadeUpRef = useRef(cascadeUp)
-  cascadeUpRef.current = cascadeUp
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  useLayoutEffect(() => {
+    hsvRef.current = hsvState
+    cascadeDownRef.current = cascadeDown
+    cascadeUpRef.current = cascadeUp
+    onChangeRef.current = onChange
+  })
 
-  useEffect(() => {
+  const [prevCurrentHex, setPrevCurrentHex] = useState(currentHex)
+  if (currentHex !== prevCurrentHex) {
+    setPrevCurrentHex(currentHex)
     setHsvState(hexToHsv(/^#([0-9a-f]{6})$/i.test(currentHex) ? currentHex : '#000000'))
     setHexInput((/^#([0-9a-f]{6})$/i.test(currentHex) ? currentHex : '#000000').toLowerCase())
-  }, [currentHex])
+  }
 
   const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
@@ -101,41 +105,39 @@ export function ColorPickerOverlay({
     const familyOrScale = parts[1] // family alias (e.g., "gray") or scale key (e.g., "scale-06")
     const level = parts[2] // level (e.g., "700")
 
-    try {
-      const tokensRoot: any = (tokens as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
+    const tokensRoot: any = (tokens as any)?.tokens || {}
+    const colorsRoot: any = tokensRoot?.colors || {}
 
-      let scaleKey: string | null = null
+    let scaleKey: string | null = null
 
-      if (familyOrScale.startsWith('scale-')) {
-        // Direct scale reference: colors/scale-06/700
-        scaleKey = familyOrScale
-      } else if (category === 'colors') {
-        // Alias-based reference: colors/gray/700 - find the scale that has this alias
-        scaleKey =
-          Object.keys(colorsRoot).find((key) => {
-            if (!key.startsWith('scale-')) return false
-            const scale = colorsRoot[key]
-            return scale && typeof scale === 'object' && scale.alias === familyOrScale
-          }) || null
-      } else if (category === 'color') {
-        // Old format: color/gray/700 - try to find in new structure
-        scaleKey =
-          Object.keys(colorsRoot).find((key) => {
-            if (!key.startsWith('scale-')) return false
-            const scale = colorsRoot[key]
-            return scale && typeof scale === 'object' && scale.alias === familyOrScale
-          }) || null
+    if (familyOrScale.startsWith('scale-')) {
+      // Direct scale reference: colors/scale-06/700
+      scaleKey = familyOrScale
+    } else if (category === 'colors') {
+      // Alias-based reference: colors/gray/700 - find the scale that has this alias
+      scaleKey =
+        Object.keys(colorsRoot).find((key) => {
+          if (!key.startsWith('scale-')) return false
+          const scale = colorsRoot[key]
+          return scale && typeof scale === 'object' && scale.alias === familyOrScale
+        }) || null
+    } else if (category === 'color') {
+      // Old format: color/gray/700 - try to find in new structure
+      scaleKey =
+        Object.keys(colorsRoot).find((key) => {
+          if (!key.startsWith('scale-')) return false
+          const scale = colorsRoot[key]
+          return scale && typeof scale === 'object' && scale.alias === familyOrScale
+        }) || null
+    }
+
+    if (scaleKey && scaleKey.startsWith('scale-')) {
+      const match = scaleKey.match(/scale-(\d+)/)
+      if (match) {
+        const scaleNum = parseInt(match[1], 10)
+        return `Scale ${scaleNum} / ${level}`
       }
-
-      if (scaleKey && scaleKey.startsWith('scale-')) {
-        const match = scaleKey.match(/scale-(\d+)/)
-        if (match) {
-          const scaleNum = parseInt(match[1], 10)
-          return `Scale ${scaleNum} / ${level}`
-        }
-      }
-    } catch {}
+    }
 
     // Fallback to original display if we can't find scale
     return tokenName

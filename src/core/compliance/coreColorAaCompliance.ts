@@ -92,33 +92,26 @@ function getCoreToneRef(
   theme: JsonLike,
   mode: 'light' | 'dark',
 ): { family: string; level: string } | null {
-  try {
-    const root: any = theme?.brand ? theme.brand : theme
-    const modes = root?.modes || root
-    const coreColors =
-      modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
-    const colorDef = coreColors?.[coreColor]
-    if (!colorDef) return null
+  const root: any = theme?.brand ? theme.brand : theme
+  const modes = root?.modes || root
+  const coreColors =
+    modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
+  const colorDef = coreColors?.[coreColor]
+  if (!colorDef) return null
 
-    const toneRef = colorDef.tone?.$value || colorDef.tone
-    if (!toneRef || typeof toneRef !== 'string') return null
+  const toneRef = colorDef.tone?.$value || colorDef.tone
+  if (!toneRef || typeof toneRef !== 'string') return null
 
-    const context: TokenReferenceContext = {
-      currentMode: mode,
-      tokenIndex: buildTokenIndex(tokens),
-      theme,
-    }
+  const context: TokenReferenceContext = {
+    currentMode: mode,
+    tokenIndex: buildTokenIndex(tokens),
+    theme,
+  }
 
-    const parsed = parseTokenReference(toneRef, context)
-    if (
-      parsed &&
-      parsed.type === 'token' &&
-      parsed.path.length >= 3 &&
-      parsed.path[0] === 'colors'
-    ) {
-      return { family: parsed.path[1], level: parsed.path[2] }
-    }
-  } catch {}
+  const parsed = parseTokenReference(toneRef, context)
+  if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
+    return { family: parsed.path[1], level: parsed.path[2] }
+  }
   return null
 }
 

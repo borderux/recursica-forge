@@ -142,23 +142,21 @@ export default function BrandDimensionSlider({
     }
   }, [theme, mode, dimensionCategory])
 
-  // Track selected token index
-  const [selectedIndex, setSelectedIndex] = useState<number>(0)
   // Track if we just set a value to prevent immediate re-read
   const justSetValueRef = useRef<string | null>(null)
 
-  // Helper to read CSS var and set initial value
-  const readInitialValue = useCallback(() => {
-    // Check inline style first (user overrides are always inline)
-    const inlineValue =
+  // Read the inline (user override) value of the target CSS var
+  const readInlineValue = useCallback(
+    () =>
       typeof document !== 'undefined'
         ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : ''
+        : '',
+    [targetCssVar],
+  )
 
-    // If we just set this value, don't re-read immediately
-    if (justSetValueRef.current === inlineValue) {
-      return
-    }
+  const readCurrentIndex = useCallback((): number => {
+    // Check inline style first (user overrides are always inline)
+    const inlineValue = readInlineValue()
 
     // Use inline value if available, otherwise fall back to readCssVar (which checks computed)
     const currentValue = inlineValue || readCssVar(targetCssVar)
@@ -166,8 +164,7 @@ export default function BrandDimensionSlider({
     if (!currentValue || currentValue === 'null' || currentValue === '') {
       // Null/empty means "none" - find the "none" token if it exists
       const noneIndex = tokens.findIndex((t) => t.key === 'none')
-      setSelectedIndex(noneIndex >= 0 ? noneIndex : 0)
-      return
+      return noneIndex >= 0 ? noneIndex : 0
     }
 
     // Check if it's a CSS var reference
@@ -186,8 +183,7 @@ export default function BrandDimensionSlider({
       })
 
       if (matchingIndex >= 0) {
-        setSelectedIndex(matchingIndex)
-        return
+        return matchingIndex
       }
 
       // Try to resolve and match by pixel value
@@ -203,8 +199,7 @@ export default function BrandDimensionSlider({
           ) {
             const noneIndex = tokens.findIndex((t) => t.key === 'none')
             if (noneIndex >= 0) {
-              setSelectedIndex(noneIndex)
-              return
+              return noneIndex
             }
           }
 
@@ -220,21 +215,33 @@ export default function BrandDimensionSlider({
             )
 
           if (matchingIndex && matchingIndex.diff < 1) {
-            setSelectedIndex(matchingIndex.index)
-            return
+            return matchingIndex.index
           }
         }
       }
     }
 
     // Default to first token (which should be "none") if no match
-    setSelectedIndex(0)
-  }, [targetCssVar, tokens])
+    return 0
+  }, [targetCssVar, tokens, readInlineValue])
 
-  // Read initial value when component mounts or targetCssVar changes
-  useEffect(() => {
-    readInitialValue()
-  }, [readInitialValue])
+  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
+
+  // Re-read the selection when the target var or token list changes
+  const readDeps = [targetCssVar, tokens]
+  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
+  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
+    setPrevReadDeps(readDeps)
+    setSelectedIndex(readCurrentIndex())
+  }
+
+  const readInitialValue = useCallback(() => {
+    // If we just set this value, don't re-read immediately
+    if (justSetValueRef.current === readInlineValue()) {
+      return
+    }
+    setSelectedIndex(readCurrentIndex())
+  }, [readInlineValue, readCurrentIndex])
 
   // Listen for reset events and CSS var updates to re-read initial value
   useEffect(() => {

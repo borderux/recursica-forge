@@ -76,13 +76,16 @@ export function GitHubExportModal({
   const [error, setError] = useState<string | null>(null)
   const [createdPr, setCreatedPr] = useState<GitHubPullRequest | null>(null)
 
-  // Check for existing auth on mount
-  useEffect(() => {
+  // Pick up existing auth, or reset to the auth step, each time the modal opens
+  const [prevShow, setPrevShow] = useState(false)
+  if (show !== prevShow) {
+    setPrevShow(show)
     if (show) {
       const storedAuth = getStoredAuth()
       if (storedAuth) {
         setToken(storedAuth.accessToken)
-        validateAndLoadUser(storedAuth.accessToken)
+        setLoading(true)
+        setError(null)
       } else {
         setStep('auth')
         setUser(null)
@@ -91,25 +94,22 @@ export function GitHubExportModal({
         setError(null)
       }
     }
-  }, [show])
-
-  const validateAndLoadUser = async (authToken: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const userData = await getAuthenticatedUser(authToken)
-      setUser(userData)
-      setStep('repositories')
-      await loadRepositories(authToken)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to validate token')
-      clearAuth()
-      setToken('')
-      setStep('auth')
-    } finally {
-      setLoading(false)
-    }
   }
+
+  const validateAndLoadUser = (authToken: string) =>
+    getAuthenticatedUser(authToken)
+      .then((userData) => {
+        setUser(userData)
+        setStep('repositories')
+        return loadRepositories(authToken)
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to validate token')
+        clearAuth()
+        setToken('')
+        setStep('auth')
+      })
+      .finally(() => setLoading(false))
 
   const loadRepositories = async (authToken: string) => {
     setLoading(true)
@@ -124,6 +124,14 @@ export function GitHubExportModal({
       setLoading(false)
     }
   }
+
+  // Validate stored auth when the modal opens
+  useEffect(() => {
+    if (show) {
+      const storedAuth = getStoredAuth()
+      if (storedAuth) validateAndLoadUser(storedAuth.accessToken)
+    }
+  }, [show])
 
   const handleAuthLogin = async () => {
     setLoading(true)
@@ -176,16 +184,10 @@ export function GitHubExportModal({
   const handleRepoSelect = (repo: RepositoryOption) => {
     setSelectedRepo(repo)
     setStep('create-pr')
+    if (user && !loading && !createdPr && !error) handleCreatePR(repo, user)
   }
 
-  useEffect(() => {
-    if (step === 'create-pr' && selectedRepo && user && !loading && !createdPr && !error) {
-      handleCreatePR()
-    }
-  }, [step])
-
-  const handleCreatePR = async () => {
-    if (!selectedRepo || !user) return
+  const handleCreatePR = async (selectedRepo: RepositoryOption, user: GitHubUser) => {
     setLoading(true)
     setError(null)
     try {

@@ -13,7 +13,7 @@ import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 import GridPreview from './GridPreview'
-import { coveringRange, readGrids, readSizeScale, readStyles } from './TypeAndBreakpointsPage'
+import { coveringRange, readGrids, readSizeScale, readStyles } from './typeAndBreakpointsModel'
 
 /** The store keys a theme edit lands in. A change to any of them means this view is stale. */
 const WATCHED = ['recursica_brand_edited', 'recursica_tokens_edited', 'recursica_uikit_edited']

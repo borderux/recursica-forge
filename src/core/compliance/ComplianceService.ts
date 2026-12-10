@@ -2325,7 +2325,7 @@ class ComplianceServiceImpl {
             const layerColors = colors[layer]
             if (!layerColors) continue
 
-            let bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
+            const bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
             const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
@@ -2559,7 +2559,7 @@ class ComplianceServiceImpl {
             { key: 'description-color', label: 'Description Color' },
           ]
           for (const stateName of ['completed', 'current', 'upcoming']) {
-            let bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
+            const bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
             const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)

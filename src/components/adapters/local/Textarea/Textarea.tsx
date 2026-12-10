@@ -6,7 +6,7 @@
  * Cloned from TextField, adapted for multi-line text input (no icons).
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useId } from 'react'
 import type { TextareaProps as AdapterTextareaProps } from '../dispatch/Textarea'
 import {
   buildComponentCssVarPath,
@@ -57,7 +57,8 @@ export default function Textarea({
   } = restProps
 
   // Generate unique ID if not provided (needed for scoped styles)
-  const uniqueId = id || `textarea-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `textarea-${generatedId}`
 
   // Determine effective state
   const effectiveState = state
@@ -397,7 +398,7 @@ export default function Textarea({
       )}
       <style>{`
         /* Value text styles - applied directly to textarea element - scoped to this instance */
-        #${uniqueId}.recursica-textarea-input {
+        #${CSS.escape(uniqueId)}.recursica-textarea-input {
           font-family: var(${valueFontFamilyVar}) !important;
           font-size: var(${valueFontSizeVar}) !important;
           font-weight: var(${valueFontWeightVar}) !important;
@@ -408,14 +409,14 @@ export default function Textarea({
           font-style: var(${valueFontStyleVar}) !important;
         }
         /* Placeholder styles */
-        #${uniqueId}.recursica-textarea-input::placeholder {
+        #${CSS.escape(uniqueId)}.recursica-textarea-input::placeholder {
           color: var(${textVar}) !important;
           opacity: var(${placeholderOpacityVar}) !important;
         }
-        #${uniqueId}.recursica-textarea-input:focus {
+        #${CSS.escape(uniqueId)}.recursica-textarea-input:focus {
           /* Focus styles are handled by wrapper */
         }
-        .recursica-textarea-wrapper:has(#${uniqueId}:focus),
+        .recursica-textarea-wrapper:has(#${CSS.escape(uniqueId)}:focus),
         .recursica-textarea-wrapper.focus {
           box-shadow: inset 0 0 0 var(${focusBorderSizeVar}) var(${focusBorderVar}) !important;
         }

@@ -4,7 +4,6 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import { Dropdown } from '../../components/adapters/Dropdown'
 import { Button } from '../../components/adapters/Button'
 import { Panel } from '../../components/adapters/Panel'
 import { readCssVar } from '../../core/css/readCssVar'
@@ -20,13 +19,7 @@ import {
 } from '../../core/utils/tokenReferenceParser'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import {
-  genericLayerProperty,
-  genericLayerText,
-  layerProperty,
-  layerText,
-  parseBrandCssVar,
-} from '../../core/css/cssVarBuilder'
+import { layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
 
 // Helper to format dimension label from key
@@ -140,13 +133,20 @@ function BrandDimensionSliderInline({
   const hasInteractedRef = useRef(false)
 
   // Re-sync when initialKey or tokens change (handles async token loading, layer switching, and resets).
-  // Also resets the interaction flag so the slider accepts the new initialKey.
-  useEffect(() => {
-    hasInteractedRef.current = false
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey)
+  const [prevTokens, setPrevTokens] = useState(tokens)
+  if (initialKey !== prevInitialKey || tokens !== prevTokens) {
+    setPrevInitialKey(initialKey)
+    setPrevTokens(tokens)
     if (initialKey && tokens.length > 0) {
       const idx = tokens.findIndex((t) => t.key === initialKey)
       if (idx >= 0) setSelectedIndex(idx)
     }
+  }
+
+  // Reset the interaction flag so the slider accepts the new initialKey.
+  useEffect(() => {
+    hasInteractedRef.current = false
   }, [initialKey, tokens])
 
   const readInitialValue = useCallback(() => {
@@ -417,12 +417,16 @@ function ElevationSliderInline({
     setSelectedIndex(matchingIndex >= 0 ? matchingIndex : 0)
   }, [primaryVar, tokens, initialElevationName])
 
-  useEffect(() => {
+  const [prevInitialElevationName, setPrevInitialElevationName] = useState<string | undefined>()
+  const [prevTokens, setPrevTokens] = useState<typeof tokens | undefined>()
+  if (initialElevationName !== prevInitialElevationName || tokens !== prevTokens) {
+    setPrevInitialElevationName(initialElevationName)
+    setPrevTokens(tokens)
     if (initialElevationName && tokens.length > 0) {
       const idx = tokens.findIndex((t) => t.name === initialElevationName)
       if (idx >= 0) setSelectedIndex(idx)
     }
-  }, [initialElevationName, tokens])
+  }
 
   useEffect(() => {
     const frameId = requestAnimationFrame(() => readInitialValue())
@@ -567,10 +571,11 @@ function BorderSizeSlider({
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const [localValue, setLocalValue] = useState(initialValue)
-
-  useEffect(() => {
+  const [prevInitialValue, setPrevInitialValue] = useState(initialValue)
+  if (initialValue !== prevInitialValue) {
+    setPrevInitialValue(initialValue)
     setLocalValue(initialValue)
-  }, [initialValue])
+  }
 
   // Derive scoped var for live preview
   const scopedBorderSizeVar = useMemo(() => {
@@ -661,75 +666,6 @@ export default function LayerStylePanel({
       return {}
     }
   }, [theme, layerKey, mode])
-  const sizeOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const rec: any = (tokensJson as any)?.tokens?.sizes || {}
-      // Exclude elevation tokens - those are only in brand, not tokens
-      Object.keys(rec)
-        .filter((k) => !k.startsWith('elevation-'))
-        .forEach((k) => out.push({ label: k, value: `{tokens.sizes.${k}}` }))
-    } catch {}
-    return out
-  }, [tokensJson])
-  const opacityOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const rec: any = (tokensJson as any)?.tokens?.opacities || {}
-      Object.keys(rec).forEach((k) => out.push({ label: k, value: `{tokens.opacities.${k}}` }))
-    } catch {}
-    return out
-  }, [tokensJson])
-  const colorOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const light: any = modes?.light?.palettes || root?.light?.palettes || {}
-      const core: any =
-        light?.['core-colors']?.['$value'] ||
-        light?.['core-colors'] ||
-        light?.['core']?.['$value'] ||
-        light?.['core'] ||
-        {}
-      Object.keys(core || {}).forEach((name) => {
-        // Skip interactive since it has nested structure
-        if (name === 'interactive' && typeof core[name] === 'object' && !core[name].$value) return
-        out.push({
-          label: `core/${name}`,
-          value: `{brand.modes.light.palettes.core-colors.${name}}`,
-        })
-      })
-      const neutral: any = light?.neutral || {}
-      Object.keys(neutral || {}).forEach((lvl) => {
-        if (/^\d{2,4}|000$/.test(lvl))
-          out.push({
-            label: `neutral/${lvl}`,
-            value: `{brand.modes.light.palettes.neutral.${lvl}.color.tone}`,
-          })
-      })
-      const dynamicPaletteKeys = Object.keys(light).filter(
-        (pk) => pk !== 'neutral' && pk !== 'core' && pk !== 'core-colors' && !pk.startsWith('$'),
-      )
-      dynamicPaletteKeys.forEach((pk) => {
-        const group: any = light?.[pk] || {}
-        Object.keys(group || {}).forEach((lvl) => {
-          if (/^\d{2,4}|000$/.test(lvl))
-            out.push({
-              label: `${pk}/${lvl}`,
-              value: `{brand.modes.light.palettes.${pk}.${lvl}.color.tone}`,
-            })
-        })
-        if (group?.default?.['$value'])
-          out.push({
-            label: `${pk}/default`,
-            value: `{brand.modes.light.palettes.${pk}.default.color.tone}`,
-          })
-      })
-    } catch {}
-    return out
-  }, [themeJson])
   const elevationOptions = useMemo(() => {
     try {
       const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
@@ -791,88 +727,6 @@ export default function LayerStylePanel({
       return next
     })
   }
-  const Field: React.FC<{ label: string; path: string[]; current: any }> = ({
-    label,
-    path,
-    current,
-  }) => {
-    const val =
-      typeof current === 'object' && current && '$value' in current ? current.$value : current
-    const typeHint =
-      typeof current === 'object' && current && '$type' in current
-        ? String(current.$type)
-        : undefined
-    const pathKey = path.join('.')
-    const isColor = typeHint === 'color' || /(color|hover-color)$/.test(pathKey)
-    const isOpacity = typeHint === 'number' && /(high-emphasis|low-emphasis)$/.test(pathKey)
-    const isSize = typeHint === 'number' && /(padding|border-radius|border-size)$/.test(pathKey)
-    const options = isColor ? colorOptions : isOpacity ? opacityOptions : isSize ? sizeOptions : []
-    const isSelect = options.length > 0
-
-    // Build CSS variable name for this field
-    const fieldLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
-    const fieldCssVar = `${layerProperty(mode, fieldLvl, pathKey.replace(/\./g, '-'))}`
-
-    // For element-text-color, check contrast against surface
-    // For surface, check contrast against element-text-color
-    let contrastColorCssVar: string | undefined
-    // Check if this is element-text-color (pathKey might be "element.text.color" with dots)
-    const isElementTextColor =
-      pathKey.includes('element-text-color') || pathKey.includes('element.text.color')
-    if (isColor && isElementTextColor) {
-      contrastColorCssVar = `${layerProperty(mode, fieldLvl, 'surface')}`
-    } else if (isColor && (pathKey === 'surface' || pathKey.includes('surface'))) {
-      contrastColorCssVar = `${layerText(mode, fieldLvl, 'color')}`
-    }
-
-    // For color fields, use PaletteColorControl instead of select
-    if (isColor && !isSelect) {
-      return (
-        <PaletteColorControl
-          label={label}
-          targetCssVar={fieldCssVar}
-          currentValueCssVar={fieldCssVar}
-          swatchSize={14}
-          fontSize={13}
-          contrastColorCssVar={contrastColorCssVar}
-        />
-      )
-    }
-
-    return (
-      <div style={{ display: 'grid', gap: 4 }}>
-        {isSelect ? (
-          <Dropdown
-            label={label}
-            items={options}
-            value={typeof val === 'string' ? val : ''}
-            onChange={(v) => updateValue(path, v)}
-            placeholder="-- select --"
-            layer="layer-1"
-            layout="stacked"
-            disableTopBottomMargin={true}
-          />
-        ) : (
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 12, opacity: 0.7 }}>{label}</span>
-            <input
-              type={typeof val === 'number' ? 'number' : 'text'}
-              value={val ?? ''}
-              onChange={(e) => updateValue(path, e.currentTarget.value)}
-              style={{
-                padding: '6px 8px',
-                border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                borderRadius: 6,
-                backgroundColor: `var(${genericLayerProperty(1, 'surface')})`,
-                color: `var(${genericLayerText(1, 'color')})`,
-                fontSize: 14,
-              }}
-            />
-          </label>
-        )}
-      </div>
-    )
-  }
   const renderPaletteButton = (target: 'surface' | 'border-color', title: string) => {
     // Build CSS variables for all selected layers
     const paletteLvl =
@@ -897,25 +751,6 @@ export default function LayerStylePanel({
         fontSize={13}
         contrastColorCssVar={contrastColorCssVar}
       />
-    )
-  }
-  const RenderGroup: React.FC<{ basePath: string[]; obj: any; title?: string }> = ({
-    basePath,
-    obj,
-    title,
-  }) => {
-    if (!obj || typeof obj !== 'object') return null
-    const entries = Object.entries(obj)
-    return (
-      <div style={{ display: 'grid', gap: 8 }}>
-        {title ? <div style={{ fontWeight: 600, marginTop: 4 }}>{title}</div> : null}
-        {entries.map(([k, v]) => {
-          if (v && typeof v === 'object' && !('$value' in (v as any))) {
-            return <RenderGroup key={k} basePath={[...basePath, k]} obj={v} title={k} />
-          }
-          return <Field key={k} label={k} path={[...basePath, k]} current={v} />
-        })}
-      </div>
     )
   }
   const panelTitle =

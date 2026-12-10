@@ -5,7 +5,7 @@
  * Uses native HTML elements for the field-like structure to match TextField consistency.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useId } from 'react'
 import type { FileInputProps as AdapterFileInputProps } from '../dispatch/FileInput'
 import {
   buildComponentCssVarPath,
@@ -62,7 +62,8 @@ export default function FileInput({
   const { optional, labelAlign, labelSize, ...domProps } = restProps
 
   // Generate unique ID if not provided
-  const uniqueId = id || `file-input-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `file-input-${generatedId}`
 
   // Get CSS variables for colors based on state variant
   const backgroundVar = buildComponentCssVarPath(

@@ -1,22 +1,7 @@
-import { useState, createContext, useContext } from 'react'
+import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { ComponentsSidebar } from './ComponentsSidebar'
-
-const DebugModeContext = createContext<
-  | {
-      debugMode: boolean
-      setDebugMode: (value: boolean) => void
-    }
-  | undefined
->(undefined)
-
-export function useDebugMode() {
-  const context = useContext(DebugModeContext)
-  if (!context) {
-    return { debugMode: false, setDebugMode: () => {} }
-  }
-  return context
-}
+import { DebugModeContext } from './DebugModeContext'
 
 export default function PreviewPage() {
   const [debugMode, setDebugMode] = useState(false)

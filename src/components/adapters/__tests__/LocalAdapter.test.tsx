@@ -46,8 +46,8 @@ describe('local adapter wiring', () => {
       TableCell: (await import('../TableCell')).TableCell,
       TableFooter: (await import('../TableFooter')).TableFooter,
     }
-    const { UiKitProvider } = await import('../../../modules/uikit/UiKitContext')
-    const { ThemeModeProvider } = await import('../../../modules/theme/ThemeModeContext')
+    const { UiKitProvider } = await import('../../../modules/uikit/UiKitProvider')
+    const { ThemeModeProvider } = await import('../../../modules/theme/ThemeModeProvider')
     const { MantineProvider } = await import('@mantine/core')
     Providers = ({ children }) => (
       <UiKitProvider>

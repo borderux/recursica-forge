@@ -33,7 +33,7 @@ import { Pagination } from '../../components/adapters/Pagination'
 import { TransferList } from '../../components/adapters/TransferList'
 import { DatePicker } from '../../components/adapters/DatePicker'
 import { Timeline } from '../../components/adapters/Timeline'
-import { Tree } from '../../components/adapters/Tree'
+import { TreePreview } from '../components/TreePreview'
 import { Table } from '../../components/adapters/Table'
 import { TableCell } from '../../components/adapters/TableCell'
 import { TableHeader } from '../../components/adapters/TableHeader'
@@ -2081,34 +2081,8 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           },
         ]
 
-        return (
-          <TreePreviewComponent data={data} layer={layer} forceHover={activeState === 'hover'} />
-        )
+        return <TreePreview data={data} layer={layer} forceHover={activeState === 'hover'} />
       },
     },
   ].sort((a, b) => a.name.localeCompare(b.name))
-}
-
-const TreePreviewComponent = ({
-  data,
-  layer,
-  forceHover,
-}: {
-  data: any
-  layer: any
-  forceHover?: boolean
-}) => {
-  const [selected, setSelected] = React.useState<string[]>([])
-  return (
-    <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-start' }}>
-      <Tree
-        data={data}
-        layer={layer}
-        style={{ width: '100%' }}
-        selected={selected}
-        onSelect={setSelected}
-        forceHover={forceHover}
-      />
-    </div>
-  )
 }

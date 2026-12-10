@@ -36,7 +36,6 @@ export default function PaletteSwatchPicker({
   const [showNone, setShowNone] = useState(true)
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 })
   const [refreshTrigger, setRefreshTrigger] = useState(0)
-  const firstHexMatchRef = useRef<string | null>(null)
   const [activeOnSelect, setActiveOnSelect] = useState<((cssVarName: string) => void) | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -117,11 +116,6 @@ export default function PaletteSwatchPicker({
     return () => clearTimeout(t)
   }, [anchor, pos.top])
 
-  // Reset firstHexMatchRef when target changes so hex-based selection works correctly for each picker session
-  useEffect(() => {
-    firstHexMatchRef.current = null
-  }, [targetCssVar])
-
   // Close picker when mode changes or event received
   useEffect(() => {
     const handleCloseAll = () => {
@@ -153,16 +147,14 @@ export default function PaletteSwatchPicker({
   const paletteKeys = useMemo(() => {
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
     const staticPalettes: string[] = []
-    try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const modes = root?.modes || root
-      const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
-      Object.keys(modePal).forEach((k) => {
-        if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
-          staticPalettes.push(k)
-        }
-      })
-    } catch {}
+    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+    const modes = root?.modes || root
+    const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
+    Object.keys(modePal).forEach((k) => {
+      if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
+        staticPalettes.push(k)
+      }
+    })
     return Array.from(new Set([...dynamic, ...staticPalettes]))
   }, [palettes, themeJson])
 
@@ -189,43 +181,42 @@ export default function PaletteSwatchPicker({
   }, [tokensJson])
 
   const extractTokenFromCssVar = (cssVar: string): string | null => {
-    try {
-      const rawValue = readCssVar(cssVar)
-      if (!rawValue) return null
-      const parsed = parseTokenCssVar(rawValue)
-      if (parsed && parsed.type === 'opacity') return parsed.key
-      const resolvedValue = readCssVarResolved(cssVar)
-      if (resolvedValue) {
-        // Fallback: match by value if direct reference not found
-        const val = parseFloat(resolvedValue)
-        const src =
-          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-        for (const [k, v] of Object.entries(src)) {
-          if (k.startsWith('$')) continue
-          const vVal = (v as any).$value
-          const vNum = typeof vVal === 'number' ? vVal : parseFloat(vVal)
-          if (Math.abs(vNum - val) < 0.01 || Math.abs(vNum / 100 - val) < 0.01) {
-            return k
-          }
+    const rawValue = readCssVar(cssVar)
+    if (!rawValue) return null
+    const parsed = parseTokenCssVar(rawValue)
+    if (parsed && parsed.type === 'opacity') return parsed.key
+    const resolvedValue = readCssVarResolved(cssVar)
+    if (resolvedValue) {
+      // Fallback: match by value if direct reference not found
+      const val = parseFloat(resolvedValue)
+      const src =
+        (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+      for (const [k, v] of Object.entries(src)) {
+        if (k.startsWith('$')) continue
+        const vVal = (v as any).$value
+        const vNum = typeof vVal === 'number' ? vVal : parseFloat(vVal)
+        if (Math.abs(vNum - val) < 0.01 || Math.abs(vNum / 100 - val) < 0.01) {
+          return k
         }
-
-        const resolvedParsed = parseTokenCssVar(resolvedValue)
-        if (resolvedParsed && resolvedParsed.type === 'opacity') return resolvedParsed.key
       }
-    } catch {}
+
+      const resolvedParsed = parseTokenCssVar(resolvedValue)
+      if (resolvedParsed && resolvedParsed.type === 'opacity') return resolvedParsed.key
+    }
     return null
   }
-
-  const [selectedOpacity, setSelectedOpacity] = useState('')
 
   const currentOpacityToken = useMemo(() => {
     if (!targetOpacityCssVar) return ''
     return extractTokenFromCssVar(targetOpacityCssVar) || ''
   }, [targetOpacityCssVar, refreshTrigger])
 
-  useEffect(() => {
+  const [selectedOpacity, setSelectedOpacity] = useState(currentOpacityToken)
+  const [prevOpacityToken, setPrevOpacityToken] = useState(currentOpacityToken)
+  if (currentOpacityToken !== prevOpacityToken) {
+    setPrevOpacityToken(currentOpacityToken)
     setSelectedOpacity(currentOpacityToken)
-  }, [currentOpacityToken])
+  }
 
   const buildPaletteCssVar = (paletteKey: string, level: string): string => {
     return `--recursica_brand_palettes_${paletteKey}_${level}_color_tone`
@@ -341,6 +332,13 @@ export default function PaletteSwatchPicker({
     return !val || val === 'transparent' || val === 'null' || val === ''
   }, [targetCssVar, refreshTrigger])
 
+  // Several swatches can resolve to the same hex; only the first one rendered is highlighted.
+  const firstHexMatch: { cssVar: string | null } = { cssVar: null }
+  const claimHexMatch = (cssVar: string): boolean => {
+    if (firstHexMatch.cssVar === null) firstHexMatch.cssVar = cssVar
+    return firstHexMatch.cssVar === cssVar
+  }
+
   const isSwatchSelected = (paletteCssVar: string): boolean => {
     if (!targetCssVar) return false
 
@@ -359,11 +357,7 @@ export default function PaletteSwatchPicker({
         const targetHex = selectedPaletteSwatch.slice(4)
         const paletteHex = readCssVarResolved(paletteCssVar)
         if (paletteHex && targetHex === paletteHex.toLowerCase().trim()) {
-          if (firstHexMatchRef.current === null) {
-            firstHexMatchRef.current = paletteCssVar
-            return true
-          }
-          return firstHexMatchRef.current === paletteCssVar
+          return claimHexMatch(paletteCssVar)
         }
         return false
       } else {
@@ -386,11 +380,7 @@ export default function PaletteSwatchPicker({
       if (!isColorMix) {
         const paletteHex = readCssVarResolved(paletteCssVar)
         if (paletteHex && paletteHex.toLowerCase() === targetResolvedValue.resolved.toLowerCase()) {
-          if (firstHexMatchRef.current === null) {
-            firstHexMatchRef.current = paletteCssVar
-            return true
-          }
-          return firstHexMatchRef.current === paletteCssVar
+          return claimHexMatch(paletteCssVar)
         }
       }
     }
@@ -490,23 +480,21 @@ export default function PaletteSwatchPicker({
               updateCssVar(targetOpacityCssVar, `var(${opacityRef})`, tokensJson)
 
               if (themeJson) {
-                try {
-                  const themeCopy = getVarsStore().getLatestThemeCopy()
-                  const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                  const modes = root?.modes || root
-                  const isDark = targetOpacityCssVar.includes('-dark-')
-                  const modeKey = isDark ? 'dark' : 'light'
+                const themeCopy = getVarsStore().getLatestThemeCopy()
+                const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+                const modes = root?.modes || root
+                const isDark = targetOpacityCssVar.includes('-dark-')
+                const modeKey = isDark ? 'dark' : 'light'
 
-                  if (!modes[modeKey]) modes[modeKey] = {}
-                  if (!modes[modeKey].states) modes[modeKey].states = {}
-                  if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+                if (!modes[modeKey]) modes[modeKey] = {}
+                if (!modes[modeKey].states) modes[modeKey].states = {}
+                if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
 
-                  modes[modeKey].states.overlay.opacity = {
-                    $type: 'number',
-                    $value: `{tokens.opacities.${val}}`,
-                  }
-                  getVarsStore().setThemeSilent(themeCopy)
-                } catch (err) {}
+                modes[modeKey].states.overlay.opacity = {
+                  $type: 'number',
+                  $value: `{tokens.opacities.${val}}`,
+                }
+                getVarsStore().setThemeSilent(themeCopy)
               }
 
               window.dispatchEvent(
@@ -538,21 +526,19 @@ export default function PaletteSwatchPicker({
                 cssVarsToUpdate.forEach((v) => updateCssVar(v, 'transparent', tokensJson))
 
                 if (isOverlay && themeJson) {
-                  try {
-                    const themeCopy = getVarsStore().getLatestThemeCopy()
-                    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                    const modes = root?.modes || root
-                    const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
-                    const modeKey = isDark ? 'dark' : 'light'
-                    if (!modes[modeKey]) modes[modeKey] = {}
-                    if (!modes[modeKey].states) modes[modeKey].states = {}
-                    if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                    modes[modeKey].states.overlay.color = {
-                      $type: 'color',
-                      $value: null,
-                    }
-                    getVarsStore().setThemeSilent(themeCopy)
-                  } catch (err) {}
+                  const themeCopy = getVarsStore().getLatestThemeCopy()
+                  const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+                  const modes = root?.modes || root
+                  const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
+                  const modeKey = isDark ? 'dark' : 'light'
+                  if (!modes[modeKey]) modes[modeKey] = {}
+                  if (!modes[modeKey].states) modes[modeKey].states = {}
+                  if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+                  modes[modeKey].states.overlay.color = {
+                    $type: 'color',
+                    $value: null,
+                  }
+                  getVarsStore().setThemeSilent(themeCopy)
                 }
 
                 setAnchor(null)
@@ -639,24 +625,22 @@ export default function PaletteSwatchPicker({
             onToneCssVar: string
           }[] = []
 
-          try {
-            const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-            const modes = root?.modes || root
-            const coreColors: any = modes?.[modeLower]?.palettes?.['core-colors'] || {}
+          const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+          const modes = root?.modes || root
+          const coreColors: any = modes?.[modeLower]?.palettes?.['core-colors'] || {}
 
-            coreColorNames.forEach((name) => {
-              if (coreColors[name] && coreColors[name].tone) {
-                const cssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_tone`
-                const onToneCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_on-tone`
-                coreSwatches.push({
-                  key: name,
-                  label: name.charAt(0).toUpperCase() + name.slice(1),
-                  cssVar,
-                  onToneCssVar,
-                })
-              }
-            })
-          } catch {}
+          coreColorNames.forEach((name) => {
+            if (coreColors[name] && coreColors[name].tone) {
+              const cssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_tone`
+              const onToneCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_on-tone`
+              coreSwatches.push({
+                key: name,
+                label: name.charAt(0).toUpperCase() + name.slice(1),
+                cssVar,
+                onToneCssVar,
+              })
+            }
+          })
 
           if (coreSwatches.length === 0) return null
 
@@ -684,11 +668,7 @@ export default function PaletteSwatchPicker({
                       const targetHex = selectedPaletteSwatch.slice(4)
                       const swatchHex = readCssVarResolved(s.cssVar)
                       if (swatchHex && targetHex === swatchHex.toLowerCase().trim()) {
-                        if (firstHexMatchRef.current === null) {
-                          firstHexMatchRef.current = s.cssVar
-                          return true
-                        }
-                        return firstHexMatchRef.current === s.cssVar
+                        return claimHexMatch(s.cssVar)
                       }
                       return false
                     }
@@ -703,11 +683,7 @@ export default function PaletteSwatchPicker({
                           swatchHex &&
                           swatchHex.toLowerCase() === targetResolvedValue.resolved.toLowerCase()
                         ) {
-                          if (firstHexMatchRef.current === null) {
-                            firstHexMatchRef.current = s.cssVar
-                            return true
-                          }
-                          return firstHexMatchRef.current === s.cssVar
+                          return claimHexMatch(s.cssVar)
                         }
                       }
                     }
@@ -736,21 +712,19 @@ export default function PaletteSwatchPicker({
                         )
 
                         if (isOverlay && themeJson) {
-                          try {
-                            const themeCopy = getVarsStore().getLatestThemeCopy()
-                            const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                            const modes = root?.modes || root
-                            const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
-                            const modeKey = isDark ? 'dark' : 'light'
-                            if (!modes[modeKey]) modes[modeKey] = {}
-                            if (!modes[modeKey].states) modes[modeKey].states = {}
-                            if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                            modes[modeKey].states.overlay.color = {
-                              $type: 'color',
-                              $value: `{brand.modes.${modeKey}.palettes.core-colors.${s.key}.tone}`,
-                            }
-                            getVarsStore().setThemeSilent(themeCopy)
-                          } catch {}
+                          const themeCopy = getVarsStore().getLatestThemeCopy()
+                          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+                          const modes = root?.modes || root
+                          const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
+                          const modeKey = isDark ? 'dark' : 'light'
+                          if (!modes[modeKey]) modes[modeKey] = {}
+                          if (!modes[modeKey].states) modes[modeKey].states = {}
+                          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+                          modes[modeKey].states.overlay.color = {
+                            $type: 'color',
+                            $value: `{brand.modes.${modeKey}.palettes.core-colors.${s.key}.tone}`,
+                          }
+                          getVarsStore().setThemeSilent(themeCopy)
                         }
 
                         onSelect?.(s.cssVar)
@@ -807,29 +781,27 @@ export default function PaletteSwatchPicker({
 
         {paletteKeys.map((pk) => {
           const swatches: { key: string; label: string; cssVar: string }[] = []
-          try {
-            const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-            const modes = root?.modes || root
-            const pal: any =
-              modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
+          const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+          const modes = root?.modes || root
+          const pal: any =
+            modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
 
-            // Get keys and sort them: 1000 on the left to 000 on the right
-            const keys = Object.keys(pal).filter((k) => /^\d+$/.test(k))
-            keys.sort((a, b) => {
-              const aNum = parseInt(a)
-              const bNum = parseInt(b)
-              if (!isNaN(aNum) && !isNaN(bNum)) {
-                return bNum - aNum // Descending: 1000, 900, ..., 000
-              }
-              return b.localeCompare(a)
-            })
+          // Get keys and sort them: 1000 on the left to 000 on the right
+          const keys = Object.keys(pal).filter((k) => /^\d+$/.test(k))
+          keys.sort((a, b) => {
+            const aNum = parseInt(a)
+            const bNum = parseInt(b)
+            if (!isNaN(aNum) && !isNaN(bNum)) {
+              return bNum - aNum // Descending: 1000, 900, ..., 000
+            }
+            return b.localeCompare(a)
+          })
 
-            keys.forEach((sk) => {
-              const label = sk.charAt(0).toUpperCase() + sk.slice(1).replace(/-/g, ' ')
-              const cssVar = buildPaletteCssVar(pk, sk)
-              swatches.push({ key: sk, label, cssVar })
-            })
-          } catch {}
+          keys.forEach((sk) => {
+            const label = sk.charAt(0).toUpperCase() + sk.slice(1).replace(/-/g, ' ')
+            const cssVar = buildPaletteCssVar(pk, sk)
+            swatches.push({ key: sk, label, cssVar })
+          })
 
           if (swatches.length === 0) return null
 
@@ -883,21 +855,19 @@ export default function PaletteSwatchPicker({
                         )
 
                         if (isOverlay && themeJson) {
-                          try {
-                            const themeCopy = getVarsStore().getLatestThemeCopy()
-                            const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                            const modes = root?.modes || root
-                            const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
-                            const modeKey = isDark ? 'dark' : 'light'
-                            if (!modes[modeKey]) modes[modeKey] = {}
-                            if (!modes[modeKey].states) modes[modeKey].states = {}
-                            if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                            modes[modeKey].states.overlay.color = {
-                              $type: 'color',
-                              $value: `{brand.modes.${modeKey}.palettes.${pk}.${s.key}.tone}`,
-                            }
-                            getVarsStore().setThemeSilent(themeCopy)
-                          } catch (err) {}
+                          const themeCopy = getVarsStore().getLatestThemeCopy()
+                          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+                          const modes = root?.modes || root
+                          const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
+                          const modeKey = isDark ? 'dark' : 'light'
+                          if (!modes[modeKey]) modes[modeKey] = {}
+                          if (!modes[modeKey].states) modes[modeKey].states = {}
+                          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+                          modes[modeKey].states.overlay.color = {
+                            $type: 'color',
+                            $value: `{brand.modes.${modeKey}.palettes.${pk}.${s.key}.tone}`,
+                          }
+                          getVarsStore().setThemeSilent(themeCopy)
                         }
 
                         onSelect?.(s.cssVar)

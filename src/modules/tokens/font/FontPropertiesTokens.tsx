@@ -106,11 +106,9 @@ export default function FontPropertiesTokens() {
     writeOverrides(updated)
 
     // Dispatch event with reset flag to trigger FontFamiliesTokens to rebuild
-    try {
-      window.dispatchEvent(
-        new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
-      )
-    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+    )
   }
 
   return (

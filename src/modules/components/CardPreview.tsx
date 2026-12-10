@@ -5,7 +5,7 @@ import { Group } from '@mantine/core'
 import { getComponentLevelCssVar } from '../../components/utils/cssVarNames'
 import { useThemeMode } from '../../modules/theme/ThemeModeContext'
 import { getElevationBoxShadow, parseElevationValue } from '../../components/utils/brandCssVars'
-import { getCardElevationLayer } from '../../components/adapters/Card'
+import { getCardElevationLayer } from '../../components/adapters/common/Card'
 import { readCssVar, readRawCssVar } from '../../core/css/readCssVar'
 import type { ComponentLayer } from '../../components/registry/types'
 

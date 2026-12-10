@@ -25,6 +25,11 @@ export type ToastProps = {
   action?: React.ReactNode
 } & LibrarySpecificProps
 
+function readElevation(elevationVar: string) {
+  const value = readCssVar(elevationVar)
+  return value ? parseElevationValue(value) : undefined
+}
+
 export function Toast({
   children,
   variant = 'default',
@@ -44,27 +49,24 @@ export function Toast({
     return buildComponentCssVarPath('Toast', 'properties', 'elevation', mode)
   }, [mode])
 
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
+  const [elevationFromVar, setElevationFromVar] = useState(() => readElevation(elevationVar))
 
-  useEffect(() => {
-    const value = readCssVar(elevationVar)
-    setElevationFromVar(value ? parseElevationValue(value) : undefined)
-  }, [elevationVar, mode])
+  // Re-read elevation when elevationVar changes
+  const [prevElevationVar, setPrevElevationVar] = useState(elevationVar)
+  if (elevationVar !== prevElevationVar) {
+    setPrevElevationVar(elevationVar)
+    setElevationFromVar(readElevation(elevationVar))
+  }
 
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
+        setElevationFromVar(readElevation(elevationVar))
       }
     }
     const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationVar)
-      setElevationFromVar(value ? parseElevationValue(value) : undefined)
+      setElevationFromVar(readElevation(elevationVar))
     })
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })

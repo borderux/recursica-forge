@@ -49,13 +49,6 @@ export default function LayerDropdown({
     }
   }, [open, setOpen])
 
-  // Sync internal state with controlled prop
-  useEffect(() => {
-    if (controlledOpen !== undefined) {
-      setInternalOpen(controlledOpen)
-    }
-  }, [controlledOpen])
-
   // Dynamically get all available layers from theme
   const layers = useMemo(() => {
     const t: any = theme

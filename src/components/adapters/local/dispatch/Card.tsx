@@ -19,15 +19,7 @@ import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { getLayerElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
-
-/** The four layers available in the system */
-const LAYERS: ComponentLayer[] = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
-
-/** Given a container layer, return the next layer up (capped at layer-3) */
-export function getCardElevationLayer(containerLayer: ComponentLayer): ComponentLayer {
-  const idx = LAYERS.indexOf(containerLayer)
-  return LAYERS[Math.min(idx + 1, LAYERS.length - 1)]
-}
+import { getCardElevationLayer } from '../../common/Card'
 
 export type CardProps = {
   children?: React.ReactNode

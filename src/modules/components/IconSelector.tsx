@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState } from 'react'
 import { getAvailableIconNames, getIcon } from './iconLibrary'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
@@ -25,9 +25,11 @@ export default function IconSelector({ targetCssVar, label, allowedIconNames }: 
 
   const [selectedIcon, setSelectedIcon] = useState(currentIconName)
 
-  useEffect(() => {
+  const [prevIconName, setPrevIconName] = useState(currentIconName)
+  if (currentIconName !== prevIconName) {
+    setPrevIconName(currentIconName)
     setSelectedIcon(currentIconName)
-  }, [currentIconName])
+  }
 
   const allIconNames = useMemo(() => {
     const libraryIcons = getAvailableIconNames()

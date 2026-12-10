@@ -8,14 +8,12 @@ export default function FontWeightTokens() {
   const { tokens: tokensJson, updateToken } = useVars()
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      const src: any = (tokensJson as any)?.tokens?.font?.weight || {}
-      Object.keys(src).forEach((k) => {
-        const v = src[k]?.$value
-        const num = typeof v === 'number' ? v : Number(v)
-        if (Number.isFinite(num)) list.push({ name: `font/weight/${k}`, value: num })
-      })
-    } catch {}
+    const src: any = (tokensJson as any)?.tokens?.font?.weight || {}
+    Object.keys(src).forEach((k) => {
+      const v = src[k]?.$value
+      const num = typeof v === 'number' ? v : Number(v)
+      if (Number.isFinite(num)) list.push({ name: `font/weight/${k}`, value: num })
+    })
     return list
   }, [tokensJson])
 

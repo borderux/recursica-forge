@@ -19,20 +19,18 @@ export default function FontLetterSpacingTokens({
         return Number((v as any).value)
       return typeof v === 'number' ? v : Number(v)
     }
-    try {
-      // Support both plural (letter-spacings) and singular (letter-spacing) for backwards compatibility
-      const src: any =
-        (tokensJson as any)?.tokens?.font?.['letter-spacings'] ||
-        (tokensJson as any)?.tokens?.font?.['letter-spacing'] ||
-        {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num = extractNum(v)
-          if (Number.isFinite(num)) list.push({ name: `font/letter-spacing/${k}`, value: num })
-        })
-    } catch {}
+    // Support both plural (letter-spacings) and singular (letter-spacing) for backwards compatibility
+    const src: any =
+      (tokensJson as any)?.tokens?.font?.['letter-spacings'] ||
+      (tokensJson as any)?.tokens?.font?.['letter-spacing'] ||
+      {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num = extractNum(v)
+        if (Number.isFinite(num)) list.push({ name: `font/letter-spacing/${k}`, value: num })
+      })
     return list
   }, [tokensJson])
 

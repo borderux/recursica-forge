@@ -6,7 +6,7 @@
  * Composes Label internally.
  */
 
-import { Suspense } from 'react'
+import { Suspense, useId } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import {
   buildComponentCssVarPath,
@@ -53,7 +53,8 @@ export function ReadOnlyField({
   const Component = useComponent('ReadOnlyField')
 
   // Generate unique ID if not provided
-  const fieldId = id || `read-only-field-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const fieldId = id || `read-only-field-${generatedId}`
   const labelId = `${fieldId}-label`
 
   // Get CSS variables for colors

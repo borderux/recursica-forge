@@ -6,7 +6,7 @@
  * Uses Menu component from @mantine/core for the suggestions dropdown.
  */
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
 import { Menu } from '@mantine/core'
 import type { AutocompleteProps as AdapterAutocompleteProps } from '../dispatch/Autocomplete'
 import {
@@ -57,11 +57,11 @@ export default function Autocomplete({
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Sync input value with controlled value
-  useEffect(() => {
-    if (value !== undefined) {
-      setInputValue(value)
-    }
-  }, [value])
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
+    if (value !== undefined) setInputValue(value)
+  }
 
   // Close menu when clicking outside the entire autocomplete container
   useEffect(() => {
@@ -76,7 +76,8 @@ export default function Autocomplete({
   }, [opened])
 
   // Generate unique ID if not provided
-  const uniqueId = id || `autocomplete-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `autocomplete-${generatedId}`
 
   // Determine effective state
   const effectiveState = state

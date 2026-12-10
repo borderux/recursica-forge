@@ -5,38 +5,7 @@
  * Provides live preview via onPreview callback and persists choices via localStorage.
  */
 import { useMemo, useState } from 'react'
-import { getVarsStore } from '../../core/store/varsStore'
-
-const CHOICES_KEY = 'recursica_type_token_choices'
-
-export function readChoices(): Record<
-  string,
-  { family?: string; size?: string; weight?: string; spacing?: string; lineHeight?: string }
-> {
-  try {
-    const raw = localStorage.getItem(CHOICES_KEY)
-    if (raw) return JSON.parse(raw)
-  } catch {}
-  return {}
-}
-
-export function writeChoices(
-  next: Record<
-    string,
-    { family?: string; size?: string; weight?: string; spacing?: string; lineHeight?: string }
-  >,
-) {
-  try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify(next))
-  } catch {}
-  try {
-    window.dispatchEvent(new CustomEvent('typeChoicesChanged', { detail: next }))
-  } catch {}
-  // Directly trigger recompute since store no longer listens to typeChoicesChanged
-  const store = getVarsStore()
-  store.bumpVersion()
-  store.recomputeAndApplyAll()
-}
+import { readChoices, writeChoices } from './typeChoices'
 
 function toTitleCase(label: string): string {
   return (label || '')
@@ -58,24 +27,22 @@ function getTokenValueWithOverrides(
   )
   if (flatEntry) return (flatEntry as any).value
   // Fallback 2: nested tokens structure tokens.tokens.*
-  try {
-    const path = name.replace(/^token\./, '').split('/')
-    const root: any = (tokens as any)?.tokens || tokens
-    let cur: any = root
-    for (const seg of path) {
-      if (cur == null) return undefined
-      if (typeof cur[seg] !== 'undefined') {
-        cur = cur[seg]
-      } else {
-        // handle kebab keys like 'letter-spacing'
-        cur = cur?.[seg]
-      }
+  const path = name.replace(/^token\./, '').split('/')
+  const root: any = (tokens as any)?.tokens || tokens
+  let cur: any = root
+  for (const seg of path) {
+    if (cur == null) return undefined
+    if (typeof cur[seg] !== 'undefined') {
+      cur = cur[seg]
+    } else {
+      // handle kebab keys like 'letter-spacing'
+      cur = cur?.[seg]
     }
-    const val = cur && typeof cur === 'object' && '$value' in cur ? (cur as any)['$value'] : cur
-    if (typeof val === 'number' || typeof val === 'string') return val
-    if (val && typeof val === 'object' && typeof (val as any).value !== 'undefined')
-      return (val as any).value
-  } catch {}
+  }
+  const val = cur && typeof cur === 'object' && '$value' in cur ? (cur as any)['$value'] : cur
+  if (typeof val === 'number' || typeof val === 'string') return val
+  if (val && typeof val === 'object' && typeof (val as any).value !== 'undefined')
+    return (val as any).value
   return undefined
 }
 
@@ -110,41 +77,33 @@ export default function TypeControls({
   // Options
   const sizeOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    try {
-      Object.keys((tokens as any)?.tokens?.font?.size || {}).forEach((k) =>
-        out.push({ short: k, label: toTitleCase(k) }),
-      )
-    } catch {}
+    Object.keys((tokens as any)?.tokens?.font?.size || {}).forEach((k) =>
+      out.push({ short: k, label: toTitleCase(k) }),
+    )
     return out
   }, [tokens])
 
   const weightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    try {
-      Object.keys((tokens as any)?.tokens?.font?.weight || {}).forEach((k) =>
-        out.push({ short: k, label: toTitleCase(k) }),
-      )
-    } catch {}
+    Object.keys((tokens as any)?.tokens?.font?.weight || {}).forEach((k) =>
+      out.push({ short: k, label: toTitleCase(k) }),
+    )
     return out
   }, [tokens])
 
   const spacingOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    try {
-      Object.keys((tokens as any)?.tokens?.font?.['letter-spacing'] || {}).forEach((k) =>
-        out.push({ short: k, label: toTitleCase(k) }),
-      )
-    } catch {}
+    Object.keys((tokens as any)?.tokens?.font?.['letter-spacing'] || {}).forEach((k) =>
+      out.push({ short: k, label: toTitleCase(k) }),
+    )
     return out
   }, [tokens])
 
   const lineHeightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    try {
-      Object.keys((tokens as any)?.tokens?.font?.['line-height'] || {}).forEach((k) =>
-        out.push({ short: k, label: toTitleCase(k) }),
-      )
-    } catch {}
+    Object.keys((tokens as any)?.tokens?.font?.['line-height'] || {}).forEach((k) =>
+      out.push({ short: k, label: toTitleCase(k) }),
+    )
     return out
   }, [tokens])
 
@@ -152,43 +111,25 @@ export default function TypeControls({
     const out: Array<{ short: string; label: string; value: string }> = []
     const seen = new Set<string>()
     // from recursica_tokens.json (font.family)
-    try {
-      Object.entries((tokens as any)?.tokens?.font?.family || {}).forEach(
-        ([short, rec]: [string, any]) => {
-          const val = String((rec as any)?.$value || '')
-          if (val && !seen.has(val)) {
-            seen.add(val)
-            out.push({ short, label: toTitleCase(short), value: val })
-          }
-        },
-      )
-    } catch {}
-    // from recursica_tokens.json (font.typeface)
-    try {
-      Object.entries((tokens as any)?.tokens?.font?.['typeface'] || {}).forEach(
-        ([short, rec]: [string, any]) => {
-          const val = String((rec as any)?.$value || '')
-          if (val && !seen.has(val)) {
-            seen.add(val)
-            out.push({ short, label: toTitleCase(short), value: val })
-          }
-        },
-      )
-    } catch {}
-    // include overrides-only additions (font/family/* and font/typeface/*)
-    try {
-      const ov: Record<string, any> = {}
-      Object.entries(ov || {}).forEach(([name, val]) => {
-        if (typeof name !== 'string') return
-        if (!(name.startsWith('font/family/') || name.startsWith('font/typeface/'))) return
-        const short = name.split('/').pop() as string
-        const literal = String(val || '')
-        if (literal && !seen.has(literal)) {
-          seen.add(literal)
-          out.push({ short, label: toTitleCase(short), value: literal })
+    Object.entries((tokens as any)?.tokens?.font?.family || {}).forEach(
+      ([short, rec]: [string, any]) => {
+        const val = String((rec as any)?.$value || '')
+        if (val && !seen.has(val)) {
+          seen.add(val)
+          out.push({ short, label: toTitleCase(short), value: val })
         }
-      })
-    } catch {}
+      },
+    )
+    // from recursica_tokens.json (font.typeface)
+    Object.entries((tokens as any)?.tokens?.font?.['typeface'] || {}).forEach(
+      ([short, rec]: [string, any]) => {
+        const val = String((rec as any)?.$value || '')
+        if (val && !seen.has(val)) {
+          seen.add(val)
+          out.push({ short, label: toTitleCase(short), value: val })
+        }
+      },
+    )
     out.sort((a, b) => a.label.localeCompare(b.label))
     return out
   }, [tokens])
@@ -216,9 +157,7 @@ export default function TypeControls({
     const next = { ...choices, [prefix]: { ...current, [key]: value } }
     writeChoices(next)
     // Trigger re-render by dispatching event
-    try {
-      window.dispatchEvent(new CustomEvent('typeChoicesChanged', { detail: next }))
-    } catch {}
+    window.dispatchEvent(new CustomEvent('typeChoicesChanged', { detail: next }))
   }
 
   const handlePreview = (

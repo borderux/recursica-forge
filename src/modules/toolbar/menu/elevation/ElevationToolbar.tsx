@@ -143,20 +143,20 @@ export default function ElevationToolbar({
     return 'elevation-0'
   }, [elevationVar, mode])
 
-  const [currentElevationName, setCurrentElevationName] = useState(() => getCurrentElevationName())
+  // Bumped whenever the CSS vars change so the elevation value is re-read
+  const [cssVarsVersion, setCssVarsVersion] = useState(0)
 
   // Re-read elevation value when elevationVar changes (including when mode changes)
   // This allows each mode to have its own independent elevation value
   // IMPORTANT: Only read, never write when mode changes - each mode maintains its own value
-  useEffect(() => {
-    const newElevationName = getCurrentElevationName()
-    setCurrentElevationName(newElevationName)
-  }, [elevationVar, mode, getCurrentElevationName])
+  const currentElevationName = useMemo(
+    () => getCurrentElevationName(),
+    [getCurrentElevationName, cssVarsVersion],
+  )
 
   useEffect(() => {
     const handleUpdate = () => {
-      const newElevationName = getCurrentElevationName()
-      setCurrentElevationName(newElevationName)
+      setCssVarsVersion((v) => v + 1)
     }
     window.addEventListener('cssVarsUpdated', handleUpdate)
     window.addEventListener('cssVarsReset', handleUpdate)
@@ -164,7 +164,7 @@ export default function ElevationToolbar({
       window.removeEventListener('cssVarsUpdated', handleUpdate)
       window.removeEventListener('cssVarsReset', handleUpdate)
     }
-  }, [elevationVar, getCurrentElevationName])
+  }, [])
 
   // Convert current elevation name to index for slider
   const currentElevationIndex = useMemo(() => {
@@ -185,8 +185,8 @@ export default function ElevationToolbar({
         const elevationTokenRef = `{brand.modes.${mode}.elevations.${elevationName}}`
         updateCssVar(elevationVar, elevationTokenRef)
 
-        // Update local state immediately for responsive UI feedback
-        setCurrentElevationName(elevationName)
+        // Re-read immediately for responsive UI feedback
+        setCssVarsVersion((v) => v + 1)
 
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {

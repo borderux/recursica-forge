@@ -19,7 +19,7 @@ import { typographySubVars } from './typographySubVars'
 
 // Global flag to suppress events during bulk updates
 let suppressEvents = false
-let pendingCssVars: Set<string> = new Set()
+const pendingCssVars: Set<string> = new Set()
 let batchTimeout: ReturnType<typeof setTimeout> | null = null
 
 // Debounce map for CSS properties

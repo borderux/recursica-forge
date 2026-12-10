@@ -9,7 +9,7 @@
  * default, and the choice is committed with a single Save button (no dismiss).
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../../components/adapters/Modal'
 import { RadioButtonItem } from '../../../components/adapters/RadioButtonItem'
 import { useThemeMode } from '../../theme/ThemeModeContext'
@@ -120,9 +120,11 @@ export function OnToneModal({ isOpen, onClose, conflict }: OnToneModalProps) {
 
   // The compliant ("update") option is selected by default; reset whenever a new conflict opens.
   const [choice, setChoice] = useState<Choice>('update')
-  useEffect(() => {
+  const [prevConflict, setPrevConflict] = useState(conflict)
+  if (conflict !== prevConflict) {
+    setPrevConflict(conflict)
     if (conflict) setChoice('update')
-  }, [conflict])
+  }
 
   if (!conflict) return null
 

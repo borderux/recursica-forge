@@ -55,18 +55,16 @@ export default function OpacityPickerOverlay({
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      // Support both plural (opacities) and singular (opacity) for backwards compatibility
-      const src: any =
-        (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num = typeof v === 'number' ? v : Number(v)
-          if (Number.isFinite(num)) list.push({ name: `opacity/${k}`, value: num })
-        })
-    } catch {}
+    // Support both plural (opacities) and singular (opacity) for backwards compatibility
+    const src: any =
+      (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num = typeof v === 'number' ? v : Number(v)
+        if (Number.isFinite(num)) list.push({ name: `opacity/${k}`, value: num })
+      })
     return list
   }, [tokensJson])
 
@@ -98,21 +96,19 @@ export default function OpacityPickerOverlay({
 
   // Extract token name from CSS variable value
   const extractTokenFromCssVar = (cssVar: string): string | null => {
-    try {
-      // Ensure CSS var has --recursica_ prefix if it doesn't already
-      const prefixedTarget = cssVar.startsWith('--recursica_')
-        ? cssVar
-        : cssVar.startsWith('--')
-          ? `--recursica_${cssVar.slice(2)}`
-          : `--recursica_${cssVar}`
+    // Ensure CSS var has --recursica_ prefix if it doesn't already
+    const prefixedTarget = cssVar.startsWith('--recursica_')
+      ? cssVar
+      : cssVar.startsWith('--')
+        ? `--recursica_${cssVar.slice(2)}`
+        : `--recursica_${cssVar}`
 
-      const value = readCssVar(prefixedTarget)
-      if (!value) return null
-      // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--recursica_tokens_opacity_solid) or var(--tokens-opacities-solid)
-      // Support both plural (opacities) and singular (opacity) for backwards compatibility
-      const match = value.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-      if (match) return `opacity/${match[1]}`
-    } catch {}
+    const value = readCssVar(prefixedTarget)
+    if (!value) return null
+    // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--recursica_tokens_opacity_solid) or var(--tokens-opacities-solid)
+    // Support both plural (opacities) and singular (opacity) for backwards compatibility
+    const match = value.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    if (match) return `opacity/${match[1]}`
     return null
   }
 
@@ -122,23 +118,26 @@ export default function OpacityPickerOverlay({
     return extractTokenFromCssVar(targetCssVar)
   }, [targetCssVar, version, cssVarUpdateTrigger]) // Include version and cssVarUpdateTrigger to react to changes
 
-  ;(window as any).openOpacityPicker = (el: HTMLElement, targetTokenNameOrCssVar?: string) => {
-    // If it looks like a CSS variable (starts with --), treat it as targetCssVar
-    if (targetTokenNameOrCssVar?.startsWith('--')) {
-      setTargetCssVar(targetTokenNameOrCssVar)
-      setSelectedTokenName(undefined)
-      // Extract current token from CSS var value
-      const current = extractTokenFromCssVar(targetTokenNameOrCssVar)
-      setCurrentToken(current)
-    } else {
-      // Otherwise, treat it as a token name filter
-      setTargetCssVar(null)
-      setSelectedTokenName(targetTokenNameOrCssVar)
-      setCurrentToken(null)
-    }
+  // Re-registered after every render, matching the handler's previous lifetime
+  useEffect(() => {
+    ;(window as any).openOpacityPicker = (el: HTMLElement, targetTokenNameOrCssVar?: string) => {
+      // If it looks like a CSS variable (starts with --), treat it as targetCssVar
+      if (targetTokenNameOrCssVar?.startsWith('--')) {
+        setTargetCssVar(targetTokenNameOrCssVar)
+        setSelectedTokenName(undefined)
+        // Extract current token from CSS var value
+        const current = extractTokenFromCssVar(targetTokenNameOrCssVar)
+        setCurrentToken(current)
+      } else {
+        // Otherwise, treat it as a token name filter
+        setTargetCssVar(null)
+        setSelectedTokenName(targetTokenNameOrCssVar)
+        setCurrentToken(null)
+      }
 
-    setAnchorElement(el)
-  }
+      setAnchorElement(el)
+    }
+  })
 
   const handleClose = () => {
     setTargetCssVar(null)

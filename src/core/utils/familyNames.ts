@@ -136,26 +136,22 @@ export function setFamilyNameByAlias(alias: string, displayName: string, tokensJ
   const scaleKey = findScaleKeyByAlias(alias, tokensJson)
   if (scaleKey) {
     setFamilyName(scaleKey, displayName)
-    try {
-      const store = getVarsStore()
-      const currentTokens = store.getState().tokens
-      const root = resolveTokensRoot(currentTokens)
-      const colors = root?.colors
-      if (colors && colors[scaleKey]) {
-        if (!colors[scaleKey].$extensions) colors[scaleKey].$extensions = {}
-        if (colors[scaleKey].$extensions['com.recursica.friendlyName'] !== displayName) {
-          colors[scaleKey].$extensions['com.recursica.friendlyName'] = displayName
-          store.setTokens(currentTokens)
-        }
+    const store = getVarsStore()
+    const currentTokens = store.getState().tokens
+    const root = resolveTokensRoot(currentTokens)
+    const colors = root?.colors
+    if (colors && colors[scaleKey]) {
+      if (!colors[scaleKey].$extensions) colors[scaleKey].$extensions = {}
+      if (colors[scaleKey].$extensions['com.recursica.friendlyName'] !== displayName) {
+        colors[scaleKey].$extensions['com.recursica.friendlyName'] = displayName
+        store.setTokens(currentTokens)
       }
-    } catch {}
+    }
   }
   // Always dispatch event so listeners update
-  try {
-    window.dispatchEvent(
-      new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
-    )
-  } catch {}
+  window.dispatchEvent(
+    new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+  )
 }
 
 /**
@@ -186,9 +182,7 @@ export function renameFamilyName(
   if (newScaleKey) {
     setFamilyName(newScaleKey, displayName)
   }
-  try {
-    window.dispatchEvent(
-      new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
-    )
-  } catch {}
+  window.dispatchEvent(
+    new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+  )
 }

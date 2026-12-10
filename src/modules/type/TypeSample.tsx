@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { readOverrides } from '../theme/tokenOverrides'
-import TypeControls, { readChoices, writeChoices } from './TypeControls'
+import TypeControls from './TypeControls'
+import { readChoices, writeChoices } from './typeChoices'
 
 type Style = React.CSSProperties
 
@@ -88,24 +89,22 @@ function getTokenValueWithOverrides(
   )
   if (flatEntry) return (flatEntry as any).value
   // Fallback 2: nested tokens structure tokens.tokens.*
-  try {
-    const path = name.replace(/^token\./, '').split('/')
-    const root: any = (tokens as any)?.tokens || tokens
-    let cur: any = root
-    for (const seg of path) {
-      if (cur == null) return undefined
-      if (typeof cur[seg] !== 'undefined') {
-        cur = cur[seg]
-      } else {
-        // handle kebab keys like 'letter-spacing'
-        cur = cur?.[seg]
-      }
+  const path = name.replace(/^token\./, '').split('/')
+  const root: any = (tokens as any)?.tokens || tokens
+  let cur: any = root
+  for (const seg of path) {
+    if (cur == null) return undefined
+    if (typeof cur[seg] !== 'undefined') {
+      cur = cur[seg]
+    } else {
+      // handle kebab keys like 'letter-spacing'
+      cur = cur?.[seg]
     }
-    const val = cur && typeof cur === 'object' && '$value' in cur ? (cur as any)['$value'] : cur
-    if (typeof val === 'number' || typeof val === 'string') return val
-    if (val && typeof val === 'object' && typeof (val as any).value !== 'undefined')
-      return (val as any).value
-  } catch {}
+  }
+  const val = cur && typeof cur === 'object' && '$value' in cur ? (cur as any)['$value'] : cur
+  if (typeof val === 'number' || typeof val === 'string') return val
+  if (val && typeof val === 'object' && typeof (val as any).value !== 'undefined')
+    return (val as any).value
   return undefined
 }
 
@@ -155,13 +154,11 @@ function getTokenNameFromBrand(
   prefix: string,
   field: 'fontSize' | 'fontWeight' | 'letterSpacing',
 ): string | undefined {
-  try {
-    const spec: any = getBrandTypographySpec(theme, prefix)
-    if (!spec) return undefined
-    const v: any = field === 'fontWeight' ? (spec.fontWeight ?? spec.weight) : (spec as any)[field]
-    if (v && typeof v === 'object' && v.collection === 'Tokens' && typeof v.name === 'string')
-      return v.name
-  } catch {}
+  const spec: any = getBrandTypographySpec(theme, prefix)
+  if (!spec) return undefined
+  const v: any = field === 'fontWeight' ? (spec.fontWeight ?? spec.weight) : (spec as any)[field]
+  if (v && typeof v === 'object' && v.collection === 'Tokens' && typeof v.name === 'string')
+    return v.name
   return undefined
 }
 
@@ -170,25 +167,23 @@ function findFontTokenNameByNumericValue(
   kind: 'size' | 'letter-spacing' | 'weight',
   value: number,
 ): string | undefined {
-  try {
-    const font = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
-    const bucket =
-      kind === 'size'
-        ? font?.size
-        : kind === 'letter-spacing'
-          ? font?.['letter-spacing']
-          : font?.weight
-    if (!bucket || typeof bucket !== 'object') return undefined
-    const entries = Object.entries(bucket) as Array<[string, any]>
-    // allow small epsilon for floats
-    const epsilon = 1e-6
-    for (const [short, rec] of entries) {
-      const raw = Number((rec as any)?.$value)
-      if (Number.isFinite(raw) && Math.abs(raw - value) < epsilon) {
-        return `font/${kind}/${short}`
-      }
+  const font = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
+  const bucket =
+    kind === 'size'
+      ? font?.size
+      : kind === 'letter-spacing'
+        ? font?.['letter-spacing']
+        : font?.weight
+  if (!bucket || typeof bucket !== 'object') return undefined
+  const entries = Object.entries(bucket) as Array<[string, any]>
+  // allow small epsilon for floats
+  const epsilon = 1e-6
+  for (const [short, rec] of entries) {
+    const raw = Number((rec as any)?.$value)
+    if (Number.isFinite(raw) && Math.abs(raw - value) < epsilon) {
+      return `font/${kind}/${short}`
     }
-  } catch {}
+  }
   return undefined
 }
 
@@ -220,81 +215,79 @@ export default function TypeSample({
 
   // Seed per-style choices from JSON on first mount if missing
   useEffect(() => {
-    try {
-      const cur = readChoices()
-      const existing = cur[prefix] || {}
-      const spec: any = getBrandTypographySpec(theme as any, prefix) || {}
-      let changed = false
-      const nextEntry: any = { ...existing }
+    const cur = readChoices()
+    const existing = cur[prefix] || {}
+    const spec: any = getBrandTypographySpec(theme as any, prefix) || {}
+    let changed = false
+    const nextEntry: any = { ...existing }
 
-      // family literal
-      if (!nextEntry.family && typeof spec.fontFamily === 'string' && spec.fontFamily.trim()) {
-        nextEntry.family = spec.fontFamily
+    // family literal
+    if (!nextEntry.family && typeof spec.fontFamily === 'string' && spec.fontFamily.trim()) {
+      nextEntry.family = spec.fontFamily
+      changed = true
+    }
+    // size token short
+    if (!nextEntry.size) {
+      const tokenName =
+        getTokenNameFromBrand(theme as any, prefix, 'fontSize') ||
+        (typeof spec.fontSize === 'number'
+          ? findFontTokenNameByNumericValue(tokens as any, 'size', Number(spec.fontSize))
+          : undefined) ||
+        getTokenNameFor(prefix, 'size', theme as any) ||
+        'font/size/md'
+      if (tokenName) {
+        nextEntry.size = tokenName.split('/').pop()
         changed = true
       }
-      // size token short
-      if (!nextEntry.size) {
-        const tokenName =
-          getTokenNameFromBrand(theme as any, prefix, 'fontSize') ||
-          (typeof spec.fontSize === 'number'
-            ? findFontTokenNameByNumericValue(tokens as any, 'size', Number(spec.fontSize))
-            : undefined) ||
-          getTokenNameFor(prefix, 'size', theme as any) ||
-          'font/size/md'
-        if (tokenName) {
-          nextEntry.size = tokenName.split('/').pop()
-          changed = true
-        }
+    }
+    // weight token short
+    if (!nextEntry.weight) {
+      const tokenName =
+        getTokenNameFromBrand(theme as any, prefix, 'fontWeight') ||
+        (typeof spec.fontWeight === 'number'
+          ? findFontTokenNameByNumericValue(tokens as any, 'weight', Number(spec.fontWeight))
+          : undefined) ||
+        getTokenNameFor(prefix, 'weight', theme as any) ||
+        'font/weight/regular'
+      if (tokenName) {
+        nextEntry.weight = tokenName.split('/').pop()
+        changed = true
       }
-      // weight token short
-      if (!nextEntry.weight) {
-        const tokenName =
-          getTokenNameFromBrand(theme as any, prefix, 'fontWeight') ||
-          (typeof spec.fontWeight === 'number'
-            ? findFontTokenNameByNumericValue(tokens as any, 'weight', Number(spec.fontWeight))
-            : undefined) ||
-          getTokenNameFor(prefix, 'weight', theme as any) ||
-          'font/weight/regular'
-        if (tokenName) {
-          nextEntry.weight = tokenName.split('/').pop()
-          changed = true
-        }
+    }
+    // spacing token short
+    if (!nextEntry.spacing) {
+      const tokenName =
+        getTokenNameFromBrand(theme as any, prefix, 'letterSpacing') ||
+        (typeof spec.letterSpacing === 'number'
+          ? findFontTokenNameByNumericValue(
+              tokens as any,
+              'letter-spacing',
+              Number(spec.letterSpacing),
+            )
+          : undefined) ||
+        getTokenNameFor(prefix, 'letter-spacing', theme as any) ||
+        'font/letter-spacing/default'
+      if (tokenName) {
+        nextEntry.spacing = tokenName.split('/').pop()
+        changed = true
       }
-      // spacing token short
-      if (!nextEntry.spacing) {
-        const tokenName =
-          getTokenNameFromBrand(theme as any, prefix, 'letterSpacing') ||
-          (typeof spec.letterSpacing === 'number'
-            ? findFontTokenNameByNumericValue(
-                tokens as any,
-                'letter-spacing',
-                Number(spec.letterSpacing),
-              )
-            : undefined) ||
-          getTokenNameFor(prefix, 'letter-spacing', theme as any) ||
-          'font/letter-spacing/default'
-        if (tokenName) {
-          nextEntry.spacing = tokenName.split('/').pop()
-          changed = true
-        }
+    }
+    // line-height short (optional)
+    if (!nextEntry.lineHeight) {
+      const tokenName = getTokenNameFor(prefix, 'line-height', theme as any)
+      if (tokenName) {
+        nextEntry.lineHeight = tokenName.split('/').pop()
+        changed = true
+      } else if (hasLineHeightDefault) {
+        nextEntry.lineHeight = 'default'
+        changed = true
       }
-      // line-height short (optional)
-      if (!nextEntry.lineHeight) {
-        const tokenName = getTokenNameFor(prefix, 'line-height', theme as any)
-        if (tokenName) {
-          nextEntry.lineHeight = tokenName.split('/').pop()
-          changed = true
-        } else if (hasLineHeightDefault) {
-          nextEntry.lineHeight = 'default'
-          changed = true
-        }
-      }
+    }
 
-      if (changed) {
-        const merged = { ...cur, [prefix]: nextEntry }
-        writeChoices(merged)
-      }
-    } catch {}
+    if (changed) {
+      const merged = { ...cur, [prefix]: nextEntry }
+      writeChoices(merged)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, tokens])
 

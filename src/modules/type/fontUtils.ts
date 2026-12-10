@@ -247,19 +247,17 @@ export async function getActualFontFamilyName(fontName: string): Promise<string>
       // Try to extract the actual font-family name from the loaded stylesheet
       // This ensures we use the exact name from the @font-face rule
       let fontNameToUse = trimmedName
-      try {
-        // Wait a bit for stylesheet to be fully parsed
-        await new Promise((resolve) => setTimeout(resolve, 100))
-        const extracted = extractFontFamilyFromCSS(trimmedName)
-        if (extracted && extracted !== trimmedName && !extracted.includes('gf_')) {
-          // Use the extracted name if it's different and not a Google Fonts internal name
-          fontNameToUse =
-            extracted
-              .replace(/^["']|["']$/g, '')
-              .split(',')[0]
-              .trim() || trimmedName
-        }
-      } catch {}
+      // Wait a bit for stylesheet to be fully parsed
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      const extracted = extractFontFamilyFromCSS(trimmedName)
+      if (extracted && extracted !== trimmedName && !extracted.includes('gf_')) {
+        // Use the extracted name if it's different and not a Google Fonts internal name
+        fontNameToUse =
+          extracted
+            .replace(/^["']|["']$/g, '')
+            .split(',')[0]
+            .trim() || trimmedName
+      }
 
       // Use simple format: just the font name with quotes if needed
       const googleFontsFormat = fontNameToUse.includes(' ') ? `"${fontNameToUse}"` : fontNameToUse
@@ -328,7 +326,7 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
     return fontName
   } catch (error) {
     console.error('Failed to load font from npm:', error)
-    throw new Error(`Failed to load font from npm package: ${npmPackage}`)
+    throw new Error(`Failed to load font from npm package: ${npmPackage}`, { cause: error })
   }
 }
 
@@ -407,7 +405,7 @@ export async function loadFontFromGit(
     return fontName
   } catch (error) {
     console.error('Failed to load font from git:', error)
-    throw new Error(`Failed to load font from git repository: ${repoUrl}`)
+    throw new Error(`Failed to load font from git repository: ${repoUrl}`, { cause: error })
   }
 }
 

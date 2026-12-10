@@ -824,10 +824,23 @@ export default function DimensionTokenSelector({
     }
   }, [targetCssVar, dimensionTokens, propName, minPixelValueProp])
 
-  // Read initial value when component mounts or targetCssVar changes
-  useEffect(() => {
+  // Read initial value on mount and whenever the inputs it reads from change
+  const [readFor, setReadFor] = useState<{
+    targetCssVar: string
+    dimensionTokens: typeof dimensionTokens
+    propName: string
+    minPixelValueProp: typeof minPixelValueProp
+  } | null>(null)
+  if (
+    readFor === null ||
+    readFor.targetCssVar !== targetCssVar ||
+    readFor.dimensionTokens !== dimensionTokens ||
+    readFor.propName !== propName ||
+    readFor.minPixelValueProp !== minPixelValueProp
+  ) {
+    setReadFor({ targetCssVar, dimensionTokens, propName, minPixelValueProp })
     readInitialValue()
-  }, [readInitialValue])
+  }
 
   // Listen for reset events to re-read initial value
   useEffect(() => {

@@ -123,9 +123,8 @@ export function Label({
 
   // Get CSS variable for size-based width based on layout and size variants (moved up to use in listener)
   // Width is nested: variants.layouts.{layout}.variants.sizes.{size}.properties.width
-  let widthVar: string | undefined
   const effectiveSize = size || 'default'
-  widthVar = buildComponentCssVarPath(
+  const widthVar = buildComponentCssVarPath(
     'Label',
     'variants',
     'layouts',
@@ -271,7 +270,7 @@ export function Label({
 
   // Get CSS variables for layout-specific spacing
   // Get CSS variables for layout-specific spacing
-  let layoutStyles: Record<string, string> = {}
+  const layoutStyles: Record<string, string> = {}
 
   if (layout === 'side-by-side') {
     const minHeightVar = buildComponentCssVarPath(

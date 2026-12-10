@@ -2,35 +2,33 @@
 
 import { fallbackHueNameFromHex, toTitleCase } from '../tokens/colors/colorUtils'
 
-let ntcReadyPromise: Promise<void> | null = null
+let ntcReadyPromise: Promise<boolean> | null = null
 
-function ensureNtcLoaded(): Promise<void> {
-  if ((window as any).ntc) return Promise.resolve()
+/** Loads ntc.js from its CDN. Resolves false when the script cannot be fetched (offline, blocked). */
+function ensureNtcLoaded(): Promise<boolean> {
+  if ((window as any).ntc) return Promise.resolve(true)
   if (ntcReadyPromise) return ntcReadyPromise
-  ntcReadyPromise = new Promise<void>((resolve, reject) => {
+  ntcReadyPromise = new Promise<boolean>((resolve) => {
     const s = document.createElement('script')
     s.src = 'https://chir.ag/projects/ntc/ntc.js'
     s.async = true
-    s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Failed to load ntc.js'))
+    s.onload = () => resolve(true)
+    s.onerror = () => resolve(false)
     document.head.appendChild(s)
   })
   return ntcReadyPromise
 }
 
 export async function getNtcName(hex: string): Promise<string> {
-  try {
-    await ensureNtcLoaded()
+  if (await ensureNtcLoaded()) {
     const res = (window as any).ntc.name(hex)
     if (Array.isArray(res) && typeof res[1] === 'string') return res[1]
-  } catch {}
+  }
   return hex.toUpperCase()
 }
 
 export async function getFriendlyNamePreferNtc(hex: string): Promise<string> {
-  try {
-    const label = await getNtcName(hex)
-    if (label && label.trim() && !/^#/.test(label)) return toTitleCase(label.trim())
-  } catch {}
+  const label = await getNtcName(hex)
+  if (label && label.trim() && !/^#/.test(label)) return toTitleCase(label.trim())
   return toTitleCase(fallbackHueNameFromHex(hex))
 }

@@ -28,12 +28,6 @@ export default function Switch({
   ...props
 }: AdapterSwitchProps) {
   const { mode } = useThemeMode()
-  const [updateKey, setUpdateKey] = useState(0)
-
-  // Force re-render when mode changes to update CSS variable references
-  useEffect(() => {
-    setUpdateKey((prev) => prev + 1)
-  }, [mode])
 
   // Use getComponentCssVar to build CSS var names - matches what toolbar uses
   // These will be mode-aware because buildComponentCssVarPath reads mode from document
@@ -147,7 +141,7 @@ export default function Switch({
 
   return (
     <MantineSwitch
-      key={`switch-${mode}-${updateKey}`}
+      key={`switch-${mode}`}
       checked={checked}
       onChange={(e) => onChange(e.currentTarget.checked)}
       disabled={disabled}

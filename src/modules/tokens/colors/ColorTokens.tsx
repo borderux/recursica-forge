@@ -199,18 +199,20 @@ export default function ColorTokens() {
 
   // Read navigation state from SuggestTonesModal "Edit scale" button
   const location = useLocation()
-  useEffect(() => {
+  const [prevLocationState, setPrevLocationState] = useState<unknown>(null)
+  if (location.state !== prevLocationState) {
+    setPrevLocationState(location.state)
     const state = location.state as any
     if (state?.openScale) {
       setPendingOpenScale(state.openScale)
-      // Clear state to prevent re-triggering on subsequent renders
-      window.history.replaceState({}, '')
     }
-  }, [location.state])
+  }
 
   // After pendingOpenScale is set, wait for DOM then scroll to + open picker
   useEffect(() => {
     if (!pendingOpenScale) return
+    // Clear navigation state to prevent re-triggering on reload
+    window.history.replaceState({}, '')
     const { family: rawFamily, level } = pendingOpenScale
 
     // Resolve scale key (e.g., "scale-05") to its alias (e.g., "mandy")
@@ -263,8 +265,16 @@ export default function ColorTokens() {
     })
   }, [])
 
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>({})
-  const [namesHydrated, setNamesHydrated] = useState(false)
+  // Seed family names from CSS vars (re-read when tokens change)
+  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() =>
+    getAllFamilyNames(tokensJson),
+  )
+  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
+  if (tokensJson !== prevTokensJson) {
+    setPrevTokensJson(tokensJson)
+    const names = getAllFamilyNames(tokensJson)
+    if (Object.keys(names).length > 0) setFamilyNames(names)
+  }
   const [familyOrder, setFamilyOrder] = useState<string[]>([])
   const [showAddColorModal, setShowAddColorModal] = useState(false)
   const [pendingColorHex, setPendingColorHex] = useState<string>(
@@ -281,25 +291,15 @@ export default function ColorTokens() {
     return () => window.removeEventListener('themeReset', handleReset)
   }, [])
 
-  // Initialize family names from CSS vars
-  useEffect(() => {
-    try {
-      const names = getAllFamilyNames(tokensJson)
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch {}
-    setNamesHydrated(true)
-  }, [])
   useEffect(() => {
     const onNames = (ev: Event) => {
       try {
         const detail: any = (ev as CustomEvent).detail
         if (detail && typeof detail === 'object') {
           setFamilyNames(detail)
-          setNamesHydrated(true)
           return
         }
         setFamilyNames(getAllFamilyNames(tokensJson))
-        setNamesHydrated(true)
       } catch {
         setFamilyNames({})
       }
@@ -307,14 +307,6 @@ export default function ColorTokens() {
     window.addEventListener('familyNamesChanged', onNames as any)
     return () => window.removeEventListener('familyNamesChanged', onNames as any)
   }, [])
-
-  // Seed family names from CSS vars (re-read when tokens change)
-  useEffect(() => {
-    try {
-      const names = getAllFamilyNames(tokensJson)
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch {}
-  }, [tokensJson])
 
   // Build flat tokens list
   const flatTokens: TokenEntry[] = useMemo(() => {
@@ -333,59 +325,59 @@ export default function ColorTokens() {
       const v = coerce(value)
       if (typeof v === 'string' || typeof v === 'number') list.push({ name, type, value: v })
     }
-    try {
-      const resolveRoot = (t: any) =>
-        t &&
-        typeof t === 'object' &&
-        t.tokens &&
-        typeof t.tokens === 'object' &&
-        (t.tokens.colors || t.tokens.font)
-          ? t.tokens
-          : t
-      const t: any = resolveRoot(tokensJson)
+    const resolveRoot = (t: any) =>
+      t &&
+      typeof t === 'object' &&
+      t.tokens &&
+      typeof t.tokens === 'object' &&
+      (t.tokens.colors || t.tokens.font)
+        ? t.tokens
+        : t
+    const t: any = resolveRoot(tokensJson)
 
-      // Process new scale structure (colors.scale-XX.level)
-      const colorsRoot = t?.colors || {}
-      if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
-        Object.keys(colorsRoot).forEach((scaleKey) => {
-          if (!scaleKey || !scaleKey.startsWith('scale-')) return
-          const scale = colorsRoot[scaleKey]
-          if (!scale || typeof scale !== 'object' || Array.isArray(scale)) return
+    // Process new scale structure (colors.scale-XX.level)
+    const colorsRoot = t?.colors || {}
+    if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
+      Object.keys(colorsRoot).forEach((scaleKey) => {
+        if (!scaleKey || !scaleKey.startsWith('scale-')) return
+        const scale = colorsRoot[scaleKey]
+        if (!scale || typeof scale !== 'object' || Array.isArray(scale)) return
 
-          const alias = scale.alias // Get the alias (e.g., "cornflower", "gray")
-          const familyName = alias && typeof alias === 'string' ? alias : scaleKey
+        const alias = scale.alias // Get the alias (e.g., "cornflower", "gray")
+        const familyName = alias && typeof alias === 'string' ? alias : scaleKey
 
-          Object.keys(scale).forEach((lvl) => {
-            // Skip the alias property
-            if (lvl === 'alias') return
-            // Accept levels that are: 2-4 digits, or exactly '000' or '050'
-            if (!/^(\d{2,4}|000|050)$/.test(lvl)) return
+        Object.keys(scale).forEach((lvl) => {
+          // Skip the alias property
+          if (lvl === 'alias') return
+          // Accept levels that are: 2-4 digits, or exactly '000' or '050'
+          if (!/^(\d{2,4}|000|050)$/.test(lvl)) return
 
-            const levelObj = scale[lvl]
-            if (levelObj && typeof levelObj === 'object' && '$value' in levelObj) {
-              // Use alias-based token name for display (e.g., colors/cornflower/100)
-              // Also support scale-based name for backwards compatibility
-              push(`colors/${familyName}/${lvl}`, 'color', levelObj.$value)
-              // Also create scale-based token name (e.g., colors/scale-01/100)
-              if (familyName !== scaleKey) {
-                push(`colors/${scaleKey}/${lvl}`, 'color', levelObj.$value)
-              }
+          const levelObj = scale[lvl]
+          if (levelObj && typeof levelObj === 'object' && '$value' in levelObj) {
+            // Use alias-based token name for display (e.g., colors/cornflower/100)
+            // Also support scale-based name for backwards compatibility
+            push(`colors/${familyName}/${lvl}`, 'color', levelObj.$value)
+            // Also create scale-based token name (e.g., colors/scale-01/100)
+            if (familyName !== scaleKey) {
+              push(`colors/${scaleKey}/${lvl}`, 'color', levelObj.$value)
             }
-          })
+          }
         })
-      }
-    } catch {}
+      })
+    }
     return list
   }, [tokensJson])
 
   // Sync values with tokens
-  useEffect(() => {
+  const [prevFlatTokens, setPrevFlatTokens] = useState<TokenEntry[] | null>(null)
+  if (flatTokens !== prevFlatTokens) {
+    setPrevFlatTokens(flatTokens)
     const init: Record<string, string | number> = {}
     flatTokens.forEach((entry) => {
       init[entry.name] = entry.value
     })
     setValues(init)
-  }, [tokensJson, flatTokens])
+  }
 
   // Group colors by family
   const colorFamiliesByMode = useMemo(() => {
@@ -443,46 +435,44 @@ export default function ColorTokens() {
   // Ensure all families have friendly names
   useEffect(() => {
     ;(async () => {
-      try {
-        const famSet = new Set<string>()
-        const byMode = colorFamiliesByMode['Mode 1'] || {}
-        Object.keys(byMode).forEach((fam) => {
-          if (fam !== 'translucent') famSet.add(fam)
-        })
-        if (!famSet.size) return
-        const existing = getAllFamilyNames(tokensJson)
-        let changed = false
-        const next: Record<string, string> = { ...existing }
-        for (const fam of famSet) {
-          if (next[fam] && String(next[fam]).trim()) continue
-          const levels = byMode[fam] || []
-          const five =
-            levels.find((l: any) => l.level === '500') ||
-            levels[Math.floor(levels.length / 2)] ||
-            levels[0]
-          const hex = five?.entry?.value as string | undefined
-          if (typeof hex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(hex.trim())) {
-            const normalized = hex.startsWith('#') ? hex : `#${hex}`
-            const label = await getFriendlyNamePreferNtc(normalized)
-            if (label && label.trim()) {
-              next[fam] = label.trim()
-              changed = true
-            }
-          } else {
-            next[fam] = toTitleCase(fam)
+      const famSet = new Set<string>()
+      const byMode = colorFamiliesByMode['Mode 1'] || {}
+      Object.keys(byMode).forEach((fam) => {
+        if (fam !== 'translucent') famSet.add(fam)
+      })
+      if (!famSet.size) return
+      const existing = getAllFamilyNames(tokensJson)
+      let changed = false
+      const next: Record<string, string> = { ...existing }
+      for (const fam of famSet) {
+        if (next[fam] && String(next[fam]).trim()) continue
+        const levels = byMode[fam] || []
+        const five =
+          levels.find((l: any) => l.level === '500') ||
+          levels[Math.floor(levels.length / 2)] ||
+          levels[0]
+        const hex = five?.entry?.value as string | undefined
+        if (typeof hex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(hex.trim())) {
+          const normalized = hex.startsWith('#') ? hex : `#${hex}`
+          const label = await getFriendlyNamePreferNtc(normalized)
+          if (label && label.trim()) {
+            next[fam] = label.trim()
             changed = true
           }
+        } else {
+          next[fam] = toTitleCase(fam)
+          changed = true
         }
-        if (changed) {
-          setFamilyNames(next)
-          // Persist each changed name to CSS var
-          for (const fam of famSet) {
-            if (next[fam] && next[fam] !== existing[fam]) {
-              setFamilyNameByAlias(fam, next[fam], tokensJson)
-            }
+      }
+      if (changed) {
+        setFamilyNames(next)
+        // Persist each changed name to CSS var
+        for (const fam of famSet) {
+          if (next[fam] && next[fam] !== existing[fam]) {
+            setFamilyNameByAlias(fam, next[fam], tokensJson)
           }
         }
-      } catch {}
+      }
     })()
   }, [colorFamiliesByMode])
 
@@ -740,73 +730,71 @@ export default function ColorTokens() {
       familyMap.get(key)!.add(mode)
     }
 
-    try {
-      const liveTheme = getVarsStore().getLatestThemeCopy()
-      const root: any = (liveTheme as any)?.brand ? (liveTheme as any).brand : liveTheme
-      const modes = root?.modes || root
+    const liveTheme = getVarsStore().getLatestThemeCopy()
+    const root: any = (liveTheme as any)?.brand ? (liveTheme as any).brand : liveTheme
+    const modes = root?.modes || root
 
-      for (const mode of ['light', 'dark'] as const) {
-        const modePalettes: any = modes?.[mode]?.palettes || root?.[mode]?.palettes || {}
-        const paletteKeys = Object.keys(modePalettes)
+    for (const mode of ['light', 'dark'] as const) {
+      const modePalettes: any = modes?.[mode]?.palettes || root?.[mode]?.palettes || {}
+      const paletteKeys = Object.keys(modePalettes)
 
-        paletteKeys.forEach((pk) => {
-          const paletteData = modePalettes[pk]
-          if (!paletteData || typeof paletteData !== 'object') return
+      paletteKeys.forEach((pk) => {
+        const paletteData = modePalettes[pk]
+        if (!paletteData || typeof paletteData !== 'object') return
 
-          if (pk === 'core' || pk === 'core-colors') {
-            // For core-colors, check each sub-key by reading CSS vars
-            Object.keys(paletteData).forEach((subKey) => {
-              if (subKey.startsWith('$')) return
-              const subData = paletteData[subKey]
-              if (!subData || typeof subData !== 'object') return
-              const subLabel = coreColorLabels[subKey] || subKey
+        if (pk === 'core' || pk === 'core-colors') {
+          // For core-colors, check each sub-key by reading CSS vars
+          Object.keys(paletteData).forEach((subKey) => {
+            if (subKey.startsWith('$')) return
+            const subData = paletteData[subKey]
+            if (!subData || typeof subData !== 'object') return
+            const subLabel = coreColorLabels[subKey] || subKey
 
-              // Introspect the data structure to discover tone CSS var names.
-              // Simple core colors (alert, success, etc.) have a direct `tone` property.
-              // Compound core colors (interactive) have nested sub-objects (default, hover) each with a `tone`.
-              const toneVarNames: string[] = []
-              if ('tone' in subData) {
-                // Simple shape: core.{subKey}.tone
-                toneVarNames.push(paletteCore(mode, subKey, 'tone'))
-              } else {
-                // Compound shape: check each nested state for a tone property
-                Object.keys(subData).forEach((stateKey) => {
-                  if (stateKey.startsWith('$')) return
-                  const stateData = subData[stateKey]
-                  if (stateData && typeof stateData === 'object' && 'tone' in stateData) {
-                    toneVarNames.push(paletteCore(mode, subKey, stateKey, 'tone'))
-                  }
-                })
-              }
-
-              toneVarNames.forEach((toneCssVar) => {
-                const fam = resolveVarToFamily(toneCssVar)
-                if (fam && fam !== 'translucent') {
-                  addRawUsage(fam, `Core: ${subLabel}`, '/theme/core-properties', mode)
+            // Introspect the data structure to discover tone CSS var names.
+            // Simple core colors (alert, success, etc.) have a direct `tone` property.
+            // Compound core colors (interactive) have nested sub-objects (default, hover) each with a `tone`.
+            const toneVarNames: string[] = []
+            if ('tone' in subData) {
+              // Simple shape: core.{subKey}.tone
+              toneVarNames.push(paletteCore(mode, subKey, 'tone'))
+            } else {
+              // Compound shape: check each nested state for a tone property
+              Object.keys(subData).forEach((stateKey) => {
+                if (stateKey.startsWith('$')) return
+                const stateData = subData[stateKey]
+                if (stateData && typeof stateData === 'object' && 'tone' in stateData) {
+                  toneVarNames.push(paletteCore(mode, subKey, stateKey, 'tone'))
                 }
               })
-            })
-          } else {
-            // Numbered palettes and neutral — check each level's tone CSS var
-            const info = paletteKeyToInfo(pk)
-            const levels = Object.keys(paletteData).filter((k) => /^\d+$/.test(k))
-            const uniqueFamilies = new Set<string>()
+            }
 
-            levels.forEach((level) => {
-              const toneCssVar = palette(mode, pk, level, 'color_tone')
+            toneVarNames.forEach((toneCssVar) => {
               const fam = resolveVarToFamily(toneCssVar)
               if (fam && fam !== 'translucent') {
-                uniqueFamilies.add(fam)
+                addRawUsage(fam, `Core: ${subLabel}`, '/theme/core-properties', mode)
               }
             })
+          })
+        } else {
+          // Numbered palettes and neutral — check each level's tone CSS var
+          const info = paletteKeyToInfo(pk)
+          const levels = Object.keys(paletteData).filter((k) => /^\d+$/.test(k))
+          const uniqueFamilies = new Set<string>()
 
-            uniqueFamilies.forEach((fam) => {
-              addRawUsage(fam, info.label, info.url, mode)
-            })
-          }
-        })
-      }
-    } catch {}
+          levels.forEach((level) => {
+            const toneCssVar = palette(mode, pk, level, 'color_tone')
+            const fam = resolveVarToFamily(toneCssVar)
+            if (fam && fam !== 'translucent') {
+              uniqueFamilies.add(fam)
+            }
+          })
+
+          uniqueFamilies.forEach((fam) => {
+            addRawUsage(fam, info.label, info.url, mode)
+          })
+        }
+      })
+    }
 
     // Merge: if a usage exists in both modes, list once without suffix.
     // If only in one mode, append "(Light)" or "(Dark)".
@@ -999,25 +987,23 @@ export default function ColorTokens() {
 
   // Helper function to get scale key for a family alias
   const getScaleKeyForFamily = (familyAlias: string): string | null => {
-    try {
-      const resolveRoot = (t: any) =>
-        t &&
-        typeof t === 'object' &&
-        t.tokens &&
-        typeof t.tokens === 'object' &&
-        (t.tokens.colors || t.tokens.font)
-          ? t.tokens
-          : t
-      const tokensRoot: any = resolveRoot(tokensJson)
-      const colorsRoot: any = tokensRoot?.colors || {}
-      for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-        if (!scaleKey.startsWith('scale-')) continue
-        const scaleObj = scale as any
-        if (scaleObj?.alias === familyAlias) {
-          return scaleKey
-        }
+    const resolveRoot = (t: any) =>
+      t &&
+      typeof t === 'object' &&
+      t.tokens &&
+      typeof t.tokens === 'object' &&
+      (t.tokens.colors || t.tokens.font)
+        ? t.tokens
+        : t
+    const tokensRoot: any = resolveRoot(tokensJson)
+    const colorsRoot: any = tokensRoot?.colors || {}
+    for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
+      if (!scaleKey.startsWith('scale-')) continue
+      const scaleObj = scale as any
+      if (scaleObj?.alias === familyAlias) {
+        return scaleKey
       }
-    } catch {}
+    }
     return null
   }
 
@@ -1029,7 +1015,7 @@ export default function ColorTokens() {
   }
 
   // Sort families by scale number (scale-01, scale-02, etc.) - always use scale-based ordering
-  let families = Object.entries(familiesData)
+  const families = Object.entries(familiesData)
     .filter(([family]) => family !== 'translucent')
     .sort(([a], [b]) => {
       // Sort by scale number (scale-01, scale-02, etc.)

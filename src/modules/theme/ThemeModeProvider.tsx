@@ -1,19 +1,11 @@
 /**
- * ThemeModeContext
+ * ThemeModeProvider
  *
  * Provides global theme mode (light/dark) state management with localStorage persistence.
  */
-import { createContext, useContext, useState, useMemo, ReactNode, useEffect } from 'react'
+import { useState, useMemo, type ReactNode, useEffect } from 'react'
 import { getVarsStore } from '../../core/store/varsStore'
-
-export type ThemeMode = 'light' | 'dark'
-
-type ThemeModeContextValue = {
-  mode: ThemeMode
-  setMode: (mode: ThemeMode) => void
-}
-
-const ThemeModeContext = createContext<ThemeModeContextValue | undefined>(undefined)
+import { ThemeModeContext, type ThemeMode } from './ThemeModeContext'
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => {
@@ -26,18 +18,16 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
 
   const setMode = (next: ThemeMode) => {
     setModeState(next)
-    try {
-      localStorage.setItem('recursica_theme_mode', next)
-      // Update varsStore to switch mode and regenerate CSS vars
-      getVarsStore().switchMode(next)
-      // Set data attributes on html element for CSS targeting
-      if (typeof document !== 'undefined') {
-        document.documentElement.setAttribute('data-theme-mode', next)
-        document.documentElement.setAttribute('data-recursica-theme', next)
-      }
-      // Close all open pickers, overlays, and panels when switching modes
-      window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
-    } catch {}
+    localStorage.setItem('recursica_theme_mode', next)
+    // Update varsStore to switch mode and regenerate CSS vars
+    getVarsStore().switchMode(next)
+    // Set data attributes on html element for CSS targeting
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme-mode', next)
+      document.documentElement.setAttribute('data-recursica-theme', next)
+    }
+    // Close all open pickers, overlays, and panels when switching modes
+    window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
   }
 
   // Sync varsStore mode on mount and set data attributes
@@ -65,12 +55,4 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ mode, setMode }), [mode])
   return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>
-}
-
-export function useThemeMode(): ThemeModeContextValue {
-  const ctx = useContext(ThemeModeContext)
-  if (!ctx) {
-    throw new Error('useThemeMode must be used within ThemeModeProvider')
-  }
-  return ctx
 }

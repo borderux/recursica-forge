@@ -1300,7 +1300,7 @@ See [Testing Requirements](#testing-requirements) section below.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../providers/UnifiedThemeProvider'
-import { UiKitProvider } from '../../modules/uikit/UiKitContext'
+import { UiKitProvider } from '../../modules/uikit/UiKitProvider'
 import { {ComponentName} } from '../{ComponentName}'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { buildComponentCssVarPath, getComponentLevelCssVar } from '../utils/cssVarNames'

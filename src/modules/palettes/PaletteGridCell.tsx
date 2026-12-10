@@ -67,7 +67,7 @@ export function PaletteEmphasisCell({
   const [isHovered, setIsHovered] = useState(false)
   const [updateTrigger, setUpdateTrigger] = useState(0)
   const [suggestOpen, setSuggestOpen] = useState(false)
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>({})
+  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const cellRef = useRef<HTMLTableCellElement>(null)
   const { updateToken, theme } = useVars()
   const { mode } = useThemeMode()
@@ -77,10 +77,6 @@ export function PaletteEmphasisCell({
 
   // Load family names from CSS vars
   useEffect(() => {
-    try {
-      const names = getAllFamilyNames()
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch {}
     const onNames = (ev: Event) => {
       try {
         const detail: any = (ev as CustomEvent).detail

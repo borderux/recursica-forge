@@ -193,27 +193,22 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   // Store the initial value of the global variable from the UIKit JSON when the modal opens
   const [initialGlobalDtcgValue, setInitialGlobalDtcgValue] = useState<any>(null)
 
-  useEffect(() => {
-    if (!isOpen) {
-      setInitialGlobalDtcgValue(null)
-      return
-    }
-
-    if (isOpen && conflict?.globalRefPath && uikit && initialGlobalDtcgValue === null) {
-      const path = conflict.globalRefPath.split('.')
-      let node: any = uikit
-      for (const seg of path) {
-        if (node && typeof node === 'object') node = node[seg]
-        else {
-          node = undefined
-          break
-        }
-      }
-      if (node && typeof node === 'object' && node.$value !== undefined) {
-        setInitialGlobalDtcgValue(node.$value)
+  if (!isOpen && initialGlobalDtcgValue !== null) {
+    setInitialGlobalDtcgValue(null)
+  } else if (isOpen && conflict?.globalRefPath && uikit && initialGlobalDtcgValue === null) {
+    const path = conflict.globalRefPath.split('.')
+    let node: any = uikit
+    for (const seg of path) {
+      if (node && typeof node === 'object') node = node[seg]
+      else {
+        node = undefined
+        break
       }
     }
-  }, [isOpen, conflict?.globalRefPath, uikit, initialGlobalDtcgValue])
+    if (node && typeof node === 'object' && node.$value !== undefined && node.$value !== null) {
+      setInitialGlobalDtcgValue(node.$value)
+    }
+  }
 
   useEffect(() => {
     if (!conflict?.globalCssVarName) return
@@ -247,7 +242,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
         }
       }
       if (node && typeof node === 'object') {
-        let rawVal = node.$value ?? ''
+        const rawVal = node.$value ?? ''
         if (rawVal && typeof rawVal === 'object') {
           resolvedValue = `${(rawVal as any).value}${(rawVal as any).unit || ''}`
         } else {

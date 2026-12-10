@@ -194,25 +194,26 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
       })
     } else {
       // No overrides - fall back to tokens JSON
-      try {
-        const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-        const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
-        Object.keys(typefaces)
-          .filter((k) => !k.startsWith('$'))
-          .forEach((k) => {
-            const val = typefaces[k]?.$value
-            if (typeof val === 'string' && val.trim()) {
-              existing.push(val.trim())
-            }
-          })
-      } catch {}
+      const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
+      const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
+      Object.keys(typefaces)
+        .filter((k) => !k.startsWith('$'))
+        .forEach((k) => {
+          const val = typefaces[k]?.$value
+          if (typeof val === 'string' && val.trim()) {
+            existing.push(val.trim())
+          }
+        })
     }
 
     return existing
   }
 
+  // With no stored fonts, show one empty "primary" row for the user to fill in.
   const buildRows = (): FamilyRow[] => {
-    return getStoredFonts().map((f, index) => ({
+    const stored = getStoredFonts()
+    if (stored.length === 0) return [{ name: PRIMARY_PLACEHOLDER, value: '', position: 0 }]
+    return stored.map((f, index) => ({
       name: `font/typeface/${f.id}`,
       value: f.family,
       position: index,
@@ -356,24 +357,20 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
           }
 
           setTimeout(() => {
-            try {
-              const store = getVarsStore()
-              store.setTokens(store.getState().tokens)
-              store.syncFontsToTokens()
-            } catch {}
+            const store = getVarsStore()
+            store.setTokens(store.getState().tokens)
+            store.syncFontsToTokens()
           }, 100)
 
-          try {
-            window.dispatchEvent(
-              new CustomEvent('tokenOverridesChanged', {
-                detail: {
-                  name: `font/typeface/${sequentialName}`,
-                  value: fontName,
-                  skipRebuild: true,
-                },
-              }),
-            )
-          } catch {}
+          window.dispatchEvent(
+            new CustomEvent('tokenOverridesChanged', {
+              detail: {
+                name: `font/typeface/${sequentialName}`,
+                value: fontName,
+                skipRebuild: true,
+              },
+            }),
+          )
         } catch (error) {
           console.error('Failed to add Google Font:', error)
           throw error
@@ -382,6 +379,8 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
     />
   )
 }
+
+const PRIMARY_PLACEHOLDER = 'font/typeface/primary'
 
 export default function FontFamiliesTokens() {
   const { tokens: tokensJson, updateToken } = useVars()
@@ -424,8 +423,11 @@ export default function FontFamiliesTokens() {
   const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null)
   const [fallbackFontId, setFallbackFontId] = useState<string>('primary')
 
+  // With no stored fonts, show one empty "primary" row for the user to fill in.
   const buildRows = (): FamilyRow[] => {
-    return getStoredFonts().map((f, index) => ({
+    const stored = getStoredFonts()
+    if (stored.length === 0) return [{ name: PRIMARY_PLACEHOLDER, value: '', position: 0 }]
+    return stored.map((f, index) => ({
       name: `font/typeface/${f.id}`,
       value: f.family,
       position: index,
@@ -435,7 +437,9 @@ export default function FontFamiliesTokens() {
   const [rows, setRows] = useState<FamilyRow[]>(() => buildRows())
 
   // Update rows when tokensJson changes, but only if the font data actually changed
-  useEffect(() => {
+  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
+  if (tokensJson !== prevTokensJson) {
+    setPrevTokensJson(tokensJson)
     const newRows = buildRows()
     const changed =
       newRows.length !== rows.length ||
@@ -443,20 +447,17 @@ export default function FontFamiliesTokens() {
     if (changed) {
       setRows(newRows)
     }
-  }, [tokensJson])
+  }
 
+  // Persist the placeholder row as an override so the rest of the app sees the primary typeface.
+  const showsPlaceholder =
+    rows.length === 1 && rows[0].name === PRIMARY_PLACEHOLDER && rows[0].value === ''
   useEffect(() => {
-    if (rows.length === 0) {
-      const name = 'font/typeface/primary'
-      const all = readOverrides()
-      const updated = { ...all, [name]: '' }
-      writeOverrides(updated)
-      setRows([{ name, value: '', position: 0 }])
-      try {
-        window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: updated } }))
-      } catch {}
-    }
-  }, [rows.length])
+    if (!showsPlaceholder) return
+    const updated = { ...readOverrides(), [PRIMARY_PLACEHOLDER]: '' }
+    writeOverrides(updated)
+    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: updated } }))
+  }, [showsPlaceholder])
 
   // Ensure fonts are loaded when rows change
   // Only load fonts that aren't already loaded in the browser
@@ -621,56 +622,52 @@ export default function FontFamiliesTokens() {
   const getVariantsByFontName = (
     fontName: string,
   ): Array<{ weight: string; style: string }> | null => {
-    try {
-      if (!fontName || !fontName.trim()) return null
+    if (!fontName || !fontName.trim()) return null
 
-      const cleanFontName = fontName
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .toLowerCase()
-      const store = getVarsStore()
-      const state = store.getState()
-      const tokens = state.tokens as any
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
+    const cleanFontName = fontName
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+    const store = getVarsStore()
+    const state = store.getState()
+    const tokens = state.tokens as any
+    const fontRoot = tokens?.tokens?.font || tokens?.font || {}
 
-      // Check new fontVariants structure
-      const fontVariants = fontRoot.fontVariants || {}
-      const variants = fontVariants[cleanFontName]
+    // Check new fontVariants structure
+    const fontVariants = fontRoot.fontVariants || {}
+    const variants = fontVariants[cleanFontName]
 
-      if (variants && Array.isArray(variants) && variants.length > 0) {
-        // Resolve token references in variants to get weight and style keys
-        const resolvedVariants: Array<{ weight: string; style: string }> = []
-        variants.forEach((variant: any) => {
-          if (variant && typeof variant === 'object') {
-            let weight = ''
-            let style = ''
+    if (variants && Array.isArray(variants) && variants.length > 0) {
+      // Resolve token references in variants to get weight and style keys
+      const resolvedVariants: Array<{ weight: string; style: string }> = []
+      variants.forEach((variant: any) => {
+        if (variant && typeof variant === 'object') {
+          let weight = ''
+          let style = ''
 
-            // Extract weight key from token reference like {tokens.font.weights.regular}
-            if (typeof variant.weight === 'string') {
-              const weightMatch = variant.weight.match(
-                /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
-              )
-              if (weightMatch && weightMatch[1]) {
-                weight = weightMatch[1]
-              }
-            }
-
-            // Extract style key from token reference like {tokens.font.styles.normal}
-            if (typeof variant.style === 'string') {
-              const styleMatch = variant.style.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
-              if (styleMatch && styleMatch[1]) {
-                style = styleMatch[1]
-              }
-            }
-
-            if (weight && style) {
-              resolvedVariants.push({ weight, style })
+          // Extract weight key from token reference like {tokens.font.weights.regular}
+          if (typeof variant.weight === 'string') {
+            const weightMatch = variant.weight.match(/\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i)
+            if (weightMatch && weightMatch[1]) {
+              weight = weightMatch[1]
             }
           }
-        })
-        return resolvedVariants.length > 0 ? resolvedVariants : null
-      }
-    } catch {}
+
+          // Extract style key from token reference like {tokens.font.styles.normal}
+          if (typeof variant.style === 'string') {
+            const styleMatch = variant.style.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
+            if (styleMatch && styleMatch[1]) {
+              style = styleMatch[1]
+            }
+          }
+
+          if (weight && style) {
+            resolvedVariants.push({ weight, style })
+          }
+        }
+      })
+      return resolvedVariants.length > 0 ? resolvedVariants : null
+    }
     return null
   }
 
@@ -800,12 +797,9 @@ export default function FontFamiliesTokens() {
 
   // Get all available styles from tokens
   const getAllStyles = (): string[] => {
-    try {
-      const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-      const styles: any = fontRoot?.styles || {}
-      return Object.keys(styles).filter((k) => !k.startsWith('$'))
-    } catch {}
-    return ['normal', 'italic'] // Default fallback
+    const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
+    const styles: any = fontRoot?.styles || {}
+    return Object.keys(styles).filter((k) => !k.startsWith('$'))
   }
 
   // Update available variants when fonts change
@@ -1132,41 +1126,35 @@ export default function FontFamiliesTokens() {
                   {(availableVariants[r.name] || []).map((variant, idx) => {
                     // Get the actual style value from tokens (e.g., "normal" or "italic")
                     let fontStyle = 'normal'
-                    try {
-                      const fontRoot: any =
-                        (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-                      const styles: any = fontRoot?.styles || {}
-                      const styleDef = styles[variant.style]
-                      if (styleDef?.$value && typeof styleDef.$value === 'string') {
-                        fontStyle = styleDef.$value
-                      }
-                    } catch {}
+                    const fontRoot: any =
+                      (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
+                    const styles: any = fontRoot?.styles || {}
+                    const styleDef = styles[variant.style]
+                    if (styleDef?.$value && typeof styleDef.$value === 'string') {
+                      fontStyle = styleDef.$value
+                    }
 
                     // Get the actual weight value from tokens (numeric value like 400, 700, 900)
-                    let fontWeight: number | string = 400 // Default fallback
-                    try {
-                      const fontRoot: any =
-                        (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-                      const weights: any = fontRoot?.weights || {}
-                      const weightDef = weights[variant.weight]
-                      if (weightDef?.$value && typeof weightDef.$value === 'number') {
-                        fontWeight = weightDef.$value
-                      } else {
-                        // Fallback: try to parse common weight names
-                        const weightMap: Record<string, number> = {
-                          thin: 100,
-                          'extra-light': 200,
-                          light: 300,
-                          regular: 400,
-                          medium: 500,
-                          'semi-bold': 600,
-                          bold: 700,
-                          'extra-bold': 800,
-                          black: 900,
-                        }
-                        fontWeight = weightMap[variant.weight] || 400
+                    let fontWeight: number | string
+                    const weights: any = fontRoot?.weights || {}
+                    const weightDef = weights[variant.weight]
+                    if (weightDef?.$value && typeof weightDef.$value === 'number') {
+                      fontWeight = weightDef.$value
+                    } else {
+                      // Fallback: try to parse common weight names
+                      const weightMap: Record<string, number> = {
+                        thin: 100,
+                        'extra-light': 200,
+                        light: 300,
+                        regular: 400,
+                        medium: 500,
+                        'semi-bold': 600,
+                        bold: 700,
+                        'extra-bold': 800,
+                        black: 900,
                       }
-                    } catch {}
+                      fontWeight = weightMap[variant.weight] || 400
+                    }
 
                     const chipLabel =
                       variant.style === 'normal'
@@ -1446,20 +1434,16 @@ export default function FontFamiliesTokens() {
                 }
 
                 setTimeout(() => {
-                  try {
-                    store.setTokens(store.getState().tokens)
-                    store.syncFontsToTokens()
+                  store.setTokens(store.getState().tokens)
+                  store.syncFontsToTokens()
 
-                    // Dispatch event to trigger rebuild of rows and availableVariants
-                    try {
-                      const all = readOverrides()
-                      window.dispatchEvent(
-                        new CustomEvent('tokenOverridesChanged', {
-                          detail: { all, skipRebuild: false },
-                        }),
-                      )
-                    } catch {}
-                  } catch {}
+                  // Dispatch event to trigger rebuild of rows and availableVariants
+                  const all = readOverrides()
+                  window.dispatchEvent(
+                    new CustomEvent('tokenOverridesChanged', {
+                      detail: { all, skipRebuild: false },
+                    }),
+                  )
                 }, 100)
 
                 setEditModalOpen(false)
@@ -1561,11 +1545,9 @@ export default function FontFamiliesTokens() {
 
               setRows(buildRows())
               setTimeout(() => {
-                try {
-                  const store = getVarsStore()
-                  store.setTokens(store.getState().tokens)
-                  store.syncFontsToTokens()
-                } catch {}
+                const store = getVarsStore()
+                store.setTokens(store.getState().tokens)
+                store.syncFontsToTokens()
               }, 0)
               setCustomModalOpen(false)
               setCustomModalRowName(null)

@@ -23,34 +23,30 @@ export default function OpacityTokens() {
   // Store original values from JSON import
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    try {
-      const src: any =
-        (tokensImport as any)?.tokens?.opacities || (tokensImport as any)?.tokens?.opacity || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num = typeof v === 'number' ? v : Number(v)
-          if (Number.isFinite(num)) map[`opacities/${k}`] = num
-        })
-    } catch {}
+    const src: any =
+      (tokensImport as any)?.tokens?.opacities || (tokensImport as any)?.tokens?.opacity || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num = typeof v === 'number' ? v : Number(v)
+        if (Number.isFinite(num)) map[`opacities/${k}`] = num
+      })
     return map
   }, []) // Only compute once on mount
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      // Support both plural (opacities) and singular (opacity) for backwards compatibility
-      const src: any =
-        (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-      Object.keys(src)
-        .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-        .forEach((k) => {
-          const v = src[k]?.$value
-          const num = typeof v === 'number' ? v : Number(v)
-          if (Number.isFinite(num)) list.push({ name: `opacities/${k}`, value: num })
-        })
-    } catch {}
+    // Support both plural (opacities) and singular (opacity) for backwards compatibility
+    const src: any =
+      (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const v = src[k]?.$value
+        const num = typeof v === 'number' ? v : Number(v)
+        if (Number.isFinite(num)) list.push({ name: `opacities/${k}`, value: num })
+      })
     return list
   }, [tokensJson])
 
@@ -72,13 +68,14 @@ export default function OpacityTokens() {
   }, [])
   const overrides = useMemo(() => readOverrides(), [version])
 
-  // Force re-render when tokensJson changes (from store updates)
-  useEffect(() => {
-    // This ensures the component re-reads values when tokens are updated via updateToken
-    // Also clear slider values when store resets
+  // Re-read values when tokens are updated via updateToken (from store updates)
+  // Also clear slider values when store resets
+  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
+  if (tokensJson !== prevTokensJson) {
+    setPrevTokensJson(tokensJson)
     setSliderValues({})
     setVersion((v) => v + 1)
-  }, [tokensJson])
+  }
 
   const items = useMemo(() => {
     // Return items in their original order without sorting
@@ -124,11 +121,9 @@ export default function OpacityTokens() {
 
     writeOverrides(updated)
 
-    try {
-      window.dispatchEvent(
-        new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
-      )
-    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+    )
   }
   const interactiveColor = `--recursica_brand_palettes_core_interactive`
 
@@ -169,15 +164,11 @@ export default function OpacityTokens() {
             const label = toTitleCase(rawName)
             // Read current value from store (tokensJson) first, then fall back to overrides, then original value
             const storeValue = (() => {
-              try {
-                const src: any =
-                  (tokensJson as any)?.tokens?.opacities ||
-                  (tokensJson as any)?.tokens?.opacity ||
-                  {}
-                const v = src[rawName]?.$value
-                const num = typeof v === 'number' ? v : Number(v)
-                if (Number.isFinite(num)) return num
-              } catch {}
+              const src: any =
+                (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+              const v = src[rawName]?.$value
+              const num = typeof v === 'number' ? v : Number(v)
+              if (Number.isFinite(num)) return num
               return null
             })()
             const currentRaw = storeValue ?? (overrides as any)[it.name] ?? it.value

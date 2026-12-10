@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'
@@ -43,19 +43,18 @@ export function CustomFontModal({
   const [gitRepo, setGitRepo] = useState('')
   const [fontPath, setFontPath] = useState('')
   const [sourceError, setSourceError] = useState<string>('')
-  const [selectedSequence, setSelectedSequence] = useState<string>(
-    currentSequence || availableSequences[0],
-  )
+  const defaultSequence = currentSequence || availableSequences[0]
+  const [selectedSequence, setSelectedSequence] = useState<string>(defaultSequence)
   const { mode } = useThemeMode()
 
-  // Sync selectedSequence when modal opens or currentSequence changes
-  useEffect(() => {
-    if (open && currentSequence) {
-      setSelectedSequence(currentSequence)
-    } else if (open && !currentSequence) {
-      setSelectedSequence(availableSequences[0])
-    }
-  }, [open, currentSequence, availableSequences])
+  // Sync selectedSequence when modal opens or the default sequence changes
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDefaultSequence, setPrevDefaultSequence] = useState(defaultSequence)
+  if (open !== prevOpen || defaultSequence !== prevDefaultSequence) {
+    setPrevOpen(open)
+    setPrevDefaultSequence(defaultSequence)
+    if (open) setSelectedSequence(defaultSequence)
+  }
 
   const handleAccept = () => {
     const trimmedName = fontName.trim()

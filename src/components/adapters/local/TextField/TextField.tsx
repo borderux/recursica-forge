@@ -5,7 +5,7 @@
  * Uses native HTML elements since we're composing Label and AssistiveElement.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useId } from 'react'
 import type { TextFieldProps as AdapterTextFieldProps } from '../dispatch/TextField'
 import {
   buildComponentCssVarPath,
@@ -63,7 +63,8 @@ export default function TextField({
   } = restProps
 
   // Generate unique ID if not provided (needed for scoped styles)
-  const uniqueId = id || `text-field-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `text-field-${generatedId}`
 
   // Determine effective state
   const effectiveState = state
@@ -445,7 +446,7 @@ export default function TextField({
         /* Value text styles - applied directly to input element - scoped to this instance */
         /* CRITICAL: These styles apply ONLY to the input value text, NOT the placeholder */
         /* Use CSS variable references directly - each variable is independent */
-        #${uniqueId}.recursica-text-field-input {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input {
           font-family: var(${valueFontFamilyVar}) !important;
           font-size: var(${valueFontSizeVar}) !important;
           font-weight: var(${valueFontWeightVar}) !important;
@@ -460,14 +461,14 @@ export default function TextField({
         /* Use multiple selectors to ensure maximum specificity and prevent inheritance */
         /* CRITICAL: Use CSS variable references directly - these are SEPARATE variables from value */
         /* Placeholder styles - uses same text styles as value, but with opacity */
-        #${uniqueId}.recursica-text-field-input::placeholder {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input::placeholder {
           color: var(${textVar}) !important;
           opacity: var(${placeholderOpacityVar}) !important;
         }
-        #${uniqueId}.recursica-text-field-input:focus {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input:focus {
           /* Focus styles are handled by wrapper */
         }
-        .recursica-text-field-wrapper:has(#${uniqueId}:focus),
+        .recursica-text-field-wrapper:has(#${CSS.escape(uniqueId)}:focus),
         .recursica-text-field-wrapper.focus {
           box-shadow: inset 0 0 0 var(${focusBorderSizeVar}) var(${focusBorderVar}) !important;
         }

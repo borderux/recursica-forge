@@ -9,7 +9,7 @@
  * `onOpenItemsChange` callback that mantine/Accordion/Accordion.tsx reads.
  */
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../hooks/useComponent'
 import type { AccordionProps } from './common/Accordion'
 import { isLocalAdapter } from '../registry/activeAdapter'
@@ -27,16 +27,10 @@ function SharedAccordion({ items, allowMultiple = false, onToggle, ...rest }: Ac
     items.filter((item) => item.defaultOpen || item.open).map((item) => item.id),
   )
 
-  useEffect(() => {
-    // Drop any open items that no longer exist
-    if (!isControlled) {
-      setInternalOpenItems((prev) => prev.filter((id) => items.some((item) => item.id === id)))
-    }
-  }, [items, isControlled])
-
+  // Open items that no longer exist are dropped on read
   const openItems = isControlled
     ? items.filter((item) => item.open).map((item) => item.id)
-    : internalOpenItems
+    : internalOpenItems.filter((id) => items.some((item) => item.id === id))
 
   const handleOpenItemsChange = (nextOpenItems: string[]) => {
     const unique = Array.from(new Set(nextOpenItems)).filter((id) =>

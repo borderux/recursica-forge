@@ -35,7 +35,7 @@ import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { Switch } from '../../components/adapters/Switch'
 import { Button } from '../../components/adapters/Button'
-import { useDebugMode } from '../preview/PreviewPage'
+import { useDebugMode } from '../preview/DebugModeContext'
 import type { ComponentName } from '../../components/registry/types'
 import './ComponentToolbar.css'
 import { layerProperty, layerText } from '../../core/css/cssVarBuilder'
@@ -162,9 +162,13 @@ export default function ComponentToolbar({
   const hasStates = !!activeStatesObj
 
   // Reset tab to base if component or state support changes
-  useEffect(() => {
+  const [prevComponentName, setPrevComponentName] = useState(componentName)
+  const [prevHasStates, setPrevHasStates] = useState(hasStates)
+  if (componentName !== prevComponentName || hasStates !== prevHasStates) {
+    setPrevComponentName(componentName)
+    setPrevHasStates(hasStates)
     setActiveStateTab('base')
-  }, [componentName, hasStates])
+  }
 
   // Mirror the active interaction-state tab up to the parent so the live preview can reflect it.
   useEffect(() => {

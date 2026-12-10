@@ -63,11 +63,11 @@ export default function Modal({
   const [isScrollable, setIsScrollable] = useState(false)
 
   // Synchronize dragPos with position prop
-  useEffect(() => {
-    if (position && !isDragging) {
-      setDragPos(position)
-    }
-  }, [position, isDragging])
+  const [prevSync, setPrevSync] = useState({ position, isDragging })
+  if (position !== prevSync.position || isDragging !== prevSync.isDragging) {
+    setPrevSync({ position, isDragging })
+    if (position && !isDragging) setDragPos(position)
+  }
 
   // Detect whether the body content overflows (i.e. the modal scrolls) and
   // toggle the scroll dividers accordingly.

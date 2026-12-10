@@ -52,7 +52,7 @@ export default function ColorTokenPicker() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [targetVar, setTargetVar] = useState<string | null>(null)
   const [additionalTargetVars, setAdditionalTargetVars] = useState<string[]>([])
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>({})
+  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const [cssVarUpdateTrigger, setCssVarUpdateTrigger] = useState(0)
 
   // Close picker when mode changes
@@ -68,17 +68,15 @@ export default function ColorTokenPicker() {
 
   // Close picker on route navigation
   const location = useLocation()
-  useEffect(() => {
+  const [prevPathname, setPrevPathname] = useState(location.pathname)
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname)
     setAnchor(null)
     setTargetVar(null)
     setAdditionalTargetVars([])
-  }, [location.pathname])
+  }
 
   useEffect(() => {
-    try {
-      const names = getAllFamilyNames()
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch {}
     const onNames = (ev: Event) => {
       try {
         const detail: any = (ev as CustomEvent).detail
@@ -206,12 +204,18 @@ export default function ColorTokenPicker() {
   }, [tokensJson])
 
   // Handle opening from global function
-  ;(window as any).openPicker = (el: HTMLElement, cssVar: string, additionalCssVars?: string[]) => {
-    window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
-    setAnchor(el)
-    setTargetVar(cssVar)
-    setAdditionalTargetVars(additionalCssVars ?? [])
-  }
+  useEffect(() => {
+    ;(window as any).openPicker = (
+      el: HTMLElement,
+      cssVar: string,
+      additionalCssVars?: string[],
+    ) => {
+      window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
+      setAnchor(el)
+      setTargetVar(cssVar)
+      setAdditionalTargetVars(additionalCssVars ?? [])
+    }
+  }, [])
 
   // Helper: Build CSS variable name for a color token (matches varsStore format)
   // Always uses scale key (e.g., scale-01) instead of alias (e.g., cornflower)
@@ -581,7 +585,7 @@ export default function ColorTokenPicker() {
 
       const finalTokenValue = overrideValue ?? tokenValue
 
-      let tokenHex: string | null = null
+      let tokenHex: string | null
 
       if (typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)) {
         tokenHex = tokenValue

@@ -5,7 +5,7 @@
  * Uses Menu component from @mantine/core.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useId } from 'react'
 import { Menu, UnstyledButton, Group, Text } from '@mantine/core'
 import type { DropdownProps as AdapterDropdownProps } from '../dispatch/Dropdown'
 import {
@@ -59,7 +59,8 @@ export default function Dropdown({
   const [opened, setOpened] = useState(false)
 
   // Generate unique ID if not provided
-  const uniqueId = id || `dropdown-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `dropdown-${generatedId}`
 
   // Determine effective state
   const effectiveState = state

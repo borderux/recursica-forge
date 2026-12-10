@@ -133,13 +133,11 @@ export default function Label({
 
   // Get CSS variable for size-based width based on layout and size variants
   // Width is nested: variants.layouts.{layout}.variants.sizes.{size}.properties.width
-  let widthVar: string | undefined
-
   // Use provided size or default to 'default' if not provided
   const effectiveSize = size || 'default'
 
   // Get width from nested variant structure
-  widthVar = buildComponentCssVarPath(
+  const widthVar = buildComponentCssVarPath(
     'Label',
     'variants',
     'layouts',
@@ -301,7 +299,7 @@ export default function Label({
   ])
 
   // Build layout styles using the CSS variables declared above
-  let layoutStyles: Record<string, string> = {}
+  const layoutStyles: Record<string, string> = {}
 
   if (layout === 'stacked') {
     layoutStyles.paddingBottom = `var(${bottomPaddingVar})`

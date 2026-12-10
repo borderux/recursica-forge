@@ -23,3 +23,12 @@ export type CardProps = {
   /** Whether the card has section dividers */
   withDividers?: boolean
 } & LibrarySpecificProps
+
+/** The four layers available in the system */
+const LAYERS: ComponentLayer[] = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
+
+/** Given a container layer, return the next layer up (capped at layer-3) */
+export function getCardElevationLayer(containerLayer: ComponentLayer): ComponentLayer {
+  const idx = LAYERS.indexOf(containerLayer)
+  return LAYERS[Math.min(idx + 1, LAYERS.length - 1)]
+}
