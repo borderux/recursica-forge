@@ -4,7 +4,7 @@
  * Mantine-specific MenuItem component that uses CSS variables for theming.
  */
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { MenuItemProps as AdapterMenuItemProps } from '../dispatch/MenuItem'
 import {
@@ -13,6 +13,7 @@ import {
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './MenuItem.css'
 
 export default function MenuItem({
@@ -35,13 +36,7 @@ export default function MenuItem({
   mantine,
   ...props
 }: AdapterMenuItemProps) {
-  const [, forceUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleUpdate = () => forceUpdate((prev) => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
+  useCssVarsRevision()
 
   // The built-in selection-states are `selected` / `unselected`. Any other value is a CUSTOM
   // selection-state created in the editor; it reuses the "selected/active" visual slot but sources

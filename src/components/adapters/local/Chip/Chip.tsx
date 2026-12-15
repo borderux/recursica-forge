@@ -5,11 +5,10 @@
  * Note: Mantine doesn't have a native Chip component, so we use Badge as the base.
  */
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { ActionIcon } from '@mantine/core'
 import type { ChipProps as AdapterChipProps } from '../dispatch/Chip'
 import {
-  buildVariantColorCssVar,
   getComponentLevelCssVar,
   getComponentTextCssVar,
   buildComponentCssVarPath,
@@ -35,81 +34,6 @@ export default function Chip({
   ...props
 }: AdapterChipProps) {
   const { mode } = useThemeMode()
-
-  // Force re-render when CSS vars change (needed for Mantine to pick up CSS var changes)
-  const [, setUpdateKey] = useState(0)
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  useEffect(() => {
-    // Get text CSS variables for reactive updates
-    const fontFamilyVar = getComponentTextCssVar('Chip', 'text', 'font-family')
-    const fontSizeVar = getComponentTextCssVar('Chip', 'text', 'font-size')
-    const fontWeightVar = getComponentTextCssVar('Chip', 'text', 'font-weight')
-    const letterSpacingVar = getComponentTextCssVar('Chip', 'text', 'letter-spacing')
-    const lineHeightVar = getComponentTextCssVar('Chip', 'text', 'line-height')
-    const textDecorationVar = getComponentTextCssVar('Chip', 'text', 'text-decoration')
-    const textTransformVar = getComponentTextCssVar('Chip', 'text', 'text-transform')
-    const fontStyleVar = getComponentTextCssVar('Chip', 'text', 'font-style')
-
-    const textCssVars = [
-      fontFamilyVar,
-      fontSizeVar,
-      fontWeightVar,
-      letterSpacingVar,
-      lineHeightVar,
-      textDecorationVar,
-      textTransformVar,
-      fontStyleVar,
-    ]
-
-    // Get color CSS variables for reactive updates
-    const chipColorVarForListener = buildVariantColorCssVar('Chip', variant, 'text-color', layer)
-    const chipBgForListener = buildVariantColorCssVar('Chip', variant, 'background-color', layer)
-    const chipBorderForListener = buildVariantColorCssVar('Chip', variant, 'border-color', layer)
-    const chipIconColorVarForListener = buildVariantColorCssVar(
-      'Chip',
-      variant,
-      'leading-icon-color',
-      layer,
-    )
-
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Re-render if chip CSS vars were updated, or if text CSS vars were updated, or if color vars were updated
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => v.includes('chip') || v.includes('components-chip')) ||
-        updatedVars.some((cssVar: string) => textCssVars.includes(cssVar)) ||
-        updatedVars.includes(chipColorVarForListener) ||
-        updatedVars.includes(chipIconColorVarForListener) ||
-        updatedVars.includes(chipBgForListener) ||
-        updatedVars.includes(chipBorderForListener)
-
-      if (shouldUpdate) {
-        setUpdateKey((prev) => prev + 1)
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      setUpdateKey((prev) => prev + 1)
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [variant, layer])
 
   // Colors now live under variants.selection-states.<sel>[.variants.states.error].properties.colors.
   // The legacy `variant` values map: unselected/selected → base of that selection; error/error-selected

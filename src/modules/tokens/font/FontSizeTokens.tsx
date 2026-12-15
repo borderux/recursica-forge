@@ -1,7 +1,9 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
+
+const order = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'] as const
 
 type FontSizeTokensProps = {
   autoScale?: boolean
@@ -9,16 +11,6 @@ type FontSizeTokensProps = {
 
 export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProps) {
   const { tokens: tokensJson, updateToken } = useVars()
-  const [updateKey, setUpdateKey] = useState(0)
-
-  // Listen for CSS variable updates to force re-render of type samples
-  useEffect(() => {
-    const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
-    }
-  }, [])
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
@@ -40,7 +32,6 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     return list
   }, [tokensJson])
 
-  const order = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'] as const
   const defaultIdx = order.indexOf('md')
 
   const items = useMemo(() => {
@@ -160,7 +151,6 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
               {label}
             </label>
             <div
-              key={`sample-${it.name}-${updateKey}`}
               style={{
                 fontFamily: 'var(--recursica_brand_fonts_primary)',
                 fontSize: `var(${fontSizeVar})`,

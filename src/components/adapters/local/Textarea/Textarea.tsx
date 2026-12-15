@@ -6,14 +6,14 @@
  * Cloned from TextField, adapted for multi-line text input (no icons).
  */
 
-import React, { useState, useEffect, useMemo, useId } from 'react'
+import React, { useMemo, useId } from 'react'
 import type { TextareaProps as AdapterTextareaProps } from '../dispatch/Textarea'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVar } from '../../../hooks/useCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -168,103 +168,9 @@ export default function Textarea({
   const valueTextTransformVar = getComponentTextCssVar('Textarea', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('Textarea', 'text', 'font-style')
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
   // Read rows from CSS variable
-  const [rows, setRows] = useState<number>(() => {
-    const val = readCssVar(rowsVar)
-    return val ? parseInt(val, 10) || 4 : 4
-  })
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      valueFontSizeVar,
-      valueFontFamilyVar,
-      valueFontWeightVar,
-      valueLetterSpacingVar,
-      valueLineHeightVar,
-      valueTextDecorationVar,
-      valueTextTransformVar,
-      valueFontStyleVar,
-    ]
-
-    const dimensionCssVars = [
-      borderSizeVar,
-      borderRadiusVar,
-      horizontalPaddingVar,
-      verticalPaddingVar,
-      maxWidthVar,
-      minWidthVar,
-      placeholderOpacityVar,
-      rowsVar,
-    ]
-
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => {
-          return [...textCssVars, ...dimensionCssVars].some((tv) => {
-            const tvWithoutPrefix = tv.replace('--', '')
-            return (
-              v === tv ||
-              v.includes(tvWithoutPrefix) ||
-              tvWithoutPrefix.includes(v.replace('--', ''))
-            )
-          })
-        })
-      ) {
-        setTextVarsUpdate((prev) => prev + 1)
-        // Re-read rows
-        const val = readCssVar(rowsVar)
-        if (val) {
-          const parsed = parseInt(val, 10)
-          if (!isNaN(parsed)) setRows(parsed)
-        }
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-
-    // Also watch for direct CSS variable changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-      const val = readCssVar(rowsVar)
-      if (val) {
-        const parsed = parseInt(val, 10)
-        if (!isNaN(parsed)) setRows(parsed)
-      }
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [
-    valueFontSizeVar,
-    valueFontFamilyVar,
-    valueFontWeightVar,
-    valueLetterSpacingVar,
-    valueLineHeightVar,
-    valueTextDecorationVar,
-    valueTextTransformVar,
-    valueFontStyleVar,
-    borderSizeVar,
-    borderRadiusVar,
-    horizontalPaddingVar,
-    verticalPaddingVar,
-    maxWidthVar,
-    minWidthVar,
-    placeholderOpacityVar,
-    rowsVar,
-    textVar,
-  ])
+  const rowsValue = useCssVar(rowsVar)
+  const rows = rowsValue ? parseInt(rowsValue, 10) || 4 : 4
 
   // Render Label component if provided
   const labelElement = label ? (

@@ -36,9 +36,9 @@ export default React.forwardRef<any, StepperProps>(function Stepper(
       {...mantine}
       ref={ref}
     >
-      {steps.map((step, index) => (
+      {steps.map((step) => (
         <MantineStepper.Step
-          key={index}
+          key={step.label}
           label={step.label}
           description={step.description}
           icon={step.icon}

@@ -6,7 +6,15 @@
  * Supports unified subcomponents: Tabs.List, Tabs.Tab, and Tabs.Panel.
  */
 
-import { Suspense, ReactNode, createContext, useContext, useState, useMemo } from 'react'
+import {
+  Suspense,
+  ReactNode,
+  createContext,
+  useContext,
+  useState,
+  useMemo,
+  useCallback,
+} from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { useUiKit, type UiKit } from '../../../../modules/uikit/UiKitContext'
 import type { LibrarySpecificProps } from '../../../registry/types'
@@ -54,14 +62,17 @@ export function Tabs({
   const [internalValue, setInternalValue] = useState(defaultValue)
   const activeValue = value !== undefined ? value : internalValue
 
-  const handleTabChange = (val: string | null) => {
-    if (value === undefined) {
-      setInternalValue(val ?? undefined)
-    }
-    if (onChange) {
-      onChange(val)
-    }
-  }
+  const handleTabChange = useCallback(
+    (val: string | null) => {
+      if (value === undefined) {
+        setInternalValue(val ?? undefined)
+      }
+      if (onChange) {
+        onChange(val)
+      }
+    },
+    [value, onChange],
+  )
 
   const contextValue = useMemo(
     () => ({
@@ -73,7 +84,7 @@ export function Tabs({
       kit,
       tabContentAlignment,
     }),
-    [activeValue, orientation, variant, layer, kit, tabContentAlignment],
+    [activeValue, handleTabChange, orientation, variant, layer, kit, tabContentAlignment],
   )
 
   const Component = useComponent('Tabs')

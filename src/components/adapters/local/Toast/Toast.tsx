@@ -5,7 +5,7 @@
  * Uses Mantine's Paper component as the base for toast styling.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React from 'react'
 import { Paper } from '@mantine/core'
 import type { ToastProps as AdapterToastProps } from '../dispatch/Toast'
 import {
@@ -20,6 +20,7 @@ import {
 } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Toast.css'
@@ -114,100 +115,11 @@ export default function Toast({
   const textTransformVar = getComponentTextCssVar('Toast', 'text', 'text-transform')
   const textFontStyleVar = getComponentTextCssVar('Toast', 'text', 'font-style')
 
-  // Reactivity for text style CSS variables
-  const [, setTextVarsUpdate] = useState(0)
-  useEffect(() => {
-    const textCssVars = [
-      textFontFamilyVar,
-      textFontSizeVar,
-      textFontWeightVar,
-      textLetterSpacingVar,
-      textLineHeightVar,
-      textDecorationVar,
-      textTransformVar,
-      textFontStyleVar,
-    ].filter(Boolean) as string[]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      const shouldUpdate =
-        updatedVars.length === 0 || updatedVars.some((v: string) => textCssVars.includes(v))
-
-      if (shouldUpdate) {
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    textFontFamilyVar,
-    textFontSizeVar,
-    textFontWeightVar,
-    textLetterSpacingVar,
-    textLineHeightVar,
-    textDecorationVar,
-    textTransformVar,
-    textFontStyleVar,
-  ])
-
   // Read elevation CSS variable and extract mode from it (reactive)
-  const elevationVar = useMemo(() => {
-    return buildComponentCssVarPath('Toast', 'properties', 'elevation', mode)
-  }, [mode])
-
-  const [elevationFromVar, setElevationFromVar] = useState(() => readElevation(elevationVar))
-  const [elevationModeFromVar, setElevationModeFromVar] = useState(() =>
-    readElevationMode(elevationVar),
-  )
-
-  // Re-read elevation when elevationVar changes
-  const [prevElevationVar, setPrevElevationVar] = useState(elevationVar)
-  if (elevationVar !== prevElevationVar) {
-    setPrevElevationVar(elevationVar)
-    setElevationFromVar(readElevation(elevationVar))
-    setElevationModeFromVar(readElevationMode(elevationVar))
-  }
-
-  // Listen for CSS variable updates
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
-        setElevationFromVar(readElevation(elevationVar))
-        setElevationModeFromVar(readElevationMode(elevationVar))
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setElevationFromVar(readElevation(elevationVar))
-      setElevationModeFromVar(readElevationMode(elevationVar))
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar])
+  useCssVarsRevision()
+  const elevationVar = buildComponentCssVarPath('Toast', 'properties', 'elevation', mode)
+  const elevationFromVar = readElevation(elevationVar)
+  const elevationModeFromVar = readElevationMode(elevationVar)
 
   const elevationModeToUse = elevationModeFromVar ?? mode
 

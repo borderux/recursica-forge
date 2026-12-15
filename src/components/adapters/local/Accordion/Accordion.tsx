@@ -2,7 +2,7 @@
  * Mantine Accordion Implementation
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Accordion as MantineAccordion } from '@mantine/core'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import type { AccordionProps as AdapterAccordionProps } from '../dispatch/Accordion'
@@ -14,6 +14,7 @@ import {
 } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Accordion.css'
 
 export default function Accordion({
@@ -35,6 +36,7 @@ export default function Accordion({
   onItemToggle: (id: string, open: boolean) => void
 }) {
   const { mode } = useThemeMode()
+  useCssVarsRevision()
 
   // Container properties (Accordion)
   const containerBgVar = buildComponentCssVarPath(
@@ -68,95 +70,8 @@ export default function Accordion({
 
   // Elevation - reactive pattern for toolbar control
   const elevationVar = getComponentLevelCssVar('Accordion', 'elevation')
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    if (!elevationVar) return undefined
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // State to force re-render when container CSS variables change
-  const [, setContainerVarsUpdate] = useState(0)
-
-  useEffect(() => {
-    if (!elevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationVar)
-      setElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar])
-
-  // Listen for container CSS variable updates
-  useEffect(() => {
-    const containerCssVars = [
-      containerBgVar,
-      containerBorderVar,
-      containerBorderSizeVar,
-      containerBorderRadiusVar,
-      containerPaddingVar,
-      containerMinWidthVar,
-      containerMaxWidthVar,
-      itemGapVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some((cssVar: string) => containerCssVars.includes(cssVar))
-      if (shouldUpdate) {
-        setContainerVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setContainerVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    containerBgVar,
-    containerBorderVar,
-    containerBorderSizeVar,
-    containerBorderRadiusVar,
-    containerPaddingVar,
-    containerMinWidthVar,
-    containerMaxWidthVar,
-    itemGapVar,
-  ])
+  const elevationValue = readCssVar(elevationVar)
+  const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
   const elevationBoxShadow =
@@ -270,41 +185,10 @@ export default function Accordion({
 
   // Item elevation - reactive pattern for toolbar control
   const itemElevationVar = getComponentLevelCssVar('AccordionItem', 'elevation')
-  const [itemElevationFromVar, setItemElevationFromVar] = useState<string | undefined>(() => {
-    if (!itemElevationVar) return undefined
-    const value = readCssVar(itemElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!itemElevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(itemElevationVar)) {
-        const value = readCssVar(itemElevationVar)
-        setItemElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(itemElevationVar)
-      setItemElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [itemElevationVar])
+  const itemElevationValue = readCssVar(itemElevationVar)
+  const itemElevationFromVar = itemElevationValue
+    ? parseElevationValue(itemElevationValue)
+    : undefined
 
   const itemElevationBoxShadow =
     itemElevationFromVar && itemElevationFromVar !== 'elevation-0'
@@ -313,41 +197,10 @@ export default function Accordion({
 
   // Content elevation - reactive pattern for toolbar control
   const contentElevationVar = getComponentLevelCssVar('AccordionContent', 'elevation')
-  const [contentElevationFromVar, setContentElevationFromVar] = useState<string | undefined>(() => {
-    if (!contentElevationVar) return undefined
-    const value = readCssVar(contentElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!contentElevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(contentElevationVar)) {
-        const value = readCssVar(contentElevationVar)
-        setContentElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(contentElevationVar)
-      setContentElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [contentElevationVar])
+  const contentElevationValue = readCssVar(contentElevationVar)
+  const contentElevationFromVar = contentElevationValue
+    ? parseElevationValue(contentElevationValue)
+    : undefined
 
   const contentElevationBoxShadow =
     contentElevationFromVar && contentElevationFromVar !== 'elevation-0'
@@ -356,34 +209,10 @@ export default function Accordion({
 
   // Header elevation - reactive pattern for toolbar control
   const headerElevationVar = getComponentLevelCssVar('AccordionHeader', 'elevation')
-  const [headerElevationFromVar, setHeaderElevationFromVar] = useState<string | undefined>(() => {
-    if (!headerElevationVar) return undefined
-    const value = readCssVar(headerElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!headerElevationVar) return
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(headerElevationVar)) {
-        const value = readCssVar(headerElevationVar)
-        setHeaderElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(headerElevationVar)
-      setHeaderElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [headerElevationVar])
+  const headerElevationValue = readCssVar(headerElevationVar)
+  const headerElevationFromVar = headerElevationValue
+    ? parseElevationValue(headerElevationValue)
+    : undefined
 
   const headerElevationBoxShadow =
     headerElevationFromVar && headerElevationFromVar !== 'elevation-0'
@@ -426,12 +255,8 @@ export default function Accordion({
   )
   const contentFontStyleVar = getComponentTextCssVar('AccordionContent', 'text', 'font-style')
 
-  // State to force re-renders when text CSS variables change
-  const [textVarsUpdate, setTextVarsUpdate] = useState(0)
-
   // Read resolved CSS variable values for use in Mantine's styles prop
   // Mantine's styles prop may not resolve CSS variables properly, so we use resolved values
-  // These are recalculated on every render when textVarsUpdate changes
   const headerFontWeight = readCssVarResolved(headerFontWeightVar) || '400'
   const headerFontFamily = readCssVarResolved(headerFontFamilyVar) || undefined
   const headerFontSize = readCssVarResolved(headerFontSizeVar) || undefined
@@ -441,79 +266,8 @@ export default function Accordion({
   const headerTextDecoration = readCssVarResolved(headerTextDecorationVar) || undefined
   const headerTextTransform = readCssVarResolved(headerTextTransformVar) || undefined
 
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      headerFontFamilyVar,
-      headerFontSizeVar,
-      headerFontWeightVar,
-      headerLetterSpacingVar,
-      headerLineHeightVar,
-      headerTextDecorationVar,
-      headerTextTransformVar,
-      headerFontStyleVar,
-      contentFontFamilyVar,
-      contentFontSizeVar,
-      contentFontWeightVar,
-      contentLetterSpacingVar,
-      contentLineHeightVar,
-      contentTextDecorationVar,
-      contentTextTransformVar,
-      contentFontStyleVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    headerFontFamilyVar,
-    headerFontSizeVar,
-    headerFontWeightVar,
-    headerLetterSpacingVar,
-    headerLineHeightVar,
-    headerTextDecorationVar,
-    headerTextTransformVar,
-    headerFontStyleVar,
-    contentFontFamilyVar,
-    contentFontSizeVar,
-    contentFontWeightVar,
-    contentLetterSpacingVar,
-    contentLineHeightVar,
-    contentTextDecorationVar,
-    contentTextTransformVar,
-    contentFontStyleVar,
-  ])
-
   const value = allowMultiple ? openItems : openItems[0] || null
 
-  // Memoize styles object to ensure it's recreated when textVarsUpdate changes
   const mantineStyles = useMemo(() => {
     const controlStyles = {
       border: 'none',
@@ -554,7 +308,6 @@ export default function Accordion({
       },
     }
   }, [
-    textVarsUpdate,
     headerFontWeight,
     headerFontFamily,
     headerFontSize,

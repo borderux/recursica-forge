@@ -5,13 +5,12 @@
  */
 
 import { Button as MantineButton } from '@mantine/core'
-import { useState, useEffect, useMemo, Children, isValidElement, cloneElement } from 'react'
 import type { ButtonProps as AdapterButtonProps } from '../dispatch/Button'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVarResolved } from '../../../../core/css/readCssVar'
-import { useCssVar } from '../../../hooks/useCssVar'
+import { useCssVar, useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Button.css'
 
 export default function Button({
@@ -305,8 +304,6 @@ export default function Button({
     'properties',
     'border-size',
   )
-  // Reactively read border-size to trigger re-renders when it changes
-  const borderSizeValueRaw = useCssVar(borderSizeVar, '1px')
 
   // Get elevation CSS variable (variant-specific property)
   const elevationVar = buildComponentCssVarPath(
@@ -349,119 +346,14 @@ export default function Button({
   const hoverElevationValueRaw = useCssVar(hoverElevationVar, 'elevation-0')
   const resolvedHoverElevation = hoverElevationValueRaw || 'elevation-0'
   // Resolve the border-size value to get actual pixel value (handles var() references)
-  const [borderSizeValue, setBorderSizeValue] = useState(() => {
-    const resolved = readCssVarResolved(borderSizeVar, 10, '1px')
-    if (resolved) {
-      const match = resolved.match(/^(-?\d+(?:\.\d+)?)px$/i)
-      if (match) return `${match[1]}px`
-      return resolved
-    }
-    return borderSizeValueRaw || '1px'
-  })
-
-  useEffect(() => {
-    const updateBorderSize = () => {
-      const resolved = readCssVarResolved(borderSizeVar, 10, '1px')
-      if (resolved) {
-        const match = resolved.match(/^(-?\d+(?:\.\d+)?)px$/i)
-        if (match) {
-          setBorderSizeValue(`${match[1]}px`)
-          return
-        }
-        setBorderSizeValue(resolved)
-        return
-      }
-      setBorderSizeValue(borderSizeValueRaw || '1px')
-    }
-
-    updateBorderSize()
-
-    // Listen for CSS variable updates
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(borderSizeVar)) {
-        updateBorderSize()
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes
-    const observer = new MutationObserver(() => {
-      updateBorderSize()
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [borderSizeVar, borderSizeValueRaw])
+  const borderSizeValue = readCssVarResolved(borderSizeVar, 10, '1px')
 
   // Reactively read background color to trigger re-renders when CSS variables change
   // This ensures --button-bg gets updated when toolbar changes CSS variables
   const bgColorValue = useCssVar(buttonBgVar, '')
 
-  // Reactively read height to trigger re-renders when CSS variables change
-  // This ensures --button-height gets updated when toolbar changes CSS variables
-  useCssVar(heightVar, '')
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      fontFamilyVar,
-      fontSizeVar,
-      fontWeightVar,
-      letterSpacingVar,
-      lineHeightVar,
-      textDecorationVar,
-      textTransformVar,
-      fontStyleVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdateText =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdateText) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    fontFamilyVar,
-    fontSizeVar,
-    fontWeightVar,
-    letterSpacingVar,
-    lineHeightVar,
-    textDecorationVar,
-    textTransformVar,
-    fontStyleVar,
-  ])
+  // Subscribe to CSS variable changes so the text, border, and colour values read in render stay current
+  useCssVarsRevision()
 
   // Merge library-specific props
   const mantineProps = {
@@ -636,55 +528,6 @@ export default function Button({
     ...props,
   }
 
-  // Filter out trailing icon from children when rightSection is present to prevent duplicates
-  const filteredChildren = useMemo(() => {
-    if (isIconOnly) {
-      return icon
-    }
-
-    // If rightSection is present, filter out elements with recursica-button-trailing-icon class
-    if (mantine?.rightSection && children) {
-      if (typeof children === 'string') {
-        // If children is a string, check if it contains the trailing icon element
-        // In this case, children is just "Button", so return as-is
-        return children
-      }
-
-      // Filter out any child elements with the trailing icon class
-      const filterTrailingIcon = (node: any): any => {
-        if (!node) return null
-
-        // If it's a React element with the trailing icon class, remove it
-        if (isValidElement(node)) {
-          const props = node.props as { className?: string; children?: React.ReactNode }
-          if (props?.className === 'recursica-button-trailing-icon') {
-            return null
-          }
-          // Recursively filter children
-          if (props?.children) {
-            const mapped = Children.map(props.children as React.ReactNode, filterTrailingIcon)
-            const filtered = mapped
-              ? mapped.filter(
-                  (item): item is React.ReactElement => item !== null && item !== undefined,
-                )
-              : []
-            return cloneElement(node, {}, ...filtered)
-          }
-        }
-
-        return node
-      }
-
-      const mapped = children ? Children.map(children as React.ReactNode, filterTrailingIcon) : null
-      const filtered = mapped
-        ? mapped.filter((item): item is React.ReactElement => item !== null && item !== undefined)
-        : []
-      return filtered.length > 0 ? filtered : (children ?? null)
-    }
-
-    return children
-  }, [children, mantine?.rightSection, isIconOnly, icon])
-
   // For icon-only buttons, render icon as children - CSS will handle centering
-  return <MantineButton {...mantineProps}>{filteredChildren}</MantineButton>
+  return <MantineButton {...mantineProps}>{isIconOnly ? icon : children}</MantineButton>
 }

@@ -109,6 +109,10 @@ function getIssueHref(issue: ComplianceIssue): string {
   return `${path}?${params.toString()}`
 }
 
+const THEME_TYPES = ['palette-on-tone', 'core-on-tone', 'layer-text', 'layer-interactive']
+
+const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+
 interface ThemeComplianceProps {
   issues: ComplianceIssue[]
   runScan: () => void
@@ -130,8 +134,6 @@ export function ThemeCompliance({ issues, runScan, applySuggestion }: ThemeCompl
   const ArrowRightIcon = iconNameToReactComponent('arrow-right')
   const ArrowUpIcon = iconNameToReactComponent('arrow-up')
   const ArrowDownIcon = iconNameToReactComponent('arrow-down')
-
-  const THEME_TYPES = ['palette-on-tone', 'core-on-tone', 'layer-text', 'layer-interactive']
 
   const groupedIssues = useMemo(() => {
     const groups: Record<string, ComplianceIssue[]> = {}
@@ -312,21 +314,6 @@ export function ThemeCompliance({ issues, runScan, applySuggestion }: ThemeCompl
     },
     [suggestFixedMap, runScan],
   )
-
-  const LEVELS = [
-    '000',
-    '050',
-    '100',
-    '200',
-    '300',
-    '400',
-    '500',
-    '600',
-    '700',
-    '800',
-    '900',
-    '1000',
-  ]
 
   const suggestableIssues = useMemo(() => {
     const set = new Set<string>()

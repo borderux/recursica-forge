@@ -123,7 +123,7 @@ export function EditFontVariantsModal({
     return combos
   }, [weights, styles])
 
-  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(new Set())
+  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(() => new Set())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>('')
 

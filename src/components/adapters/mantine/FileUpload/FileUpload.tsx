@@ -69,11 +69,11 @@ export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload
   // `files` prop only ever carries metadata, never the File itself, so this cache is the
   // only source of real File objects available to feed the real, file-object-shaped
   // `files` prop. See file header for the genuine limitation this implies.
-  const cache = useRef(new Map<string, File>())
+  const fileCacheRef = useRef(new Map<string, File>())
 
   const realFiles: RecursicaFileUploadItem[] = []
   for (const item of files) {
-    const file = cache.current.get(item.name)
+    const file = fileCacheRef.current.get(item.name)
     if (file) realFiles.push({ id: item.id, file })
     // else: Forge knows about this id but this wrapper never saw a real File for it
     // (e.g. seeded from outside) — it cannot be rendered by the real dropzone.
@@ -83,12 +83,12 @@ export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload
     <MantineFileUpload
       files={realFiles}
       onFilesAdded={(added) => {
-        for (const file of added) cache.current.set(file.name, file)
+        for (const file of added) fileCacheRef.current.set(file.name, file)
         onUpload?.(added)
       }}
       onFileRemove={(removedId) => {
         const removed = files.find((item) => item.id === removedId)
-        if (removed) cache.current.delete(removed.name)
+        if (removed) fileCacheRef.current.delete(removed.name)
         onRemove?.(removedId)
       }}
       label={label}

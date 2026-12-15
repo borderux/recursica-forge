@@ -46,7 +46,10 @@ import { createBugReport } from '../utils/bugReport'
 import { useCompliance } from '../../../core/compliance/ComplianceContext'
 import { randomizeAllVariables } from '../../../core/utils/randomizeVariables'
 import { RandomizeOptionsModal } from '../../../core/utils/RandomizeOptionsModal'
-import { getCssAuditAutoRun, setCssAuditAutoRun } from '../../../core/utils/cssAuditPreference'
+import {
+  getCssAuditAutoRun,
+  setCssAuditAutoRun as saveCssAuditAutoRun,
+} from '../../../core/utils/cssAuditPreference'
 
 import { useSaveReminder } from '../../../core/hooks/useSaveReminder'
 import { useVersionCheck } from '../../../core/hooks/useVersionCheck'
@@ -96,7 +99,7 @@ export default function MantineShell({
   const [resetTarget, setResetTarget] = useState<'imported' | 'original'>('imported')
   const [hasImportedFiles, setHasImportedFiles] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
-  const [cssAuditAutoRun, setCssAuditAutoRunState] = useState(() => getCssAuditAutoRun())
+  const [cssAuditAutoRun, setCssAuditAutoRun] = useState(() => getCssAuditAutoRun())
   const {
     handleExport,
     showSelectionModal,
@@ -502,8 +505,8 @@ export default function MantineShell({
                         <Switch
                           checked={cssAuditAutoRun}
                           onChange={(checked) => {
-                            setCssAuditAutoRunState(checked)
                             setCssAuditAutoRun(checked)
+                            saveCssAuditAutoRun(checked)
                             // Trigger audit immediately when enabled
                             if (checked) {
                               setTimeout(() => {

@@ -13,7 +13,8 @@
  * for edge-to-edge content areas.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense } from 'react'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { useComponent } from '../../../hooks/useComponent'
 import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { getLayerElevationBoxShadow } from '../../../utils/brandCssVars'
@@ -52,31 +53,8 @@ export function Card({
   const Component = useComponent('Card')
   const { mode } = useThemeMode()
 
-  // State to force re-renders when CSS variables change
-  const [layoutUpdateCounter, setLayoutUpdateCounter] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const handleCssVarUpdate = () => {
-      setLayoutUpdateCounter((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setLayoutUpdateCounter((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [])
+  // The elevation shadow below is read from CSS vars, so re-render when they change.
+  useCssVarsRevision()
 
   // Card uses the brand layer one level above its container
   const cardLayer = getCardElevationLayer(layer)
@@ -123,10 +101,9 @@ export function Card({
   return (
     <Suspense fallback={<div className={className} style={style} />}>
       <Component
-        key={`${mode}-${layoutUpdateCounter}`}
+        key={mode}
         title={title}
         footer={footer}
-        children={children}
         layer={layer}
         cardLayer={cardLayer}
         elevationBoxShadow={elevationBoxShadow}
@@ -135,7 +112,9 @@ export function Card({
         className={className}
         style={style}
         mantine={mantine}
-      />
+      >
+        {children}
+      </Component>
     </Suspense>
   )
 }

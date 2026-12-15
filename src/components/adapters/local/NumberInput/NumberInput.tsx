@@ -5,7 +5,7 @@
  * Uses native HTML elements since we're composing Label and AssistiveElement.
  */
 
-import React, { useState, useEffect, useMemo, useId } from 'react'
+import React, { useMemo, useId } from 'react'
 import type { NumberInputProps as AdapterNumberInputProps } from '../dispatch/NumberInput'
 import {
   buildComponentCssVarPath,
@@ -188,9 +188,6 @@ export default function NumberInput({
 
   // Placeholder uses the same text styles as value (no separate placeholder text props)
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
   // CRITICAL: Do NOT read CSS variable values here - use var() references directly in CSS.
   // The problem: When CSS variables aren't explicitly set, readCssVar() falls back to
   // computed styles which resolve through recursica_ui-kit.json defaults. Since both 'value' and
@@ -199,92 +196,6 @@ export default function NumberInput({
   // 1. Each CSS variable is independent
   // 2. When one is updated via toolbar, it doesn't affect the other
   // 3. CSS inheritance is prevented by using !important and high specificity selectors
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      valueFontSizeVar,
-      valueFontFamilyVar,
-      valueFontWeightVar,
-      valueLetterSpacingVar,
-      valueLineHeightVar,
-      valueTextDecorationVar,
-      valueTextTransformVar,
-      valueFontStyleVar,
-    ]
-
-    const dimensionCssVars = [
-      borderSizeVar,
-      borderRadiusVar,
-      minHeightVar,
-      horizontalPaddingVar,
-      verticalPaddingVar,
-      iconSizeVar,
-      iconTextGapVar,
-      maxWidthVar,
-      minWidthVar,
-      placeholderOpacityVar,
-    ]
-
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Re-render if text CSS vars or dimension vars were updated, or if no specific vars were mentioned (global update)
-      // Check for exact matches or if the updated var contains the var name (without -- prefix)
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => {
-          return [...textCssVars, ...dimensionCssVars].some((tv) => {
-            const tvWithoutPrefix = tv.replace('--', '')
-            return (
-              v === tv ||
-              v.includes(tvWithoutPrefix) ||
-              tvWithoutPrefix.includes(v.replace('--', ''))
-            )
-          })
-        })
-      ) {
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-
-    // Also watch for direct CSS variable changes using MutationObserver
-    // This is needed because UIKit variables (like placeholder vars) are filtered out from cssVarsUpdated events
-    const observer = new MutationObserver(() => {
-      // Force re-render when CSS variables change
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [
-    valueFontSizeVar,
-    valueFontFamilyVar,
-    valueFontWeightVar,
-    valueLetterSpacingVar,
-    valueLineHeightVar,
-    valueTextDecorationVar,
-    valueTextTransformVar,
-    valueFontStyleVar,
-    borderSizeVar,
-    borderRadiusVar,
-    minHeightVar,
-    horizontalPaddingVar,
-    verticalPaddingVar,
-    iconSizeVar,
-    iconTextGapVar,
-    maxWidthVar,
-    minWidthVar,
-    placeholderOpacityVar,
-    textVar,
-  ])
 
   // Use provided minWidth or fall back to CSS variable
   const effectiveMinWidth = minWidth !== undefined ? `${minWidth}px` : `var(${minWidthVar})`

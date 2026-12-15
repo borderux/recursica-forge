@@ -5,7 +5,7 @@
  * based on the current UI kit selection.
  */
 
-import React, { Suspense, useState, useEffect } from 'react'
+import React, { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { Button } from './Button'
 import { Tooltip } from './Tooltip'
@@ -115,10 +115,7 @@ export function Label({
   )
   const optionalTextOpacityVar = getComponentLevelCssVar('Label', 'optional-text-opacity')
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Get CSS variable for size-based width based on layout and size variants (moved up to use in listener)
+  // Get CSS variable for size-based width based on layout and size variants
   // Width is nested: variants.layouts.{layout}.variants.sizes.{size}.properties.width
   const effectiveSize = size || 'default'
   const widthVar = buildComponentCssVarPath(
@@ -134,91 +131,6 @@ export function Label({
   )
   const labelWidthVar = getComponentLevelCssVar('Label', 'label-width')
   const effectiveWidthVar = widthVar || labelWidthVar
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      labelFontSizeVar,
-      labelFontFamilyVar,
-      labelFontWeightVar,
-      labelLetterSpacingVar,
-      labelLineHeightVar,
-      labelTextDecorationVar,
-      labelTextTransformVar,
-      labelFontStyleVar,
-      optionalFontSizeVar,
-      optionalFontFamilyVar,
-      optionalFontWeightVar,
-      optionalLetterSpacingVar,
-      optionalLineHeightVar,
-      optionalTextDecorationVar,
-      optionalTextTransformVar,
-      optionalTextOpacityVar,
-    ]
-
-    // Include width CSS vars in the update check
-    const widthCssVars = effectiveWidthVar
-      ? [effectiveWidthVar, widthVar, labelWidthVar].filter(Boolean)
-      : []
-    const allCssVars = [...textCssVars, ...widthCssVars]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      // Update if any text or width CSS var was updated
-      const shouldUpdate =
-        !detail?.cssVars ||
-        detail.cssVars.some(
-          (cssVar: string) =>
-            allCssVars.includes(cssVar) ||
-            cssVar.includes('label') ||
-            cssVar.includes('components-label'),
-        )
-
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text and width vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    labelFontSizeVar,
-    labelFontFamilyVar,
-    labelFontWeightVar,
-    labelLetterSpacingVar,
-    labelLineHeightVar,
-    labelTextDecorationVar,
-    labelTextTransformVar,
-    labelFontStyleVar,
-    optionalFontSizeVar,
-    optionalFontFamilyVar,
-    optionalFontWeightVar,
-    optionalLetterSpacingVar,
-    optionalLineHeightVar,
-    optionalTextDecorationVar,
-    optionalTextTransformVar,
-    optionalTextOpacityVar,
-    effectiveWidthVar,
-    widthVar,
-    labelWidthVar,
-    effectiveSize,
-    layout,
-  ])
 
   // Determine variant based on required prop if not explicitly set
   const styleVariant = variant === 'default' && required ? 'required' : variant

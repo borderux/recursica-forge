@@ -249,7 +249,7 @@ export function SuggestTonesModal({ issue, isOpen, onClose, onApply }: SuggestTo
               const onToneHex = tone.onToneColor === 'low-contrast' ? '#ffffff' : '#000000'
 
               return (
-                <div key={`${tone.hex}-${idx}`}>
+                <div key={tone.label}>
                   {showDividerBefore && (
                     <div
                       className="suggest-tones__divider"

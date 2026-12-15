@@ -49,12 +49,13 @@ export default React.forwardRef<any, AvatarProps>(function Avatar(
       src={src}
       alt={alt}
       icon={isIconContent ? fallback : undefined}
-      children={isIconContent ? undefined : fallback}
       variant={resolveAvatarVariant(colorVariant)}
       size={sizeVariant}
       {...mantine}
       ref={ref}
-    />
+    >
+      {isIconContent ? undefined : fallback}
+    </MantineAvatar>
   )
 })
 

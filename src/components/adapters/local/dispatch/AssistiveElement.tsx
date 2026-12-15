@@ -6,8 +6,9 @@
  * Used for help text and error text in forms.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
@@ -51,70 +52,13 @@ export function AssistiveElement({
   const textTextTransformVar = getComponentTextCssVar('AssistiveElement', 'text', 'text-transform')
   const textFontStyleVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-style')
 
-  // Get CSS variables for size (needed before useEffect)
+  // Get CSS variables for size
   const iconSizeVar = getComponentLevelCssVar('AssistiveElement', 'icon-size')
   const iconTextGapVar = getComponentLevelCssVar('AssistiveElement', 'icon-text-gap')
   const topMarginVar = getComponentLevelCssVar('AssistiveElement', 'top-margin')
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      textFontSizeVar,
-      textFontFamilyVar,
-      textFontWeightVar,
-      textLetterSpacingVar,
-      textLineHeightVar,
-      textTextDecorationVar,
-      textTextTransformVar,
-      textFontStyleVar,
-    ]
-    const sizeCssVars = [iconTextGapVar, iconSizeVar, topMarginVar]
-    const allCssVars = [...textCssVars, ...sizeCssVars]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      // Update if any text or size CSS var was updated
-      const shouldUpdate =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => allCssVars.includes(cssVar))
-
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text and size vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    textFontSizeVar,
-    textFontFamilyVar,
-    textFontWeightVar,
-    textLetterSpacingVar,
-    textLineHeightVar,
-    textTextDecorationVar,
-    textTextTransformVar,
-    textFontStyleVar,
-    iconTextGapVar,
-    iconSizeVar,
-    topMarginVar,
-  ])
+  // Re-render when the text CSS variables read below change
+  useCssVarsRevision()
 
   // Get CSS variables for colors (variant-specific)
   const textColorVar = buildComponentCssVarPath(

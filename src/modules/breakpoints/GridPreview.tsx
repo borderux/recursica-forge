@@ -43,9 +43,12 @@ export default function GridPreview({ grid, styles, scale, themeJson, mode, stan
   const margin = pxOf(grid.margin, 24)
   const cols = Math.max(2, Math.min(24, grid.columns))
   // Fall back to whatever styles the brand has, in case it renamed or dropped the usual ones.
-  const samples = PREVIEW_COPY.map(
-    (row, i) => styles.find((st) => st.key === row.style) ?? styles[i],
-  ).filter(Boolean)
+  const samples = PREVIEW_COPY.flatMap((copy, i) => {
+    const style = styles.find((st) => st.key === copy.style) ?? styles[i]
+    return style ? [{ copy, style }] : []
+  })
+  // Grid column numbers, 1-based, which double as the column guides' keys and grid positions.
+  const columns = Array.from({ length: cols }, (_, c) => c + 1)
   const border = `var(${genericLayerProperty(1, 'border-color')})`
   const capped = grid.maxWidth != null || grid.minWidth != null
   const accent = 'var(--recursica_brand_palettes_core-colors_interactive_tone)'
@@ -72,44 +75,38 @@ export default function GridPreview({ grid, styles, scale, themeJson, mode, stan
       }}
     >
       <div style={{ display: 'grid', gap: rowGap }}>
-        {samples.map((s, r) => {
+        {samples.map(({ copy, style }) => {
+          const Tag = style.tag as any
           return (
             <div
-              key={r}
+              key={copy.style}
               style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: colGap }}
             >
               {/* Column guides sit behind the text so both read at once */}
-              {Array.from({ length: cols }).map((__, c) => (
+              {columns.map((column) => (
                 <div
-                  key={c}
+                  key={column}
                   style={{
                     background: accent,
                     opacity: 0.09,
                     borderRadius: 2,
                     minHeight: 8,
                     gridRow: 1,
-                    gridColumn: c + 1,
+                    gridColumn: column,
                   }}
                 />
               ))}
-              {s && (
-                <div style={{ gridRow: 1, gridColumn: '1 / -1', padding: '2px 0' }}>
-                  {(() => {
-                    const Tag = s.tag as any
-                    return (
-                      <Tag
-                        style={styleOf(s.prefix, {
-                          themeJson,
-                          breakpoint: grid.name,
-                          styleKey: s.key,
-                        })}
-                      >
-                        {PREVIEW_COPY[r].text}
-                      </Tag>
-                    )
-                  })()}
-                </div>
-              )}
+              <div style={{ gridRow: 1, gridColumn: '1 / -1', padding: '2px 0' }}>
+                <Tag
+                  style={styleOf(style.prefix, {
+                    themeJson,
+                    breakpoint: grid.name,
+                    styleKey: style.key,
+                  })}
+                >
+                  {copy.text}
+                </Tag>
+              </div>
             </div>
           )
         })}

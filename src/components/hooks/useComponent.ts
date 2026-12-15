@@ -145,5 +145,5 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
     }
 
     return Wrapper as unknown as React.ComponentType<T>
-  }, [kit, adapter, componentName])
+  }, [adapter, componentName])
 }

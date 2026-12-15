@@ -1,4 +1,3 @@
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 /**
  * TopBottomMarginToolbar Component
  *
@@ -23,8 +22,7 @@ export default function TopBottomMarginToolbar({
   selectedLayer,
 }: TopBottomMarginToolbarProps) {
   // Find ALL top-bottom-margin props (both stacked and side-by-side)
-  const { mode } = useThemeMode()
-  const structure = useMemo(() => parseComponentStructure(componentName), [componentName, mode])
+  const structure = useMemo(() => parseComponentStructure(componentName), [componentName])
 
   const topBottomMarginProps = useMemo(() => {
     const allMarginProps = structure.props.filter((p) => {

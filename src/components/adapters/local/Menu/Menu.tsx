@@ -117,26 +117,12 @@ export default function Menu({
     items[next].focus()
   }
 
-  // Interleave divider elements between children when configured
-  const childArray = React.Children.toArray(children)
-  const renderedChildren =
-    showDividers && childArray.length > 1
-      ? childArray.reduce<React.ReactNode[]>((acc, child, index) => {
-          acc.push(child)
-          if (index < childArray.length - 1) {
-            acc.push(
-              <div key={`divider-${index}`} className="mantine-menu-divider" aria-hidden="true" />,
-            )
-          }
-          return acc
-        }, [])
-      : children
-
   return (
     <div
       ref={menuRef}
       className={`mantine-menu ${className || ''}`}
       data-layer={layer}
+      data-dividers={showDividers || undefined}
       role="menu"
       onKeyDown={handleMenuKeyDown}
       style={
@@ -160,7 +146,7 @@ export default function Menu({
       {...mantine}
       {...props}
     >
-      {renderedChildren}
+      {children}
     </div>
   )
 }

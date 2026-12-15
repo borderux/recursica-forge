@@ -9,7 +9,7 @@
  *   - Button component for Cancel/Select actions
  */
 
-import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react'
+import React, { useState, useMemo, useCallback, useRef, useId } from 'react'
 import type { DatePickerProps as AdapterDatePickerProps } from '../dispatch/DatePicker'
 import {
   buildComponentCssVarPath,
@@ -26,7 +26,15 @@ import type { DropdownItem } from '../dispatch/Dropdown'
 import { Popover } from '../dispatch/Popover'
 import './DatePicker.css'
 
-const DAYS_OF_WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const DAYS_OF_WEEK = [
+  { name: 'Sunday', initial: 'S' },
+  { name: 'Monday', initial: 'M' },
+  { name: 'Tuesday', initial: 'T' },
+  { name: 'Wednesday', initial: 'W' },
+  { name: 'Thursday', initial: 'T' },
+  { name: 'Friday', initial: 'F' },
+  { name: 'Saturday', initial: 'S' },
+]
 
 const MONTH_NAMES = [
   'January',
@@ -58,16 +66,16 @@ function formatDate(date: Date | null | undefined): string {
  * Get the days to display in a calendar month grid.
  * Returns a 2D array of Date objects (6 rows × 7 columns).
  */
-function getCalendarDays(year: number, month: number): (Date | null)[][] {
+function getCalendarDays(year: number, month: number): Date[][] {
   const firstDay = new Date(year, month, 1)
   const startDayOfWeek = firstDay.getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
 
-  const rows: (Date | null)[][] = []
+  const rows: Date[][] = []
   let currentDay = 1 - startDayOfWeek
 
   for (let row = 0; row < 6; row++) {
-    const week: (Date | null)[] = []
+    const week: Date[] = []
     for (let col = 0; col < 7; col++) {
       const date = new Date(year, month, currentDay)
       week.push(date)
@@ -261,88 +269,6 @@ export default function DatePicker({
   const valueTextDecorationVar = getComponentTextCssVar('DatePicker', 'text', 'text-decoration')
   const valueTextTransformVar = getComponentTextCssVar('DatePicker', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('DatePicker', 'text', 'font-style')
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      valueFontSizeVar,
-      valueFontFamilyVar,
-      valueFontWeightVar,
-      valueLetterSpacingVar,
-      valueLineHeightVar,
-      valueTextDecorationVar,
-      valueTextTransformVar,
-      valueFontStyleVar,
-    ]
-
-    const dimensionCssVars = [
-      borderSizeVar,
-      borderRadiusVar,
-      minHeightVar,
-      horizontalPaddingVar,
-      verticalPaddingVar,
-      iconSizeVar,
-      iconTextGapVar,
-      widthVar,
-      placeholderOpacityVar,
-    ]
-
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => {
-          return [...textCssVars, ...dimensionCssVars].some((tv) => {
-            const tvWithoutPrefix = tv.replace('--', '')
-            return (
-              v === tv ||
-              v.includes(tvWithoutPrefix) ||
-              tvWithoutPrefix.includes(v.replace('--', ''))
-            )
-          })
-        })
-      ) {
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [
-    valueFontSizeVar,
-    valueFontFamilyVar,
-    valueFontWeightVar,
-    valueLetterSpacingVar,
-    valueLineHeightVar,
-    valueTextDecorationVar,
-    valueTextTransformVar,
-    valueFontStyleVar,
-    borderSizeVar,
-    borderRadiusVar,
-    minHeightVar,
-    horizontalPaddingVar,
-    verticalPaddingVar,
-    iconSizeVar,
-    iconTextGapVar,
-    widthVar,
-    placeholderOpacityVar,
-    textVar,
-  ])
 
   // Calendar icon
   const CalendarIcon = useMemo(() => iconNameToReactComponent('calendar'), [])
@@ -539,27 +465,27 @@ export default function DatePicker({
       >
         <thead>
           <tr>
-            {DAYS_OF_WEEK.map((day, i) => (
+            {DAYS_OF_WEEK.map((day) => (
               <th
-                key={i}
+                key={day.name}
+                abbr={day.name}
                 style={{ textAlign: 'center', opacity: `var(${textLowEmphasisVar}, 0.6)` }}
               >
-                {day}
+                {day.initial}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {calendarDays.map((week, rowIdx) => (
-            <tr key={rowIdx}>
-              {week.map((date, colIdx) => {
-                if (!date) return <td key={colIdx} />
+          {calendarDays.map((week) => (
+            <tr key={week[0].toDateString()}>
+              {week.map((date) => {
                 const isCurrentMonth = date.getMonth() === viewMonth
                 const isToday = isSameDay(date, today)
                 const isSelected = isSameDay(date, activePendingDate)
 
                 return (
-                  <td key={colIdx}>
+                  <td key={date.toDateString()}>
                     <Button
                       variant={isSelected ? 'solid' : 'text'}
                       size="small"

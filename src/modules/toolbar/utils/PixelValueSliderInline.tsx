@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
-import { readCssVar, readCssVarResolved, isVarInChain } from '../../../core/css/readCssVar'
+import { useCallback } from 'react'
+import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
@@ -17,43 +18,15 @@ export default function PixelValueSliderInline({
   minPixelValue = 0,
   maxPixelValue = 20,
 }: PixelValueSliderInlineProps) {
-  const [value, setValue] = useState(() => {
-    const currentValue = readCssVar(targetCssVar)
-    const resolvedValue = readCssVarResolved(targetCssVar)
-    const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-    return match
-      ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1])))
-      : minPixelValue
-  })
-
-  useEffect(() => {
-    const handleUpdate = (event?: Event) => {
-      if (event && event.type === 'cssVarsUpdated') {
-        const updatedVars = (event as CustomEvent).detail?.cssVars
-        if (updatedVars && Array.isArray(updatedVars)) {
-          const hasRelevantUpdate = isVarInChain(targetCssVar, updatedVars)
-          if (!hasRelevantUpdate) return
-        }
-      }
-
-      setTimeout(() => {
-        const currentValue = readCssVar(targetCssVar)
-        const resolvedValue = readCssVarResolved(targetCssVar)
-        const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-        if (match) {
-          setValue(Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1]))))
-        }
-      }, 0)
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate as EventListener)
-    window.addEventListener('cssVarsReset', handleUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate as EventListener)
-      window.removeEventListener('cssVarsReset', handleUpdate as EventListener)
-    }
-  }, [targetCssVar, minPixelValue, maxPixelValue])
+  useCssVarsRevision()
+  const valueMatch = (
+    readCssVarResolved(targetCssVar) ||
+    readCssVar(targetCssVar) ||
+    `${minPixelValue}px`
+  ).match(/^(-?\d+(?:\.\d+)?)px$/i)
+  const value = valueMatch
+    ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(valueMatch[1])))
+    : minPixelValue
 
   const updateCssVars = useCallback(
     (clampedValue: number) => {
@@ -71,7 +44,6 @@ export default function PixelValueSliderInline({
   const handleChange = (newValue: number | [number, number]) => {
     const numValue = typeof newValue === 'number' ? newValue : newValue[0]
     const clampedValue = Math.max(minPixelValue, Math.min(maxPixelValue, numValue))
-    setValue(clampedValue)
     document.documentElement.style.setProperty(targetCssVar, `${clampedValue}px`)
   }
 

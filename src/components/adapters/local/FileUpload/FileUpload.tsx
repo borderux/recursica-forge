@@ -4,7 +4,7 @@
  * Mantine-specific FileUpload component that uses CSS variables for theming.
  */
 
-import React, { useState, useEffect, useMemo, useId } from 'react'
+import React, { useMemo, useId } from 'react'
 import type { FileUploadProps as AdapterFileUploadProps } from '../dispatch/FileUpload'
 import {
   buildComponentCssVarPath,
@@ -116,14 +116,6 @@ export default function FileUpload({
   const textDecorationVar = getComponentTextCssVar('FileUpload', 'text', 'text-decoration')
   const textTransformVar = getComponentTextCssVar('FileUpload', 'text', 'text-transform')
   const fontStyleVar = getComponentTextCssVar('FileUpload', 'text', 'font-style')
-
-  // Listen for CSS variable updates
-  const [, setUpdate] = useState(0)
-  useEffect(() => {
-    const handleUpdate = () => setUpdate((prev) => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
 
   // Render Label
   const labelElement = label ? (

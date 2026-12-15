@@ -5,7 +5,7 @@
  * Uses native HTML elements for the field-like structure to match TextField consistency.
  */
 
-import React, { useState, useEffect, useMemo, useId } from 'react'
+import React, { useMemo, useId } from 'react'
 import type { FileInputProps as AdapterFileInputProps } from '../dispatch/FileInput'
 import {
   buildComponentCssVarPath,
@@ -182,14 +182,6 @@ export default function FileInput({
   const valueTextTransformVar = getComponentTextCssVar('FileInput', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('FileInput', 'text', 'font-style')
 
-  // Listen for CSS variable updates (trigger re-render)
-  const [, setUpdate] = useState(0)
-  useEffect(() => {
-    const handleUpdate = () => setUpdate((prev) => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
-
   // Render Label
   const labelElement = label ? (
     <Label
@@ -340,7 +332,7 @@ export default function FileInput({
         >
           {value.map((file, index) => (
             <Chip
-              key={`${file.name}-${index}`}
+              key={`${file.name}-${file.size}-${file.lastModified}`}
               variant="unselected"
               size="small"
               layer={layer}

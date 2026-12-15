@@ -94,12 +94,32 @@ export function GitHubExportModal({
     }
   }
 
-  const validateAndLoadUser = (authToken: string) =>
+  // Validate stored auth when the modal opens
+  useEffect(() => {
+    if (!show) return
+    const storedAuth = getStoredAuth()
+    if (!storedAuth) return
+    const authToken = storedAuth.accessToken
+
+    const loadRepositories = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const repos = await getUserRepositories(authToken)
+        const sorted = [...repos].sort((a, b) => a.full_name.localeCompare(b.full_name))
+        setRepositories([SANDBOX_ENTRY, ...sorted])
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load repositories')
+      } finally {
+        setLoading(false)
+      }
+    }
+
     getAuthenticatedUser(authToken)
       .then((userData) => {
         setUser(userData)
         setStep('repositories')
-        return loadRepositories(authToken)
+        return loadRepositories()
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Failed to validate token')
@@ -108,27 +128,6 @@ export function GitHubExportModal({
         setStep('auth')
       })
       .finally(() => setLoading(false))
-
-  const loadRepositories = async (authToken: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const repos = await getUserRepositories(authToken)
-      const sorted = [...repos].sort((a, b) => a.full_name.localeCompare(b.full_name))
-      setRepositories([SANDBOX_ENTRY, ...sorted])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load repositories')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Validate stored auth when the modal opens
-  useEffect(() => {
-    if (show) {
-      const storedAuth = getStoredAuth()
-      if (storedAuth) validateAndLoadUser(storedAuth.accessToken)
-    }
   }, [show])
 
   const handleAuthLogin = async () => {

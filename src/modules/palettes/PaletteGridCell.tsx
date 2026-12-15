@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { readCssVar, readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
@@ -12,6 +12,7 @@ import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBui
 import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 
 export type PaletteEmphasisCellProps = {
   toneCssVar: string
@@ -19,8 +20,6 @@ export type PaletteEmphasisCellProps = {
   emphasisCssVar: string
   isPrimary: boolean
   headerLevels: string[]
-  onMouseEnter: () => void
-  onMouseLeave: () => void
   onClick: () => void
   paletteKey?: string
   level?: string
@@ -35,8 +34,6 @@ export function PaletteEmphasisCell({
   onToneCssVar,
   emphasisCssVar,
   isPrimary,
-  onMouseEnter,
-  onMouseLeave,
   onClick,
   paletteKey,
   level,
@@ -46,7 +43,6 @@ export function PaletteEmphasisCell({
   isLast,
 }: PaletteEmphasisCellProps) {
   const [isHovered, setIsHovered] = useState(false)
-  const [updateTrigger, setUpdateTrigger] = useState(0)
   const [suggestOpen, setSuggestOpen] = useState(false)
   const cellRef = useRef<HTMLTableCellElement>(null)
   const { mode } = useThemeMode()
@@ -54,30 +50,20 @@ export function PaletteEmphasisCell({
   const AA = 4.5
   const { issues } = useCompliance()
 
-  // Listen for palette variable changes to force re-render
-  useEffect(() => {
-    const handler = () => {
-      setUpdateTrigger((prev) => prev + 1)
-    }
-    window.addEventListener('paletteVarsChanged', handler as any)
-    window.addEventListener('recheckAllPaletteOnTones', handler as any)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handler as any)
-      window.removeEventListener('recheckAllPaletteOnTones', handler as any)
-    }
-  }, [])
+  useCssVarsRevision()
+  const tokenIndex = useMemo(() => (tokens ? buildTokenIndex(tokens) : null), [tokens])
 
   // Check AA compliance with opacity consideration
-  // Check both high and low emphasis to determine if tone fails AA for either
-  const aaStatus = useMemo(() => {
-    if (!tokens || !paletteKey || !level) return null
+  // Check both high and low emphasis to determine if tone fails AA for either.
+  // Reads CSS vars, so it is computed every render.
+  const aaStatus = (() => {
+    if (!tokenIndex || !paletteKey || !level) return null
 
     const toneValue = readCssVar(toneCssVar)
     const onToneValue = readCssVar(onToneCssVar)
 
     if (!toneValue || !onToneValue) return null
 
-    const tokenIndex = buildTokenIndex(tokens)
     const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
     const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
 
@@ -153,7 +139,7 @@ export function PaletteEmphasisCell({
       currentHighPasses,
       currentLowPasses,
     }
-  }, [toneCssVar, onToneCssVar, emphasisCssVar, tokens, paletteKey, level, updateTrigger, mode])
+  })()
 
   // If THIS cell's emphasis level fails AA, show warning icon
   const shouldOpenColorPicker = aaStatus
@@ -236,18 +222,8 @@ export function PaletteEmphasisCell({
               ? undefined
               : `Set ${level} as default`
       }
-      onMouseEnter={() => {
-        setIsHovered(true)
-        if (!shouldOpenColorPicker) {
-          onMouseEnter()
-        }
-      }}
-      onMouseLeave={() => {
-        setIsHovered(false)
-        if (!shouldOpenColorPicker) {
-          onMouseLeave()
-        }
-      }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       ref={cellRef}
       onClick={(e) => {
         // Non-primary cells: block setting as default when the current on-tone fails AA

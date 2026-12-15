@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react'
+import React, { useState, useMemo, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { readCssVar, readCssVarNumber } from '../../core/css/readCssVar'
@@ -18,6 +18,7 @@ import {
   textEmphasis,
 } from '../../core/css/cssVarBuilder'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
 
@@ -32,37 +33,20 @@ function EmphasisCell({
   emphasisCssVar: string
 }) {
   const { tokens: tokensJson } = useVars()
-  const { mode } = useThemeMode()
-  const [refreshKey, setRefreshKey] = useState(0)
+  useCssVarsRevision()
   const cellRef = useRef<HTMLDivElement>(null)
   const AA = 4.5
+  const tokenIndex = useMemo(() => (tokensJson ? buildTokenIndex(tokensJson) : null), [tokensJson])
 
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    window.addEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    window.addEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-      window.removeEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-      window.removeEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-    }
-  }, [])
-
-  // Check AA compliance with opacity consideration
-  const aaStatus = useMemo(() => {
-    if (!tokensJson) return null
+  // Check AA compliance with opacity consideration (reads CSS vars, so computed every render)
+  const aaStatus = (() => {
+    if (!tokenIndex) return null
 
     const toneValue = readCssVar(toneCssVar)
     const onToneValue = readCssVar(onToneCssVar)
 
     if (!toneValue || !onToneValue) return null
 
-    const tokenIndex = buildTokenIndex(tokensJson)
     const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
     const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
 
@@ -95,7 +79,7 @@ function EmphasisCell({
       onToneHex,
       opacity,
     }
-  }, [toneCssVar, onToneCssVar, emphasisCssVar, tokensJson, refreshKey, mode])
+  })()
 
   const showAAWarning = aaStatus ? !aaStatus.passesAA : false
   const WarningIcon = iconNameToReactComponent('warning')
@@ -222,34 +206,20 @@ function InteractiveCell({
   interactiveCssVar: string
 }) {
   const { tokens: tokensJson } = useVars()
-  const [refreshKey, setRefreshKey] = useState(0)
+  useCssVarsRevision()
   const cellRef = useRef<HTMLDivElement>(null)
   const AA = 4.5
+  const tokenIndex = useMemo(() => (tokensJson ? buildTokenIndex(tokensJson) : null), [tokensJson])
 
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    window.addEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-      window.removeEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    }
-  }, [])
-
-  // Check AA compliance
-  const aaStatus = useMemo(() => {
-    if (!tokensJson) return null
+  // Check AA compliance (reads CSS vars, so computed every render)
+  const aaStatus = (() => {
+    if (!tokenIndex) return null
 
     const toneValue = readCssVar(toneCssVar)
     const interactiveValue = readCssVar(interactiveCssVar)
 
     if (!toneValue || !interactiveValue) return null
 
-    const tokenIndex = buildTokenIndex(tokensJson)
     const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
     const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex)
 
@@ -264,7 +234,7 @@ function InteractiveCell({
       toneHex,
       interactiveHex,
     }
-  }, [toneCssVar, interactiveCssVar, tokensJson, refreshKey])
+  })()
 
   const showAAWarning = aaStatus ? !aaStatus.passesAA : false
   const WarningIcon = iconNameToReactComponent('warning')
@@ -372,26 +342,7 @@ function InteractiveCell({
 export default function BaseColorsGrid() {
   const { mode } = useThemeMode()
   const modeLower = mode.toLowerCase()
-  const [refreshKey, setRefreshKey] = useState(0)
   const { theme: themeJson, setTheme } = useVars()
-
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    window.addEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    window.addEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-    window.addEventListener('cssVarsUpdated', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-      window.removeEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-      window.removeEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-      window.removeEventListener('cssVarsUpdated', handleVarsChanged)
-    }
-  }, [])
 
   const handleResetAll = () => {
     if (!themeJson || !setTheme) return
@@ -606,7 +557,7 @@ export default function BaseColorsGrid() {
 
           return (
             <div
-              key={`${color}-${refreshKey}`}
+              key={color}
               onClick={(e) => {
                 // Open scale picker for the base color tone
                 if ((window as any).openPicker) {

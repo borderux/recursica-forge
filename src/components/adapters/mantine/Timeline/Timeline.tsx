@@ -41,9 +41,9 @@ export default React.forwardRef<any, TimelineProps>(function Timeline(
 ) {
   return (
     <MantineTimeline ref={ref} active={active} align={align} {...mantine}>
-      {items.map((item, index) => (
+      {items.map((item) => (
         <MantineTimelineItem
-          key={index}
+          key={`${item.timestamp ?? ''}|${item.title}`}
           title={item.title}
           bullet={item.bullet}
           timestamp={item.timestamp}

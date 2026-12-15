@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
 import { Button } from '../../components/adapters/Button'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
 import {
@@ -22,6 +23,8 @@ export default function ElementsModalDemo() {
   const { mode } = useThemeMode()
   const { tokens: tokensJson, theme } = useVars()
   const modeLower = mode.toLowerCase()
+  // Re-render on CSS var changes so the dropdowns below reflect the current opacity vars
+  useCssVarsRevision()
 
   // Helper to persist an opacity token reference to the theme JSON (updates BOTH modes)
   const persistToThemeJson = (
@@ -29,46 +32,42 @@ export default function ElementsModalDemo() {
     tokenKey: string,
   ) => {
     if (!theme) return
-    try {
-      const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-      const modes = root?.modes || root
-      const newValue = `{tokens.opacities.${tokenKey}}`
+    const themeCopy = getVarsStore().getLatestThemeCopy()
+    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+    const modes = root?.modes || root
+    const newValue = `{tokens.opacities.${tokenKey}}`
 
-      // Update both modes
-      for (const mk of ['light', 'dark']) {
-        if (!modes[mk]) continue
-        if (path === 'text-emphasis-high') {
-          if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
-          const te = modes[mk]['text-emphasis']
-          if (te.high && typeof te.high === 'object' && '$value' in te.high) {
-            te.high.$value = newValue
-          } else {
-            te.high = { $type: 'number', $value: newValue }
-          }
-        } else if (path === 'text-emphasis-low') {
-          if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
-          const te = modes[mk]['text-emphasis']
-          if (te.low && typeof te.low === 'object' && '$value' in te.low) {
-            te.low.$value = newValue
-          } else {
-            te.low = { $type: 'number', $value: newValue }
-          }
-        } else if (path === 'state-disabled') {
-          if (!modes[mk].states) modes[mk].states = {}
-          const st = modes[mk].states
-          if (st.disabled && typeof st.disabled === 'object' && '$value' in st.disabled) {
-            st.disabled.$value = newValue
-          } else {
-            st.disabled = { $type: 'number', $value: newValue }
-          }
+    // Update both modes
+    for (const mk of ['light', 'dark']) {
+      if (!modes[mk]) continue
+      if (path === 'text-emphasis-high') {
+        if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
+        const te = modes[mk]['text-emphasis']
+        if (te.high && typeof te.high === 'object' && '$value' in te.high) {
+          te.high.$value = newValue
+        } else {
+          te.high = { $type: 'number', $value: newValue }
+        }
+      } else if (path === 'text-emphasis-low') {
+        if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
+        const te = modes[mk]['text-emphasis']
+        if (te.low && typeof te.low === 'object' && '$value' in te.low) {
+          te.low.$value = newValue
+        } else {
+          te.low = { $type: 'number', $value: newValue }
+        }
+      } else if (path === 'state-disabled') {
+        if (!modes[mk].states) modes[mk].states = {}
+        const st = modes[mk].states
+        if (st.disabled && typeof st.disabled === 'object' && '$value' in st.disabled) {
+          st.disabled.$value = newValue
+        } else {
+          st.disabled = { $type: 'number', $value: newValue }
         }
       }
-
-      getVarsStore().setThemeSilent(themeCopy)
-    } catch (err) {
-      console.error('Failed to persist emphasis/state change to theme JSON:', err)
     }
+
+    getVarsStore().setThemeSilent(themeCopy)
   }
 
   const otherMode = modeLower === 'light' ? 'dark' : 'light'
@@ -143,36 +142,9 @@ export default function ElementsModalDemo() {
     return tokenKey || opacityOptions[0]?.key || ''
   }
 
-  const [selectedHigh, setSelectedHigh] = useState(() =>
-    getCurrentSelection(textEmphasis(modeLower, 'high')),
-  )
-  const [selectedLow, setSelectedLow] = useState(() =>
-    getCurrentSelection(textEmphasis(modeLower, 'low')),
-  )
-  const [selectedDisabled, setSelectedDisabled] = useState(() =>
-    getCurrentSelection(state(modeLower, 'disabled')),
-  )
-
-  // Listen for opacity changes and update dropdown values
-  useEffect(() => {
-    const handleUpdate = () => {
-      setSelectedHigh(getCurrentSelection(textEmphasis(modeLower, 'high')))
-      setSelectedLow(getCurrentSelection(textEmphasis(modeLower, 'low')))
-      setSelectedDisabled(getCurrentSelection(state(modeLower, 'disabled')))
-    }
-
-    window.addEventListener('tokenOverridesChanged', handleUpdate as any)
-    window.addEventListener('paletteVarsChanged', handleUpdate as any)
-
-    // Also check periodically
-    const interval = setInterval(handleUpdate, 200)
-
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('tokenOverridesChanged', handleUpdate as any)
-      window.removeEventListener('paletteVarsChanged', handleUpdate as any)
-    }
-  }, [modeLower, opacityOptions, tokensJson])
+  const selectedHigh = getCurrentSelection(textEmphasis(modeLower, 'high'))
+  const selectedLow = getCurrentSelection(textEmphasis(modeLower, 'low'))
+  const selectedDisabled = getCurrentSelection(state(modeLower, 'disabled'))
 
   const HouseIcon = iconNameToReactComponent('house')
   const XIcon = iconNameToReactComponent('x-mark')
@@ -393,7 +365,6 @@ export default function ElementsModalDemo() {
                     `var(${opacityCssVar})`,
                   )
                   persistToThemeJson('text-emphasis-high', tokenKey)
-                  setSelectedHigh(val)
                 }
               }}
               layout="side-by-side"
@@ -417,7 +388,6 @@ export default function ElementsModalDemo() {
                     `var(${opacityCssVar})`,
                   )
                   persistToThemeJson('text-emphasis-low', tokenKey)
-                  setSelectedLow(val)
                 }
               }}
               layout="side-by-side"
@@ -438,7 +408,6 @@ export default function ElementsModalDemo() {
                   updateCssVar(state(modeLower, 'disabled'), `var(${opacityCssVar})`)
                   updateCssVar(state(otherMode, 'disabled'), `var(${opacityCssVar})`)
                   persistToThemeJson('state-disabled', tokenKey)
-                  setSelectedDisabled(val)
                 }
               }}
               layout="side-by-side"
@@ -487,9 +456,6 @@ export default function ElementsModalDemo() {
                   persistToThemeJson('text-emphasis-high', defaultHighToken)
                   persistToThemeJson('text-emphasis-low', defaultLowToken)
                   persistToThemeJson('state-disabled', defaultDisabledToken)
-                  setSelectedHigh(defaultHighToken)
-                  setSelectedLow(defaultLowToken)
-                  setSelectedDisabled(defaultDisabledToken)
                 }}
                 layer="layer-1"
               />

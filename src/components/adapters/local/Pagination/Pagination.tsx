@@ -104,11 +104,13 @@ export default function Pagination({
 
       {/* Page items */}
       {withPages &&
-        pagination.range.map((item, index) => {
+        pagination.range.map((item, position, range) => {
           if (item === 'dots') {
+            // A dots entry sits between two page numbers; the page before it identifies it.
+            const previousPage = range[position - 1]
             return (
               <span
-                key={`dots-${index}`}
+                key={`dots-after-${previousPage}`}
                 className="recursica-pagination__dots"
                 aria-hidden="true"
                 style={{

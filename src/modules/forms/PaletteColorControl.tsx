@@ -1,6 +1,7 @@
-import { useRef, useState, useEffect, useMemo } from 'react'
+import { useRef, useMemo } from 'react'
 
-import { readCssVar, readCssVarResolved, isVarInChain } from '../../core/css/readCssVar'
+import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import {
@@ -14,7 +15,7 @@ import { contrastRatio } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { ColorTriggerControl } from './ColorTriggerControl'
-import { useGlobalRefControl } from '../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../core/css/globalRefInterceptor'
 import './PaletteColorControl.css'
 
 type PaletteColorControlProps = {
@@ -66,7 +67,7 @@ export default function PaletteColorControl({
   const textFieldRef = useRef<HTMLDivElement>(null)
   const displayCssVar = currentValueCssVar || targetCssVar
 
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
+  const globalRef = getGlobalRefControl(targetCssVar, uikit)
   const isAttached = globalRef.isAttached
   const finalEditIcon = editIcon !== undefined ? editIcon : globalRef.editIcon
   const finalOnEditIconClick =
@@ -225,52 +226,7 @@ export default function PaletteColorControl({
     return null
   }
 
-  const [refreshKey, setRefreshKey] = useState(0) // Force re-read when picker closes
-
-  // Listen for CSS variable updates to refresh the label - only for relevant vars
-  useEffect(() => {
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null
-    const relevantVars = [displayCssVar, targetCssVar, ...(targetCssVars || [])].filter(Boolean)
-
-    const scheduleRefresh = () => {
-      if (debounceTimer) clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(() => {
-        // Force re-computation of display label + swatch when the underlying value changes.
-        setRefreshKey((prev) => prev + 1)
-      }, 16) // ~1 frame at 60fps
-    }
-
-    const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars
-
-      // A global update signal (no specific var list — e.g. the on-tone compliance modal or a
-      // bulk write) may have changed a value anywhere in our chain, so always re-read.
-      if (!Array.isArray(updatedVars)) {
-        scheduleRefresh()
-        return
-      }
-
-      // Otherwise only refresh when one of our CSS vars (or something in its resolve chain) changed.
-      if (!relevantVars.some((v) => isVarInChain(v, updatedVars))) {
-        return
-      }
-      scheduleRefresh()
-    }
-
-    // A reset reverts every var to its default with no per-var detail, so always re-read.
-    const handleCssVarsReset = () => scheduleRefresh()
-
-    window.addEventListener('cssVarsUpdated', handleCssVarsUpdated)
-    window.addEventListener('cssVarsReset', handleCssVarsReset)
-    return () => {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer)
-      }
-      window.removeEventListener('cssVarsUpdated', handleCssVarsUpdated)
-      window.removeEventListener('cssVarsReset', handleCssVarsReset)
-    }
-  }, [displayCssVar, targetCssVar, targetCssVars])
+  useCssVarsRevision()
 
   // Reads the display label from the CSS variable
   const readDisplayLabel = (): string => {
@@ -565,39 +521,13 @@ export default function PaletteColorControl({
     return fallbackLabel
   }
 
-  // Bumped by the delayed re-reads below so the label picks up CSS variables set after mount
-  const [labelReadVersion, setLabelReadVersion] = useState(0)
-
-  const displayLabel = useMemo(
-    () => readDisplayLabel(),
-    [displayCssVar, fallbackLabel, refreshKey, paletteKeys, paletteLevels, mode, labelReadVersion],
-  )
-
-  // Re-read the display label after short delays (for refresh mechanism)
-  useEffect(() => {
-    // Read after a short delay to catch CSS variables that might be set via computed styles
-    // This ensures we read the value even if it's set by varsStore after component mount
-    const timeoutId = setTimeout(() => {
-      setLabelReadVersion((v) => v + 1)
-    }, 10)
-
-    // Also read after a longer delay to catch any async CSS variable updates
-    const timeoutId2 = setTimeout(() => {
-      setLabelReadVersion((v) => v + 1)
-    }, 100)
-
-    return () => {
-      clearTimeout(timeoutId)
-      clearTimeout(timeoutId2)
-    }
-  }, [displayCssVar, fallbackLabel, refreshKey, paletteKeys, paletteLevels, mode]) // Include refreshKey to force re-read
+  const displayLabel = readDisplayLabel()
 
   // Check contrast if contrastColorCssVar is provided
   // Use the same approach as ButtonPreview
-  const contrastWarning = useMemo(() => {
+  const tokenIndex = useMemo(() => buildTokenIndex(tokens || {}), [tokens])
+  const contrastWarning = (() => {
     if (!contrastColorCssVar) return null
-
-    const tokenIndex = buildTokenIndex(tokens || {})
 
     // Read the CSS variable values - same as ButtonPreview
     // If the value is already a var() reference, resolveCssVarToHex will handle it recursively
@@ -627,7 +557,7 @@ export default function PaletteColorControl({
     }
 
     return null
-  }, [contrastColorCssVar, displayCssVar, tokens, refreshKey, mode]) // Include mode and refreshKey to re-check when colors change
+  })()
 
   // SyntheticEvent rather than MouseEvent: the control activates on click AND on Enter/Space,
   // and the body only needs stopPropagation(), which both event kinds have. This is what the
@@ -663,13 +593,12 @@ export default function PaletteColorControl({
   // Resolve swatch fill color from :root to bypass scoped CSS engine shadowing.
   // When the toolbar panel has data-recursica-layer/theme attributes, scoped aliases
   // can shadow the inline override on :root. Reading the resolved hex directly avoids this.
-  const resolvedSwatchColor = useMemo(() => {
-    if (isColorNull) return 'transparent'
-    const hex = readCssVarResolved(displayCssVar, 10)
-    return hex && /^#[0-9a-f]{3,8}$/i.test(hex.trim())
-      ? hex.trim()
+  const resolvedHex = isColorNull ? undefined : readCssVarResolved(displayCssVar, 10)
+  const resolvedSwatchColor = isColorNull
+    ? 'transparent'
+    : resolvedHex && /^#[0-9a-f]{3,8}$/i.test(resolvedHex.trim())
+      ? resolvedHex.trim()
       : `var(${displayCssVar}, transparent)`
-  }, [displayCssVar, isColorNull, refreshKey, mode])
 
   // Use the same border style as the overlay swatches
   // Match PaletteSwatchPicker's border style exactly

@@ -25,15 +25,22 @@ export default function CompliancePage() {
   useEffect(() => {
     const hash = window.location.hash.replace('#', '')
     if (!hash) return
-    const timeout = setTimeout(() => {
+    let highlightTimeout: ReturnType<typeof setTimeout> | undefined
+    const scrollTimeout = setTimeout(() => {
       const el = document.getElementById(hash)
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' })
         el.classList.add('compliance-table__row--highlight')
-        setTimeout(() => el.classList.remove('compliance-table__row--highlight'), 2000)
+        highlightTimeout = setTimeout(
+          () => el.classList.remove('compliance-table__row--highlight'),
+          2000,
+        )
       }
     }, 300)
-    return () => clearTimeout(timeout)
+    return () => {
+      clearTimeout(scrollTimeout)
+      clearTimeout(highlightTimeout)
+    }
   }, [])
 
   const handleRescan = () => {

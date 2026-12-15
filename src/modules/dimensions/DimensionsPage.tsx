@@ -23,6 +23,10 @@ type DimensionEntry = {
   currentValue: number // Current pixel value
 }
 
+// Section order (matching actual category names from dimensions).
+// 'text-size' is excluded as users cannot change text sizes.
+const SECTION_ORDER = ['general', 'icons', 'gutters', 'border-radii']
+
 function toTitleCase(str: string): string {
   return (str || '')
     .replace(/[-_/]+/g, ' ')
@@ -232,14 +236,10 @@ export default function DimensionsPage() {
     return groups
   }, [dimensions])
 
-  // Define section order (matching actual category names from dimensions)
-  // Note: 'text-size' is excluded as users cannot change text sizes
-  const sectionOrder = ['general', 'icons', 'gutters', 'border-radii']
-
   // Sort category keys according to section order, then alphabetically for any not in the order
   // Filter out 'text-size' category completely
   const categoryKeys = useMemo(() => {
-    const ordered: (string | undefined)[] = new Array(sectionOrder.length).fill(undefined)
+    const ordered: (string | undefined)[] = new Array(SECTION_ORDER.length).fill(undefined)
     const unordered: string[] = []
 
     Object.keys(groupedDimensions).forEach((key) => {
@@ -249,7 +249,7 @@ export default function DimensionsPage() {
       }
 
       const normalizedKey = key.toLowerCase()
-      const orderIndex = sectionOrder.findIndex(
+      const orderIndex = SECTION_ORDER.findIndex(
         (orderedKey) => normalizedKey === orderedKey.toLowerCase(),
       )
       if (orderIndex !== -1) {

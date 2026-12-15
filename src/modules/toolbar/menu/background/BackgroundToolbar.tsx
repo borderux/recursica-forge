@@ -1,4 +1,3 @@
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 /**
  * BackgroundToolbar Component
  *
@@ -36,10 +35,9 @@ export default function BackgroundToolbar({
 
   // Parse structure from the live uikit so custom variant names are included.
   // uikit is a reactive dep — the memo recomputes after reset or variant changes.
-  const { mode } = useThemeMode()
   const structure = useMemo(
     () => parseComponentStructure(componentName, uikit),
-    [componentName, uikit, mode],
+    [componentName, uikit],
   )
 
   const backgroundProp = useMemo(() => {
@@ -113,7 +111,7 @@ export default function BackgroundToolbar({
 
     // No variant-specific props, return the first layer-matching prop
     return layerMatchingProps[0]
-  }, [structure, prop, selectedVariants, selectedLayer])
+  }, [structure, selectedVariants, selectedLayer])
 
   const selectedBackgroundProp = useMemo(() => {
     if (!includeSelected) return undefined

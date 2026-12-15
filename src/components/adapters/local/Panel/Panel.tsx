@@ -16,6 +16,7 @@ import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readRawCssVar as readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Panel.css'
 import './PanelOverlay.css'
 
@@ -97,30 +98,7 @@ export default function Panel({
   // Elevation variable
   const internalElevationVar = getComponentLevelCssVar('Panel', 'elevation')
 
-  // State to force re-renders when CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleCssVarUpdate = () => {
-      setTextVarsUpdate((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [])
+  useCssVarsRevision()
 
   // Get elevation value (either from prop or from CSS variable)
   const activeElevation = elevation || parseElevationValue(readCssVar(internalElevationVar))

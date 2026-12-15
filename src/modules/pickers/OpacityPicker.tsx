@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
 import { tokenOpacity } from '../../core/css/cssVarBuilder'
 import {
@@ -15,7 +16,6 @@ export default function OpacityPicker() {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [targetCssVar, setTargetCssVar] = useState<string | null>(null)
-  const [currentToken, setCurrentToken] = useState<string | null>(null)
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 })
 
   // Close picker when mode changes
@@ -23,7 +23,6 @@ export default function OpacityPicker() {
     const handleCloseAll = () => {
       setAnchor(null)
       setTargetCssVar(null)
-      setCurrentToken(null)
     }
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
@@ -89,47 +88,15 @@ export default function OpacityPicker() {
     return null
   }
 
-  // Update currentToken whenever targetCssVar or tokens change
-  const [prevTargetCssVar, setPrevTargetCssVar] = useState(targetCssVar)
-  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
-  if (targetCssVar !== prevTargetCssVar || tokensJson !== prevTokensJson) {
-    setPrevTargetCssVar(targetCssVar)
-    setPrevTokensJson(tokensJson)
-    setCurrentToken(targetCssVar ? extractTokenFromCssVar(targetCssVar) : null)
-  }
-
-  // Update currentToken when CSS vars are updated
-  useEffect(() => {
-    if (!targetCssVar) return
-
-    // Listen for CSS var changes and token override changes to update currentToken
-    const handleUpdate = () => {
-      const updated = extractTokenFromCssVar(targetCssVar)
-      setCurrentToken(updated)
-    }
-
-    // Check periodically for CSS var changes
-    const checkInterval = setInterval(handleUpdate, 200)
-
-    // Also listen for token override changes
-    window.addEventListener('tokenOverridesChanged', handleUpdate as any)
-    window.addEventListener('paletteVarsChanged', handleUpdate as any)
-
-    return () => {
-      clearInterval(checkInterval)
-      window.removeEventListener('tokenOverridesChanged', handleUpdate as any)
-      window.removeEventListener('paletteVarsChanged', handleUpdate as any)
-    }
-  }, [targetCssVar, tokensJson])
+  // The selected token is read straight from the target CSS var; re-render whenever CSS vars change
+  useCssVarsRevision()
+  const currentToken = targetCssVar ? extractTokenFromCssVar(targetCssVar) : null
 
   // Re-registered after every render so the handler always sees the latest tokens
   useEffect(() => {
     ;(window as any).openOpacityPicker = (el: HTMLElement, cssVar: string) => {
       setAnchor(el)
       setTargetCssVar(cssVar)
-      // Extract current token from CSS var value (will also be updated by useEffect)
-      const current = extractTokenFromCssVar(cssVar)
-      setCurrentToken(current)
       // Calculate absolute position (relative to document, not viewport)
       const rect = el.getBoundingClientRect()
       const scrollX = window.pageXOffset || document.documentElement.scrollLeft
@@ -146,9 +113,6 @@ export default function OpacityPicker() {
     // Build the opacity token CSS variable - use plural form (opacities)
     const tokenKey = tokenName.replace('opacity/', '')
     const opacityCssVar = tokenOpacity(tokenKey)
-
-    // Immediately update currentToken to show selection
-    setCurrentToken(tokenName)
 
     // Persist to theme JSON if this is a text-emphasis opacity, hover opacity, disabled opacity, or overlay opacity
     const isEmphasisOpacity =
@@ -227,16 +191,10 @@ export default function OpacityPicker() {
       }, 50)
     }
 
-    // Re-extract current token after a delay to ensure CSS var is updated
+    // Close the picker after a short delay so the new selection is visible first
     setTimeout(() => {
-      const updated = extractTokenFromCssVar(targetCssVar)
-      if (updated) {
-        setCurrentToken(updated)
-      }
-      // Close the picker after selection
       setAnchor(null)
       setTargetCssVar(null)
-      setCurrentToken(null)
     }, 100)
   }
 
@@ -293,7 +251,6 @@ export default function OpacityPicker() {
           onClick={() => {
             setAnchor(null)
             setTargetCssVar(null)
-            setCurrentToken(null)
           }}
           aria-label="Close"
           style={{

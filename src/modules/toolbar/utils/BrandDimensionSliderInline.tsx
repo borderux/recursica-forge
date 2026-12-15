@@ -5,14 +5,13 @@
  * Sorts tokens by pixel value (smallest to largest) and displays the value as a read-only label.
  */
 
-import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
-import { readCssVar, readCssVarResolved, isVarInChain } from '../../../core/css/readCssVar'
+import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
-import { useGlobalRefControl } from '../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../core/css/globalRefInterceptor'
 
 // Helper to format label from key
 function formatDimensionLabel(key: string): string {
@@ -61,10 +60,9 @@ export default function BrandDimensionSliderInline({
   editIconTitle,
 }: BrandDimensionSliderInlineProps) {
   const { theme, uikit } = useVars()
-  const { mode } = useThemeMode()
-  const [refreshKey, setRefreshKey] = useState(0)
+  useCssVarsRevision()
 
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
+  const globalRef = getGlobalRefControl(targetCssVar, uikit)
   const isAttached = globalRef.isAttached
   const finalEditIcon = editIcon !== undefined ? editIcon : globalRef.editIcon
   const finalOnEditIconClick =
@@ -72,7 +70,7 @@ export default function BrandDimensionSliderInline({
   const finalEditIconTitle = editIconTitle !== undefined ? editIconTitle : globalRef.editIconTitle
 
   // Build tokens list from brand dimension tokens, sorted by pixel value
-  const tokens = useMemo(() => {
+  const readTokens = () => {
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
     try {
@@ -129,20 +127,11 @@ export default function BrandDimensionSliderInline({
       console.error(`Error loading ${dimensionCategory} tokens:`, error)
       return []
     }
-  }, [theme, mode, dimensionCategory, refreshKey])
+  }
+  const tokens = readTokens()
 
-  const justSetValueRef = useRef<string | null>(null)
-
-  const readInlineValue = useCallback(
-    () =>
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : '',
-    [targetCssVar],
-  )
-
-  const readCurrentIndex = useCallback((): number => {
-    const inlineValue = readInlineValue()
+  const readCurrentIndex = (): number => {
+    const inlineValue = document.documentElement.style.getPropertyValue(targetCssVar).trim()
 
     const currentValue = inlineValue || readCssVar(targetCssVar)
 
@@ -201,58 +190,14 @@ export default function BrandDimensionSliderInline({
     }
 
     return 0
-  }, [targetCssVar, tokens, dimensionCategory, readInlineValue])
-
-  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
-
-  // Re-read the selection when the target var or token list changes
-  const readDeps = [targetCssVar, tokens, dimensionCategory]
-  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
-  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
-    setPrevReadDeps(readDeps)
-    setSelectedIndex(readCurrentIndex())
   }
 
-  const readInitialValue = useCallback(() => {
-    // If we just set this value, don't re-read immediately
-    if (justSetValueRef.current === readInlineValue()) {
-      return
-    }
-    setSelectedIndex(readCurrentIndex())
-  }, [readInlineValue, readCurrentIndex])
-
-  useEffect(() => {
-    const handleReset = () => {
-      setRefreshKey((prev) => prev + 1)
-      readInitialValue()
-    }
-
-    const handleCssVarUpdate = (event: CustomEvent) => {
-      const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      const updatedVars = event.detail?.cssVars
-      if (Array.isArray(updatedVars)) {
-        const hasRelevantUpdate = cssVars.some((v) => isVarInChain(v, updatedVars))
-        if (hasRelevantUpdate) {
-          setTimeout(() => {
-            setRefreshKey((prev) => prev + 1)
-            readInitialValue()
-          }, 0)
-        }
-      }
-    }
-
-    window.addEventListener('cssVarsReset', handleReset)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsReset', handleReset)
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    }
-  }, [readInitialValue, targetCssVar, targetCssVars])
+  // The selection always reflects the target CSS var, so resets and external writes show up
+  const selectedIndex = readCurrentIndex()
 
   const handleDrag = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -268,7 +213,6 @@ export default function BrandDimensionSliderInline({
   const handleCommit = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -277,10 +221,6 @@ export default function BrandDimensionSliderInline({
 
       cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue)
-        justSetValueRef.current = tokenValue
-        setTimeout(() => {
-          justSetValueRef.current = null
-        }, 100)
       })
 
       requestAnimationFrame(() => {
@@ -295,22 +235,19 @@ export default function BrandDimensionSliderInline({
 
   // Create a function that calculates the value label from the current slider value
   // This ensures it updates when the slider changes
-  const getValueLabel = useCallback(
-    (value: number) => {
-      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-      const token = tokens[index]
-      if (token) {
-        const resolved = readCssVarResolved(token.name)
-        const label = token.label || (token.key ? formatDimensionLabel(token.key) : '')
-        if (resolved) {
-          return `${label} (${resolved})`
-        }
-        return label || String(index)
+  const getValueLabel = (value: number) => {
+    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+    const token = tokens[index]
+    if (token) {
+      const resolved = readCssVarResolved(token.name)
+      const label = token.label || (token.key ? formatDimensionLabel(token.key) : '')
+      if (resolved) {
+        return `${label} (${resolved})`
       }
-      return String(index)
-    },
-    [tokens],
-  )
+      return label || String(index)
+    }
+    return String(index)
+  }
 
   // Ensure we have valid tokens before rendering
   if (tokens.length === 0) {

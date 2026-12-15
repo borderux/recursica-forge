@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { removeCssVar, updateCssVar } from '../../core/css/updateCssVar'
 import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import Dropdown from '../toolbar/menu/dropdown/Dropdown'
@@ -33,6 +34,8 @@ function ensureOverlayState(modes: any, modeKey: string): any {
 export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTokenPickerProps) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const { mode: modeLower } = useThemeMode()
+
+  useCssVarsRevision()
 
   const overlayColorVar = state(modeLower, 'overlay_color')
   const overlayOpacityVar = state(modeLower, 'overlay_opacity')
@@ -98,64 +101,32 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
     return null
   }
 
-  const getCurrentOpacitySelection = useMemo(() => {
-    return (): string => {
-      const tokenKey = extractTokenFromCssVar(overlayOpacityVar)
-      if (tokenKey) return tokenKey
-      // If no token found, try to find by value
-      const resolvedValue = readCssVarResolved(overlayOpacityVar)
-      if (resolvedValue) {
-        const resolvedNum = parseFloat(resolvedValue)
-        if (!isNaN(resolvedNum)) {
-          const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-          const src =
-            (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-          for (const [key, val] of Object.entries(src)) {
-            if (key.startsWith('$')) continue
-            const v = (val as any)?.$value
-            const num = typeof v === 'number' ? v : Number(v)
-            const tokenNormalized = num <= 1 ? num : num / 100
-            if (Math.abs(tokenNormalized - normalized) < 0.01) {
-              return key
-            }
+  const readCurrentOpacitySelection = (): string => {
+    const tokenKey = extractTokenFromCssVar(overlayOpacityVar)
+    if (tokenKey) return tokenKey
+    // If no token found, try to find by value
+    const resolvedValue = readCssVarResolved(overlayOpacityVar)
+    if (resolvedValue) {
+      const resolvedNum = parseFloat(resolvedValue)
+      if (!isNaN(resolvedNum)) {
+        const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
+        const src =
+          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+        for (const [key, val] of Object.entries(src)) {
+          if (key.startsWith('$')) continue
+          const v = (val as any)?.$value
+          const num = typeof v === 'number' ? v : Number(v)
+          const tokenNormalized = num <= 1 ? num : num / 100
+          if (Math.abs(tokenNormalized - normalized) < 0.01) {
+            return key
           }
         }
       }
-      return opacityOptions[0]?.key || ''
     }
-  }, [overlayOpacityVar, tokensJson, opacityOptions])
-
-  const [selectedOpacity, setSelectedOpacity] = useState(() => getCurrentOpacitySelection())
-
-  // Re-read the selection when its dependencies change
-  const [prevGetCurrentOpacitySelection, setPrevGetCurrentOpacitySelection] = useState(
-    () => getCurrentOpacitySelection,
-  )
-  if (getCurrentOpacitySelection !== prevGetCurrentOpacitySelection) {
-    setPrevGetCurrentOpacitySelection(() => getCurrentOpacitySelection)
-    const current = getCurrentOpacitySelection()
-    if (current) {
-      setSelectedOpacity(current)
-    }
+    return opacityOptions[0]?.key || ''
   }
 
-  // Listen for opacity changes and update dropdown value
-  useEffect(() => {
-    const handleUpdate = () => {
-      setSelectedOpacity(getCurrentOpacitySelection())
-    }
-
-    window.addEventListener('tokenOverridesChanged', handleUpdate as any)
-    window.addEventListener('paletteVarsChanged', handleUpdate as any)
-
-    const interval = setInterval(handleUpdate, 200)
-
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('tokenOverridesChanged', handleUpdate as any)
-      window.removeEventListener('paletteVarsChanged', handleUpdate as any)
-    }
-  }, [modeLower, opacityOptions, tokensJson])
+  const selectedOpacity = readCurrentOpacitySelection()
 
   // Handle opacity selection from dropdown
   const handleOpacitySelect = (key: string) => {
@@ -184,8 +155,6 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
           console.error('Failed to update theme JSON for overlay opacity:', err)
         }
       }
-
-      setSelectedOpacity(key)
     }
   }
 
@@ -373,45 +342,41 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
   const gap = 4
 
   // Collect all swatches in a flat list (no palette grouping)
-  const allSwatches = useMemo(() => {
-    const swatches: Array<{
-      cssVar: string
-      key: string
-      label: string
-      type: 'core' | 'palette'
-      paletteKey?: string
-      level?: string
-      coreColorKey?: string
-    }> = []
+  const allSwatches: Array<{
+    cssVar: string
+    key: string
+    label: string
+    type: 'core' | 'palette'
+    paletteKey?: string
+    level?: string
+    coreColorKey?: string
+  }> = []
 
-    // Add core colors
-    coreColors.forEach((cc) => {
-      swatches.push({
-        cssVar: cc.cssVar,
-        key: `core-${cc.key}`,
-        label: cc.label,
-        type: 'core' as const,
-        coreColorKey: cc.key,
+  // Add core colors
+  coreColors.forEach((cc) => {
+    allSwatches.push({
+      cssVar: cc.cssVar,
+      key: `core-${cc.key}`,
+      label: cc.label,
+      type: 'core' as const,
+      coreColorKey: cc.key,
+    })
+  })
+
+  // Add all palette swatches
+  paletteKeys.forEach((pk) => {
+    ;(paletteLevels[pk] || []).forEach((level) => {
+      const paletteCssVar = buildPaletteCssVar(pk, level)
+      allSwatches.push({
+        cssVar: paletteCssVar,
+        key: `${pk}::${level}`, // Use :: as separator to avoid conflicts with hyphens in palette keys
+        label: `${toTitle(pk)} / ${level}`,
+        type: 'palette',
+        paletteKey: pk,
+        level: level,
       })
     })
-
-    // Add all palette swatches
-    paletteKeys.forEach((pk) => {
-      ;(paletteLevels[pk] || []).forEach((level) => {
-        const paletteCssVar = buildPaletteCssVar(pk, level)
-        swatches.push({
-          cssVar: paletteCssVar,
-          key: `${pk}::${level}`, // Use :: as separator to avoid conflicts with hyphens in palette keys
-          label: `${toTitle(pk)} / ${level}`,
-          type: 'palette',
-          paletteKey: pk,
-          level: level,
-        })
-      })
-    })
-
-    return swatches
-  }, [coreColors, paletteKeys, paletteLevels, modeLower])
+  })
 
   if (!anchorElement) return null
 

@@ -11,7 +11,7 @@
  */
 
 import { Card as MantineCard, Box } from '@mantine/core'
-import { useState, useEffect } from 'react'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import type { CardProps as AdapterCardProps } from '../dispatch/Card'
 import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { readRawCssVar as readCssVar } from '../../../../core/css/readCssVar'
@@ -56,30 +56,7 @@ export default function Card({
   const headerStyleVar = getComponentLevelCssVar('Card', 'header-style')
   const contentStyleVar = getComponentLevelCssVar('Card', 'content-style')
 
-  // State to force re-renders when CSS variables change
-  const [, setUpdateCounter] = useState(0)
-
-  useEffect(() => {
-    const handleCssVarUpdate = () => {
-      setUpdateCounter((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setUpdateCounter((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [])
+  useCssVarsRevision()
 
   // Get header style value (extract from typography token or var)
   const rawHeaderStyleValue = readCssVar(headerStyleVar) || 'h3'

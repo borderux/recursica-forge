@@ -258,9 +258,9 @@ export default function Timeline({
       style={rootStyle as React.CSSProperties}
       {...(mantine || {})}
     >
-      {items?.map((item, index) => (
+      {items?.map((item) => (
         <MantineTimeline.Item
-          key={index}
+          key={`${item.title}|${item.timestamp ?? ''}`}
           title={item.title}
           bullet={item.bullet}
           lineVariant={item.lineVariant}

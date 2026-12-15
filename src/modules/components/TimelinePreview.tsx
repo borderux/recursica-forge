@@ -11,7 +11,6 @@
  * Bullet props now come from the TimelineBullet subcomponent in recursica_ui-kit.json.
  */
 
-import { useState, useEffect } from 'react'
 import { ThemeIcon } from '@mantine/core'
 import { Timeline } from '../../components/adapters/Timeline'
 import { Avatar } from '../../components/adapters/Avatar'
@@ -334,7 +333,7 @@ function buildCssVars(layer: string, selState: string) {
  * Build the bullet React node for a given index.
  * Index 0 = default (no bullet), 1 = icon, 2 = icon-alternative, 3 = avatar
  */
-function useBullets() {
+function buildBullets() {
   const StarIcon = iconNameToReactComponent('star')
   const CheckIcon = iconNameToReactComponent('check')
   const BellIcon = iconNameToReactComponent('bell')
@@ -429,23 +428,14 @@ function useBullets() {
 }
 
 export default function TimelinePreview({ selectedVariants, selectedLayer }: TimelinePreviewProps) {
-  const [updateKey, setUpdateKey] = useState(0)
-
-  useEffect(() => {
-    const handleCssVarUpdate = () => setUpdateKey((k: number) => k + 1)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-  }, [])
-
   // The currently-selected Timeline selection-state (built-in "active"/"inactive", or a custom
   // variant name). Drives the connector + text colours so a custom state's edits show in the preview.
   const selState = selectedVariants?.['selection-states'] || 'active'
   const cssVars = buildCssVars(selectedLayer, selState)
-  const { leftBullets, rightBullets } = useBullets()
+  const { leftBullets, rightBullets } = buildBullets()
 
   return (
     <div
-      key={updateKey}
       style={{
         display: 'flex',
         gap: '48px',

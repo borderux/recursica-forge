@@ -5,10 +5,10 @@
  */
 
 import { Anchor as MantineAnchor } from '@mantine/core'
-import { useState, useEffect } from 'react'
 import type { LinkProps as AdapterLinkProps } from '../dispatch/Link'
 import { getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Link.css'
 
 export default function Link({
@@ -277,101 +277,7 @@ export default function Link({
     'icon',
   )
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      fontFamilyVar,
-      fontSizeVar,
-      letterSpacingVar,
-      lineHeightVar,
-      defaultFontWeightVar,
-      defaultTextDecorationVar,
-      defaultTextTransformVar,
-      defaultFontStyleVar,
-      hoverFontWeightVar,
-      hoverTextDecorationVar,
-      hoverTextTransformVar,
-      hoverFontStyleVar,
-      visitedFontWeightVar,
-      visitedTextDecorationVar,
-      visitedTextTransformVar,
-      visitedFontStyleVar,
-      visitedTextColorVar,
-      visitedHoverFontWeightVar,
-      visitedHoverTextDecorationVar,
-      visitedHoverTextTransformVar,
-      visitedHoverFontStyleVar,
-      visitedHoverTextColorVar,
-      visitedHoverIconColorVar,
-      defaultIconColorVar,
-      hoverIconColorVar,
-      visitedIconColorVar,
-      textVar,
-      textHoverVar,
-      iconGapVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdateText =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdateText) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    fontFamilyVar,
-    fontSizeVar,
-    letterSpacingVar,
-    lineHeightVar,
-    defaultFontWeightVar,
-    defaultTextDecorationVar,
-    defaultTextTransformVar,
-    defaultFontStyleVar,
-    hoverFontWeightVar,
-    hoverTextDecorationVar,
-    hoverTextTransformVar,
-    hoverFontStyleVar,
-    visitedFontWeightVar,
-    visitedTextDecorationVar,
-    visitedTextTransformVar,
-    visitedFontStyleVar,
-    visitedTextColorVar,
-    visitedHoverFontWeightVar,
-    visitedHoverTextDecorationVar,
-    visitedHoverTextTransformVar,
-    visitedHoverFontStyleVar,
-    visitedHoverTextColorVar,
-    visitedHoverIconColorVar,
-    defaultIconColorVar,
-    hoverIconColorVar,
-    visitedIconColorVar,
-    textVar,
-    textHoverVar,
-    iconGapVar,
-  ])
+  useCssVarsRevision()
 
   // Get CSS variables for text emphasis opacity
   const highEmphasisOpacityVar = `--recursica_brand_text-emphasis_high`

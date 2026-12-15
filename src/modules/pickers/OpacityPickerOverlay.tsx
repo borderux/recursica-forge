@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
-import { readOverrides, setOverride } from '../theme/tokenOverrides'
+import { setOverride } from '../theme/tokenOverrides'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
 import { tokenOpacity } from '../../core/css/cssVarBuilder'
@@ -39,14 +40,11 @@ export default function OpacityPickerOverlay({
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
   const [selectedTokenName, setSelectedTokenName] = useState<string | undefined>(propTokenName)
   const [targetCssVar, setTargetCssVar] = useState<string | null>(null)
-  const [currentToken, setCurrentToken] = useState<string | null>(null)
-  const [cssVarUpdateTrigger, setCssVarUpdateTrigger] = useState(0)
 
   // Close overlay when mode changes
   useEffect(() => {
     const handleCloseAll = () => {
       setTargetCssVar(null)
-      setCurrentToken(null)
       onClose?.()
     }
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
@@ -67,15 +65,6 @@ export default function OpacityPickerOverlay({
       })
     return list
   }, [tokensJson])
-
-  // Reflect latest overrides; listen to tokenOverridesChanged events
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const handler = () => setVersion((v) => v + 1)
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    return () => window.removeEventListener('tokenOverridesChanged', handler as any)
-  }, [])
-  const overrides = useMemo(() => readOverrides(), [version])
 
   const items = useMemo(() => {
     const out: Array<{ name: string; value: number | string }> = flattened
@@ -112,11 +101,9 @@ export default function OpacityPickerOverlay({
     return null
   }
 
-  // Recalculate currentToken whenever targetCssVar changes or CSS var is updated
-  const resolvedCurrentToken = useMemo(() => {
-    if (!targetCssVar) return null
-    return extractTokenFromCssVar(targetCssVar)
-  }, [targetCssVar, version, cssVarUpdateTrigger]) // Include version and cssVarUpdateTrigger to react to changes
+  // The current token is read straight from the target CSS var; re-render whenever CSS vars change
+  useCssVarsRevision()
+  const currentToken = targetCssVar ? extractTokenFromCssVar(targetCssVar) : null
 
   // Re-registered after every render, matching the handler's previous lifetime
   useEffect(() => {
@@ -125,14 +112,10 @@ export default function OpacityPickerOverlay({
       if (targetTokenNameOrCssVar?.startsWith('--')) {
         setTargetCssVar(targetTokenNameOrCssVar)
         setSelectedTokenName(undefined)
-        // Extract current token from CSS var value
-        const current = extractTokenFromCssVar(targetTokenNameOrCssVar)
-        setCurrentToken(current)
       } else {
         // Otherwise, treat it as a token name filter
         setTargetCssVar(null)
         setSelectedTokenName(targetTokenNameOrCssVar)
-        setCurrentToken(null)
       }
 
       setAnchorElement(el)
@@ -141,7 +124,6 @@ export default function OpacityPickerOverlay({
 
   const handleClose = () => {
     setTargetCssVar(null)
-    setCurrentToken(null)
     setAnchorElement(null)
     onClose?.()
   }
@@ -153,90 +135,79 @@ export default function OpacityPickerOverlay({
 
     // If we have a target CSS variable, set it to reference the opacity token
     if (targetCssVar) {
-      try {
-        // Ensure target CSS var has --recursica_ prefix if it doesn't already
-        const prefixedTarget = targetCssVar.startsWith('--recursica_')
-          ? targetCssVar
-          : targetCssVar.startsWith('--')
-            ? `--recursica_${targetCssVar.slice(2)}`
-            : `--recursica_${targetCssVar}`
+      // Ensure target CSS var has --recursica_ prefix if it doesn't already
+      const prefixedTarget = targetCssVar.startsWith('--recursica_')
+        ? targetCssVar
+        : targetCssVar.startsWith('--')
+          ? `--recursica_${targetCssVar.slice(2)}`
+          : `--recursica_${targetCssVar}`
 
-        // Set the target CSS variable to reference the opacity token CSS variable
-        updateCssVar(prefixedTarget, `var(${opacityCssVar})`, tokensJson)
+      // Set the target CSS variable to reference the opacity token CSS variable
+      updateCssVar(prefixedTarget, `var(${opacityCssVar})`, tokensJson)
 
-        // Persist to theme JSON if this is a text-emphasis opacity, hover opacity, disabled opacity, or overlay opacity
-        const isEmphasisOpacity =
-          prefixedTarget.includes('text-emphasis-high') ||
-          prefixedTarget.includes('text-emphasis-low')
-        // Hover opacity is now a global state edited on the Theme › States page — not here.
-        const isDisabledOpacity = prefixedTarget.includes('state-disabled')
-        const isOverlayOpacity = prefixedTarget.includes('state-overlay-opacity')
+      // Persist to theme JSON if this is a text-emphasis opacity, hover opacity, disabled opacity, or overlay opacity
+      const isEmphasisOpacity =
+        prefixedTarget.includes('text-emphasis-high') ||
+        prefixedTarget.includes('text-emphasis-low')
+      // Hover opacity is now a global state edited on the Theme › States page — not here.
+      const isDisabledOpacity = prefixedTarget.includes('state-disabled')
+      const isOverlayOpacity = prefixedTarget.includes('state-overlay-opacity')
 
-        if ((isEmphasisOpacity || isDisabledOpacity || isOverlayOpacity) && themeJson) {
-          try {
-            const themeCopy = getVarsStore().getLatestThemeCopy()
-            const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-            const modes = root?.modes || root
+      if ((isEmphasisOpacity || isDisabledOpacity || isOverlayOpacity) && themeJson) {
+        const themeCopy = getVarsStore().getLatestThemeCopy()
+        const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+        const modes = root?.modes || root
 
-            // Determine which mode (light or dark)
-            const isDark = prefixedTarget.includes('-dark-')
-            const modeKey = isDark ? 'dark' : 'light'
+        // Determine which mode (light or dark)
+        const isDark = prefixedTarget.includes('-dark-')
+        const modeKey = isDark ? 'dark' : 'light'
 
-            if (isEmphasisOpacity) {
-              // Handle text-emphasis opacity
-              const isHigh = prefixedTarget.includes('text-emphasis-high')
-              const emphasisKey = isHigh ? 'high' : 'low'
+        if (isEmphasisOpacity) {
+          // Handle text-emphasis opacity
+          const isHigh = prefixedTarget.includes('text-emphasis-high')
+          const emphasisKey = isHigh ? 'high' : 'low'
 
-              // Ensure text-emphasis structure exists
-              if (!modes[modeKey]) modes[modeKey] = {}
-              if (!modes[modeKey]['text-emphasis']) modes[modeKey]['text-emphasis'] = {}
+          // Ensure text-emphasis structure exists
+          if (!modes[modeKey]) modes[modeKey] = {}
+          if (!modes[modeKey]['text-emphasis']) modes[modeKey]['text-emphasis'] = {}
 
-              // Update the opacity reference in theme JSON
-              modes[modeKey]['text-emphasis'][emphasisKey] = {
-                // Use plural form (opacities) for token references
-                $value: `{tokens.opacities.${tokenKey}}`,
-              }
-            } else if (isDisabledOpacity) {
-              // Handle disabled opacity
-              // Ensure states structure exists
-              if (!modes[modeKey]) modes[modeKey] = {}
-              if (!modes[modeKey].states) modes[modeKey].states = {}
+          // Update the opacity reference in theme JSON
+          modes[modeKey]['text-emphasis'][emphasisKey] = {
+            // Use plural form (opacities) for token references
+            $value: `{tokens.opacities.${tokenKey}}`,
+          }
+        } else if (isDisabledOpacity) {
+          // Handle disabled opacity
+          // Ensure states structure exists
+          if (!modes[modeKey]) modes[modeKey] = {}
+          if (!modes[modeKey].states) modes[modeKey].states = {}
 
-              // Update the disabled opacity reference in theme JSON
-              modes[modeKey].states.disabled = {
-                $type: 'number',
-                // Use plural form (opacities) for token references
-                $value: `{tokens.opacities.${tokenKey}}`,
-              }
-            } else if (isOverlayOpacity) {
-              // Handle overlay opacity
-              // Ensure states structure exists
-              if (!modes[modeKey]) modes[modeKey] = {}
-              if (!modes[modeKey].states) modes[modeKey].states = {}
-              if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+          // Update the disabled opacity reference in theme JSON
+          modes[modeKey].states.disabled = {
+            $type: 'number',
+            // Use plural form (opacities) for token references
+            $value: `{tokens.opacities.${tokenKey}}`,
+          }
+        } else if (isOverlayOpacity) {
+          // Handle overlay opacity
+          // Ensure states structure exists
+          if (!modes[modeKey]) modes[modeKey] = {}
+          if (!modes[modeKey].states) modes[modeKey].states = {}
+          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
 
-              // Update the overlay opacity reference in theme JSON
-              modes[modeKey].states.overlay.opacity = {
-                $type: 'number',
-                // Use plural form (opacities) for token references
-                $value: `{tokens.opacities.${tokenKey}}`,
-              }
-            }
-
-            getVarsStore().setThemeSilent(themeCopy)
-          } catch (err) {
-            console.error('Failed to update theme JSON for opacity:', err)
+          // Update the overlay opacity reference in theme JSON
+          modes[modeKey].states.overlay.opacity = {
+            $type: 'number',
+            // Use plural form (opacities) for token references
+            $value: `{tokens.opacities.${tokenKey}}`,
           }
         }
 
-        // Trigger recalculation of resolvedCurrentToken
-        setCssVarUpdateTrigger((prev) => prev + 1)
-
-        // Call onSelect with the opacity token CSS var name
-        onSelect?.(tokenName, value, opacityCssVar)
-      } catch (err) {
-        console.error('Failed to set opacity CSS variable:', err)
+        getVarsStore().setThemeSilent(themeCopy)
       }
+
+      // Call onSelect with the opacity token CSS var name
+      onSelect?.(tokenName, value, opacityCssVar)
     } else {
       // No target CSS var, just call onSelect
       onSelect?.(tokenName, value)
@@ -260,16 +231,13 @@ export default function OpacityPickerOverlay({
       <div style={{ display: 'grid', gap: 8 }} onClick={(e) => e.stopPropagation()}>
         {filteredItems.map((it) => {
           const label = toTitleCase(it.name.replace('opacity/', ''))
-          const currentRaw = (overrides as any)[it.name] ?? it.value
+          const currentRaw = it.value
           const current = toPctNumber(currentRaw)
           const tokenKey = it.name.replace('opacity/', '')
           // Use plural form (opacities) for CSS variable
           const opacityCssVar = tokenOpacity(tokenKey)
           const isClickable = targetCssVar !== null || onSelect !== undefined
-          // Use resolvedCurrentToken if available, otherwise fall back to currentToken
-          const effectiveCurrentToken =
-            resolvedCurrentToken !== null ? resolvedCurrentToken : currentToken
-          const isSelected = effectiveCurrentToken === it.name
+          const isSelected = currentToken === it.name
 
           return (
             <div

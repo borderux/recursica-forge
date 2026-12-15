@@ -244,9 +244,9 @@ export default function Stepper({
       style={rootStyle as React.CSSProperties}
       {...(mantine || {})}
     >
-      {steps?.map((step, index) => (
+      {steps?.map((step) => (
         <MantineStepper.Step
-          key={index}
+          key={step.label}
           label={step.label}
           description={step.description}
           loading={step.loading}

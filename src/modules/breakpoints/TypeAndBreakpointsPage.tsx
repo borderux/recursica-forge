@@ -78,7 +78,6 @@ export default function TypeAndBreakpointsPage() {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [renameTo, setRenameTo] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
-  const [, setTick] = useState(0)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -98,17 +97,6 @@ export default function TypeAndBreakpointsPage() {
     document.addEventListener('mousedown', onOutside)
     return () => document.removeEventListener('mousedown', onOutside)
   }, [typeMenuOpen])
-
-  // CSS vars change outside React; re-render so the samples reflect the current values.
-  useEffect(() => {
-    const handler = () => setTick((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
-    window.addEventListener('typeChoicesChanged', handler as any)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
-      window.removeEventListener('typeChoicesChanged', handler as any)
-    }
-  }, [])
 
   useEffect(() => {
     const close = () => {

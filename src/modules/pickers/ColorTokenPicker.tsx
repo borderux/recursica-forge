@@ -22,6 +22,7 @@ import { iconNameToReactComponent } from '../components/iconUtils'
 import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import { Label } from '../../components/adapters/Label'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 
 export default function ColorTokenPicker() {
   const { tokens: tokensJson, theme: themeJson, setTheme } = useVars()
@@ -30,8 +31,9 @@ export default function ColorTokenPicker() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [targetVar, setTargetVar] = useState<string | null>(null)
   const [additionalTargetVars, setAdditionalTargetVars] = useState<string[]>([])
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
-  const [cssVarUpdateTrigger, setCssVarUpdateTrigger] = useState(0)
+  // Family names and the target's current value are read from CSS variables during render
+  useCssVarsRevision()
+  const familyNames = getAllFamilyNames(tokensJson)
 
   // Close picker when mode changes
   useEffect(() => {
@@ -53,23 +55,6 @@ export default function ColorTokenPicker() {
     setTargetVar(null)
     setAdditionalTargetVars([])
   }
-
-  useEffect(() => {
-    const onNames = (ev: Event) => {
-      try {
-        const detail: any = (ev as CustomEvent).detail
-        if (detail && typeof detail === 'object') {
-          setFamilyNames(detail)
-          return
-        }
-        setFamilyNames(getAllFamilyNames())
-      } catch {
-        setFamilyNames({})
-      }
-    }
-    window.addEventListener('familyNamesChanged', onNames as any)
-    return () => window.removeEventListener('familyNamesChanged', onNames as any)
-  }, [])
 
   const options = useMemo(() => {
     const byFamily: Record<string, Array<{ level: string; name: string; value: string }>> = {}
@@ -227,13 +212,9 @@ export default function ColorTokenPicker() {
   }
 
   // Get the resolved value of the target CSS var to compare with color tokens
-  // This hook must be called before any early returns to follow Rules of Hooks
-  const targetResolvedValue = useMemo(() => {
-    if (!targetVar) return null
-    const resolved = readCssVarResolved(targetVar)
-    const directValue = readCssVar(targetVar)
-    return { resolved, direct: directValue }
-  }, [targetVar, cssVarUpdateTrigger]) // Include cssVarUpdateTrigger to react to CSS var changes
+  const targetResolvedValue = targetVar
+    ? { resolved: readCssVarResolved(targetVar), direct: readCssVar(targetVar) }
+    : null
 
   // Check if a color token swatch is currently selected
   const isTokenSelected = (tokenName: string, tokenHex: string): boolean => {
@@ -706,9 +687,6 @@ export default function ColorTokenPicker() {
     additionalTargetVars.forEach((v) => {
       if (v !== targetVar) updateCssVar(v, `var(${tokenCssVar})`, tokensJson)
     })
-
-    // Trigger recalculation of targetResolvedValue to update checkmark
-    setCssVarUpdateTrigger((prev) => prev + 1)
 
     // Also update theme JSON for core colors so changes persist across navigation
     // This will also check and update on-tone colors for AA compliance

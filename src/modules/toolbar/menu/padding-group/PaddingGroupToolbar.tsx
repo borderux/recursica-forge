@@ -8,8 +8,8 @@ import { useThemeMode } from '../../../theme/ThemeModeContext'
  * - Separate horizontal-padding and vertical-padding props (e.g., Chip, MenuItem)
  */
 
-import { useMemo } from 'react'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
+import { useVars } from '../../../vars/VarsContext'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './PaddingGroupToolbar.css'
@@ -65,12 +65,15 @@ export default function PaddingGroupToolbar({
     ? Object.keys(groupedPropsConfig).filter((k) => !standardPropNames.has(k) && true)
     : []
 
-  // Find padding-related props from component structure
-  const { mode } = useThemeMode()
-  const structure = useMemo(() => parseComponentStructure(componentName), [componentName, mode])
+  // Find padding-related props from component structure. Parsed during render rather than
+  // memoized: the parse also reads the root's theme-mode attribute, which a memo could not see
+  // change, so the component subscribes to the mode and re-parses on every render.
+  useThemeMode()
+  const { uikit } = useVars()
+  const structure = parseComponentStructure(componentName, uikit)
 
   // Single padding prop (e.g., Accordion)
-  const singlePaddingProp = useMemo(() => {
+  const singlePaddingProp = (() => {
     if (!isSinglePadding) return undefined
     // Use the prop passed in if it's already the padding prop
     if (prop.name.toLowerCase() === 'padding' && prop.category === 'size') {
@@ -95,10 +98,10 @@ export default function PaddingGroupToolbar({
       }
       return true
     })
-  }, [structure, prop, isSinglePadding, selectedVariants])
+  })()
 
   // Horizontal padding prop (for grouped padding)
-  const horizontalPaddingProp = useMemo(() => {
+  const horizontalPaddingProp = (() => {
     if (isSinglePadding) return undefined
     return structure.props.find((p) => {
       const propNameLower = p.name.toLowerCase()
@@ -126,10 +129,10 @@ export default function PaddingGroupToolbar({
       }
       return true
     })
-  }, [structure, horizontalPropName, selectedVariants, isSinglePadding])
+  })()
 
   // Vertical padding prop (for grouped padding)
-  const verticalPaddingProp = useMemo(() => {
+  const verticalPaddingProp = (() => {
     if (isSinglePadding) return undefined
     return structure.props.find((p) => {
       const propNameLower = p.name.toLowerCase()
@@ -157,11 +160,11 @@ export default function PaddingGroupToolbar({
       }
       return true
     })
-  }, [structure, verticalPropName, selectedVariants, isSinglePadding])
+  })()
 
   // Top-bottom margin props for both layouts (for grouped padding)
   // Find ALL top-bottom-margin props (both stacked and side-by-side)
-  const topBottomMarginProps = useMemo(() => {
+  const topBottomMarginProps = (() => {
     if (isSinglePadding) return []
     const allMarginProps = structure.props.filter((p) => {
       const propNameLower = p.name.toLowerCase()
@@ -175,7 +178,7 @@ export default function PaddingGroupToolbar({
       return false
     })
     return allMarginProps
-  }, [structure, isSinglePadding])
+  })()
 
   // Get CSS variables
   const singlePaddingVar = singlePaddingProp?.cssVar || ''

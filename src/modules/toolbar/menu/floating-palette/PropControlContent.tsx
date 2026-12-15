@@ -1,5 +1,5 @@
 // Extract the rendering logic from PropControl for use in accordions
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import React, { useMemo, useCallback } from 'react'
 import {
   parseComponentStructure,
   getDimensionPropertyType,
@@ -34,11 +34,11 @@ import IconGroupToolbar from '../icon-group/IconGroupToolbar'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import { SegmentedControl } from '../../../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
-import { useRawCssVar } from '../../../../components/hooks/useCssVar'
+import { useCssVarsRevision, useRawCssVar } from '../../../../components/hooks/useCssVar'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
 import uikitJson from '../../../../../recursica_ui-kit.json'
 import { parseBrandCssVar } from '../../../../core/css/cssVarBuilder'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import './PropControl.css'
 
 // Path segments that mark a prop as belonging to a nested "group" (e.g. a switch's
@@ -73,7 +73,7 @@ function SegmentedControlFromCssVar({
   options: Array<string | { value: string; icon?: string }>
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
   const firstValue = typeof options[0] === 'string' ? options[0] : (options[0]?.value ?? '')
   const currentValue = useRawCssVar(primaryVar, firstValue)
@@ -136,37 +136,15 @@ function PixelValueSlider({
   step?: number
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
-  const [value, setValue] = useState(() => {
-    const currentValue = readCssVar(primaryVar)
-    const resolvedValue = readCssVarResolved(primaryVar)
-    const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
-    return match
-      ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1])))
-      : minPixelValue
-  })
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      const currentValue = readCssVar(primaryVar)
-      const resolvedValue = readCssVarResolved(primaryVar)
-      const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-      const match = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
-      if (match) {
-        setValue(Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1]))))
-      } else {
-        setValue(minPixelValue)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [primaryVar, minPixelValue, maxPixelValue])
+  // Dragging writes the var to the root style, so the value is read back from it each render
+  useCssVarsRevision()
+  const valueStr = readCssVarResolved(primaryVar) || readCssVar(primaryVar) || `${minPixelValue}px`
+  const valueMatch = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
+  const value = valueMatch
+    ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(valueMatch[1])))
+    : minPixelValue
 
   const updateCssVars = useCallback(
     (clampedValue: number) => {
@@ -187,7 +165,6 @@ function PixelValueSlider({
   const handleChange = (newValue: number | [number, number]) => {
     const numValue = typeof newValue === 'number' ? newValue : newValue[0]
     const clampedValue = Math.max(minPixelValue, Math.min(maxPixelValue, numValue))
-    setValue(clampedValue)
     const cssVarsToUpdate = cssVars.length > 0 ? cssVars : [primaryVar]
     cssVarsToUpdate.forEach((cssVar) => {
       document.documentElement.style.setProperty(cssVar, `${clampedValue}px`)
@@ -259,7 +236,7 @@ function DropdownFromCssVar({
   defaultValue?: string
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
   const currentValue = useRawCssVar(primaryVar, defaultValue ?? '')
   const fallback =
@@ -327,199 +304,140 @@ function TypographySliderInline({
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const { theme, uikit } = useVars()
-  const { mode } = useThemeMode()
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
+  useCssVarsRevision()
+  const globalRef = getGlobalRefControl(targetCssVar, uikit)
 
-  // Build tokens list from text-size brand dimension tokens, sorted by font-size
-  const tokens = useMemo(() => {
+  // Build tokens list from text-size brand dimension tokens, sorted by font-size.
+  // Font sizes are read from CSS vars, so the list is built every render.
+  const buildTokens = () => {
     const options: Array<{ name: string; label: string; fontSize: number; sizeKey: string }> = []
 
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const textSizes = dimensions['text-size'] || {}
+    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+    const dimensions = root?.dimensions || {}
+    const textSizes = dimensions['text-size'] || {}
 
-      // Collect all text-size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
-      Object.keys(textSizes).forEach((sizeKey) => {
-        if (sizeKey.startsWith('$')) return
+    // Collect all text-size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
+    Object.keys(textSizes).forEach((sizeKey) => {
+      if (sizeKey.startsWith('$')) return
 
-        const sizeValue = textSizes[sizeKey]
-        if (sizeValue && typeof sizeValue === 'object' && '$type' in sizeValue) {
-          const cssVar = `--recursica_brand_dimensions_text-size_${sizeKey}`
-          const cssValue = readCssVar(cssVar)
+      const sizeValue = textSizes[sizeKey]
+      if (sizeValue && typeof sizeValue === 'object' && '$type' in sizeValue) {
+        const cssVar = `--recursica_brand_dimensions_text-size_${sizeKey}`
+        const cssValue = readCssVar(cssVar)
 
-          if (cssValue) {
-            const resolvedValue = readCssVarResolved(cssVar)
-            let fontSize = 0
+        if (cssValue) {
+          const resolvedValue = readCssVarResolved(cssVar)
+          let fontSize = 0
 
-            if (resolvedValue) {
-              const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
-              if (match) {
-                const value = parseFloat(match[1])
-                const unit = match[2]
+          if (resolvedValue) {
+            const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
+            if (match) {
+              const value = parseFloat(match[1])
+              const unit = match[2]
 
-                if (unit === 'px') {
-                  fontSize = value
-                } else if (unit === 'rem' || unit === 'em') {
-                  fontSize = value * 16
-                }
-              } else {
-                const numMatch = resolvedValue.match(/([\d.]+)/)
-                if (numMatch) {
-                  fontSize = parseFloat(numMatch[1])
-                }
+              if (unit === 'px') {
+                fontSize = value
+              } else if (unit === 'rem' || unit === 'em') {
+                fontSize = value * 16
+              }
+            } else {
+              const numMatch = resolvedValue.match(/([\d.]+)/)
+              if (numMatch) {
+                fontSize = parseFloat(numMatch[1])
               }
             }
-
-            // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
-            const formattedLabel =
-              sizeKey === '2xs'
-                ? '2Xs'
-                : sizeKey === '2xl'
-                  ? '2Xl'
-                  : sizeKey === '3xl'
-                    ? '3Xl'
-                    : sizeKey === '4xl'
-                      ? '4Xl'
-                      : sizeKey === '5xl'
-                        ? '5Xl'
-                        : sizeKey === '6xl'
-                          ? '6Xl'
-                          : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
-
-            options.push({
-              name: cssVar,
-              label: formattedLabel,
-              fontSize,
-              sizeKey,
-            })
           }
+
+          // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
+          const formattedLabel =
+            sizeKey === '2xs'
+              ? '2Xs'
+              : sizeKey === '2xl'
+                ? '2Xl'
+                : sizeKey === '3xl'
+                  ? '3Xl'
+                  : sizeKey === '4xl'
+                    ? '4Xl'
+                    : sizeKey === '5xl'
+                      ? '5Xl'
+                      : sizeKey === '6xl'
+                        ? '6Xl'
+                        : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
+
+          options.push({
+            name: cssVar,
+            label: formattedLabel,
+            fontSize,
+            sizeKey,
+          })
         }
-      })
-    } catch (error) {
-      console.error('Error loading text-size tokens:', error)
-      return []
-    }
+      }
+    })
 
     // Sort by font-size from smallest to largest
     return options.sort((a, b) => a.fontSize - b.fontSize)
-  }, [theme, mode])
+  }
+  const tokens = buildTokens()
 
-  const justSetValueRef = useRef<string | null>(null)
+  const extractTextSizeKey = (cssVarValue: string): string | null => {
+    if (!cssVarValue) return null
 
-  const extractTextSizeKey = useCallback(
-    (cssVarValue: string): string | null => {
-      if (!cssVarValue) return null
+    // Check for text-size dimension reference: {brand.dimensions.text-size.2xs}
+    const braceMatch = cssVarValue.match(/\{brand\.dimensions\.text-size\.([^}]+)\}/)
+    if (braceMatch) {
+      return braceMatch[1].toLowerCase()
+    }
 
-      // Check for text-size dimension reference: {brand.dimensions.text-size.2xs}
-      const braceMatch = cssVarValue.match(/\{brand\.dimensions\.text-size\.([^}]+)\}/)
-      if (braceMatch) {
-        return braceMatch[1].toLowerCase()
+    // Check for CSS variable using central parser
+    const parsed = parseBrandCssVar(cssVarValue)
+    if (parsed && parsed.type === 'dimension' && parsed.category === 'text-size') {
+      return parsed.key.toLowerCase()
+    }
+
+    // Also check resolved value
+    const resolved = readCssVarResolved(targetCssVar)
+    if (resolved) {
+      const resolvedBraceMatch = resolved.match(/\{brand\.dimensions\.text-size\.([^}]+)\}/)
+      if (resolvedBraceMatch) {
+        return resolvedBraceMatch[1].toLowerCase()
       }
-
-      // Check for CSS variable using central parser
-      const parsed = parseBrandCssVar(cssVarValue)
-      if (parsed && parsed.type === 'dimension' && parsed.category === 'text-size') {
-        return parsed.key.toLowerCase()
-      }
-
-      // Also check resolved value
-      const resolved = readCssVarResolved(targetCssVar)
-      if (resolved) {
-        const resolvedBraceMatch = resolved.match(/\{brand\.dimensions\.text-size\.([^}]+)\}/)
-        if (resolvedBraceMatch) {
-          return resolvedBraceMatch[1].toLowerCase()
-        }
-        const resolvedParsed = parseBrandCssVar(resolved)
-        if (
-          resolvedParsed &&
-          resolvedParsed.type === 'dimension' &&
-          resolvedParsed.category === 'text-size'
-        ) {
-          return resolvedParsed.key.toLowerCase()
-        }
-      }
-
-      return null
-    },
-    [targetCssVar],
-  )
-
-  const readInlineValue = useCallback(
-    () =>
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : '',
-    [targetCssVar],
-  )
-
-  const readCurrentIndex = useCallback((): number => {
-    const currentValue = readInlineValue() || readCssVar(targetCssVar)
-
-    if (!currentValue) {
-      const resolvedValue = readCssVarResolved(targetCssVar)
-      if (!resolvedValue) {
-        // Default to first token (usually smallest)
-        return 0
+      const resolvedParsed = parseBrandCssVar(resolved)
+      if (
+        resolvedParsed &&
+        resolvedParsed.type === 'dimension' &&
+        resolvedParsed.category === 'text-size'
+      ) {
+        return resolvedParsed.key.toLowerCase()
       }
     }
 
-    const sizeKey = extractTextSizeKey(currentValue || readCssVarResolved(targetCssVar) || '')
+    return null
+  }
+
+  // The selected index is read from the target var: dragging writes the var to the root style,
+  // so the slider follows it without mirroring it into state.
+  const readCurrentIndex = (): number => {
+    const currentValue =
+      document.documentElement.style.getPropertyValue(targetCssVar).trim() ||
+      readCssVar(targetCssVar) ||
+      readCssVarResolved(targetCssVar)
+    if (!currentValue) return 0
+
+    const sizeKey = extractTextSizeKey(currentValue)
     if (sizeKey) {
       const matchingIndex = tokens.findIndex((t) => t.sizeKey === sizeKey)
-
       if (matchingIndex >= 0) {
         return matchingIndex
       }
     }
 
     return 0
-  }, [targetCssVar, tokens, extractTextSizeKey, readInlineValue])
-
-  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
-
-  // Re-read the selected index when the target var or token list changes
-  const [prevTargetCssVar, setPrevTargetCssVar] = useState(targetCssVar)
-  const [prevTokens, setPrevTokens] = useState(tokens)
-  if (targetCssVar !== prevTargetCssVar || tokens !== prevTokens) {
-    setPrevTargetCssVar(targetCssVar)
-    setPrevTokens(tokens)
-    setSelectedIndex(readCurrentIndex())
   }
-
-  const readInitialValue = useCallback(() => {
-    if (justSetValueRef.current === readInlineValue()) {
-      return
-    }
-    setSelectedIndex(readCurrentIndex())
-  }, [readInlineValue, readCurrentIndex])
-
-  useEffect(() => {
-    const handleReset = () => {
-      readInitialValue()
-    }
-
-    const handleCssVarUpdate = (event: CustomEvent) => {
-      const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      if (event.detail?.cssVars?.some((cv: string) => cssVars.includes(cv))) {
-        setTimeout(() => {
-          readInitialValue()
-        }, 0)
-      }
-    }
-
-    window.addEventListener('cssVarsReset', handleReset)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsReset', handleReset)
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    }
-  }, [readInitialValue, targetCssVar, targetCssVars])
+  const selectedIndex = readCurrentIndex()
 
   const handleDrag = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -535,7 +453,6 @@ function TypographySliderInline({
   const handleCommit = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -544,10 +461,6 @@ function TypographySliderInline({
 
       cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue, undefined, false, true)
-        justSetValueRef.current = tokenValue
-        setTimeout(() => {
-          justSetValueRef.current = null
-        }, 100)
       })
 
       requestAnimationFrame(() => {
@@ -562,16 +475,13 @@ function TypographySliderInline({
 
   // Create a function that calculates the value label from the current slider value
   // This ensures it updates when the slider changes
-  const getValueLabel = useCallback(
-    (value: number) => {
-      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-      const token = tokens[index]
-      // Always return a non-empty string
-      const label = token?.label || ''
-      return label || String(index)
-    },
-    [tokens],
-  )
+  const getValueLabel = (value: number) => {
+    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+    const token = tokens[index]
+    // Always return a non-empty string
+    const label = token?.label || ''
+    return label || String(index)
+  }
 
   if (tokens.length === 0) {
     return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
@@ -630,10 +540,11 @@ function ElevationSliderInline({
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
+  useCssVarsRevision()
   // Get current elevation value from CSS var
   // IMPORTANT: Only read from the mode-specific CSS variable - never fall back to other modes
-  const getCurrentElevationName = useCallback((): string => {
+  const getCurrentElevationName = (): string => {
     // Only check inline style for the current mode-specific CSS variable
     // Don't fall back to computed styles as they might cascade from other modes
     const inlineValue =
@@ -673,30 +584,9 @@ function ElevationSliderInline({
     }
 
     return 'elevation-0'
-  }, [primaryVar, mode])
+  }
 
-  // Bumped whenever the CSS var changes so the elevation value is re-read
-  const [cssVarsVersion, setCssVarsVersion] = useState(0)
-
-  const currentElevationName = useMemo(
-    () => getCurrentElevationName(),
-    [getCurrentElevationName, cssVarsVersion],
-  )
-
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(primaryVar)) {
-        setCssVarsVersion((v) => v + 1)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-    }
-  }, [primaryVar])
+  const currentElevationName = getCurrentElevationName()
 
   // Convert elevation options to tokens array
   const tokens = useMemo(() => {
@@ -745,7 +635,6 @@ function ElevationSliderInline({
       if (selectedToken) {
         const elevationValue = `{brand.modes.${mode}.elevations.${selectedToken.name}}`
         updateCssVar(primaryVar, elevationValue)
-        setCssVarsVersion((v) => v + 1)
 
         requestAnimationFrame(() => {
           window.dispatchEvent(

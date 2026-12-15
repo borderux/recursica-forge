@@ -6,7 +6,7 @@ import { useThemeMode } from '../../../theme/ThemeModeContext'
  * for component icon groups.
  */
 
-import { createElement, useEffect, useMemo, useState, useCallback } from 'react'
+import { createElement, useCallback } from 'react'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
@@ -14,13 +14,13 @@ import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import { Switch } from '../../../../components/adapters/Switch'
 import { SegmentedControl } from '../../../../components/adapters/SegmentedControl'
 import { Label } from '../../../../components/adapters/Label'
-import { useCssVar } from '../../../../components/hooks/useCssVar'
+import { useCssVar, useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import IconSelector from '../../../components/IconSelector'
 import { Slider } from '../../../../components/adapters/Slider'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { useVars } from '../../../vars/VarsContext'
 import './IconGroupToolbar.css'
 
@@ -70,61 +70,30 @@ export default function IconGroupToolbar({
     ? Object.keys(groupedPropsConfig).filter((k) => !standardIconPropNames.has(k) && true)
     : []
 
-  // Find icon-related props from component structure
-  const { mode } = useThemeMode()
-  const structure = useMemo(() => parseComponentStructure(componentName), [componentName, mode])
+  // Find icon-related props from component structure. Parsed during render rather than memoized:
+  // the parse also reads the root's theme-mode attribute, which a memo could not see change, so
+  // the component subscribes to the mode and re-parses on every render.
+  useThemeMode()
+  const { uikit } = useVars()
+  const structure = parseComponentStructure(componentName, uikit)
 
-  const iconSizeProp = useMemo(() => {
-    return structure.props.find((p) => {
-      const propNameLower = p.name.toLowerCase()
-      // Handle variations: "icon-size", "icon", "leading-icon-size", "close-icon-size"
-      if (
-        propNameLower !== sizePropName.toLowerCase() &&
-        propNameLower !== 'icon-size' &&
-        propNameLower !== 'icon' &&
-        !propNameLower.includes('icon-size')
-      ) {
-        return false
-      }
-      // Prefer exact match, but also accept any icon-size or bare "icon" variant
-      if (
-        propNameLower === sizePropName.toLowerCase() ||
-        propNameLower === 'icon-size' ||
-        propNameLower === 'icon'
-      ) {
-        if (p.isVariantSpecific && p.variantProp) {
-          // Map JSON structure key to toolbar variant key
-          const variantKey =
-            p.variantProp === 'sizes'
-              ? 'size'
-              : p.variantProp === 'styles'
-                ? 'style'
-                : p.variantProp === 'layouts'
-                  ? 'layout'
-                  : p.variantProp
-          const selectedVariant = selectedVariants[variantKey]
-          if (!selectedVariant) return false
-          if (!p.path.includes(selectedVariant)) return false
-        }
-        // Ensure the prop is a dimension type (not a color, etc.)
-        if (p.category !== 'size') return false
-        return true
-      }
+  const iconSizeProp = structure.props.find((p) => {
+    const propNameLower = p.name.toLowerCase()
+    // Handle variations: "icon-size", "icon", "leading-icon-size", "close-icon-size"
+    if (
+      propNameLower !== sizePropName.toLowerCase() &&
+      propNameLower !== 'icon-size' &&
+      propNameLower !== 'icon' &&
+      !propNameLower.includes('icon-size')
+    ) {
       return false
-    })
-  }, [structure, sizePropName, selectedVariants])
-
-  const iconGapProp = useMemo(() => {
-    return structure.props.find((p) => {
-      const propNameLower = p.name.toLowerCase()
-      // Handle variations: "icon-text-gap", "icon-text-gap", "spacing"
-      if (
-        propNameLower !== gapPropName.toLowerCase() &&
-        propNameLower !== 'icon-text-gap' &&
-        propNameLower !== 'spacing'
-      ) {
-        return false
-      }
+    }
+    // Prefer exact match, but also accept any icon-size or bare "icon" variant
+    if (
+      propNameLower === sizePropName.toLowerCase() ||
+      propNameLower === 'icon-size' ||
+      propNameLower === 'icon'
+    ) {
       if (p.isVariantSpecific && p.variantProp) {
         // Map JSON structure key to toolbar variant key
         const variantKey =
@@ -139,56 +108,82 @@ export default function IconGroupToolbar({
         if (!selectedVariant) return false
         if (!p.path.includes(selectedVariant)) return false
       }
+      // Ensure the prop is a dimension type (not a color, etc.)
+      if (p.category !== 'size') return false
       return true
-    })
-  }, [structure, gapPropName, selectedVariants])
+    }
+    return false
+  })
+
+  const iconGapProp = structure.props.find((p) => {
+    const propNameLower = p.name.toLowerCase()
+    // Handle variations: "icon-text-gap", "icon-text-gap", "spacing"
+    if (
+      propNameLower !== gapPropName.toLowerCase() &&
+      propNameLower !== 'icon-text-gap' &&
+      propNameLower !== 'spacing'
+    ) {
+      return false
+    }
+    if (p.isVariantSpecific && p.variantProp) {
+      // Map JSON structure key to toolbar variant key
+      const variantKey =
+        p.variantProp === 'sizes'
+          ? 'size'
+          : p.variantProp === 'styles'
+            ? 'style'
+            : p.variantProp === 'layouts'
+              ? 'layout'
+              : p.variantProp
+      const selectedVariant = selectedVariants[variantKey]
+      if (!selectedVariant) return false
+      if (!p.path.includes(selectedVariant)) return false
+    }
+    return true
+  })
 
   // Find close-icon-size prop
-  const closeIconSizeProp = useMemo(() => {
-    return structure.props.find((p) => {
-      const propNameLower = p.name.toLowerCase()
-      if (propNameLower !== 'close-icon-size') return false
-      if (p.isVariantSpecific && p.variantProp) {
-        const selectedVariant = selectedVariants[p.variantProp]
-        if (!selectedVariant) return false
-        if (!p.path.includes(selectedVariant)) return false
-      }
-      return true
-    })
-  }, [structure, selectedVariants])
+  const closeIconSizeProp = structure.props.find((p) => {
+    const propNameLower = p.name.toLowerCase()
+    if (propNameLower !== 'close-icon-size') return false
+    if (p.isVariantSpecific && p.variantProp) {
+      const selectedVariant = selectedVariants[p.variantProp]
+      if (!selectedVariant) return false
+      if (!p.path.includes(selectedVariant)) return false
+    }
+    return true
+  })
 
   // Find color props if enabled
-  const iconColorProps = useMemo(() => {
-    if (!includeColors || colorProps.length === 0) return []
-
-    return colorProps
-      .map((colorPropName) => {
-        // Try exact match first, then try without '-color' suffix (e.g., 'icon-color' -> 'icon')
-        const namesToTry = [colorPropName.toLowerCase()]
-        if (colorPropName.toLowerCase().endsWith('-color')) {
-          namesToTry.push(colorPropName.toLowerCase().replace(/-color$/, ''))
-        }
-
-        return structure.props.find((p) => {
-          if (!namesToTry.includes(p.name.toLowerCase())) return false
-          if (p.category !== 'colors') return false
-          if (p.isVariantSpecific && p.variantProp) {
-            const selectedVariant = selectedVariants[p.variantProp]
-            if (!selectedVariant) return false
-            if (!p.path.includes(selectedVariant)) return false
+  const iconColorProps: ComponentProp[] = !includeColors
+    ? []
+    : colorProps
+        .map((colorPropName) => {
+          // Try exact match first, then try without '-color' suffix (e.g., 'icon-color' -> 'icon')
+          const namesToTry = [colorPropName.toLowerCase()]
+          if (colorPropName.toLowerCase().endsWith('-color')) {
+            namesToTry.push(colorPropName.toLowerCase().replace(/-color$/, ''))
           }
-          // For Link, icon color is under state variants - also accept 'states' in path
-          if (p.path.includes('states')) {
-            const selectedState = selectedVariants?.states || 'default'
-            if (!p.path.includes(selectedState)) return false
-          }
-          const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
-          if (layerInPath && layerInPath !== selectedLayer) return false
-          return true
+
+          return structure.props.find((p) => {
+            if (!namesToTry.includes(p.name.toLowerCase())) return false
+            if (p.category !== 'colors') return false
+            if (p.isVariantSpecific && p.variantProp) {
+              const selectedVariant = selectedVariants[p.variantProp]
+              if (!selectedVariant) return false
+              if (!p.path.includes(selectedVariant)) return false
+            }
+            // For Link, icon color is under state variants - also accept 'states' in path
+            if (p.path.includes('states')) {
+              const selectedState = selectedVariants?.states || 'default'
+              if (!p.path.includes(selectedState)) return false
+            }
+            const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
+            if (layerInPath && layerInPath !== selectedLayer) return false
+            return true
+          })
         })
-      })
-      .filter((p): p is ComponentProp => p !== undefined)
-  }, [structure, includeColors, colorProps, selectedVariants, selectedLayer])
+        .filter((p): p is ComponentProp => p !== undefined)
 
   // Get CSS variables
   const iconSizeVar = iconSizeProp?.cssVar || ''
@@ -196,9 +191,7 @@ export default function IconGroupToolbar({
   const closeIconSizeVar = closeIconSizeProp?.cssVar || ''
 
   // Find max-width prop
-  const maxWidthProp = useMemo(() => {
-    return structure.props.find((p) => p.name.toLowerCase() === 'max-width')
-  }, [structure])
+  const maxWidthProp = structure.props.find((p) => p.name.toLowerCase() === 'max-width')
   const maxWidthVar = maxWidthProp?.cssVar || ''
   const maxWidthLabel = groupedPropsConfig?.['max-width']?.label || 'Max width'
 
@@ -401,11 +394,11 @@ export default function IconGroupToolbar({
         </div>
       )}
       {includeColors &&
-        iconColorProps.map((colorProp, index) => {
+        iconColorProps.map((colorProp) => {
           const colorPropName = colorProp.name.toLowerCase()
           const colorVisible = true
           return colorVisible ? (
-            <div key={index} className="icon-group-control">
+            <div key={colorProp.cssVar} className="icon-group-control">
               <PaletteColorControl
                 targetCssVar={colorProp.cssVar}
                 currentValueCssVar={colorProp.cssVar}
@@ -440,36 +433,14 @@ export default function IconGroupToolbar({
 
 function MaxWidthSlider({ cssVar, label }: { cssVar: string; label: string }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(cssVar, uikit)
+  const globalRef = getGlobalRefControl(cssVar, uikit)
 
   const minValue = 100
   const maxValue = 500
-  const [value, setValue] = useState(() => {
-    const raw = readCssVar(cssVar)
-    const resolvedValue =
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(cssVar) || raw
-        : raw
-    const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
-    return match ? Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))) : 200
-  })
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      const raw = readCssVar(cssVar)
-      const resolvedValue = document.documentElement.style.getPropertyValue(cssVar) || raw
-      const match = (resolvedValue || '').match(/^(\d+(?:\.\d+)?)px$/i)
-      if (match) {
-        setValue(Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))))
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [])
+  // The slider writes the root's inline style while dragging, so the value is read back from it
+  useCssVarsRevision()
+  const match = (readCssVar(cssVar) || '').match(/^(\d+(?:\.\d+)?)px$/i)
+  const value = match ? Math.max(minValue, Math.min(maxValue, parseFloat(match[1]))) : 200
 
   const handleChange = useCallback(
     (val: number | [number, number]) => {
@@ -477,7 +448,6 @@ function MaxWidthSlider({ cssVar, label }: { cssVar: string; label: string }) {
         minValue,
         Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
       )
-      setValue(num)
       document.documentElement.style.setProperty(cssVar, `${num}px`)
     },
     [cssVar],
@@ -489,7 +459,6 @@ function MaxWidthSlider({ cssVar, label }: { cssVar: string; label: string }) {
         minValue,
         Math.min(maxValue, Math.round(typeof val === 'number' ? val : val[0])),
       )
-      setValue(num)
       document.documentElement.style.setProperty(cssVar, `${num}px`)
       updateCssVar(cssVar, `${num}px`)
       window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: [cssVar] } }))

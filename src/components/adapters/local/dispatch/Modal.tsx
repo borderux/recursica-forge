@@ -5,12 +5,13 @@
  * based on the current UI kit selection.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type ModalProps = {
@@ -106,57 +107,9 @@ export function Modal({
   const elevationVar = getComponentLevelCssVar('Modal', 'elevation')
 
   // Reactively read elevation from CSS variable
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    // Get text CSS variables for reactive updates
-    const headerStyleVar = getComponentLevelCssVar('Modal', 'header-style')
-
-    const contentStyleVar = getComponentLevelCssVar('Modal', 'content-style')
-
-    const textCssVars = [headerStyleVar, contentStyleVar]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(elevationVar)
-      const shouldUpdateText =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdateElevation) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-
-      if (shouldUpdateText) {
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const elevationValue = readCssVar(elevationVar)
-      setElevationFromVar(elevationValue ? parseElevationValue(elevationValue) : undefined)
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar])
+  useCssVarsRevision()
+  const elevationValue = readCssVar(elevationVar)
+  const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
 
@@ -243,7 +196,6 @@ export function Modal({
         onClose={onClose}
         title={title}
         content={content}
-        children={children}
         showHeader={showHeader}
         showCloseButton={showCloseButton}
         showFooter={showFooter}
@@ -269,7 +221,9 @@ export function Modal({
         draggable={draggable}
         onPositionChange={onPositionChange}
         mantine={mantine}
-      />
+      >
+        {children}
+      </Component>
     </Suspense>
   )
 }

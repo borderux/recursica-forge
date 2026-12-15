@@ -57,7 +57,10 @@ export function Breadcrumb({
             const isInteractive = !isLast && item.href
 
             return (
-              <li key={index} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <li
+                key={`${item.href ?? ''}|${item.label}`}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 {index > 0 && <span>/</span>}
                 <Link
                   href={isInteractive ? item.href : undefined}

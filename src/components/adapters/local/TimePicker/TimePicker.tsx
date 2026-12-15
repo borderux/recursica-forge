@@ -8,7 +8,7 @@
  * The 'width' CSS variable applies to both the time input container and the period dropdown.
  */
 
-import React, { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
+import React, { useState, useMemo, useRef, useCallback, useId } from 'react'
 import type { TimePickerProps as AdapterTimePickerProps } from '../dispatch/TimePicker'
 import {
   buildComponentCssVarPath,
@@ -16,6 +16,7 @@ import {
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import { readCssVarNumber } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { Popover } from '../dispatch/Popover'
@@ -232,77 +233,8 @@ export default function TimePicker({
   const valueFontStyleVar = getComponentTextCssVar('TimePicker', 'text', 'font-style')
 
   // Reactively read icon size for passing to Phosphor icon component
-  const [iconSizePixels, setIconSizePixels] = useState(() => readCssVarNumber(iconSizeVar, 20))
-  const [, setTextVarsUpdate] = useState(0)
-
-  useEffect(() => {
-    const allCssVars = [
-      valueFontSizeVar,
-      valueFontFamilyVar,
-      valueFontWeightVar,
-      valueLetterSpacingVar,
-      valueLineHeightVar,
-      valueTextDecorationVar,
-      valueTextTransformVar,
-      valueFontStyleVar,
-      borderSizeVar,
-      borderRadiusVar,
-      horizontalPaddingVar,
-      verticalPaddingVar,
-      iconSizeVar,
-      iconTextGapVar,
-      widthVar,
-      placeholderOpacityVar,
-    ]
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => {
-          return allCssVars.some((tv) => {
-            const tvWithoutPrefix = tv.replace('--', '')
-            return (
-              v === tv ||
-              v.includes(tvWithoutPrefix) ||
-              tvWithoutPrefix.includes(v.replace('--', ''))
-            )
-          })
-        })
-      ) {
-        setTextVarsUpdate((prev) => prev + 1)
-        setIconSizePixels(readCssVarNumber(iconSizeVar, 20))
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-      setIconSizePixels(readCssVarNumber(iconSizeVar, 20))
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [
-    valueFontSizeVar,
-    valueFontFamilyVar,
-    valueFontWeightVar,
-    valueLetterSpacingVar,
-    valueLineHeightVar,
-    valueTextDecorationVar,
-    valueTextTransformVar,
-    valueFontStyleVar,
-    borderSizeVar,
-    borderRadiusVar,
-    horizontalPaddingVar,
-    verticalPaddingVar,
-    iconSizeVar,
-    iconTextGapVar,
-    widthVar,
-    placeholderOpacityVar,
-    textVar,
-  ])
+  useCssVarsRevision()
+  const iconSizePixels = readCssVarNumber(iconSizeVar, 20)
 
   const ClockIcon = useMemo(() => iconNameToReactComponent('clock'), [])
 

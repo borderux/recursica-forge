@@ -5,8 +5,9 @@
  * based on the current UI kit selection.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
@@ -137,61 +138,8 @@ export function Slider({
     'font-style',
   )
 
-  // State to force re-render when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      readOnlyValueFontFamilyVar,
-      readOnlyValueFontSizeVar,
-      readOnlyValueFontWeightVar,
-      readOnlyValueLetterSpacingVar,
-      readOnlyValueLineHeightVar,
-      readOnlyValueTextDecorationVar,
-      readOnlyValueTextTransformVar,
-      readOnlyValueFontStyleVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    readOnlyValueFontFamilyVar,
-    readOnlyValueFontSizeVar,
-    readOnlyValueFontWeightVar,
-    readOnlyValueLetterSpacingVar,
-    readOnlyValueLineHeightVar,
-    readOnlyValueTextDecorationVar,
-    readOnlyValueTextTransformVar,
-    readOnlyValueFontStyleVar,
-  ])
+  // Re-render when the text CSS variables read below change
+  useCssVarsRevision()
 
   // Calculate display value - call function if provided, otherwise use value directly
   let displayValue: string | number | undefined
@@ -254,8 +202,6 @@ export function Slider({
     </Suspense>
   )
 
-  // Force re-render when top-bottom-margin CSS variable changes
-  // Note: topBottomMarginVar is declared earlier in the fallback function scope
   const topBottomMarginVar = buildComponentCssVarPath(
     'Slider',
     'variants',
@@ -264,34 +210,6 @@ export function Slider({
     'properties',
     'top-bottom-margin',
   )
-  const [, forceMarginUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleMarginUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.some((v: string) => v === topBottomMarginVar || v.includes('top-bottom-margin'))
-      ) {
-        forceMarginUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleMarginUpdate)
-    const observer = new MutationObserver(() => {
-      forceMarginUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleMarginUpdate)
-      observer.disconnect()
-    }
-  }, [topBottomMarginVar, layout])
 
   // Get Label's gutter for side-by-side layout (Label component manages spacing)
   const labelGutterVarForLibrary =

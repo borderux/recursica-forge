@@ -78,7 +78,7 @@ export default function Breadcrumb({
     // <a>), so styling the outer span here would be lost.
     if (!isInteractive) {
       return (
-        <span key={index} className="recursica-breadcrumb-item">
+        <span key={`${item.href ?? ''}|${item.label}`} className="recursica-breadcrumb-item">
           {homeIconEl}
           <span
             style={{
@@ -102,7 +102,7 @@ export default function Breadcrumb({
     // We do not map native anchor tags. Instead we leverage our Link abstraction
     return (
       <Link
-        key={index}
+        key={`${item.href ?? ''}|${item.label}`}
         href={item.href}
         layer={layer}
         forceState="default"

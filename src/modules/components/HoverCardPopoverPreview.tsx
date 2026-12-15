@@ -5,7 +5,8 @@
  * a live HoverCard and Popover.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { HoverCard } from '../../components/adapters/HoverCard'
 import { Popover } from '../../components/adapters/Popover'
 import { Button } from '../../components/adapters/Button'
@@ -30,31 +31,9 @@ export default function HoverCardPopoverPreview({
   componentElevation,
 }: HoverCardPopoverPreviewProps) {
   const layer = selectedLayer as ComponentLayer
-  const [, setUpdateKey] = useState(0)
   const [popoverOpen, setPopoverOpen] = useState(false)
 
-  // Force re-render when CSS variables change
-  useEffect(() => {
-    const handleCssVarUpdate = () => {
-      setUpdateKey((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setUpdateKey((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [])
+  useCssVarsRevision()
 
   // Read CSS vars for static preview rendering
   const bgVar = buildComponentCssVarPath(

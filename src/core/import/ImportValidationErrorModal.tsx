@@ -38,8 +38,8 @@ export function ImportValidationErrorModal({
               borderRadius: '4px',
             }}
           >
-            {missingNodes.map((node, idx) => (
-              <li key={idx} style={{ marginBottom: '4px' }}>
+            {missingNodes.map((node) => (
+              <li key={node} style={{ marginBottom: '4px' }}>
                 {node}
               </li>
             ))}

@@ -4,7 +4,7 @@
  * Multi-step modal for importing files locally or from GitHub.
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
@@ -192,9 +192,11 @@ export function ImportModal({
     }
   }
 
-  // Load the stored test fixture and validate stored auth when the modal opens
-  useEffect(() => {
-    if (show) {
+  // Load the stored test fixture and validate stored auth when the modal opens. The handler is
+  // refreshed every render so the open effect, keyed on `show` alone, calls the latest props.
+  const handleOpenRef = useRef(() => {})
+  useLayoutEffect(() => {
+    handleOpenRef.current = () => {
       const initialTestFile = getInitialTestFile(
         localStorage.getItem(IMPORT_MODE_STORAGE_KEY) as ImportMode,
       )
@@ -206,6 +208,9 @@ export function ImportModal({
       const storedAuth = getStoredAuth()
       if (storedAuth) validateAndLoadUser(storedAuth.accessToken)
     }
+  })
+  useEffect(() => {
+    if (show) handleOpenRef.current()
   }, [show])
 
   const handleModeChange = (newMode: string) => {

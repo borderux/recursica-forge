@@ -6,11 +6,10 @@
  * It sorts tokens by pixel value (with "none" first), and displays the value as a read-only label.
  */
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 
@@ -55,10 +54,10 @@ export default function BrandDimensionSlider({
   layer = 'layer-1',
 }: BrandDimensionSliderProps) {
   const { theme } = useVars()
-  const { mode } = useThemeMode()
+  useCssVarsRevision()
 
   // Build tokens list from brand dimension tokens, sorted by relative name
-  const tokens = useMemo(() => {
+  const readTokens = () => {
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
     try {
@@ -124,23 +123,12 @@ export default function BrandDimensionSlider({
       console.error(`Error loading ${dimensionCategory} tokens for BrandDimensionSlider:`, error)
       return []
     }
-  }, [theme, mode, dimensionCategory])
+  }
+  const tokens = readTokens()
 
-  // Track if we just set a value to prevent immediate re-read
-  const justSetValueRef = useRef<string | null>(null)
-
-  // Read the inline (user override) value of the target CSS var
-  const readInlineValue = useCallback(
-    () =>
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : '',
-    [targetCssVar],
-  )
-
-  const readCurrentIndex = useCallback((): number => {
+  const readCurrentIndex = (): number => {
     // Check inline style first (user overrides are always inline)
-    const inlineValue = readInlineValue()
+    const inlineValue = document.documentElement.style.getPropertyValue(targetCssVar).trim()
 
     // Use inline value if available, otherwise fall back to readCssVar (which checks computed)
     const currentValue = inlineValue || readCssVar(targetCssVar)
@@ -207,56 +195,15 @@ export default function BrandDimensionSlider({
 
     // Default to first token (which should be "none") if no match
     return 0
-  }, [targetCssVar, tokens, readInlineValue])
-
-  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
-
-  // Re-read the selection when the target var or token list changes
-  const readDeps = [targetCssVar, tokens]
-  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
-  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
-    setPrevReadDeps(readDeps)
-    setSelectedIndex(readCurrentIndex())
   }
 
-  const readInitialValue = useCallback(() => {
-    // If we just set this value, don't re-read immediately
-    if (justSetValueRef.current === readInlineValue()) {
-      return
-    }
-    setSelectedIndex(readCurrentIndex())
-  }, [readInlineValue, readCurrentIndex])
-
-  // Listen for reset events and CSS var updates to re-read initial value
-  useEffect(() => {
-    const handleReset = () => {
-      readInitialValue()
-    }
-
-    const handleCssVarUpdate = (event: CustomEvent) => {
-      // Re-read if this CSS var was updated
-      const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      if (event.detail?.cssVars?.some((cv: string) => cssVars.includes(cv))) {
-        // Small delay to ensure CSS var has been updated
-        setTimeout(() => {
-          readInitialValue()
-        }, 0)
-      }
-    }
-
-    window.addEventListener('cssVarsReset', handleReset)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsReset', handleReset)
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    }
-  }, [readInitialValue, targetCssVar, targetCssVars])
+  // The selection always reflects the target CSS var, so resets and external writes show up
+  const selectedIndex = readCurrentIndex()
 
   // Handle slider change
   const handleSliderChange = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -266,12 +213,6 @@ export default function BrandDimensionSlider({
       // Set CSS var to token reference
       cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue)
-        // Track that we just set this value to prevent immediate re-read
-        justSetValueRef.current = tokenValue
-        // Clear the ref after a short delay to allow re-reads after recomputes
-        setTimeout(() => {
-          justSetValueRef.current = null
-        }, 100)
       })
 
       // Dispatch event after a small delay to ensure DOM has updated

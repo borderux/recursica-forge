@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { iconNameToReactComponent } from '../../components/iconUtils'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import {
   layerProperty,
   layerText,
@@ -178,6 +179,9 @@ export function AddColorScaleButton() {
   )
 }
 
+const subscribeToVarsStore = (listener: () => void) => getVarsStore().subscribe(listener)
+const readVarsStoreTheme = () => getVarsStore().getState().theme
+
 export default function ColorTokens() {
   const { tokens: tokensJson, updateToken, setTokens } = useVars()
   const { mode: themeMode } = useThemeMode()
@@ -240,10 +244,11 @@ export default function ColorTokens() {
     return () => clearTimeout(timer)
   }, [pendingOpenScale, tokensJson])
 
-  // Track theme changes via direct store subscription so colorScaleUsageMap
-  // always reflects the freshest theme even when this component was unmounted
-  // during a theme update (e.g. changing warning color on Core Properties page).
-  const [themeVersion, setThemeVersion] = useState(0)
+  // Read the theme straight from the store so colorScaleUsageMap always reflects the freshest
+  // theme even when this component was unmounted during a theme update (e.g. changing warning
+  // color on Core Properties page), and re-render on CSS var changes since it also reads the DOM.
+  const liveTheme = useSyncExternalStore(subscribeToVarsStore, readVarsStoreTheme)
+  useCssVarsRevision()
 
   // Close picker when mode changes
   useEffect(() => {
@@ -252,13 +257,6 @@ export default function ColorTokens() {
     }
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
-  }, [])
-
-  // Increment themeVersion whenever the store's theme object changes
-  useEffect(() => {
-    return getVarsStore().subscribe(() => {
-      setThemeVersion((v) => v + 1)
-    })
   }, [])
 
   // Seed family names from CSS vars (re-read when tokens change)
@@ -289,7 +287,7 @@ export default function ColorTokens() {
     }
     window.addEventListener('familyNamesChanged', onNames as any)
     return () => window.removeEventListener('familyNamesChanged', onNames as any)
-  }, [])
+  }, [tokensJson])
 
   // Build flat tokens list
   const flatTokens: TokenEntry[] = useMemo(() => {
@@ -457,7 +455,7 @@ export default function ColorTokens() {
         }
       }
     })()
-  }, [colorFamiliesByMode])
+  }, [colorFamiliesByMode, tokensJson])
 
   const handleChange = (tokenName: string, next: string) => {
     setValues((prev) => ({ ...prev, [tokenName]: next }))
@@ -600,7 +598,7 @@ export default function ColorTokens() {
 
   // Build detailed usage map: family -> Array<{ label, url }>
   // Reads LIVE CSS variable values from the DOM, not stale theme JSON references.
-  const colorScaleUsageMap = useMemo(() => {
+  const colorScaleUsageMap = (() => {
     if (typeof document === 'undefined')
       return new Map<string, Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>>()
 
@@ -705,7 +703,6 @@ export default function ColorTokens() {
       familyMap.get(key)!.add(mode)
     }
 
-    const liveTheme = getVarsStore().getLatestThemeCopy()
     const root: any = (liveTheme as any)?.brand ? (liveTheme as any).brand : liveTheme
     const modes = root?.modes || root
 
@@ -792,7 +789,7 @@ export default function ColorTokens() {
     })
 
     return usageMap
-  }, [themeVersion, tokensJson])
+  })()
 
   // Helper: get usage locations for a family
   const getUsageLocations = (

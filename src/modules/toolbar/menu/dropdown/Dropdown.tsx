@@ -94,10 +94,11 @@ export default function Dropdown({
     }
 
     // Calculate position after menu is rendered
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
     const rafId = requestAnimationFrame(() => {
       calculatePosition()
       // Also calculate after a small delay to ensure dimensions are stable
-      setTimeout(calculatePosition, 0)
+      timeoutId = setTimeout(calculatePosition, 0)
     })
 
     // Recalculate on scroll and resize
@@ -106,6 +107,7 @@ export default function Dropdown({
 
     return () => {
       cancelAnimationFrame(rafId)
+      clearTimeout(timeoutId)
       window.removeEventListener('scroll', calculatePosition, true)
       window.removeEventListener('resize', calculatePosition)
     }

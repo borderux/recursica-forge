@@ -7,7 +7,6 @@
  * which bullet type is displayed.
  */
 
-import { useState, useEffect } from 'react'
 import { ThemeIcon } from '@mantine/core'
 import { Timeline } from '../../components/adapters/Timeline'
 import {
@@ -239,7 +238,7 @@ function buildCssVars(layer: string, bulletType: string) {
     // Custom bullet type (user-created, not one of the four built-ins). A custom type is a clone
     // of an existing type, so it always carries the shared dimension/colour props (bullet-size,
     // border-size, border-radius, background-color, border-color). We render it as a plain dot
-    // (useBullets returns no custom child for unknown types) and map its generically-built vars
+    // (buildBullets returns no custom child for unknown types) and map its generically-built vars
     // onto the SAME `--timeline-default-*` names the default-dot CSS already consumes — so its
     // prop edits are visible without adding brittle new CSS selectors. Type-shape-specific props
     // (icon-color / avatar-opacity) aren't shown for custom types.
@@ -261,7 +260,7 @@ function buildCssVars(layer: string, bulletType: string) {
 /**
  * Returns an array of bullet React nodes for the selected bullet type.
  */
-function useBullets(bulletType: string) {
+function buildBullets(bulletType: string) {
   const StarIcon = iconNameToReactComponent('star')
   const CheckIcon = iconNameToReactComponent('check')
 
@@ -326,21 +325,12 @@ export default function TimelineBulletPreview({
   selectedVariants,
   selectedLayer,
 }: TimelineBulletPreviewProps) {
-  const [updateKey, setUpdateKey] = useState(0)
-
-  useEffect(() => {
-    const handleCssVarUpdate = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-  }, [])
-
   const bulletType = selectedVariants?.types || 'default'
   const cssVars = buildCssVars(selectedLayer, bulletType)
-  const bullets = useBullets(bulletType)
+  const bullets = buildBullets(bulletType)
 
   return (
     <div
-      key={updateKey}
       style={{
         display: 'flex',
         justifyContent: 'flex-start',

@@ -207,20 +207,39 @@ export function RandomizerResults() {
   )
 
   // Build accordion items from all groups
-  const accordionItems: AccordionItem[] = useMemo(() => {
-    const items: AccordionItem[] = []
+  const accordionItems: AccordionItem[] = []
 
-    // Token groups
-    Object.keys(tokenGroupsMap).forEach((groupName) => {
-      const diffs = tokenGroupsMap[groupName]
+  // Token groups
+  Object.keys(tokenGroupsMap).forEach((groupName) => {
+    const diffs = tokenGroupsMap[groupName]
+    const changed = getChangedCount(diffs)
+    accordionItems.push({
+      id: `tokens-${groupName}`,
+      title: (
+        <Group>
+          <Text>
+            Tokens: {groupName.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+          </Text>
+          <Badge variant={changed === diffs.length ? 'success' : 'alert'}>
+            {changed} / {diffs.length} randomized
+          </Badge>
+        </Group>
+      ),
+      content: renderDiffTable(diffs),
+    })
+  })
+
+  // Theme groups
+  Object.keys(themeGroupsMap)
+    .filter((k) => themeGroupsMap[k].length > 0)
+    .forEach((groupName) => {
+      const diffs = themeGroupsMap[groupName]
       const changed = getChangedCount(diffs)
-      items.push({
-        id: `tokens-${groupName}`,
+      accordionItems.push({
+        id: `theme-${groupName}`,
         title: (
           <Group>
-            <Text>
-              Tokens: {groupName.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-            </Text>
+            <Text>Theme: {groupName}</Text>
             <Badge variant={changed === diffs.length ? 'success' : 'alert'}>
               {changed} / {diffs.length} randomized
             </Badge>
@@ -229,29 +248,6 @@ export function RandomizerResults() {
         content: renderDiffTable(diffs),
       })
     })
-
-    // Theme groups
-    Object.keys(themeGroupsMap)
-      .filter((k) => themeGroupsMap[k].length > 0)
-      .forEach((groupName) => {
-        const diffs = themeGroupsMap[groupName]
-        const changed = getChangedCount(diffs)
-        items.push({
-          id: `theme-${groupName}`,
-          title: (
-            <Group>
-              <Text>Theme: {groupName}</Text>
-              <Badge variant={changed === diffs.length ? 'success' : 'alert'}>
-                {changed} / {diffs.length} randomized
-              </Badge>
-            </Group>
-          ),
-          content: renderDiffTable(diffs),
-        })
-      })
-
-    return items
-  }, [tokenGroupsMap, themeGroupsMap, filterMode])
 
   const totalChanged = filteredDiffs.filter((d) => !isDiffUnchanged(d)).length
 

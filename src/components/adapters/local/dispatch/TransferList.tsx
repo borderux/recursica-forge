@@ -110,8 +110,8 @@ export function TransferList({
   const [targetSearch, setTargetSearch] = useState('')
 
   // Selection state
-  const [sourceSelected, setSourceSelected] = useState<Set<string>>(new Set())
-  const [targetSelected, setTargetSelected] = useState<Set<string>>(new Set())
+  const [sourceSelected, setSourceSelected] = useState<Set<string>>(() => new Set())
+  const [targetSelected, setTargetSelected] = useState<Set<string>>(() => new Set())
 
   // Filter items by search
   const filteredSource = useMemo(() => {

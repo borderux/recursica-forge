@@ -11,7 +11,7 @@ import {
 } from './PaletteScale'
 import PaletteColorSelector from './PaletteColorSelector'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { readOverrides } from '../theme/tokenOverrides'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import {
   parseTokenReference,
   type TokenReferenceContext,
@@ -67,22 +67,10 @@ export default function PaletteGrid({
       ? toLevelString(defaultLevel)
       : String(defaultLevel).padStart(3, '0')
   const headerLevels = LEVELS.map(toLevelString)
-  const [overrideVersion, forceOverrideVersion] = useState(0)
-  useEffect(() => {
-    const handler = () => forceOverrideVersion((v) => v + 1)
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    return () => window.removeEventListener('tokenOverridesChanged', handler as any)
-  }, [])
+  // The palette scales below read CSS vars during render, so re-render on every CSS var change
+  useCssVarsRevision()
   const families = useMemo(() => {
     const fams = new Set<string>(Object.keys((tokensJson as any)?.tokens?.colors || {}))
-    const overrides = readOverrides() as Record<string, any>
-    Object.keys(overrides || {}).forEach((name) => {
-      if (typeof name !== 'string') return
-      if (!name.startsWith('color/')) return
-      const parts = name.split('/')
-      const fam = parts[1]
-      if (fam && fam !== 'translucent') fams.add(fam)
-    })
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -91,7 +79,7 @@ export default function PaletteGrid({
       return a.localeCompare(b)
     })
     return list
-  }, [tokensJson, overrideVersion])
+  }, [tokensJson])
   const themeIndex = useMemo(() => {
     const out: Record<string, { value: any }> = {}
     const visit = (node: any, prefix: string, mode: 'Light' | 'Dark') => {
@@ -138,7 +126,7 @@ export default function PaletteGrid({
       }
     }
     return null
-  }, [themeIndex, mode, paletteKey, families])
+  }, [themeIndex, mode, paletteKey, families, tokensJson])
 
   // Start from the family the theme actually uses; later dropdown changes are not overridden
   const [selectedFamily, setSelectedFamily] = useState<string>(() => {
@@ -148,7 +136,6 @@ export default function PaletteGrid({
     return families[0] || ''
   })
 
-  const userChangedFamily = useRef(false)
   useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('paletteFamilyChanged', {
@@ -156,21 +143,6 @@ export default function PaletteGrid({
       }),
     )
   }, [paletteKey, selectedFamily])
-  const [, forceVersion] = useState(0)
-  const [paletteFamilyChangedVersion, setPaletteFamilyChangedVersion] = useState(0)
-  useEffect(() => {
-    const onFamilyChanged = () => {
-      forceVersion((v) => v + 1)
-      setPaletteFamilyChangedVersion((v) => v + 1)
-    }
-    const onVarsChanged = () => forceVersion((v) => v + 1)
-    window.addEventListener('paletteFamilyChanged', onFamilyChanged as any)
-    window.addEventListener('paletteVarsChanged', onVarsChanged as any)
-    return () => {
-      window.removeEventListener('paletteFamilyChanged', onFamilyChanged as any)
-      window.removeEventListener('paletteVarsChanged', onVarsChanged as any)
-    }
-  }, [])
   const resolveDefaultLevelForPalette = useMemo(() => {
     // Read the user-chosen default level from the brand JSON (via themeIndex).
     // updateBrandValue() writes the chosen level into state.theme when the user sets a default,
@@ -230,7 +202,7 @@ export default function PaletteGrid({
           (detail.reset === true && eventMode === componentMode))
       ) {
         if (detail.reset) {
-          setPrimaryLevelStr(resolveDefaultLevelForPalette)
+          setPrimaryLevelStr(resolveDefaultRef.current)
         } else if (detail.level) {
           const newLevel = String(detail.level).padStart(3, '0')
           setPrimaryLevelStr(newLevel)
@@ -242,45 +214,64 @@ export default function PaletteGrid({
     return () => {
       window.removeEventListener('palettePrimaryLevelChanged', handlePrimaryLevelChanged)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, paletteKey]) // Only update when mode or paletteKey changes, not when primaryLevelStr changes
+  }, [mode, paletteKey])
 
   // After a full theme reset the store re-emits (themeJson updates) and fires
   // 'themeReset'. By deferring with setTimeout(0) we allow React to finish
   // re-rendering so resolveDefaultRef.current reflects the fresh themeIndex
   // (localStorage keys already cleared by resetAll before emit).
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
     const handleThemeReset = () => {
-      setTimeout(() => setPrimaryLevelStr(resolveDefaultRef.current), 0)
+      clearTimeout(timer)
+      timer = setTimeout(() => setPrimaryLevelStr(resolveDefaultRef.current), 0)
     }
     window.addEventListener('themeReset', handleThemeReset)
-    return () => window.removeEventListener('themeReset', handleThemeReset)
+    return () => {
+      window.removeEventListener('themeReset', handleThemeReset)
+      clearTimeout(timer)
+    }
   }, [])
-
-  const [, setHoverLevelStr] = useState<string | null>(null)
 
   const isResettingRef = useRef(false)
   useEffect(() => {
     // Listen for reset events to prevent applyThemeMappingsFromJson from running during reset
+    let timer: ReturnType<typeof setTimeout> | undefined
     const handleReset = () => {
       isResettingRef.current = true
       // Reset flag after a delay to allow recomputeAndApplyAll to complete
-      setTimeout(() => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
         isResettingRef.current = false
       }, 200)
     }
     window.addEventListener('paletteReset', handleReset as any)
-    return () => window.removeEventListener('paletteReset', handleReset as any)
+    return () => {
+      window.removeEventListener('paletteReset', handleReset as any)
+      clearTimeout(timer)
+    }
   }, [])
 
+  // Notify components that palette vars may have changed, so they re-check on-tones: on mount,
+  // on mode change, and when token values or any palette's family change. Skipped while a reset
+  // is in progress - recomputeAndApplyAll already sets everything from JSON.
   useEffect(() => {
-    // Skip if reset is in progress - recomputeAndApplyAll already sets everything from JSON
     if (isResettingRef.current) return
-
-    // Dispatch event to notify components that palette vars may have changed
-    // This ensures components re-render with correct on-tones when navigating
     window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-  }, [mode, overrideVersion, paletteFamilyChangedVersion])
+  }, [mode])
+
+  useEffect(() => {
+    const notifyPaletteVarsChanged = () => {
+      if (isResettingRef.current) return
+      window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
+    }
+    window.addEventListener('tokenOverridesChanged', notifyPaletteVarsChanged)
+    window.addEventListener('paletteFamilyChanged', notifyPaletteVarsChanged)
+    return () => {
+      window.removeEventListener('tokenOverridesChanged', notifyPaletteVarsChanged)
+      window.removeEventListener('paletteFamilyChanged', notifyPaletteVarsChanged)
+    }
+  }, [])
   const handleSetPrimary = (lvl: string) => {
     setPrimaryLevelStr(lvl)
 
@@ -405,7 +396,6 @@ export default function PaletteGrid({
             primaryLevel={primaryLevelStr}
             headerLevels={headerLevels}
             onFamilyChange={(family) => {
-              userChangedFamily.current = true
               setSelectedFamily(family)
             }}
           />
@@ -479,8 +469,6 @@ export default function PaletteGrid({
                 level={lvl}
                 isPrimary={lvl === primaryLevelStr}
                 headerLevels={headerLevels}
-                onMouseEnter={() => setHoverLevelStr(lvl)}
-                onMouseLeave={() => setHoverLevelStr((v) => (v === lvl ? null : v))}
                 onSetPrimary={() => handleSetPrimary(lvl)}
                 paletteKey={paletteKey}
                 tokens={tokensJson}
@@ -524,8 +512,6 @@ export default function PaletteGrid({
                   emphasisCssVar={emphasisCssVar}
                   isPrimary={lvl === primaryLevelStr}
                   headerLevels={headerLevels}
-                  onMouseEnter={() => setHoverLevelStr(lvl)}
-                  onMouseLeave={() => setHoverLevelStr((v) => (v === lvl ? null : v))}
                   onSetPrimary={() => handleSetPrimary(lvl)}
                   paletteKey={paletteKey}
                   level={lvl}
@@ -572,8 +558,6 @@ export default function PaletteGrid({
                   emphasisCssVar={emphasisCssVar}
                   isPrimary={lvl === primaryLevelStr}
                   headerLevels={headerLevels}
-                  onMouseEnter={() => setHoverLevelStr(lvl)}
-                  onMouseLeave={() => setHoverLevelStr((v) => (v === lvl ? null : v))}
                   onSetPrimary={() => handleSetPrimary(lvl)}
                   paletteKey={paletteKey}
                   level={lvl}

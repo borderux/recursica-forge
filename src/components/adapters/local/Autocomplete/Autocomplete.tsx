@@ -178,15 +178,6 @@ export default function Autocomplete({
   const valueTextTransformVar = getComponentTextCssVar('Autocomplete', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('Autocomplete', 'text', 'font-style')
 
-  // State to force re-render when CSS vars change
-  const [, forceUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleUpdate = () => forceUpdate((prev) => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
-
   const effectiveMinWidth = minWidth !== undefined ? `${minWidth}px` : `var(${minWidthVar})`
 
   // Filter items based on input

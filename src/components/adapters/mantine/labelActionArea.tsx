@@ -20,7 +20,7 @@
  *     care which"): maps onto the real adapter's OWN built-in mechanism, `labelWithEditIcon` +
  *     `onLabelEditClick` — its hardcoded pencil icon. Material/Carbon have no equivalent native
  *     mechanism and have to fake this by passing `true` as a Button `icon` instead.
- *   - `editIcon` as an actual ReactNode (e.g. the globe icon `useGlobalRefControl` builds for
+ *   - `editIcon` as an actual ReactNode (e.g. the globe icon `getGlobalRefControl` builds for
  *     the "detach from global token" affordance used throughout the toolbar): routed into
  *     `labelActionArea`, wrapped in a clickable `Button`/`Tooltip` unless the node already
  *     handles its own click — matching Material/Carbon's existing `isButtonOrHasClick` check,

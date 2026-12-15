@@ -5,18 +5,17 @@
  * for component border groups.
  */
 
-import { useMemo, useState, useEffect, useCallback } from 'react'
-import { readCssVar, readCssVarResolved, isVarInChain } from '../../../../core/css/readCssVar'
+import { useMemo, useCallback } from 'react'
+import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { useVars } from '../../../vars/VarsContext'
-import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
 import { buildComponentCssVarPath } from '../../../../components/utils/cssVarNames'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
-import { useCssVar } from '../../../../components/hooks/useCssVar'
+import { useCssVar, useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import { toSentenceCase } from '../../utils/componentToolbarUtils'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
@@ -117,7 +116,6 @@ export default function BorderGroupToolbar({
   groupedPropsConfig,
   config = {},
 }: BorderGroupToolbarProps) {
-  const { mode } = useThemeMode()
   const { uikit } = useVars()
 
   const { includeColor = false, propNameMapping = {} } = config
@@ -131,7 +129,7 @@ export default function BorderGroupToolbar({
   // uikit is a reactive dep — the memo recomputes after reset or variant changes.
   const structure = useMemo(
     () => parseComponentStructure(componentName, uikit),
-    [componentName, uikit, mode],
+    [componentName, uikit],
   )
 
   const borderSizeProp = useMemo(() => {
@@ -148,7 +146,7 @@ export default function BorderGroupToolbar({
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
-  }, [structure, sizePropName, selectedVariants, selectedLayer, componentName])
+  }, [structure, sizePropName, selectedVariants, selectedLayer])
 
   const borderRadiusProp = useMemo(() => {
     return structure.props.find((p) => {
@@ -164,7 +162,7 @@ export default function BorderGroupToolbar({
       if (layerInPath && layerInPath !== selectedLayer) return false
       return true
     })
-  }, [structure, radiusPropName, selectedVariants, selectedLayer, componentName])
+  }, [structure, radiusPropName, selectedVariants, selectedLayer])
 
   const borderStyleProp = useMemo(() => {
     return structure.props.find((p) => {
@@ -315,49 +313,18 @@ export default function BorderGroupToolbar({
 
 function BorderSizeSlider({ cssVar }: { cssVar: string }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(cssVar, uikit)
+  const globalRef = getGlobalRefControl(cssVar, uikit)
 
-  const [value, setValue] = useState(() => {
-    const currentValue = readCssVar(cssVar)
-    const resolvedValue = readCssVarResolved(cssVar)
-    const valueStr = resolvedValue || currentValue || '0px'
-    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-    return match ? Math.max(0, Math.min(10, parseFloat(match[1]))) : 0
-  })
-
-  useEffect(() => {
-    const handleUpdate = (event?: Event) => {
-      if (event && event.type === 'cssVarsUpdated') {
-        const updatedVars = (event as CustomEvent).detail?.cssVars
-        if (updatedVars && Array.isArray(updatedVars)) {
-          const hasRelevantUpdate = isVarInChain(cssVar, updatedVars)
-          if (!hasRelevantUpdate) return
-        }
-      }
-
-      setTimeout(() => {
-        const currentValue = readCssVar(cssVar)
-        const resolvedValue = readCssVarResolved(cssVar)
-        const valueStr = resolvedValue || currentValue || '0px'
-        const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-        if (match) {
-          setValue(Math.max(0, Math.min(10, parseFloat(match[1]))))
-        }
-      }, 0)
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate as EventListener)
-    window.addEventListener('cssVarsReset', handleUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate as EventListener)
-      window.removeEventListener('cssVarsReset', handleUpdate as EventListener)
-    }
-  }, [cssVar])
+  useCssVarsRevision()
+  const valueMatch = (readCssVarResolved(cssVar) || readCssVar(cssVar) || '0px').match(
+    /^(-?\d+(?:\.\d+)?)px$/i,
+  )
+  const value = valueMatch ? Math.max(0, Math.min(10, parseFloat(valueMatch[1]))) : 0
 
   const handleChange = useCallback(
     (val: number | [number, number]) => {
       const numValue = typeof val === 'number' ? val : val[0]
       const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-      setValue(clampedValue)
       updateCssVar(cssVar, `${clampedValue}px`)
       window.dispatchEvent(
         new CustomEvent('cssVarsUpdated', {
@@ -372,7 +339,6 @@ function BorderSizeSlider({ cssVar }: { cssVar: string }) {
     (val: number | [number, number]) => {
       const numValue = typeof val === 'number' ? val : val[0]
       const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
-      setValue(clampedValue)
       updateCssVar(cssVar, `${clampedValue}px`)
       window.dispatchEvent(
         new CustomEvent('cssVarsUpdated', {
@@ -417,7 +383,7 @@ function BorderSizeSlider({ cssVar }: { cssVar: string }) {
 
 function BorderRadiusControl({ cssVar }: { cssVar: string }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(cssVar, uikit)
+  const globalRef = getGlobalRefControl(cssVar, uikit)
 
   return (
     <BrandBorderRadiusSlider
@@ -434,7 +400,7 @@ function BorderRadiusControl({ cssVar }: { cssVar: string }) {
 
 function BorderColorControl({ cssVar, cssVars }: { cssVar: string; cssVars: string[] }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(cssVar, uikit)
+  const globalRef = getGlobalRefControl(cssVar, uikit)
 
   return (
     <PaletteColorControl

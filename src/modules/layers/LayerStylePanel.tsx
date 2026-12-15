@@ -328,6 +328,13 @@ function BrandDimensionSliderInline({
   )
 }
 
+// Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
+function getElevationNumber(token: { name: string } | undefined): number {
+  if (!token) return 0
+  const match = token.name.match(/elevation-(\d+)/)
+  return match ? parseInt(match[1], 10) : 0
+}
+
 // Inline elevation slider for LayerStylePanel
 function ElevationSliderInline({
   primaryVar,
@@ -481,13 +488,6 @@ function ElevationSliderInline({
         onUpdate(['properties', 'elevation'], tokenReference)
       }
     }
-  }
-
-  // Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
-  const getElevationNumber = (token: (typeof tokens)[0] | undefined): number => {
-    if (!token) return 0
-    const match = token.name.match(/elevation-(\d+)/)
-    return match ? parseInt(match[1], 10) : 0
   }
 
   const getValueLabel = useCallback(

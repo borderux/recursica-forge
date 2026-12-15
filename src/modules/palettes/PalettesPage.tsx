@@ -45,6 +45,10 @@ export default function PalettesPage() {
     try {
       const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
       if (!root?.modes) return // No modes structure, nothing to migrate
+      const hasLegacyPalettes = (['light', 'dark'] as const).some((modeKey) =>
+        Object.keys(root[modeKey]?.palettes || {}).some((key) => key.startsWith('palette-')),
+      )
+      if (!hasLegacyPalettes) return
 
       let migrated = false
       const themeCopy = getVarsStore().getLatestThemeCopy()
@@ -92,7 +96,7 @@ export default function PalettesPage() {
     } catch (err) {
       console.error('Failed to migrate legacy palette data:', err)
     }
-  }, []) // Run once on mount
+  }, [themeJson, setTheme])
 
   const allFamilies = useMemo(() => {
     const fams = new Set<string>()
@@ -131,19 +135,6 @@ export default function PalettesPage() {
   // Track which families are already used by palettes
   // Use theme JSON as the source of truth (it reflects actual current usage)
   // Only fall back to initialFamily if theme JSON doesn't have the palette
-  const [paletteFamilyChangeVersion, setPaletteFamilyChangeVersion] = useState(0)
-
-  // Listen for palette family changes to force recalculation
-  useEffect(() => {
-    const handlePaletteFamilyChanged = () => {
-      setPaletteFamilyChangeVersion((v) => v + 1)
-    }
-    window.addEventListener('paletteFamilyChanged', handlePaletteFamilyChanged as any)
-    return () => {
-      window.removeEventListener('paletteFamilyChanged', handlePaletteFamilyChanged as any)
-    }
-  }, [])
-
   const usedFamilies = useMemo(() => {
     const set = new Set<string>()
     const tokensRoot: any = (tokensJson as any)?.tokens || {}
@@ -252,7 +243,7 @@ export default function PalettesPage() {
     })
 
     return set
-  }, [palettes, themeJson, tokensJson, paletteFamilyChangeVersion, mode])
+  }, [palettes, themeJson, tokensJson, mode])
 
   const unusedFamilies = useMemo(
     () => allFamilies.filter((f) => !usedFamilies.has(f)),

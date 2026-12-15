@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { Dropdown } from '../../components/adapters/Dropdown'
@@ -35,7 +36,6 @@ export default function PaletteSwatchPicker({
   const [showOpacityDropdown, setShowOpacityDropdown] = useState(false)
   const [showNone, setShowNone] = useState(true)
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 })
-  const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [activeOnSelect, setActiveOnSelect] = useState<((cssVarName: string) => void) | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -131,18 +131,8 @@ export default function PaletteSwatchPicker({
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
 
-  // Listen for CSS variable updates/resets to refresh selection state (the highlighted swatch).
-  useEffect(() => {
-    const handleRefresh = () => {
-      setRefreshTrigger((prev) => prev + 1)
-    }
-    window.addEventListener('cssVarsUpdated', handleRefresh)
-    window.addEventListener('cssVarsReset', handleRefresh)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleRefresh)
-      window.removeEventListener('cssVarsReset', handleRefresh)
-    }
-  }, [])
+  // Re-render on CSS var changes so the selection state (the highlighted swatch) is read fresh.
+  useCssVarsRevision()
 
   const paletteKeys = useMemo(() => {
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
@@ -156,7 +146,7 @@ export default function PaletteSwatchPicker({
       }
     })
     return Array.from(new Set([...dynamic, ...staticPalettes]))
-  }, [palettes, themeJson])
+  }, [palettes, themeJson, modeLower])
 
   // Get opacity tokens and build dropdown options
   const opacityOptions = useMemo(() => {
@@ -206,17 +196,10 @@ export default function PaletteSwatchPicker({
     return null
   }
 
-  const currentOpacityToken = useMemo(() => {
-    if (!targetOpacityCssVar) return ''
-    return extractTokenFromCssVar(targetOpacityCssVar) || ''
-  }, [targetOpacityCssVar, refreshTrigger])
-
-  const [selectedOpacity, setSelectedOpacity] = useState(currentOpacityToken)
-  const [prevOpacityToken, setPrevOpacityToken] = useState(currentOpacityToken)
-  if (currentOpacityToken !== prevOpacityToken) {
-    setPrevOpacityToken(currentOpacityToken)
-    setSelectedOpacity(currentOpacityToken)
-  }
+  const selectedOpacity =
+    (targetOpacityCssVar && extractTokenFromCssVar(targetOpacityCssVar)) ||
+    opacityOptions[0]?.key ||
+    ''
 
   const buildPaletteCssVar = (paletteKey: string, level: string): string => {
     return `--recursica_brand_palettes_${paletteKey}_${level}_color_tone`
@@ -241,14 +224,11 @@ export default function PaletteSwatchPicker({
     return null
   }
 
-  const targetResolvedValue = useMemo(() => {
-    if (!targetCssVar) return null
-    const resolved = readCssVarResolved(targetCssVar)
-    const direct = readCssVar(targetCssVar)
-    return { resolved, direct }
-  }, [targetCssVar, refreshTrigger])
+  const targetResolvedValue = targetCssVar
+    ? { resolved: readCssVarResolved(targetCssVar), direct: readCssVar(targetCssVar) }
+    : null
 
-  const selectedPaletteSwatch = useMemo(() => {
+  const selectedPaletteSwatch = ((): string | null => {
     if (!targetResolvedValue || !targetCssVar) return null
     let currentValue: string | undefined = readCssVar(targetCssVar)
     if (!currentValue) return null
@@ -324,13 +304,12 @@ export default function PaletteSwatchPicker({
       }
     }
     return null
-  }, [targetResolvedValue, targetCssVar])
+  })()
 
-  const isNoneSelected = useMemo(() => {
-    if (!targetCssVar) return false
-    const val = readCssVar(targetCssVar)
-    return !val || val === 'transparent' || val === 'null' || val === ''
-  }, [targetCssVar, refreshTrigger])
+  const targetDirectValue = targetResolvedValue?.direct
+  const isNoneSelected =
+    !!targetCssVar &&
+    (!targetDirectValue || targetDirectValue === 'transparent' || targetDirectValue === 'null')
 
   // Several swatches can resolve to the same hex; only the first one rendered is highlighted.
   const firstHexMatch: { cssVar: string | null } = { cssVar: null }
@@ -408,15 +387,6 @@ export default function PaletteSwatchPicker({
       setShowNone(allowNone !== false)
       setActiveOnSelect(() => onSelectCallback || null)
 
-      if (opacityCssVar) {
-        const tokenKey = extractTokenFromCssVar(opacityCssVar)
-        if (tokenKey) {
-          setSelectedOpacity(tokenKey)
-        } else {
-          setSelectedOpacity(opacityOptions[0]?.key || '')
-        }
-      }
-
       const rect = el.getBoundingClientRect()
       const viewportWidth = window.innerWidth
       const scrollX = window.scrollX || window.pageXOffset || 0
@@ -432,7 +402,7 @@ export default function PaletteSwatchPicker({
 
       setPos({ top: rect.bottom + scrollY + 8, left })
     }
-  }, [tokensJson, opacityOptions])
+  }, [])
 
   if (!anchor) return null
 
@@ -475,7 +445,6 @@ export default function PaletteSwatchPicker({
             value={selectedOpacity}
             onChange={(val) => {
               if (!targetOpacityCssVar) return
-              setSelectedOpacity(val)
               const opacityRef = tokenOpacity(val)
               updateCssVar(targetOpacityCssVar, `var(${opacityRef})`, tokensJson)
 
@@ -729,7 +698,6 @@ export default function PaletteSwatchPicker({
 
                         onSelect?.(s.cssVar)
                         activeOnSelect?.(s.cssVar)
-                        setRefreshTrigger((prev) => prev + 1)
                         setAnchor(null)
                         setActiveOnSelect(null)
                         window.dispatchEvent(
@@ -872,7 +840,6 @@ export default function PaletteSwatchPicker({
 
                         onSelect?.(s.cssVar)
                         activeOnSelect?.(s.cssVar)
-                        setRefreshTrigger((prev) => prev + 1)
                         setAnchor(null)
                         setActiveOnSelect(null)
                         window.dispatchEvent(

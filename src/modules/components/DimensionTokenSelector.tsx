@@ -1,8 +1,9 @@
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { tokenFont, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { toSentenceCase } from '../toolbar/utils/componentToolbarUtils'
 import { Slider } from '../../components/adapters/Slider'
@@ -27,34 +28,32 @@ export default function DimensionTokenSelector({
 }: DimensionTokenSelectorProps) {
   const { theme, tokens: tokensFromVars } = useVars()
   const { mode } = useThemeMode()
+  useCssVarsRevision()
 
   // Helper to extract dimension category from CSS var value
-  const getDimensionCategory = useCallback(
-    (cssVarValue: string): string | null => {
-      if (!cssVarValue) return null
+  const getDimensionCategory = (cssVarValue: string): string | null => {
+    if (!cssVarValue) return null
 
-      // Check if it's a brand dimension reference using central parser
-      const parsed = parseBrandCssVar(cssVarValue)
-      if (parsed && parsed.type === 'dimension') {
-        return parsed.category
+    // Check if it's a brand dimension reference using central parser
+    const parsed = parseBrandCssVar(cssVarValue)
+    if (parsed && parsed.type === 'dimension') {
+      return parsed.category
+    }
+
+    // Check if it resolves to a brand dimension reference
+    const resolved = readCssVarResolved(targetCssVar)
+    if (resolved) {
+      const resolvedParsed = parseBrandCssVar(resolved)
+      if (resolvedParsed && resolvedParsed.type === 'dimension') {
+        return resolvedParsed.category
       }
+    }
 
-      // Check if it resolves to a brand dimension reference
-      const resolved = readCssVarResolved(targetCssVar)
-      if (resolved) {
-        const resolvedParsed = parseBrandCssVar(resolved)
-        if (resolvedParsed && resolvedParsed.type === 'dimension') {
-          return resolvedParsed.category
-        }
-      }
-
-      return null
-    },
-    [targetCssVar],
-  )
+    return null
+  }
 
   // Get available dimension tokens from theme JSON structure and convert to Token format
-  const dimensionTokens = useMemo(() => {
+  const collectDimensionTokens = () => {
     const options: Array<{ label: string; cssVar: string; value: string }> = []
 
     try {
@@ -630,7 +629,11 @@ export default function DimensionTokenSelector({
       if (b.value !== undefined) return 1
       return (a.label || a.name).localeCompare(b.label || b.name)
     })
-  }, [theme, tokensFromVars, propName, mode, targetCssVar, getDimensionCategory])
+  }
+  const dimensionTokens = collectDimensionTokens()
+  const dimensionTokensKey = dimensionTokens
+    .map((token) => `${token.name}:${token.value ?? ''}`)
+    .join('|')
 
   // Track slider position in local state - initialized from CSS var once, then controlled by user
   const [selectedToken, setSelectedToken] = useState<string | undefined>(undefined)
@@ -652,7 +655,7 @@ export default function DimensionTokenSelector({
   }
 
   // Helper to read CSS var and set initial value
-  const readInitialValue = useCallback(() => {
+  const readInitialValue = () => {
     // Read CSS var value - checks inline styles first, then computed styles (from JSON defaults)
     const currentValue = readCssVar(targetCssVar)
     const propNameLower = propName.toLowerCase()
@@ -816,36 +819,35 @@ export default function DimensionTokenSelector({
       const minPixelValue = minPixelValueProp ?? 0
       setPixelValue(Math.max(minPixelValue, Math.min(maxPixelValue, pxValue || 8))) // Clamp to minPixelValue-maxPixelValue, default to 8 if 0
     }
-  }, [targetCssVar, dimensionTokens, propName, minPixelValueProp])
+  }
 
-  // Read initial value on mount and whenever the inputs it reads from change
+  // Read initial value on mount, on theme mode switch, and whenever the inputs it reads from change
   const [readFor, setReadFor] = useState<{
     targetCssVar: string
-    dimensionTokens: typeof dimensionTokens
+    dimensionTokensKey: string
     propName: string
     minPixelValueProp: typeof minPixelValueProp
+    mode: typeof mode
   } | null>(null)
   if (
     readFor === null ||
     readFor.targetCssVar !== targetCssVar ||
-    readFor.dimensionTokens !== dimensionTokens ||
+    readFor.dimensionTokensKey !== dimensionTokensKey ||
     readFor.propName !== propName ||
-    readFor.minPixelValueProp !== minPixelValueProp
+    readFor.minPixelValueProp !== minPixelValueProp ||
+    readFor.mode !== mode
   ) {
-    setReadFor({ targetCssVar, dimensionTokens, propName, minPixelValueProp })
+    setReadFor({ targetCssVar, dimensionTokensKey, propName, minPixelValueProp, mode })
     readInitialValue()
   }
 
-  // Listen for reset events to re-read initial value
+  // Re-read the initial value after a reset (computed styles then come from JSON)
   useEffect(() => {
-    const handleReset = () => {
-      // Re-read CSS var after reset (will read from computed styles, which come from JSON)
-      readInitialValue()
-    }
+    const handleReset = () => setReadFor(null)
 
     window.addEventListener('cssVarsReset', handleReset)
     return () => window.removeEventListener('cssVarsReset', handleReset)
-  }, [readInitialValue])
+  }, [])
 
   // One-way binding: slider changes → update local state AND CSS var
   const handleTokenChange = (tokenName: string) => {
@@ -910,33 +912,26 @@ export default function DimensionTokenSelector({
     (propName.toLowerCase() === 'max-width' || propName.toLowerCase() === 'label-width' ? 500 : 200)
   const minPixelValue = minPixelValueProp ?? 0
 
-  // Calculate sortedTokens and getValueLabel BEFORE any early returns
-  // This ensures hooks are always called in the same order
-  const sortedTokens = useMemo(() => {
-    return [...dimensionTokens].sort((a, b) => {
-      if (a.value !== undefined && b.value !== undefined) {
-        return a.value - b.value
-      }
-      if (a.value !== undefined) return -1
-      if (b.value !== undefined) return 1
-      return 0
-    })
-  }, [dimensionTokens])
+  const sortedTokens = [...dimensionTokens].sort((a, b) => {
+    if (a.value !== undefined && b.value !== undefined) {
+      return a.value - b.value
+    }
+    if (a.value !== undefined) return -1
+    if (b.value !== undefined) return 1
+    return 0
+  })
 
   const foundIdx =
     sortedTokens.length > 0 ? sortedTokens.findIndex((t) => t.name === selectedToken) : -1
   const currentIdx = foundIdx >= 0 ? foundIdx : 0
 
-  const getValueLabel = useCallback(
-    (value: number) => {
-      if (sortedTokens.length === 0) return '—'
-      const roundedValue = Math.round(value)
-      const token = sortedTokens[roundedValue]
+  const getValueLabel = (value: number) => {
+    if (sortedTokens.length === 0) return '—'
+    const roundedValue = Math.round(value)
+    const token = sortedTokens[roundedValue]
 
-      return token?.label || token?.name.split('-').pop() || token?.name || String(value)
-    },
-    [sortedTokens, propName],
-  )
+    return token?.label || token?.name.split('-').pop() || token?.name || String(value)
+  }
   const minToken = sortedTokens[0]
   const maxToken = sortedTokens.length > 0 ? sortedTokens[sortedTokens.length - 1] : undefined
 

@@ -13,7 +13,7 @@ import PaletteColorControl from '../forms/PaletteColorControl'
 type SizeToken = { name: string; value: number; label: string }
 
 /** Reads the palette selection for the first selected elevation from state. */
-function usePaletteSelection(
+function readPaletteSelection(
   levelsArr: number[],
   elevation: ReturnType<typeof useVars>['elevation'],
   mode: 'light' | 'dark',
@@ -26,7 +26,7 @@ function usePaletteSelection(
 }
 
 /** Reads the stored opacity (0-100) for the first selected elevation from controls. */
-function useStoredOpacity(
+function readStoredOpacity(
   levelsArr: number[],
   elevation: ReturnType<typeof useVars>['elevation'],
   mode: string,
@@ -94,8 +94,8 @@ export default function ElevationStylePanel({
   const committedOffsetY =
     firstDir.y === 'down' ? (firstCtrl?.offsetY ?? 0) : -(firstCtrl?.offsetY ?? 0)
 
-  const statePaletteSel = usePaletteSelection(levelsArr, elevation, mode)
-  const committedOpacity = useStoredOpacity(levelsArr, elevation, mode)
+  const statePaletteSel = readPaletteSelection(levelsArr, elevation, mode)
+  const committedOpacity = readStoredOpacity(levelsArr, elevation, mode)
 
   // ─── Local form state (live during drag) ────────────────────────────────────
 

@@ -5,7 +5,7 @@
  * Uses Menu component from @mantine/core.
  */
 
-import React, { useState, useEffect, useMemo, useId } from 'react'
+import React, { useState, useMemo, useId } from 'react'
 import { Menu, UnstyledButton, Text } from '@mantine/core'
 import type { DropdownProps as AdapterDropdownProps } from '../dispatch/Dropdown'
 import {
@@ -173,15 +173,6 @@ export default function Dropdown({
   const valueTextDecorationVar = getComponentTextCssVar('Dropdown', 'text', 'text-decoration')
   const valueTextTransformVar = getComponentTextCssVar('Dropdown', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('Dropdown', 'text', 'font-style')
-
-  // State to force re-render when CSS vars change
-  const [, forceUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleUpdate = () => forceUpdate((prev) => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
 
   const effectiveMinWidth = minWidth !== undefined ? `${minWidth}px` : `var(${minWidthVar})`
 

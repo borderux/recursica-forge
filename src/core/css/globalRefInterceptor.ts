@@ -566,7 +566,7 @@ export function getPropertyGlobalRefStatus(cssVarName: string, currentUikit: any
   }
 }
 
-export function useGlobalRefControl(primaryVar: string, uikit: any) {
+export function getGlobalRefControl(primaryVar: string, uikit: any) {
   const status = getPropertyGlobalRefStatus(primaryVar, uikit)
   const isAttached = status.isAttached
   const isDetached = status.isDetached

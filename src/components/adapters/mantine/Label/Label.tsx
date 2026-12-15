@@ -27,7 +27,7 @@
  *     root cause of a real, user-visible bug: `BrandDimensionSliderInline`'s globe-icon-to-
  *     detach-a-global-token control (rendered via a `<Label editIcon={...}>` passed as a
  *     Slider's `label`) silently had no visible icon at all on the Mantine kit, despite being
- *     correctly computed and forwarded from `useGlobalRefControl`.
+ *     correctly computed and forwarded from `getGlobalRefControl`.
  *   - `id` IS a real prop (via `ElementProps<'label'>`) — passed through here even though the
  *     Label dispatcher (`adapters/Label.tsx`) doesn't currently destructure/forward it at all.
  *     That's a dispatcher-level bug (not this wrapper's to fix): today `id` is always

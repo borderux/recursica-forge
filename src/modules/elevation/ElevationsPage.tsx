@@ -471,20 +471,17 @@ export default function ElevationsPage() {
   // Compute elevation controls with theme defaults as fallback.
   // When controls are deleted during reset, the sliders need to show the
   // theme default values (e.g. blur=8, y=4) rather than falling back to 0.
-  const elevationControlsWithDefaults = useMemo(() => {
-    const controls = elevation?.controls[mode] || {}
-    const merged: Record<
-      string,
-      { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number }
-    > = { ...controls }
-    for (let i = 1; i <= 4; i++) {
-      const key = `elevation-${i}`
-      if (!merged[key]) {
-        merged[key] = getThemeDefaults(key)
-      }
+  const elevationControls = elevation?.controls[mode] || {}
+  const elevationControlsWithDefaults: Record<
+    string,
+    { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number }
+  > = { ...elevationControls }
+  for (let i = 1; i <= 4; i++) {
+    const key = `elevation-${i}`
+    if (!elevationControlsWithDefaults[key]) {
+      elevationControlsWithDefaults[key] = getThemeDefaults(key)
     }
-    return merged
-  }, [elevation, mode, theme])
+  }
 
   return (
     <>

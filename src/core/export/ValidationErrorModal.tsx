@@ -43,6 +43,11 @@ function parseErrorLines(message: string): string[] {
   return lines
 }
 
+/** Every distinct detail line across a file's errors, in first-seen order. */
+function uniqueErrorLines(fileErrors: ValidationError[]): string[] {
+  return Array.from(new Set(fileErrors.flatMap((error) => parseErrorLines(error.message))))
+}
+
 export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorModalProps) {
   if (!show || errors.length === 0) return null
 
@@ -117,16 +122,11 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
                   gap: '4px',
                 }}
               >
-                {fileErrors.flatMap((error, errorIdx) =>
-                  parseErrorLines(error.message).map((line, lineIdx) => (
-                    <li
-                      key={`${errorIdx}-${lineIdx}`}
-                      style={{ fontSize: '13px', lineHeight: '1.5' }}
-                    >
-                      {line}
-                    </li>
-                  )),
-                )}
+                {uniqueErrorLines(fileErrors).map((line) => (
+                  <li key={line} style={{ fontSize: '13px', lineHeight: '1.5' }}>
+                    {line}
+                  </li>
+                ))}
               </ul>
             </div>
           ))}

@@ -1,4 +1,3 @@
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 /**
  * WidthGroupToolbar Component
  *
@@ -6,14 +5,15 @@ import { useThemeMode } from '../../../theme/ThemeModeContext'
  * for component width groups.
  */
 
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useMemo, useCallback } from 'react'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { useVars } from '../../../vars/VarsContext'
+import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './WidthGroupToolbar.css'
 
@@ -49,9 +49,12 @@ export default function WidthGroupToolbar({
   const minHeightPropName = propNameMapping.height || 'min-height'
   const maxHeightPropName = propNameMapping.maxHeight || 'max-height'
 
-  // Find width-related props from component structure
-  const { mode } = useThemeMode()
-  const structure = useMemo(() => parseComponentStructure(componentName), [componentName, mode])
+  // Find width-related props from the live uikit structure
+  const { uikit } = useVars()
+  const structure = useMemo(
+    () => parseComponentStructure(componentName, uikit),
+    [componentName, uikit],
+  )
 
   // Find the prop for a width/height axis. When a prop exists at multiple nesting depths (e.g.
   // Button's min-width lives at both `variants.sizes.<size>` and the deeper, content-nested
@@ -74,25 +77,10 @@ export default function WidthGroupToolbar({
     return [...candidates].sort((a, b) => specificity(b) - specificity(a))[0]
   }
 
-  const minWidthProp = useMemo(
-    () => findDimensionProp(minWidthPropName),
-    [structure, minWidthPropName, selectedVariants],
-  )
-
-  const maxWidthProp = useMemo(
-    () => findDimensionProp(maxWidthPropName),
-    [structure, maxWidthPropName, selectedVariants],
-  )
-
-  const minHeightProp = useMemo(
-    () => (includeHeight ? findDimensionProp(minHeightPropName) : undefined),
-    [structure, minHeightPropName, includeHeight, selectedVariants],
-  )
-
-  const maxHeightProp = useMemo(
-    () => (includeMaxHeight ? findDimensionProp(maxHeightPropName) : undefined),
-    [structure, maxHeightPropName, includeMaxHeight, selectedVariants],
-  )
+  const minWidthProp = findDimensionProp(minWidthPropName)
+  const maxWidthProp = findDimensionProp(maxWidthPropName)
+  const minHeightProp = includeHeight ? findDimensionProp(minHeightPropName) : undefined
+  const maxHeightProp = includeMaxHeight ? findDimensionProp(maxHeightPropName) : undefined
 
   // Get CSS variables
   const minWidthVar = minWidthProp?.cssVar || ''
@@ -174,39 +162,18 @@ interface DimensionSliderProps {
 
 function DimensionSlider({ cssVar, min, max, step, label }: DimensionSliderProps) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(cssVar, uikit)
+  const globalRef = getGlobalRefControl(cssVar, uikit)
 
-  const [value, setValue] = useState(() => {
-    const currentValue = readCssVar(cssVar)
-    const resolvedValue = readCssVarResolved(cssVar)
-    const valueStr = resolvedValue || currentValue || '0px'
-    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-    return match ? Math.max(min, Math.min(max, parseFloat(match[1]))) : min
-  })
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      const currentValue = readCssVar(cssVar)
-      const resolvedValue = readCssVarResolved(cssVar)
-      const valueStr = resolvedValue || currentValue || '0px'
-      const match = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
-      if (match) {
-        setValue(Math.max(min, Math.min(max, parseFloat(match[1]))))
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [cssVar, min, max])
+  // Dragging writes the var to the root style, so the value is read back from it each render
+  useCssVarsRevision()
+  const valueStr = readCssVarResolved(cssVar) || readCssVar(cssVar) || '0px'
+  const valueMatch = valueStr.match(/^(-?\d+(?:\.\d+)?)px$/i)
+  const value = valueMatch ? Math.max(min, Math.min(max, parseFloat(valueMatch[1]))) : min
 
   const handleChange = useCallback(
     (val: number | [number, number]) => {
       const numValue = typeof val === 'number' ? val : val[0]
       const clampedValue = Math.max(min, Math.min(max, Math.round(numValue)))
-      setValue(clampedValue)
       document.documentElement.style.setProperty(cssVar, `${clampedValue}px`)
     },
     [cssVar, min, max],
@@ -216,7 +183,6 @@ function DimensionSlider({ cssVar, min, max, step, label }: DimensionSliderProps
     (val: number | [number, number]) => {
       const numValue = typeof val === 'number' ? val : val[0]
       const clampedValue = Math.max(min, Math.min(max, Math.round(numValue)))
-      setValue(clampedValue)
       updateCssVar(cssVar, `${clampedValue}px`)
       window.dispatchEvent(
         new CustomEvent('cssVarsUpdated', {

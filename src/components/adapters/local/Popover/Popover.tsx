@@ -5,7 +5,6 @@
  * Shares recursica_ui-kit.json styling with HoverCard under 'hover-card-popover'.
  */
 
-import { useState, useEffect } from 'react'
 import { Popover as MantinePopover, Box } from '@mantine/core'
 import type { PopoverProps as AdapterPopoverProps } from '../dispatch/Popover'
 import {
@@ -17,6 +16,7 @@ import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brand
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { genericElevation } from '../../../../core/css/cssVarBuilder'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import '../HoverCard/HoverCard.css'
 
 export default function Popover({
@@ -35,7 +35,7 @@ export default function Popover({
   ...props
 }: AdapterPopoverProps) {
   const { mode } = useThemeMode()
-  const [, setUpdateKey] = useState(0)
+  useCssVarsRevision()
 
   // Build CSS variable names — use 'HoverCardPopover' as the component name for shared styling
 
@@ -109,57 +109,6 @@ export default function Popover({
 
   // Elevation variable
   const internalElevationVar = getComponentLevelCssVar('HoverCardPopover', 'elevation')
-
-  useEffect(() => {
-    const textCssVars = [
-      contentFontFamilyVar,
-      contentFontSizeVar,
-      contentFontWeightVar,
-      contentLetterSpacingVar,
-      contentLineHeightVar,
-      contentFontStyleVar,
-      contentTextDecorationVar,
-      contentTextTransformVar,
-      internalElevationVar,
-      beakSizeVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdate =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-      if (shouldUpdate) {
-        setUpdateKey((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setUpdateKey((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    contentFontFamilyVar,
-    contentFontSizeVar,
-    contentFontWeightVar,
-    contentLetterSpacingVar,
-    contentLineHeightVar,
-    contentFontStyleVar,
-    contentTextDecorationVar,
-    contentTextTransformVar,
-    internalElevationVar,
-    beakSizeVar,
-  ])
 
   const beakSizeValue = parseInt(readCssVar(beakSizeVar) || '16')
 

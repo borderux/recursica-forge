@@ -6,11 +6,11 @@
  * border-radius properties across all component toolbars.
  */
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
-import { readCssVar, readCssVarResolved, isVarInChain } from '../../../core/css/readCssVar'
+import React from 'react'
+import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 
@@ -36,104 +36,68 @@ export default function BrandBorderRadiusSlider({
   editIconTitle,
 }: BrandBorderRadiusSliderProps) {
   const { theme } = useVars()
-  const { mode } = useThemeMode()
-  const [refreshKey, setRefreshKey] = useState(0)
+  // The token list and the current selection are read from CSS variables during render
+  useCssVarsRevision()
 
   // Build tokens list from border radius brand tokens
-  const tokens = useMemo(() => {
-    const options: Array<{ name: string; value: number; label: string }> = []
+  const options: Array<{ name: string; value: number; label: string }> = []
+  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+  const dimensions = root?.dimensions || {}
+  const borderRadius = dimensions?.['border-radii'] || {}
 
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const borderRadius = dimensions?.['border-radii'] || {}
+  // Collect border radius dimensions
+  Object.keys(borderRadius).forEach((radiusKey) => {
+    const radiusValue = borderRadius[radiusKey]
+    if (radiusValue && typeof radiusValue === 'object' && '$value' in radiusValue) {
+      const cssVar = `--recursica_brand_dimensions_border-radii_${radiusKey}`
+      const cssValue = readCssVar(cssVar)
 
-      // Collect border radius dimensions
-      Object.keys(borderRadius).forEach((radiusKey) => {
-        const radiusValue = borderRadius[radiusKey]
-        if (radiusValue && typeof radiusValue === 'object' && '$value' in radiusValue) {
-          const cssVar = `--recursica_brand_dimensions_border-radii_${radiusKey}`
-          const cssValue = readCssVar(cssVar)
+      // Only add if the CSS var exists (has been generated)
+      if (cssValue) {
+        // Resolve to get numeric value
+        const resolvedValue = readCssVarResolved(cssVar)
+        let numericValue: number | undefined
 
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            // Resolve to get numeric value
-            const resolvedValue = readCssVarResolved(cssVar)
-            let numericValue: number | undefined
-
-            if (resolvedValue) {
-              const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-              if (match) {
-                numericValue = parseFloat(match[1])
-              }
-            }
-
-            // Convert radius key to label (e.g., "default" -> "Default", "sm" -> "Sm", "2xl" -> "2Xl")
-            const label =
-              radiusKey === 'default'
-                ? 'Default'
-                : radiusKey === 'sm'
-                  ? 'Sm'
-                  : radiusKey === 'md'
-                    ? 'Md'
-                    : radiusKey === 'lg'
-                      ? 'Lg'
-                      : radiusKey === 'xl'
-                        ? 'Xl'
-                        : radiusKey === '2xl'
-                          ? '2Xl'
-                          : radiusKey === 'none'
-                            ? 'None'
-                            : radiusKey.charAt(0).toUpperCase() + radiusKey.slice(1)
-
-            options.push({
-              name: cssVar,
-              value: numericValue ?? 0,
-              label,
-            })
+        if (resolvedValue) {
+          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
+          if (match) {
+            numericValue = parseFloat(match[1])
           }
         }
-      })
 
-      // Convert to Token format and sort by value (lowest to highest)
-      // "none" (0px) will naturally sort first
-      const borderRadiusTokens = options
-        .map((opt) => ({
-          name: opt.name,
-          value: opt.value,
-          label: opt.label,
-        }))
-        .sort((a, b) => {
-          if (a.value !== undefined && b.value !== undefined) {
-            return a.value - b.value
-          }
-          if (a.value !== undefined) return -1
-          if (b.value !== undefined) return 1
-          return a.label.localeCompare(b.label)
+        // Convert radius key to label (e.g., "default" -> "Default", "sm" -> "Sm", "2xl" -> "2Xl")
+        const label =
+          radiusKey === 'default'
+            ? 'Default'
+            : radiusKey === 'sm'
+              ? 'Sm'
+              : radiusKey === 'md'
+                ? 'Md'
+                : radiusKey === 'lg'
+                  ? 'Lg'
+                  : radiusKey === 'xl'
+                    ? 'Xl'
+                    : radiusKey === '2xl'
+                      ? '2Xl'
+                      : radiusKey === 'none'
+                        ? 'None'
+                        : radiusKey.charAt(0).toUpperCase() + radiusKey.slice(1)
+
+        options.push({
+          name: cssVar,
+          value: numericValue ?? 0,
+          label,
         })
-
-      return borderRadiusTokens
-    } catch (error) {
-      console.error('Error loading border radius tokens for BrandBorderRadiusSlider:', error)
-      return []
+      }
     }
-  }, [theme, mode, refreshKey])
+  })
 
-  // Track if we just set a value to prevent immediate re-read
-  const justSetValueRef = useRef<string | null>(null)
+  // Sort by value (lowest to highest); "none" (0px) naturally sorts first
+  const tokens = options.sort((a, b) => a.value - b.value)
 
-  // Read the inline (user override) value of the target CSS var
-  const readInlineValue = useCallback(
-    () =>
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-        : '',
-    [targetCssVar],
-  )
-
-  const readCurrentIndex = useCallback((): number => {
+  const readCurrentIndex = (): number => {
     // Check inline style first (user overrides are always inline)
-    const inlineValue = readInlineValue()
+    const inlineValue = document.documentElement.style.getPropertyValue(targetCssVar).trim()
 
     // Use inline value if available, otherwise fall back to readCssVar (which checks computed)
     const currentValue = inlineValue || readCssVar(targetCssVar)
@@ -198,60 +162,14 @@ export default function BrandBorderRadiusSlider({
 
     // Default to first token (which should be "none") if no match
     return 0
-  }, [targetCssVar, tokens, readInlineValue])
-
-  const [selectedIndex, setSelectedIndex] = useState<number>(() => readCurrentIndex())
-
-  // Re-read the selection when the target var or token list changes
-  const readDeps = [targetCssVar, tokens]
-  const [prevReadDeps, setPrevReadDeps] = useState(readDeps)
-  if (readDeps.some((dep, i) => dep !== prevReadDeps[i])) {
-    setPrevReadDeps(readDeps)
-    setSelectedIndex(readCurrentIndex())
   }
 
-  const readInitialValue = useCallback(() => {
-    // If we just set this value, don't re-read immediately
-    if (justSetValueRef.current === readInlineValue()) {
-      return
-    }
-    setSelectedIndex(readCurrentIndex())
-  }, [readInlineValue, readCurrentIndex])
-
-  // Listen for reset events and CSS var updates to re-read initial value
-  useEffect(() => {
-    const handleReset = () => {
-      setRefreshKey((prev) => prev + 1)
-      readInitialValue()
-    }
-
-    const handleCssVarUpdate = (event: CustomEvent) => {
-      const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      const updatedVars = event.detail?.cssVars
-      if (Array.isArray(updatedVars)) {
-        const hasRelevantUpdate = cssVars.some((v) => isVarInChain(v, updatedVars))
-        if (hasRelevantUpdate) {
-          setTimeout(() => {
-            setRefreshKey((prev) => prev + 1)
-            readInitialValue()
-          }, 0)
-        }
-      }
-    }
-
-    window.addEventListener('cssVarsReset', handleReset)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsReset', handleReset)
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    }
-  }, [readInitialValue, targetCssVar, targetCssVars])
+  const selectedIndex = readCurrentIndex()
 
   // Handle slider change
   const handleSliderChange = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -261,12 +179,6 @@ export default function BrandBorderRadiusSlider({
       // Set CSS var to token reference
       cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue)
-        // Track that we just set this value to prevent immediate re-read
-        justSetValueRef.current = tokenValue
-        // Clear the ref after a short delay to allow re-reads after recomputes
-        setTimeout(() => {
-          justSetValueRef.current = null
-        }, 100)
       })
 
       // Dispatch event after a small delay to ensure DOM has updated

@@ -5,7 +5,7 @@
  * Features search/filtering, column sorting, 30+ rows of goblin-themed data, and a summary footer.
  */
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Table } from '../../components/adapters/Table'
 import { TableCell } from '../../components/adapters/TableCell'
 import { TableHeader } from '../../components/adapters/TableHeader'
@@ -380,29 +380,9 @@ export default function TablePreview({
   const { mode } = useThemeMode()
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortAsc, setSortAsc] = useState(false)
-  const [updateKey, setUpdateKey] = useState(0)
-  const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set())
+  const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set())
 
-  // Listen for CSS variable updates to force re-render
-  useEffect(() => {
-    const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
-
-    const observer = new MutationObserver(() => {
-      setUpdateKey((k) => k + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
-      observer.disconnect()
-    }
-  }, [])
-
-  // Header and cell typography styles derived from CSS variables
+  // Header and cell typography styles for the current theme mode
   const headerTextStyle: React.CSSProperties = useMemo(
     () => ({
       color: mode === 'dark' ? '#f5f6fa' : '#2f3640',
@@ -411,7 +391,7 @@ export default function TablePreview({
       cursor: 'pointer',
       userSelect: 'none',
     }),
-    [mode, updateKey],
+    [mode],
   )
 
   const cellTextStyle: React.CSSProperties = useMemo(
@@ -420,7 +400,7 @@ export default function TablePreview({
       padding: '12px 16px',
       verticalAlign: 'middle',
     }),
-    [mode, updateKey],
+    [mode],
   )
 
   const handleSort = (field: SortField) => {

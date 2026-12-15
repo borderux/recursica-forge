@@ -1,6 +1,7 @@
 import { PaletteEmphasisCell, PalettePrimaryIndicatorCell } from './PaletteGridCell'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { readCssVar } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
@@ -30,8 +31,6 @@ export type PaletteScaleProps = {
   isPrimary: boolean
   isHovered: boolean
   headerLevels: string[]
-  onMouseEnter: () => void
-  onMouseLeave: () => void
   onSetPrimary: () => void
   paletteKey?: string
   tokens?: JsonLike
@@ -40,21 +39,12 @@ export type PaletteScaleProps = {
 export function PaletteScaleHeader({
   level,
   isPrimary,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   tokens,
 }: Pick<
   PaletteScaleProps,
-  | 'level'
-  | 'isPrimary'
-  | 'headerLevels'
-  | 'onMouseEnter'
-  | 'onMouseLeave'
-  | 'onSetPrimary'
-  | 'paletteKey'
-  | 'tokens'
+  'level' | 'isPrimary' | 'headerLevels' | 'onSetPrimary' | 'paletteKey' | 'tokens'
 >) {
   // No fixed width - cells will size naturally with padding
   const [openPicker, setOpenPicker] = useState<{
@@ -73,6 +63,8 @@ export function PaletteScaleHeader({
   const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const headerRef = useRef<HTMLTableCellElement>(null)
   const { updateToken, theme } = useVars()
+  // Compliance below reads tone and emphasis CSS vars during render.
+  useCssVarsRevision()
 
   // Load family names from CSS vars
   useEffect(() => {
@@ -152,8 +144,6 @@ export function PaletteScaleHeader({
       <th
         ref={headerRef}
         className={isPrimary ? 'default' : undefined}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
         onClick={(e) => {
           if (isNonCompliant) {
             e.preventDefault()
@@ -325,8 +315,6 @@ export function PaletteScaleHighEmphasis({
   emphasisCssVar,
   isPrimary,
   headerLevels,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   level,
@@ -341,8 +329,6 @@ export function PaletteScaleHighEmphasis({
   | 'emphasisCssVar'
   | 'isPrimary'
   | 'headerLevels'
-  | 'onMouseEnter'
-  | 'onMouseLeave'
   | 'onSetPrimary'
   | 'paletteKey'
   | 'level'
@@ -355,8 +341,6 @@ export function PaletteScaleHighEmphasis({
       emphasisCssVar={emphasisCssVar}
       isPrimary={isPrimary}
       headerLevels={headerLevels}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
       onClick={onSetPrimary}
       paletteKey={paletteKey}
       level={level}
@@ -374,8 +358,6 @@ export function PaletteScaleLowEmphasis({
   emphasisCssVar,
   isPrimary,
   headerLevels,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   level,
@@ -390,8 +372,6 @@ export function PaletteScaleLowEmphasis({
   | 'emphasisCssVar'
   | 'isPrimary'
   | 'headerLevels'
-  | 'onMouseEnter'
-  | 'onMouseLeave'
   | 'onSetPrimary'
   | 'paletteKey'
   | 'level'
@@ -404,8 +384,6 @@ export function PaletteScaleLowEmphasis({
       emphasisCssVar={emphasisCssVar}
       isPrimary={isPrimary}
       headerLevels={headerLevels}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
       onClick={onSetPrimary}
       paletteKey={paletteKey}
       level={level}

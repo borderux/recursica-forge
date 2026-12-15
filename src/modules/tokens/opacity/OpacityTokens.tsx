@@ -49,20 +49,17 @@ export default function OpacityTokens() {
   // Local state to track slider values during drag (for smooth UI feedback)
   const [sliderValues, setSliderValues] = useState<Record<string, number>>({})
 
-  // Reflect latest overrides; listen to tokenOverridesChanged events
-  const [version, setVersion] = useState(0)
+  // Clear local slider values when the overrides are reset
   useEffect(() => {
     const handler = (ev: CustomEvent) => {
-      // Clear local slider values on reset
       if (ev.detail?.reset) {
         setSliderValues({})
       }
-      setVersion((v) => v + 1)
     }
     window.addEventListener('tokenOverridesChanged', handler as any)
     return () => window.removeEventListener('tokenOverridesChanged', handler as any)
   }, [])
-  const overrides = useMemo(() => readOverrides(), [version])
+  const overrides = readOverrides()
 
   // Re-read values when tokens are updated via updateToken (from store updates)
   // Also clear slider values when store resets
@@ -70,7 +67,6 @@ export default function OpacityTokens() {
   if (tokensJson !== prevTokensJson) {
     setPrevTokensJson(tokensJson)
     setSliderValues({})
-    setVersion((v) => v + 1)
   }
 
   const items = useMemo(() => {

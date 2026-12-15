@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useVars } from '../vars/VarsContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
 import { Slider } from '../../components/adapters/Slider'
@@ -88,14 +89,50 @@ interface ComponentCssVarsPanelProps {
   onClose: () => void
 }
 
+/**
+ * A text input bound to a CSS variable. While focused it shows what the user typed: the CSS var
+ * store re-renders the panel only after the write, by which time React would already have reset
+ * a controlled value and moved the caret. Unfocused, it shows the variable's current value.
+ */
+function CssVarTextInput({
+  cssVar,
+  currentValue,
+  numeric,
+  placeholder,
+}: {
+  cssVar: string
+  currentValue: string
+  numeric: boolean
+  placeholder: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <input
+      type={numeric ? 'number' : 'text'}
+      value={draft ?? currentValue}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        updateCssVar(cssVar, e.target.value)
+      }}
+      onBlur={() => setDraft(null)}
+      placeholder={placeholder}
+      style={{
+        padding: '6px 8px',
+        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+        borderRadius: 6,
+      }}
+    />
+  )
+}
+
 export default function ComponentCssVarsPanel({
   open,
   componentName,
   onClose,
 }: ComponentCssVarsPanelProps) {
   const { tokens: tokensJson } = useVars()
-  const [updateKey, setUpdateKey] = useState(0)
-  const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set())
+  const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => new Set())
+  useCssVarsRevision()
 
   const { mode } = useThemeMode()
   const componentVars = useMemo(() => {
@@ -194,7 +231,6 @@ export default function ComponentCssVarsPanel({
     componentVars.forEach(({ cssVar }) => {
       removeCssVar(cssVar)
     })
-    setUpdateKey((k) => k + 1)
   }
   const CloseIcon = iconNameToReactComponent('x-mark')
 
@@ -259,7 +295,7 @@ export default function ComponentCssVarsPanel({
           No CSS variables found for {componentName}
         </div>
       ) : (
-        <div key={updateKey} style={{ display: 'grid', gap: 12 }}>
+        <div style={{ display: 'grid', gap: 12 }}>
           {/* Render grouped vars with section headers */}
           {Object.entries(groupedVars).map(([category, subcategories]) => {
             const sectionHeader = sectionHeaders[category]
@@ -338,8 +374,10 @@ export default function ComponentCssVarsPanel({
                             )
                             const currentTokenName =
                               extractTokenFromCssVar(currentValue || '') || undefined
-                            const currentIdx =
-                              sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
+                            const currentIdx = Math.max(
+                              0,
+                              sortedTokens.findIndex((t) => t.name === currentTokenName),
+                            )
                             const getValueLabel = (value: number) => {
                               const token = sortedTokens[Math.round(value)]
                               return token?.label || token?.name || String(value)
@@ -359,7 +397,6 @@ export default function ComponentCssVarsPanel({
                                       cssVar,
                                       `var(--recursica_tokens_sizes_${tokenKey})`,
                                     )
-                                    setUpdateKey((k) => k + 1)
                                   }
                                 }}
                                 min={0}
@@ -384,19 +421,11 @@ export default function ComponentCssVarsPanel({
                           return (
                             <label key={cssVar} style={{ display: 'grid', gap: 4 }}>
                               <span style={{ fontSize: 12, opacity: 0.7 }}>{propertyName}</span>
-                              <input
-                                type={typeof value === 'number' ? 'number' : 'text'}
-                                value={currentValue || ''}
-                                onChange={(e) => {
-                                  updateCssVar(cssVar, e.target.value)
-                                  setUpdateKey((k) => k + 1)
-                                }}
+                              <CssVarTextInput
+                                cssVar={cssVar}
+                                currentValue={currentValue || ''}
+                                numeric={typeof value === 'number'}
                                 placeholder={`Enter value (type: ${type})`}
-                                style={{
-                                  padding: '6px 8px',
-                                  border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                                  borderRadius: 6,
-                                }}
                               />
                             </label>
                           )
@@ -436,7 +465,10 @@ export default function ComponentCssVarsPanel({
                     (a, b) => (a.value || 0) - (b.value || 0),
                   )
                   const currentTokenName = extractTokenFromCssVar(currentValue || '') || undefined
-                  const currentIdx = sortedTokens.findIndex((t) => t.name === currentTokenName) || 0
+                  const currentIdx = Math.max(
+                    0,
+                    sortedTokens.findIndex((t) => t.name === currentTokenName),
+                  )
                   const getValueLabel = (value: number) => {
                     const token = sortedTokens[Math.round(value)]
                     return token?.label || token?.name || String(value)
@@ -453,7 +485,6 @@ export default function ComponentCssVarsPanel({
                         if (token) {
                           const tokenKey = token.name.replace('size/', '')
                           updateCssVar(cssVar, `var(--recursica_tokens_sizes_${tokenKey})`)
-                          setUpdateKey((k) => k + 1)
                         }
                       }}
                       min={0}
@@ -478,19 +509,11 @@ export default function ComponentCssVarsPanel({
                 return (
                   <label key={cssVar} style={{ display: 'grid', gap: 4 }}>
                     <span style={{ fontSize: 12, opacity: 0.7 }}>{propertyName}</span>
-                    <input
-                      type={typeof value === 'number' ? 'number' : 'text'}
-                      value={currentValue || ''}
-                      onChange={(e) => {
-                        updateCssVar(cssVar, e.target.value)
-                        setUpdateKey((k) => k + 1)
-                      }}
+                    <CssVarTextInput
+                      cssVar={cssVar}
+                      currentValue={currentValue || ''}
+                      numeric={typeof value === 'number'}
                       placeholder={`Enter value (type: ${type})`}
-                      style={{
-                        padding: '6px 8px',
-                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                        borderRadius: 6,
-                      }}
                     />
                   </label>
                 )

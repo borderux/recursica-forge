@@ -1,7 +1,7 @@
 import { useVars } from '../vars/VarsContext'
 import { readOverrides } from '../theme/tokenOverrides'
-import { useEffect, useState, useMemo } from 'react'
 import { readCssVar } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
 
@@ -24,18 +24,8 @@ export default function LayerModule({
 }: LayerModuleProps) {
   const { tokens, theme } = useVars()
   const { mode } = useThemeMode()
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const handler = () => setVersion((v) => v + 1)
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    window.addEventListener('paletteReset', handler as any)
-    window.addEventListener('paletteVarsChanged', handler as any)
-    return () => {
-      window.removeEventListener('tokenOverridesChanged', handler as any)
-      window.removeEventListener('paletteReset', handler as any)
-      window.removeEventListener('paletteVarsChanged', handler as any)
-    }
-  }, [])
+  // Re-render on CSS var changes; the elevation and type styles below are read from them
+  useCssVarsRevision()
   const layerId = level != null ? String(level) : '0'
   const brandPropBase = `--recursica_brand_layer_${layerId}_properties_`
   const brandTextBase = `--recursica_brand_layer_${layerId}_elements_text-`
@@ -45,51 +35,13 @@ export default function LayerModule({
 
   // Read elevation from CSS variable first (for real-time updates), then fallback to theme JSON
   const elevationCssVar = `--recursica_brand_layer_${layerId}_properties_elevation`
-  const [elevationFromCssVar, setElevationFromCssVar] = useState<string | null>(() => {
-    const value = readCssVar(elevationCssVar)
-    if (value && /^elevation-\d+$/.test(value.trim())) {
-      return value.trim()
-    }
-    return null
-  })
+  const elevationCssVarValue = readCssVar(elevationCssVar)?.trim()
+  const elevationFromCssVar =
+    elevationCssVarValue && /^elevation-\d+$/.test(elevationCssVarValue)
+      ? elevationCssVarValue
+      : null
 
-  // Listen for CSS variable updates
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(elevationCssVar)) {
-        const value = readCssVar(elevationCssVar)
-        if (value && /^elevation-\d+$/.test(value.trim())) {
-          setElevationFromCssVar(value.trim())
-        } else {
-          setElevationFromCssVar(null)
-        }
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationCssVar)
-      if (value && /^elevation-\d+$/.test(value.trim())) {
-        setElevationFromCssVar(value.trim())
-      } else {
-        setElevationFromCssVar(null)
-      }
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationCssVar])
-
-  const elevationLevel = useMemo(() => {
+  const elevationLevel = (() => {
     // First check CSS variable (for real-time updates)
     if (elevationFromCssVar) {
       const match = elevationFromCssVar.match(/elevation-(\d+)/)
@@ -120,7 +72,7 @@ export default function LayerModule({
       }
     }
     return String(layerId)
-  }, [theme, layerId, mode, elevationFromCssVar])
+  })()
   const cssVarBoxShadow = `var(--recursica_brand_elevations_elevation-${elevationLevel}_x-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_y-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_blur, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_spread, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_shadow-color, var(--recursica_tokens_colors_scale-02_1000))`
 
   type Style = React.CSSProperties
@@ -247,31 +199,17 @@ export default function LayerModule({
   const headingStyle = buildTypeStyle('h3')
   const bodyStyle = buildTypeStyle('body-1')
 
-  // Force style object recreation on each render to ensure CSS variables update
-  const containerStyle = useMemo(
-    () => ({
-      backgroundColor: paletteBackground ?? `var(${brandPropBase}surface)`,
-      color: `var(${brandTextBase}color)`,
-      padding: `var(${brandPropBase}padding)`,
-      border: includeBorder
-        ? `var(${brandPropBase}border-size) solid var(${brandPropBase}border-color)`
-        : undefined,
-      borderRadius: includeBorder ? `var(${brandPropBase}border-radius)` : undefined,
-      cursor: onSelect ? ('pointer' as const) : undefined,
-      boxShadow: cssVarBoxShadow,
-    }),
-    [
-      paletteBackground,
-      brandPropBase,
-      brandTextBase,
-      includeBorder,
-      onSelect,
-      cssVarBoxShadow,
-      version,
-      mode,
-      elevationFromCssVar,
-    ],
-  )
+  const containerStyle = {
+    backgroundColor: paletteBackground ?? `var(${brandPropBase}surface)`,
+    color: `var(${brandTextBase}color)`,
+    padding: `var(${brandPropBase}padding)`,
+    border: includeBorder
+      ? `var(${brandPropBase}border-size) solid var(${brandPropBase}border-color)`
+      : undefined,
+    borderRadius: includeBorder ? `var(${brandPropBase}border-radius)` : undefined,
+    cursor: onSelect ? ('pointer' as const) : undefined,
+    boxShadow: cssVarBoxShadow,
+  }
 
   return (
     <div

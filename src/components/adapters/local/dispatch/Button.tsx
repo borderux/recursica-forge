@@ -5,11 +5,12 @@
  * based on the current UI kit selection.
  */
 
-import React, { Suspense, useState, useEffect } from 'react'
+import React, { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { parseElevationValue } from '../../../utils/brandCssVars'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type ButtonProps = {
@@ -65,78 +66,9 @@ export const Button = React.forwardRef<any, ButtonProps>((props, ref) => {
   const activeElevationVar = disabled ? disabledElevationVar : elevationVar
 
   // Reactively read elevation from CSS variable
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(activeElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    // Sync initial state when activeElevationVar changes
-    const initialValue = readCssVar(activeElevationVar)
-    setElevationFromVar(initialValue ? parseElevationValue(initialValue) : undefined)
-
-    // Get text CSS variables for reactive updates
-    const fontFamilyVar = getComponentTextCssVar('Button', 'text', 'font-family')
-    const fontSizeVar = getComponentTextCssVar('Button', 'text', 'font-size')
-    const fontWeightVar = getComponentTextCssVar('Button', 'text', 'font-weight')
-    const letterSpacingVar = getComponentTextCssVar('Button', 'text', 'letter-spacing')
-    const lineHeightVar = getComponentTextCssVar('Button', 'text', 'line-height')
-    const textDecorationVar = getComponentTextCssVar('Button', 'text', 'text-decoration')
-    const textTransformVar = getComponentTextCssVar('Button', 'text', 'text-transform')
-    const fontStyleVar = getComponentTextCssVar('Button', 'text', 'font-style')
-
-    const textCssVars = [
-      fontFamilyVar,
-      fontSizeVar,
-      fontWeightVar,
-      letterSpacingVar,
-      lineHeightVar,
-      textDecorationVar,
-      textTransformVar,
-      fontStyleVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      // Update if elevation or any text CSS var was updated
-      const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(activeElevationVar)
-      const shouldUpdateText =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdateElevation) {
-        const value = readCssVar(activeElevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-
-      if (shouldUpdateText) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      const elevationValue = readCssVar(activeElevationVar)
-      setElevationFromVar(elevationValue ? parseElevationValue(elevationValue) : undefined)
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [activeElevationVar])
+  useCssVarsRevision()
+  const elevationValue = readCssVar(activeElevationVar)
+  const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
 

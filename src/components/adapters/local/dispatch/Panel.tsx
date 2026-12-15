@@ -7,7 +7,8 @@
  * close button, and elevation.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense } from 'react'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { useComponent } from '../../../hooks/useComponent'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
@@ -59,40 +60,9 @@ export function Panel({
   const elevationVar = getComponentLevelCssVar('Panel', 'elevation')
 
   // Reactively read elevation from CSS variable
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(elevationVar)
-
-      if (shouldUpdateElevation) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const elevationValue = readCssVar(elevationVar)
-      setElevationFromVar(elevationValue ? parseElevationValue(elevationValue) : undefined)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar])
+  useCssVarsRevision()
+  const elevationValue = readCssVar(elevationVar)
+  const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
 
@@ -115,7 +85,6 @@ export function Panel({
       <Component
         title={title}
         footer={footer}
-        children={children}
         position={position}
         isOpen={isOpen}
         onClose={onClose}
@@ -127,7 +96,9 @@ export function Panel({
         className={className}
         style={style}
         mantine={mantine}
-      />
+      >
+        {children}
+      </Component>
     </Suspense>
   )
 }

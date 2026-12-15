@@ -76,7 +76,7 @@ export function GoogleFontsModal({
     })
     return combos
   }, [weights, styles])
-  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(new Set())
+  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(() => new Set())
 
   // Calculate "All" checkbox state: checked if all selected, indeterminate if some selected
   const allCheckboxState = useMemo(() => {

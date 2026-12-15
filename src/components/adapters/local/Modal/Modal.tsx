@@ -13,6 +13,7 @@ import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brand
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar, readRawCssVar } from '../../../../core/css/readCssVar'
 import { Button } from '../dispatch/Button'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Modal.css'
 
 export default function Modal({
@@ -212,43 +213,7 @@ export default function Modal({
   // Elevation variable
   const internalElevationVar = getComponentLevelCssVar('Modal', 'elevation')
 
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  useEffect(() => {
-    const textCssVars = [
-      headerStyleVar,
-      contentStyleVar,
-      internalElevationVar,
-      scrollDividerThicknessVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const shouldUpdateText =
-        !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-
-      if (shouldUpdateText) {
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [headerStyleVar, contentStyleVar, internalElevationVar, scrollDividerThicknessVar])
+  useCssVarsRevision()
 
   const effectivePos = dragPos || position
 

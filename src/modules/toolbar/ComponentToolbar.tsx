@@ -95,17 +95,17 @@ export default function ComponentToolbar({
     return key
   }, [componentName])
 
-  // Get live component data from store
+  // Get live component data from the store's uikit
   const compJson = useMemo(() => {
-    const liveUikit = getVarsStore().getState().uikit as any
+    const liveUikit = uikit as any
     const components = liveUikit?.['ui-kit']?.components ?? liveUikit?.components ?? {}
     return components[componentKey]
   }, [componentKey, uikit])
 
   // Use structure parse for variants only
   const liveStructure = useMemo(
-    () => parseComponentStructure(componentName, getVarsStore().getState().uikit),
-    [componentName, uikit, mode],
+    () => parseComponentStructure(componentName, uikit),
+    [componentName, uikit],
   )
 
   // Get toolbar config
@@ -135,7 +135,7 @@ export default function ComponentToolbar({
       })
     }
     return filtered
-  }, [liveStructure.variants, toolbarConfig, componentName])
+  }, [liveStructure.variants, toolbarConfig])
 
   // The interaction-state set in effect for the current selection: nested states under the active
   // value of ANY variant axis (e.g. styles.<style>.variants.states OR selections.<sel>.variants.states),
@@ -170,10 +170,10 @@ export default function ComponentToolbar({
   }, [activeStateTab, onActiveStateChange])
 
   // List custom variants for this component
-  const customVariants = useMemo(() => {
-    const liveUikit = getVarsStore().getState().uikit
-    return listCustomVariants(liveUikit, componentKey)
-  }, [componentKey, uikit])
+  const customVariants = useMemo(
+    () => listCustomVariants(uikit, componentKey),
+    [componentKey, uikit],
+  )
 
   const hasNoVariantAxes = visibleVariants.length === 0
 

@@ -35,7 +35,7 @@ export default function FloatingPalette({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
   const ref = useRef<HTMLDivElement>(null)
   // Guard to prevent the post-render adjustment running in a loop
-  const positionAdjusted = useRef(false)
+  const positionAdjustedRef = useRef(false)
 
   // Forge design system tokens — use Modal component tokens to match its appearance
   const elevationVar = getComponentLevelCssVar('Modal', 'elevation')
@@ -57,7 +57,7 @@ export default function FloatingPalette({
   // Calculate position from the anchor element using page coordinates
   useEffect(() => {
     if (!anchorElement) return
-    positionAdjusted.current = false
+    positionAdjustedRef.current = false
 
     const calculatePosition = () => {
       const rect = anchorElement.getBoundingClientRect()
@@ -76,7 +76,7 @@ export default function FloatingPalette({
 
       setPosition({ x, y })
       // Allow the post-render adjustment to re-run on each new calculation
-      positionAdjusted.current = false
+      positionAdjustedRef.current = false
     }
 
     calculatePosition()
@@ -91,8 +91,8 @@ export default function FloatingPalette({
   // After the palette renders with real dimensions, flip it above the anchor if it
   // would overflow the bottom of the viewport. Uses actual height, not an estimate.
   useLayoutEffect(() => {
-    if (!ref.current || !position || !anchorElement || positionAdjusted.current) return
-    positionAdjusted.current = true
+    if (!ref.current || !position || !anchorElement || positionAdjustedRef.current) return
+    positionAdjustedRef.current = true
 
     const rect = anchorElement.getBoundingClientRect()
     const actualHeight = ref.current.offsetHeight

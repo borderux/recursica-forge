@@ -245,12 +245,12 @@ export function ColorScale({
           >
             Used in:
           </span>
-          {usageLocations.map((loc, i) => {
+          {usageLocations.map((loc) => {
             const targetMode = loc.targetMode?.toLowerCase() as 'light' | 'dark' | undefined
             const href =
               targetMode && targetMode !== mode ? `${loc.url}?mode=${targetMode}` : loc.url
             return (
-              <Link key={i} href={href} layer="layer-0">
+              <Link key={`${loc.label}|${href}`} href={href} layer="layer-0">
                 {loc.label}
               </Link>
             )

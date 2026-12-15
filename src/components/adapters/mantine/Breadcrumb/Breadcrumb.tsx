@@ -57,7 +57,7 @@ export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb(
         const isInteractive = !isLast && !!item.href
         return (
           <Link
-            key={`${item.label}-${index}`}
+            key={`${item.href ?? ''}|${item.label}`}
             href={isInteractive ? item.href : undefined}
             layer={layer}
             underline={isInteractive ? 'hover' : 'none'}

@@ -1,53 +1,25 @@
 /**
- * useCssVar Hook
+ * Reactive CSS variable reads.
  *
- * Hook for reading CSS variables with fallback support.
- * Watches for changes and updates reactively.
+ * Every hook here subscribes to one shared source, `core/css/cssVarStore`: mutations of the
+ * root's inline style or of <head>, and the app's CSS var events, bump a revision and re-render
+ * the subscribed components. Reading a variable
+ * through these hooks is how a component re-renders when that variable changes; there is no
+ * need for a local counter state or a hand-written listener effect.
  */
 
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
+import { getCssVarsRevision, subscribeToCssVars as subscribe } from '../../core/css/cssVarStore'
 
-export function useCssVar(varName: string, fallback?: string): string {
-  const [value, setValue] = useState(() => {
-    if (typeof window === 'undefined') return fallback || ''
-    const root = document.documentElement
-    const computed = getComputedStyle(root)
-    return computed.getPropertyValue(varName).trim() || fallback || ''
-  })
+/** Snapshots are cached per revision, so re-rendering without a change does not re-read the DOM. */
+const snapshots = new Map<string, { revision: number; value: string }>()
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const updateValue = () => {
-      const root = document.documentElement
-      const computed = getComputedStyle(root)
-      setValue(computed.getPropertyValue(varName).trim() || fallback || '')
-    }
-
-    // Initial value
-    updateValue()
-
-    // Watch for changes using MutationObserver
-    const observer = new MutationObserver(updateValue)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    // Also listen for CSS variable changes via custom events
-    const handleVarChange = () => updateValue()
-    window.addEventListener('cssvarchange', handleVarChange)
-    window.addEventListener('cssVarsUpdated', handleVarChange)
-    window.addEventListener('cssVarsReset', handleVarChange)
-
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('cssvarchange', handleVarChange)
-      window.removeEventListener('cssVarsUpdated', handleVarChange)
-      window.removeEventListener('cssVarsReset', handleVarChange)
-    }
-  }, [varName, fallback])
-
+function cachedRead(key: string, read: () => string): string {
+  const cached = snapshots.get(key)
+  const revision = getCssVarsRevision()
+  if (cached && cached.revision === revision) return cached.value
+  const value = read()
+  snapshots.set(key, { revision, value })
   return value
 }
 
@@ -55,99 +27,51 @@ export function useCssVar(varName: string, fallback?: string): string {
  * Reads a CSS variable synchronously (non-reactive)
  */
 export function readCssVar(varName: string, fallback?: string): string {
-  if (typeof window === 'undefined') return fallback || ''
-  const root = document.documentElement
-  const computed = getComputedStyle(root)
+  const computed = getComputedStyle(document.documentElement)
   return computed.getPropertyValue(varName).trim() || fallback || ''
 }
 
-/**
- * useRawCssVar Hook
- *
- * Hook for reading RAW, uncomputed CSS variables.
- * Watches for changes and updates reactively.
- */
+/** Reads a variable's raw, uncomputed value: the root's inline style, then the last <style> rule. */
+function readRawCssVar(varName: string, fallback?: string): string {
+  const inlineValue = document.documentElement.style.getPropertyValue(varName)
+  if (inlineValue !== '') return inlineValue.trim()
+
+  const styleElements = Array.from(document.querySelectorAll('style')).reverse()
+  for (const style of styleElements) {
+    if (!style.textContent) continue
+    const regex = new RegExp(`${varName}\\s*:\\s*([^;}]+)`, 'g')
+    let match
+    let lastMatch
+    while ((match = regex.exec(style.textContent)) !== null) {
+      lastMatch = match[1]
+    }
+    if (lastMatch) return lastMatch.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+  }
+
+  return fallback || ''
+}
+
+/** The computed value of a CSS variable on the root element; re-renders when it changes. */
+export function useCssVar(varName: string, fallback?: string): string {
+  return useSyncExternalStore(subscribe, () =>
+    cachedRead(`computed|${varName}|${fallback ?? ''}`, () => readCssVar(varName, fallback)),
+  )
+}
+
+/** The raw, uncomputed value of a CSS variable (e.g. `var(--x)`); re-renders when it changes. */
 export function useRawCssVar(varName: string, fallback?: string): string {
-  const [value, setValue] = useState(() => {
-    if (typeof window === 'undefined') return fallback || ''
+  return useSyncExternalStore(subscribe, () =>
+    cachedRead(`raw|${varName}|${fallback ?? ''}`, () => readRawCssVar(varName, fallback)),
+  )
+}
 
-    // Check inline style first
-    const inlineValue = document.documentElement.style.getPropertyValue(varName)
-    if (inlineValue !== '') return inlineValue.trim()
-
-    // Search through all style tags
-    const styleElements = Array.from(document.querySelectorAll('style')).reverse()
-    for (const style of styleElements) {
-      if (!style.textContent) continue
-      const regex = new RegExp(`${varName}\\s*:\\s*([^;}]+)`, 'g')
-      let match
-      let lastMatch
-      while ((match = regex.exec(style.textContent)) !== null) {
-        lastMatch = match[1]
-      }
-      if (lastMatch) return lastMatch.replace(/\/\*[\s\S]*?\*\//g, '').trim()
-    }
-
-    return fallback || ''
-  })
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const updateValue = () => {
-      // Check inline style first
-      const inlineValue = document.documentElement.style.getPropertyValue(varName)
-      if (inlineValue !== '') {
-        setValue(inlineValue.trim())
-        return
-      }
-
-      // Search through all style tags
-      const styleElements = Array.from(document.querySelectorAll('style')).reverse()
-      for (const style of styleElements) {
-        if (!style.textContent) continue
-        const regex = new RegExp(`${varName}\\s*:\\s*([^;}]+)`, 'g')
-        let match
-        let lastMatch
-        while ((match = regex.exec(style.textContent)) !== null) {
-          lastMatch = match[1]
-        }
-        if (lastMatch) {
-          setValue(lastMatch.replace(/\/\*[\s\S]*?\*\//g, '').trim())
-          return
-        }
-      }
-
-      setValue(fallback || '')
-    }
-
-    // Initial value
-    updateValue()
-
-    // Watch for changes using MutationObserver
-    const observer = new MutationObserver(updateValue)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-    observer.observe(document.head, {
-      childList: true,
-      subtree: true,
-    })
-
-    // Also listen for CSS variable changes via custom events
-    const handleVarChange = () => updateValue()
-    window.addEventListener('cssvarchange', handleVarChange)
-    window.addEventListener('cssVarsUpdated', handleVarChange)
-    window.addEventListener('cssVarsReset', handleVarChange)
-
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('cssvarchange', handleVarChange)
-      window.removeEventListener('cssVarsUpdated', handleVarChange)
-      window.removeEventListener('cssVarsReset', handleVarChange)
-    }
-  }, [varName, fallback])
-
-  return value
+/**
+ * Subscribes the calling component to every CSS variable change. Call it from a component that
+ * reads many variables during render through plain functions (such as `readCssVar` from
+ * `core/css/readCssVar`), and read them directly in render rather than inside `useMemo`: a memo
+ * cannot see that the DOM changed, and listing this revision as a dependency it never reads is
+ * the stale-read pattern this hook replaces.
+ */
+export function useCssVarsRevision(): number {
+  return useSyncExternalStore(subscribe, getCssVarsRevision)
 }

@@ -12,7 +12,7 @@ import { tokenOpacity, parseTokenCssVar } from '../../../core/css/cssVarBuilder'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
-import { useGlobalRefControl } from '../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../core/css/globalRefInterceptor'
 
 interface OpacitySliderProps {
   targetCssVar: string
@@ -32,7 +32,7 @@ export default function OpacitySlider({
 
   // When the value is a ui-kit global reference (e.g. {ui-kit.globals.states.disabled}), lock the
   // slider and surface the globe control so the user can edit the global or detach to override.
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
+  const globalRef = getGlobalRefControl(targetCssVar, uikit)
 
   // Get available opacity tokens
   const opacityTokens = useMemo(() => {

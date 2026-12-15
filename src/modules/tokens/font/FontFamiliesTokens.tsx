@@ -337,9 +337,6 @@ export default function FontFamiliesTokens() {
   const [customModalOpen, setCustomModalOpen] = useState(false)
   const [customModalRowName, setCustomModalRowName] = useState<string | null>(null)
   const [showInspiration, setShowInspiration] = useState(true)
-  const [availableVariants, setAvailableVariants] = useState<
-    Record<string, Array<{ weight: string; style: string }>>
-  >({})
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const [editModalOpen, setEditModalOpen] = useState(false)
@@ -593,35 +590,17 @@ export default function FontFamiliesTokens() {
     return Object.keys(styles).filter((k) => !k.startsWith('$'))
   }
 
-  // Update available variants when fonts change
-  useEffect(() => {
-    const updateVariants = async () => {
-      const newAvailableVariants: Record<string, Array<{ weight: string; style: string }>> = {}
-      const allStyles = getAllStyles()
-
-      for (const row of rows) {
-        // Get variants by font value (not row name) so it works after resequencing
-        const jsonVariants = getVariantsFromJson(row.value)
-
-        if (jsonVariants && jsonVariants.length > 0) {
-          // Use variants from JSON
-          newAvailableVariants[row.name] = jsonVariants
-        } else {
-          // No variants specified - all weights and styles are allowed
-          // Generate all combinations
-          const allVariants: Array<{ weight: string; style: string }> = []
-          FONT_WEIGHTS.forEach((weight) => {
-            allStyles.forEach((style) => {
-              allVariants.push({ weight, style })
-            })
-          })
-          newAvailableVariants[row.name] = allVariants
-        }
-      }
-      setAvailableVariants(newAvailableVariants)
-    }
-    updateVariants()
-  }, [rows, tokensJson])
+  // Variants available per row: those listed in JSON, otherwise every weight/style combination
+  const allStyles = getAllStyles()
+  const availableVariants: Record<string, Array<{ weight: string; style: string }>> = {}
+  for (const row of rows) {
+    // Look up by font value (not row name) so it works after resequencing
+    const jsonVariants = getVariantsFromJson(row.value)
+    availableVariants[row.name] =
+      jsonVariants && jsonVariants.length > 0
+        ? jsonVariants
+        : FONT_WEIGHTS.flatMap((weight) => allStyles.map((style) => ({ weight, style })))
+  }
 
   const handleDragStart = (index: number) => {
     setDraggedIndex(index)
@@ -894,7 +873,7 @@ export default function FontFamiliesTokens() {
                     alignSelf: 'stretch',
                   }}
                 >
-                  {(availableVariants[r.name] || []).map((variant, idx) => {
+                  {(availableVariants[r.name] || []).map((variant) => {
                     // Get the actual style value from tokens (e.g., "normal" or "italic")
                     let fontStyle = 'normal'
                     const fontRoot: any =
@@ -934,7 +913,7 @@ export default function FontFamiliesTokens() {
 
                     return (
                       <Chip
-                        key={`${variant.weight}-${variant.style}-${idx}`}
+                        key={`${variant.weight}-${variant.style}`}
                         variant="unselected"
                         size="small"
                         layer="layer-1"

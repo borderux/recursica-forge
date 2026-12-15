@@ -147,7 +147,7 @@ export default function ComponentDetailPage() {
   )
   const [activeState, setActiveState] = useState<string>('base')
   const [componentElevation] = useState<string | undefined>(undefined)
-  const [openPropControl, setOpenPropControl] = useState<Set<string>>(new Set())
+  const [openPropControl, setOpenPropControl] = useState<Set<string>>(() => new Set())
 
   const url = location.pathname + location.search
   if (selectionFor.url !== url || selectionFor.defaults !== getInitialVariants) {
@@ -202,7 +202,7 @@ export default function ComponentDetailPage() {
     return parts.length > 0
       ? parts.join(' · ')
       : activeState.charAt(0).toUpperCase() + activeState.slice(1)
-  }, [selectedVariants, componentStructure, activeState, component])
+  }, [selectedVariants, componentStructure, activeState])
 
   // Display-toggle variants (e.g. fill-width) render as switches in the preview header, aligned to
   // the right of the title — they control how the demo lays out, not a design-token variant.

@@ -1,5 +1,6 @@
-import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { useMemo, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import {
   readCssVar as readCssVarRaw,
@@ -128,7 +129,8 @@ export default function TypeStylePanel({
     },
     [overrideFor],
   )
-  const [updateKey, setUpdateKey] = useState(0)
+  // Option lists and current values below are read from CSS variables during render
+  useCssVarsRevision()
 
   // Local slider state to prevent snap-back during drag.
   // These track the slider index independently of CSS var re-derivation.
@@ -149,7 +151,6 @@ export default function TypeStylePanel({
       setLocalWeightIdx(null)
       setLocalSpacingIdx(null)
       setLocalLineHeightIdx(null)
-      setUpdateKey((k) => k + 1)
     }
     window.addEventListener('tokenOverridesChanged', handler)
     window.addEventListener('typeChoicesChanged', handler)
@@ -172,14 +173,6 @@ export default function TypeStylePanel({
       setLocalLineHeightIdx(null)
     }
   }
-  useEffect(() => {
-    if (open && selectedPrefixes.length > 0) {
-      const timeoutId = setTimeout(() => {
-        setUpdateKey((k) => k + 1)
-      }, 100)
-      return () => clearTimeout(timeoutId)
-    }
-  }, [open, selectedPrefixes])
 
   // Helper to extract numeric value from token
   const getTokenValue = (tokenRec: any): number | undefined => {
@@ -208,68 +201,67 @@ export default function TypeStylePanel({
   // Shared helper: resolve font variants array for a given font-family CSS var.
   // Returns null when no variant data exists (all weights/styles allowed).
   // ---------------------------------------------------------------------------
-  const getVariantsForFontCssVar = useCallback(
-    (cssVar: string): Array<{ weight: string; style: string }> | null => {
-      try {
-        const fontRoot = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
-        const fontVariants = fontRoot.fontVariants || {}
+  const getVariantsForFontCssVar = (
+    cssVar: string,
+  ): Array<{ weight: string; style: string }> | null => {
+    try {
+      const fontRoot = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
+      const fontVariants = fontRoot.fontVariants || {}
 
-        // Fully resolve the CSS variable value to a font-family string
-        let cssValue = readVarResolved(cssVar) || readVar(cssVar) || ''
-        let depth = 0
-        while (cssValue.startsWith('var(') && depth < 5) {
-          const m = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
-          if (m) cssValue = readVarResolved(m[1]) || readVar(m[1]) || ''
-          else break
-          depth++
-        }
+      // Fully resolve the CSS variable value to a font-family string
+      let cssValue = readVarResolved(cssVar) || readVar(cssVar) || ''
+      let depth = 0
+      while (cssValue.startsWith('var(') && depth < 5) {
+        const m = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
+        if (m) cssValue = readVarResolved(m[1]) || readVar(m[1]) || ''
+        else break
+        depth++
+      }
 
-        const fontNameMatch = cssValue.match(/^["']?([^"',]+)["']?/)
-        if (!fontNameMatch) return null
-        const cleanFontName = fontNameMatch[1].trim().toLowerCase()
+      const fontNameMatch = cssValue.match(/^["']?([^"',]+)["']?/)
+      if (!fontNameMatch) return null
+      const cleanFontName = fontNameMatch[1].trim().toLowerCase()
 
-        let variants: Array<{ weight: string; style: string }> | null =
-          fontVariants[cleanFontName] || null
+      let variants: Array<{ weight: string; style: string }> | null =
+        fontVariants[cleanFontName] || null
 
-        // Fallback to older $extensions structure
-        if (!variants || variants.length === 0) {
-          const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
-          for (const [key, typefaceDef] of Object.entries(typefaces)) {
-            if (key.startsWith('$')) continue
-            const typeface = typefaceDef as any
-            const value = typeface?.$value
-            let typefaceFontName = ''
-            if (Array.isArray(value) && value.length > 0) {
-              typefaceFontName =
-                typeof value[0] === 'string'
-                  ? value[0]
-                      .trim()
-                      .replace(/^["']|["']$/g, '')
-                      .toLowerCase()
-                  : ''
-            } else if (typeof value === 'string') {
-              typefaceFontName = value
-                .trim()
-                .replace(/^["']|["']$/g, '')
-                .toLowerCase()
-            }
-            if (typefaceFontName === cleanFontName) {
-              const exts = typeface?.$extensions
-              variants = exts?.['com.google.fonts']?.variants || exts?.variants || null
-              break
-            }
+      // Fallback to older $extensions structure
+      if (!variants || variants.length === 0) {
+        const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
+        for (const [key, typefaceDef] of Object.entries(typefaces)) {
+          if (key.startsWith('$')) continue
+          const typeface = typefaceDef as any
+          const value = typeface?.$value
+          let typefaceFontName = ''
+          if (Array.isArray(value) && value.length > 0) {
+            typefaceFontName =
+              typeof value[0] === 'string'
+                ? value[0]
+                    .trim()
+                    .replace(/^["']|["']$/g, '')
+                    .toLowerCase()
+                : ''
+          } else if (typeof value === 'string') {
+            typefaceFontName = value
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .toLowerCase()
+          }
+          if (typefaceFontName === cleanFontName) {
+            const exts = typeface?.$extensions
+            variants = exts?.['com.google.fonts']?.variants || exts?.variants || null
+            break
           }
         }
-
-        return variants && variants.length > 0 ? variants : null
-      } catch {
-        return null
       }
-    },
-    [tokens],
-  )
 
-  const weightOptions = useMemo(() => {
+      return variants && variants.length > 0 ? variants : null
+    } catch {
+      return null
+    }
+  }
+
+  const weightOptions = (() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
     const fontWeights =
       (tokens as any)?.tokens?.font?.weights || (tokens as any)?.tokens?.font?.weight || {}
@@ -319,14 +311,14 @@ export default function TypeStylePanel({
       out.push({ short: k, label: toTitleCase(k), value })
     })
     return out
-  }, [tokens, open, selectedPrefixes, updateKey, getVariantsForFontCssVar])
+  })()
 
   // ---------------------------------------------------------------------------
   // Compute the set of available font-style CSS values (e.g. 'normal', 'italic')
   // across all selected prefixes.  When no variant data exists for a font we
   // conservatively allow all styles.
   // ---------------------------------------------------------------------------
-  const availableFontStyles = useMemo((): Set<string> => {
+  const availableFontStyles = ((): Set<string> => {
     if (!open || selectedPrefixes.length === 0) return new Set(['normal', 'italic'])
     try {
       const fontRoot = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
@@ -364,7 +356,7 @@ export default function TypeStylePanel({
     } catch {
       return new Set(['normal', 'italic'])
     }
-  }, [tokens, open, selectedPrefixes, updateKey, getVariantsForFontCssVar])
+  })()
   const spacingOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
     // Check both plural and singular forms
@@ -447,7 +439,7 @@ export default function TypeStylePanel({
       },
     ]
   }, [])
-  const familyOptions = useMemo(() => {
+  const familyOptions = (() => {
     const out: Array<{ short: string; label: string; value: string }> = []
     const TOKEN_ORDER = [
       'primary',
@@ -482,7 +474,7 @@ export default function TypeStylePanel({
     })
 
     return out
-  }, [theme, updateKey])
+  })()
 
   // Helper to get current token name from CSS variable (follows the chain)
   const getCurrentTokenName = (
@@ -644,7 +636,6 @@ export default function TypeStylePanel({
               detail: { cssVars },
             }),
           )
-          setUpdateKey((k) => k + 1)
         }, 0)
 
         // Load fonts asynchronously AFTER CSS variable is set
@@ -696,7 +687,6 @@ export default function TypeStylePanel({
       setLocalWeightIdx(null)
       setLocalSpacingIdx(null)
       setLocalLineHeightIdx(null)
-      setUpdateKey((k) => k + 1)
     },
     [breakpoint, selectedPrefixes, setTheme],
   )
@@ -780,7 +770,6 @@ export default function TypeStylePanel({
         )
       })
       setTheme(next)
-      setUpdateKey((k) => k + 1)
     },
     [breakpoint, selectedPrefixes, theme, tokens, setTheme],
   )
@@ -806,7 +795,6 @@ export default function TypeStylePanel({
       setLocalWeightIdx(null)
       setLocalSpacingIdx(null)
       setLocalLineHeightIdx(null)
-      setUpdateKey((k) => k + 1)
       return
     }
     // Rebuild typography vars from recursica_brand.json defaults (no choices = use defaults)
@@ -851,10 +839,9 @@ export default function TypeStylePanel({
             detail: { cssVars },
           }),
         )
-        setUpdateKey((k) => k + 1)
       }, 0)
     }
-  }, [selectedPrefixes, tokens, theme])
+  }, [editingBreakpoint, breakpoint, selectedPrefixes, tokens, theme, setTheme])
 
   // Calculate current values at top level (hooks must be unconditional)
   const prefix = selectedPrefixes.length > 0 ? selectedPrefixes[0] : null
@@ -873,49 +860,45 @@ export default function TypeStylePanel({
   const transformCssVar = prefix ? `--recursica_brand_typography_${cssVarName}-text-transform` : ''
 
   // Read current values directly from CSS variables (simplified like component toolbar)
-  const sizeCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    const token = getCurrentTokenName(sizeCssVar, sizeOptions)
-    return token
-  }, [sizeCssVar, sizeOptions, updateKey, prefix, open])
+  const sizeCurrentToken = prefix && open ? getCurrentTokenName(sizeCssVar, sizeOptions) : undefined
 
-  const weightCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    const token = getCurrentTokenName(weightCssVar, weightOptions)
-    return token
-  }, [weightCssVar, weightOptions, updateKey, prefix, open])
+  const weightCurrentToken =
+    prefix && open ? getCurrentTokenName(weightCssVar, weightOptions) : undefined
 
-  const spacingCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    const token = getCurrentTokenName(spacingCssVar, spacingOptions)
-    return token
-  }, [spacingCssVar, spacingOptions, updateKey, prefix, open])
+  const spacingCurrentToken =
+    prefix && open ? getCurrentTokenName(spacingCssVar, spacingOptions) : undefined
 
-  const lineHeightCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    const token = getCurrentTokenName(lineHeightCssVar, lineHeightOptions)
-    return token
-  }, [lineHeightCssVar, lineHeightOptions, updateKey, prefix, open])
+  const lineHeightCurrentToken =
+    prefix && open ? getCurrentTokenName(lineHeightCssVar, lineHeightOptions) : undefined
 
   // Resolve current CSS values for SegmentedControl
-  const currentFontStyleValueRaw = useMemo(() => {
-    if (!prefix || !open) return 'normal'
-    const resolved = readVarResolved(styleCssVar) || readVar(styleCssVar) || 'normal'
-    return resolved.replace(/^["']|["']$/g, '').trim()
-  }, [styleCssVar, updateKey, prefix, open])
+  const currentFontStyleValueRaw =
+    prefix && open
+      ? (readVarResolved(styleCssVar) || readVar(styleCssVar) || 'normal')
+          .replace(/^["']|["']$/g, '')
+          .trim()
+      : 'normal'
   const currentFontStyleValue = oneOf(currentFontStyleValueRaw, fontStyleItems)
 
-  const currentDecorationValue = useMemo(() => {
-    if (!prefix || !open) return 'none'
-    const resolved = readVarResolved(decorationCssVar) || readVar(decorationCssVar) || 'none'
-    return oneOf(resolved.replace(/^["']|["']$/g, '').trim(), textDecorationItems)
-  }, [decorationCssVar, updateKey, prefix, open, textDecorationItems])
+  const currentDecorationValue =
+    prefix && open
+      ? oneOf(
+          (readVarResolved(decorationCssVar) || readVar(decorationCssVar) || 'none')
+            .replace(/^["']|["']$/g, '')
+            .trim(),
+          textDecorationItems,
+        )
+      : 'none'
 
-  const currentTransformValue = useMemo(() => {
-    if (!prefix || !open) return 'none'
-    const resolved = readVarResolved(transformCssVar) || readVar(transformCssVar) || 'none'
-    return oneOf(resolved.replace(/^["']|["']$/g, '').trim(), textCaseItems)
-  }, [transformCssVar, updateKey, prefix, open, textCaseItems])
+  const currentTransformValue =
+    prefix && open
+      ? oneOf(
+          (readVarResolved(transformCssVar) || readVar(transformCssVar) || 'none')
+            .replace(/^["']|["']$/g, '')
+            .trim(),
+          textCaseItems,
+        )
+      : 'none'
 
   // Handlers for SegmentedControl changes
   // Map CSS values back to token keys for updateCssVarValue
@@ -951,7 +934,7 @@ export default function TypeStylePanel({
   )
 
   // Get current family token short name (not the font value)
-  const currentFamilyToken = useMemo(() => {
+  const currentFamilyToken = (() => {
     if (selectedPrefixes.length === 0 || !open) return ''
 
     const getTokenForCssVar = (cssVar: string): string => {
@@ -1032,7 +1015,7 @@ export default function TypeStylePanel({
     }
 
     return firstToken
-  }, [selectedPrefixes, familyOptions, updateKey, open])
+  })()
 
   const { mode } = useThemeMode()
 
@@ -1040,9 +1023,7 @@ export default function TypeStylePanel({
     return [...sizeOptions].sort((a, b) => (a.value || 0) - (b.value || 0))
   }, [sizeOptions])
 
-  const sortedWeightTokens = useMemo(() => {
-    return [...weightOptions].sort((a, b) => (a.value || 0) - (b.value || 0))
-  }, [weightOptions])
+  const sortedWeightTokens = [...weightOptions].sort((a, b) => (a.value || 0) - (b.value || 0))
 
   const sortedSpacingTokens = useMemo(() => {
     return [...spacingOptions].sort((a, b) => (a.value || 0) - (b.value || 0))
@@ -1060,13 +1041,10 @@ export default function TypeStylePanel({
     [sortedSizeTokens],
   )
 
-  const getWeightValueLabel = useCallback(
-    (value: number) => {
-      const token = sortedWeightTokens[Math.round(value)]
-      return token?.label || token?.short || String(value)
-    },
-    [sortedWeightTokens],
-  )
+  const getWeightValueLabel = (value: number) => {
+    const token = sortedWeightTokens[Math.round(value)]
+    return token?.label || token?.short || String(value)
+  }
 
   const getSpacingValueLabel = useCallback(
     (value: number) => {
@@ -1093,9 +1071,35 @@ export default function TypeStylePanel({
   }
 
   // Track the previous computed family token so we can tell a genuine user-initiated
-  // family change from an updateKey-driven recomputation (which transitions '' → 'primary'
-  // on first interaction and must NOT trigger weight/style auto-correction).
+  // family change from the first read after opening (which transitions '' → 'primary'
+  // and must NOT trigger weight/style auto-correction).
   const prevFamilyTokenRef = useRef<string>('')
+
+  // Auto-correct weight and style if the current values are no longer valid for the font.
+  // Kept in a ref updated after each render so the effect below always runs the latest version
+  // while only firing when the family changes.
+  const correctForFamilyRef = useRef<() => void>(() => {})
+  useLayoutEffect(() => {
+    correctForFamilyRef.current = () => {
+      // Weight: if the currently applied weight isn't in the allowed set, snap to the
+      // first available weight for this font.
+      if (sortedWeightTokens.length > 0 && weightCurrentToken) {
+        const isValid = sortedWeightTokens.some((t) => t.short === weightCurrentToken)
+        if (!isValid) {
+          const firstWeight = sortedWeightTokens[0]
+          if (firstWeight) {
+            updateCssVarValue('font-weight', firstWeight.short)
+          }
+        }
+      }
+
+      // Style: if current style is italic but the font only supports normal, reset it.
+      if (!availableFontStyles.has(currentFontStyleValue) && availableFontStyles.size > 0) {
+        const fallback = availableFontStyles.has('normal') ? 'normal' : [...availableFontStyles][0]
+        if (fallback) handleFontStyleChange(fallback)
+      }
+    }
+  })
 
   // When the selected font changes, auto-correct weight and style if the current
   // values are no longer valid for the new font.
@@ -1110,28 +1114,11 @@ export default function TypeStylePanel({
 
     // Only auto-correct when the family genuinely changed from one non-empty value
     // to a different non-empty value (i.e., the user picked a different font family).
-    // Skip when transitioning from '' to a value — that is an updateKey recomputation
-    // artefact, NOT a user-initiated family switch.
+    // Skip when transitioning from '' to a value — that is the first read after opening,
+    // NOT a user-initiated family switch.
     if (!prevFamily || prevFamily === currentFamilyToken) return
 
-    // Weight: if the currently applied weight isn't in the allowed set, snap to the
-    // first available weight for this font.
-    if (sortedWeightTokens.length > 0 && weightCurrentToken) {
-      const isValid = sortedWeightTokens.some((t) => t.short === weightCurrentToken)
-      if (!isValid) {
-        const firstWeight = sortedWeightTokens[0]
-        if (firstWeight) {
-          updateCssVarValue('font-weight', firstWeight.short)
-        }
-      }
-    }
-
-    // Style: if current style is italic but the font only supports normal, reset it.
-    if (!availableFontStyles.has(currentFontStyleValue) && availableFontStyles.size > 0) {
-      const fallback = availableFontStyles.has('normal') ? 'normal' : [...availableFontStyles][0]
-      if (fallback) handleFontStyleChange(fallback)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    correctForFamilyRef.current()
   }, [currentFamilyToken, open])
 
   if (!open) return null

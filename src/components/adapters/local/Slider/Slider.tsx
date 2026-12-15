@@ -4,7 +4,7 @@
  * Mantine-specific Slider component that uses CSS variables for theming.
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Slider as MantineSlider, RangeSlider as MantineRangeSlider } from '@mantine/core'
 import type { SliderProps as AdapterSliderProps } from '../dispatch/Slider'
 import {
@@ -13,6 +13,7 @@ import {
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import {
   getElevationBoxShadow,
@@ -194,44 +195,8 @@ export default function Slider({
   const disabledOpacityVar = getBrandStateCssVar(mode, 'disabled')
 
   // Reactively read thumb elevation from CSS variable
-  const [thumbElevationFromVar, setThumbElevationFromVar] = useState<string | undefined>(() => {
-    if (!thumbElevationVar) return undefined
-    const value = readCssVar(thumbElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      // Update if this CSS var was updated or if no specific vars were specified
-      if (!detail?.cssVars || detail.cssVars.includes(thumbElevationVar)) {
-        if (thumbElevationVar) {
-          const value = readCssVar(thumbElevationVar)
-          setThumbElevationFromVar(value ? parseElevationValue(value) : undefined)
-        }
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      if (thumbElevationVar) {
-        const value = readCssVar(thumbElevationVar)
-        setThumbElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [thumbElevationVar])
+  useCssVarsRevision()
+  const thumbElevationFromVar = parseElevationValue(readCssVar(thumbElevationVar))
 
   // Determine thumb elevation from recursica_ui-kit.json
   const thumbElevationBoxShadow = getElevationBoxShadow(mode, thumbElevationFromVar)
@@ -352,78 +317,6 @@ export default function Slider({
   const layerNum = parseInt(layer.replace('layer-', ''), 10) || 0
   const layerTextColorVar = genericLayerText(layerNum, 'color')
   const layerTextEmphasisVar = genericLayerText(layerNum, 'high-emphasis')
-
-  // State to force re-render when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      minMaxLabelFontFamilyVar,
-      minMaxLabelFontSizeVar,
-      minMaxLabelFontWeightVar,
-      minMaxLabelLetterSpacingVar,
-      minMaxLabelLineHeightVar,
-      minMaxLabelTextDecorationVar,
-      minMaxLabelTextTransformVar,
-      minMaxLabelFontStyleVar,
-      readOnlyValueFontFamilyVar,
-      readOnlyValueFontSizeVar,
-      readOnlyValueFontWeightVar,
-      readOnlyValueLetterSpacingVar,
-      readOnlyValueLineHeightVar,
-      readOnlyValueTextDecorationVar,
-      readOnlyValueTextTransformVar,
-      readOnlyValueFontStyleVar,
-    ]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setTextVarsUpdate((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text vars
-      setTextVarsUpdate((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    minMaxLabelFontFamilyVar,
-    minMaxLabelFontSizeVar,
-    minMaxLabelFontWeightVar,
-    minMaxLabelLetterSpacingVar,
-    minMaxLabelLineHeightVar,
-    minMaxLabelTextDecorationVar,
-    minMaxLabelTextTransformVar,
-    minMaxLabelFontStyleVar,
-    readOnlyValueFontFamilyVar,
-    readOnlyValueFontSizeVar,
-    readOnlyValueFontWeightVar,
-    readOnlyValueLetterSpacingVar,
-    readOnlyValueLineHeightVar,
-    readOnlyValueTextDecorationVar,
-    readOnlyValueTextTransformVar,
-    readOnlyValueFontStyleVar,
-  ])
 
   const labelsBelow = layout?.includes('labels-below')
 

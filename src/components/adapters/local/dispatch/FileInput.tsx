@@ -349,9 +349,9 @@ export function FileInput({
                       msOverflowStyle: 'none',
                     }}
                   >
-                    {value.map((file, index) => (
+                    {value.map((file) => (
                       <Chip
-                        key={`${file.name}-${index}`}
+                        key={`${file.name}-${file.size}-${file.lastModified}`}
                         variant="unselected"
                         size="small"
                         layer={layer}
@@ -359,9 +359,7 @@ export function FileInput({
                         onDelete={(e) => {
                           e.stopPropagation()
                           if (state === 'disabled') return
-                          const newValue = [...value]
-                          newValue.splice(index, 1)
-                          onChange?.(newValue)
+                          onChange?.(value.filter((other) => other !== file))
                         }}
                         style={{ pointerEvents: 'auto', flexShrink: 0 }}
                       >
@@ -519,9 +517,9 @@ export function FileInput({
                         msOverflowStyle: 'none',
                       }}
                     >
-                      {value.map((file, index) => (
+                      {value.map((file) => (
                         <Chip
-                          key={`${file.name}-${index}`}
+                          key={`${file.name}-${file.size}-${file.lastModified}`}
                           variant="unselected"
                           size="small"
                           layer={layer}
@@ -529,9 +527,7 @@ export function FileInput({
                           onDelete={(e) => {
                             e.stopPropagation()
                             if (state === 'disabled') return
-                            const newValue = [...value]
-                            newValue.splice(index, 1)
-                            onChange?.(newValue)
+                            onChange?.(value.filter((other) => other !== file))
                           }}
                           style={{ pointerEvents: 'auto', flexShrink: 0 }}
                         >

@@ -22,8 +22,24 @@ import { SegmentedControl } from '../../../../components/adapters/SegmentedContr
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
 import { getVarsStore } from '../../../../core/store/varsStore'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import './TextStyleToolbar.css'
+
+// Reverse mapping from CSS resolved values to segmented control option values.
+// Tokens store CSS-native values (e.g. "capitalize") but the segmented control
+// options use token names (e.g. "titlecase"). This map converts back.
+const CSS_TO_OPTION_VALUE: Record<string, string> = {
+  capitalize: 'titlecase',
+}
+
+/** Reads a CSS variable and maps its resolved value to a segmented control option value. */
+function readOptionValue(cssVar: string, fallback: string): string {
+  const value = readCssVarResolved(cssVar) || readCssVar(cssVar) || fallback
+  // Remove quotes if present
+  const cleaned = value.replace(/^["']|["']$/g, '').trim()
+  return CSS_TO_OPTION_VALUE[cleaned] || cleaned
+}
 
 interface TextStyleToolbarProps {
   componentName: string
@@ -203,14 +219,14 @@ export default function TextStyleToolbar({
     : textVar('font-style')
 
   // Global Ref Control hooks
-  const fontFamilyGlobalRef = useGlobalRefControl(fontFamilyVar, uikit)
-  const fontSizeGlobalRef = useGlobalRefControl(fontSizeVar, uikit)
-  const letterSpacingGlobalRef = useGlobalRefControl(letterSpacingVar, uikit)
-  const lineHeightGlobalRef = useGlobalRefControl(lineHeightVar, uikit)
-  const fontWeightGlobalRef = useGlobalRefControl(fontWeightVar, uikit)
-  const textDecorationGlobalRef = useGlobalRefControl(textDecorationVar, uikit)
-  const textTransformGlobalRef = useGlobalRefControl(textTransformVar, uikit)
-  const fontStyleGlobalRef = useGlobalRefControl(fontStyleVar, uikit)
+  const fontFamilyGlobalRef = getGlobalRefControl(fontFamilyVar, uikit)
+  const fontSizeGlobalRef = getGlobalRefControl(fontSizeVar, uikit)
+  const letterSpacingGlobalRef = getGlobalRefControl(letterSpacingVar, uikit)
+  const lineHeightGlobalRef = getGlobalRefControl(lineHeightVar, uikit)
+  const fontWeightGlobalRef = getGlobalRefControl(fontWeightVar, uikit)
+  const textDecorationGlobalRef = getGlobalRefControl(textDecorationVar, uikit)
+  const textTransformGlobalRef = getGlobalRefControl(textTransformVar, uikit)
+  const fontStyleGlobalRef = getGlobalRefControl(fontStyleVar, uikit)
 
   // Get available font families from brand.fonts (primary / secondary / tertiary aliases)
   const fontFamilies = useMemo(() => {
@@ -778,37 +794,11 @@ export default function TextStyleToolbar({
     return allOptions
   }, [currentFontFamily, getAvailableStyleKeysForFont])
 
-  // Reverse mapping from CSS resolved values to segmented control option values.
-  // Tokens store CSS-native values (e.g. "capitalize") but the segmented control
-  // options use token names (e.g. "titlecase"). This map converts back.
-  const cssToOptionValue: Record<string, string> = useMemo(
-    () => ({
-      capitalize: 'titlecase',
-    }),
-    [],
-  )
-
-  // Helper to resolve value and ensure it's clean
-  const getResolvedValue = useCallback(
-    (cssVar: string, fallback: string) => {
-      const value = readCssVarResolved(cssVar) || readCssVar(cssVar) || fallback
-      // Remove quotes if present (shouldn't be for these properties, but safety first)
-      const cleaned = value.replace(/^["']|["']$/g, '').trim()
-      return cssToOptionValue[cleaned] || cleaned
-    },
-    [cssToOptionValue],
-  )
-
-  // Get current values - make font family reactive
-  const [currentTextDecoration, setCurrentTextDecoration] = useState<string>(() =>
-    getResolvedValue(textDecorationVar, 'none'),
-  )
-  const [currentTextTransform, setCurrentTextTransform] = useState<string>(() =>
-    getResolvedValue(textTransformVar, 'none'),
-  )
-  const [currentFontStyle, setCurrentFontStyle] = useState<string>(() =>
-    getResolvedValue(fontStyleVar, 'normal'),
-  )
+  // Current text decoration, transform, and font style, read from their CSS variables
+  useCssVarsRevision()
+  const currentTextDecoration = readOptionValue(textDecorationVar, 'none')
+  const currentTextTransform = readOptionValue(textTransformVar, 'none')
+  const currentFontStyle = readOptionValue(fontStyleVar, 'normal')
 
   // Update current font family when CSS variable changes
   useEffect(() => {
@@ -888,53 +878,6 @@ export default function TextStyleToolbar({
       window.removeEventListener('cssVarsReset', handleUpdate)
     }
   }, [fontFamilyVar, fontFamilies])
-
-  // Update current text decoration, transform, and font style when CSS variables change
-  useEffect(() => {
-    const updateValues = () => {
-      const decorationValue = getResolvedValue(textDecorationVar, 'none')
-      const transformValue = getResolvedValue(textTransformVar, 'none')
-      const styleValue = getResolvedValue(fontStyleVar, 'normal')
-      setCurrentTextDecoration(decorationValue)
-      setCurrentTextTransform(transformValue)
-      setCurrentFontStyle(styleValue)
-    }
-
-    updateValues()
-
-    // Listen for CSS var updates
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Update if any of these vars were updated, or if no specific vars were mentioned (global update)
-      if (
-        updatedVars.length === 0 ||
-        updatedVars.includes(textDecorationVar) ||
-        updatedVars.includes(textTransformVar) ||
-        updatedVars.includes(fontStyleVar)
-      ) {
-        updateValues()
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      updateValues()
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-      observer.disconnect()
-    }
-  }, [textDecorationVar, textTransformVar, fontStyleVar])
 
   // Find current font weight token
   const [currentFontWeightToken, setCurrentFontWeightToken] = useState<string | undefined>(
@@ -1310,160 +1253,145 @@ export default function TextStyleToolbar({
   ])
 
   // Handlers
-  const handleFontFamilyChange = useCallback(
-    (cssVar: string) => {
-      const tokenValue = `var(${cssVar})`
-      updateCssVar(fontFamilyVar, tokenValue)
-      // Update state immediately for UI responsiveness
-      setCurrentFontFamily(cssVar)
+  const handleFontFamilyChange = (cssVar: string) => {
+    const tokenValue = `var(${cssVar})`
+    updateCssVar(fontFamilyVar, tokenValue)
+    // Update state immediately for UI responsiveness
+    setCurrentFontFamily(cssVar)
 
-      // Check if current font weight is available for the new font
-      // Extract font name from the new CSS variable
-      const resolvedValue = readCssVarResolved(cssVar)
-      if (resolvedValue && currentFontWeightToken) {
-        const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
-        const fontNameMatch = cleanValue.match(/^([^,]+)/)
-        if (fontNameMatch) {
-          const fontName = fontNameMatch[1].trim()
-          const availableWeightKeys = getAvailableWeightKeysForFont(fontName)
+    // Check if current font weight is available for the new font
+    // Extract font name from the new CSS variable
+    const resolvedValue = readCssVarResolved(cssVar)
+    if (resolvedValue && currentFontWeightToken) {
+      const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
+      const fontNameMatch = cleanValue.match(/^([^,]+)/)
+      if (fontNameMatch) {
+        const fontName = fontNameMatch[1].trim()
+        const availableWeightKeys = getAvailableWeightKeysForFont(fontName)
 
-          if (availableWeightKeys && availableWeightKeys.size > 0) {
-            // Extract current weight key from CSS var (e.g., "--recursica_tokens_font_weights_regular" -> "regular")
-            const weightParsed = parseTokenCssVar(currentFontWeightToken)
-            const currentWeightKey =
-              weightParsed && weightParsed.type === 'font' ? weightParsed.key : null
+        if (availableWeightKeys && availableWeightKeys.size > 0) {
+          // Extract current weight key from CSS var (e.g., "--recursica_tokens_font_weights_regular" -> "regular")
+          const weightParsed = parseTokenCssVar(currentFontWeightToken)
+          const currentWeightKey =
+            weightParsed && weightParsed.type === 'font' ? weightParsed.key : null
 
-            // If current weight is not available, switch to first available weight
-            if (currentWeightKey && !availableWeightKeys.has(currentWeightKey)) {
-              // Find the first available weight token
-              const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-              const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
+          // If current weight is not available, switch to first available weight
+          if (currentWeightKey && !availableWeightKeys.has(currentWeightKey)) {
+            // Find the first available weight token
+            const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
+            const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
 
-              // Get all available weights sorted by value
-              const availableWeights: Array<{ key: string; cssVar: string; value: number }> = []
-              Object.keys(weights).forEach((key) => {
-                if (key.startsWith('$')) return
-                if (!availableWeightKeys.has(key)) return
+            // Get all available weights sorted by value
+            const availableWeights: Array<{ key: string; cssVar: string; value: number }> = []
+            Object.keys(weights).forEach((key) => {
+              if (key.startsWith('$')) return
+              if (!availableWeightKeys.has(key)) return
 
-                const weightValue = weights[key]
-                const weightNum =
-                  typeof weightValue === 'object' && weightValue?.$value
-                    ? typeof weightValue.$value === 'number'
-                      ? weightValue.$value
-                      : Number(weightValue.$value)
-                    : typeof weightValue === 'number'
-                      ? weightValue
-                      : Number(weightValue)
+              const weightValue = weights[key]
+              const weightNum =
+                typeof weightValue === 'object' && weightValue?.$value
+                  ? typeof weightValue.$value === 'number'
+                    ? weightValue.$value
+                    : Number(weightValue.$value)
+                  : typeof weightValue === 'number'
+                    ? weightValue
+                    : Number(weightValue)
 
-                if (Number.isFinite(weightNum)) {
-                  const cssVar = tokenFont('weights', key)
-                  const cssValue = readCssVar(cssVar)
-                  if (cssValue) {
-                    availableWeights.push({ key, cssVar, value: weightNum })
-                  }
+              if (Number.isFinite(weightNum)) {
+                const cssVar = tokenFont('weights', key)
+                const cssValue = readCssVar(cssVar)
+                if (cssValue) {
+                  availableWeights.push({ key, cssVar, value: weightNum })
                 }
-              })
+              }
+            })
 
-              // Sort by value and use the first one (or closest to current if possible)
-              availableWeights.sort((a, b) => a.value - b.value)
+            // Sort by value and use the first one (or closest to current if possible)
+            availableWeights.sort((a, b) => a.value - b.value)
 
-              if (availableWeights.length > 0) {
-                // Try to find closest weight to current, otherwise use first
-                let targetWeight = availableWeights[0]
-                if (currentWeightKey) {
-                  const currentWeightValue = weights[currentWeightKey]
-                  const currentWeightNum =
-                    typeof currentWeightValue === 'object' && currentWeightValue?.$value
-                      ? typeof currentWeightValue.$value === 'number'
-                        ? currentWeightValue.$value
-                        : Number(currentWeightValue.$value)
-                      : typeof currentWeightValue === 'number'
-                        ? currentWeightValue
-                        : Number(currentWeightValue)
+            if (availableWeights.length > 0) {
+              // Try to find closest weight to current, otherwise use first
+              let targetWeight = availableWeights[0]
+              if (currentWeightKey) {
+                const currentWeightValue = weights[currentWeightKey]
+                const currentWeightNum =
+                  typeof currentWeightValue === 'object' && currentWeightValue?.$value
+                    ? typeof currentWeightValue.$value === 'number'
+                      ? currentWeightValue.$value
+                      : Number(currentWeightValue.$value)
+                    : typeof currentWeightValue === 'number'
+                      ? currentWeightValue
+                      : Number(currentWeightValue)
 
-                  if (Number.isFinite(currentWeightNum)) {
-                    // Find closest available weight
-                    let closest = availableWeights[0]
-                    let closestDiff = Math.abs(closest.value - currentWeightNum)
-                    for (const weight of availableWeights) {
-                      const diff = Math.abs(weight.value - currentWeightNum)
-                      if (diff < closestDiff) {
-                        closestDiff = diff
-                        closest = weight
-                      }
+                if (Number.isFinite(currentWeightNum)) {
+                  // Find closest available weight
+                  let closest = availableWeights[0]
+                  let closestDiff = Math.abs(closest.value - currentWeightNum)
+                  for (const weight of availableWeights) {
+                    const diff = Math.abs(weight.value - currentWeightNum)
+                    if (diff < closestDiff) {
+                      closestDiff = diff
+                      closest = weight
                     }
-                    targetWeight = closest
                   }
+                  targetWeight = closest
                 }
-
-                // Update to the target weight directly (inline the handler logic to avoid dependency)
-                setCurrentFontWeightToken(targetWeight.cssVar)
-                const tokenValue = `var(${targetWeight.cssVar})`
-                updateCssVar(fontWeightVar, tokenValue)
-                requestAnimationFrame(() => {
-                  window.dispatchEvent(
-                    new CustomEvent('cssVarsUpdated', {
-                      detail: { cssVars: [fontWeightVar] },
-                    }),
-                  )
-                })
               }
+
+              // Update to the target weight directly (inline the handler logic to avoid dependency)
+              setCurrentFontWeightToken(targetWeight.cssVar)
+              const tokenValue = `var(${targetWeight.cssVar})`
+              updateCssVar(fontWeightVar, tokenValue)
+              requestAnimationFrame(() => {
+                window.dispatchEvent(
+                  new CustomEvent('cssVarsUpdated', {
+                    detail: { cssVars: [fontWeightVar] },
+                  }),
+                )
+              })
             }
           }
         }
       }
+    }
 
-      // Check if current font style is available for the new font
-      if (resolvedValue && currentFontStyle) {
-        const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
-        const fontNameMatch = cleanValue.match(/^([^,]+)/)
-        if (fontNameMatch) {
-          const fontName = fontNameMatch[1].trim()
-          const availableStyleKeys = getAvailableStyleKeysForFont(fontName)
+    // Check if current font style is available for the new font
+    if (resolvedValue && currentFontStyle) {
+      const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
+      const fontNameMatch = cleanValue.match(/^([^,]+)/)
+      if (fontNameMatch) {
+        const fontName = fontNameMatch[1].trim()
+        const availableStyleKeys = getAvailableStyleKeysForFont(fontName)
 
-          // If we have variant restrictions and current style is not available, switch to normal
-          if (availableStyleKeys && availableStyleKeys.size > 0) {
-            const currentStyleKey = currentFontStyle.toLowerCase()
-            if (!availableStyleKeys.has(currentStyleKey)) {
-              // Current style is not available, switch to normal (which should always be available)
-              if (availableStyleKeys.has('normal')) {
-                const normalTokenVar = `var(--recursica_tokens_font_styles_normal)`
-                updateCssVar(fontStyleVar, normalTokenVar)
-                setCurrentFontStyle('normal')
-                requestAnimationFrame(() => {
-                  window.dispatchEvent(
-                    new CustomEvent('cssVarsUpdated', {
-                      detail: { cssVars: [fontStyleVar] },
-                    }),
-                  )
-                })
-              }
+        // If we have variant restrictions and current style is not available, switch to normal
+        if (availableStyleKeys && availableStyleKeys.size > 0) {
+          const currentStyleKey = currentFontStyle.toLowerCase()
+          if (!availableStyleKeys.has(currentStyleKey)) {
+            // Current style is not available, switch to normal (which should always be available)
+            if (availableStyleKeys.has('normal')) {
+              const normalTokenVar = `var(--recursica_tokens_font_styles_normal)`
+              updateCssVar(fontStyleVar, normalTokenVar)
+              requestAnimationFrame(() => {
+                window.dispatchEvent(
+                  new CustomEvent('cssVarsUpdated', {
+                    detail: { cssVars: [fontStyleVar] },
+                  }),
+                )
+              })
             }
           }
         }
       }
+    }
 
-      requestAnimationFrame(() => {
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [fontFamilyVar] },
-          }),
-        )
-      })
-    },
-    [
-      fontFamilyVar,
-      componentName,
-      textElementName,
-      currentFontWeightToken,
-      tokensFromVars,
-      getAvailableWeightKeysForFont,
-      fontWeightVar,
-      currentFontStyle,
-      fontStyleVar,
-      getAvailableStyleKeysForFont,
-    ],
-  )
+    requestAnimationFrame(() => {
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [fontFamilyVar] },
+        }),
+      )
+    })
+  }
 
   const handleFontWeightChange = useCallback(
     (tokenCssVar: string) => {
@@ -1478,7 +1406,7 @@ export default function TextStyleToolbar({
         )
       })
     },
-    [fontWeightVar, componentName, textElementName],
+    [fontWeightVar],
   )
 
   const handleLetterSpacingChange = useCallback(
@@ -1526,7 +1454,7 @@ export default function TextStyleToolbar({
         )
       })
     },
-    [fontSizeVar, componentName, textElementName],
+    [fontSizeVar],
   )
 
   const handleTextDecorationChange = useCallback(
@@ -1534,8 +1462,6 @@ export default function TextStyleToolbar({
       // CRITICAL: Log which CSS variable is being updated to verify it's the correct one
       const tokenValue = `var(--recursica_tokens_font_decorations_${value})`
       updateCssVar(textDecorationVar, tokenValue)
-      // Update state immediately for UI responsiveness
-      setCurrentTextDecoration(value)
       requestAnimationFrame(() => {
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {
@@ -1544,7 +1470,7 @@ export default function TextStyleToolbar({
         )
       })
     },
-    [textDecorationVar, componentName, textElementName],
+    [textDecorationVar],
   )
 
   const handleTextTransformChange = useCallback(
@@ -1559,8 +1485,6 @@ export default function TextStyleToolbar({
       const tokenShort = tokenMap[value] || value
       const tokenValue = `var(--recursica_tokens_font_cases_${tokenShort})`
       updateCssVar(textTransformVar, tokenValue)
-      // Update state immediately for UI responsiveness
-      setCurrentTextTransform(value)
       requestAnimationFrame(() => {
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {
@@ -1576,8 +1500,6 @@ export default function TextStyleToolbar({
     (value: string) => {
       const tokenValue = `var(--recursica_tokens_font_styles_${value})`
       updateCssVar(fontStyleVar, tokenValue)
-      // Update state immediately for UI responsiveness
-      setCurrentFontStyle(value)
       requestAnimationFrame(() => {
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {

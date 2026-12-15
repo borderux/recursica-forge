@@ -5,7 +5,7 @@
  * Note: Mantine doesn't have a standalone Label component, so we use a native label element.
  */
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import type { LabelProps as AdapterLabelProps } from '../dispatch/Label'
 import { Button } from '../dispatch/Button'
 import { Tooltip } from '../dispatch/Tooltip'
@@ -112,9 +112,6 @@ export default function Label({
   const optionalFontStyleVar = getComponentTextCssVar('Label', 'optional-text', 'font-style')
   const optionalTextOpacityVar = getComponentLevelCssVar('Label', 'optional-text-opacity')
 
-  // State to force re-renders when CSS vars change (needed for Mantine to pick up CSS var changes)
-  const [, setUpdateKey] = useState(0)
-
   // Get CSS variables for layout-specific sizes
   const requiredIndicatorGapVar = getComponentLevelCssVar('Label', 'required-indicator-gap')
   const optionalTextGapVar = getComponentLevelCssVar('Label', 'label-optional-text-gap')
@@ -149,7 +146,7 @@ export default function Label({
   const labelWidthVar = getComponentLevelCssVar('Label', 'label-width')
   const effectiveWidthVar = widthVar || labelWidthVar
 
-  // Get CSS variables for layout-specific spacing (must be declared before useEffect)
+  // Get CSS variables for layout-specific spacing
   const bottomPaddingVar =
     layout === 'stacked'
       ? buildComponentCssVarPath(
@@ -183,116 +180,6 @@ export default function Label({
           'min-height',
         )
       : undefined
-  const verticalPaddingVar =
-    layout === 'side-by-side'
-      ? buildComponentCssVarPath(
-          'Label',
-          'variants',
-          'layouts',
-          'side-by-side',
-          'properties',
-          'vertical-padding',
-        )
-      : undefined
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      labelFontSizeVar,
-      labelFontFamilyVar,
-      labelFontWeightVar,
-      labelLetterSpacingVar,
-      labelLineHeightVar,
-      labelTextDecorationVar,
-      labelTextTransformVar,
-      labelFontStyleVar,
-      optionalFontSizeVar,
-      optionalFontFamilyVar,
-      optionalFontWeightVar,
-      optionalLetterSpacingVar,
-      optionalLineHeightVar,
-      optionalTextDecorationVar,
-      optionalTextTransformVar,
-      optionalFontStyleVar,
-      optionalTextOpacityVar,
-    ]
-
-    // Include width CSS vars in the update check
-    const widthCssVars = effectiveWidthVar
-      ? [effectiveWidthVar, widthVar, labelWidthVar].filter(Boolean)
-      : []
-    // Include layout-specific CSS vars (bottom-padding, min-height, vertical-padding)
-    const layoutCssVars = [
-      bottomPaddingVar,
-      stackedMinHeightVar,
-      minHeightVar,
-      verticalPaddingVar,
-    ].filter(Boolean) as string[]
-    const allCssVars = [...textCssVars, ...widthCssVars, ...layoutCssVars]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Update if any text or width CSS var was updated, or if no specific vars were mentioned (global update)
-      const shouldUpdate =
-        updatedVars.length === 0 ||
-        updatedVars.some(
-          (cssVar: string) =>
-            allCssVars.includes(cssVar) ||
-            cssVar.includes('label') ||
-            cssVar.includes('components-label'),
-        )
-
-      if (shouldUpdate) {
-        // Force re-render by updating state
-        setUpdateKey((prev) => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      // Force re-render for text and width vars
-      setUpdateKey((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [
-    labelFontSizeVar,
-    labelFontFamilyVar,
-    labelFontWeightVar,
-    labelLetterSpacingVar,
-    labelLineHeightVar,
-    labelTextDecorationVar,
-    labelTextTransformVar,
-    labelFontStyleVar,
-    optionalFontSizeVar,
-    optionalFontFamilyVar,
-    optionalFontWeightVar,
-    optionalLetterSpacingVar,
-    optionalLineHeightVar,
-    optionalTextDecorationVar,
-    optionalTextTransformVar,
-    optionalFontStyleVar,
-    optionalTextOpacityVar,
-    effectiveWidthVar,
-    widthVar,
-    labelWidthVar,
-    effectiveSize,
-    layout,
-    bottomPaddingVar,
-    stackedMinHeightVar,
-    minHeightVar,
-    verticalPaddingVar,
-  ])
 
   // Build layout styles using the CSS variables declared above
   const layoutStyles: Record<string, string> = {}

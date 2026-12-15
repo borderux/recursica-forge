@@ -45,6 +45,19 @@ export default defineConfig([
       '@eslint-react/static-components': 'off',
       '@eslint-react/unsupported-syntax': 'off',
       '@eslint-react/use-memo': 'off',
+
+      // Warnings by default; the codebase is clean of them, so they fail the build.
+      'react-hooks/exhaustive-deps': 'error',
+      '@eslint-react/jsx-no-children-prop': 'error',
+      '@eslint-react/naming-convention-ref-name': 'error',
+      '@eslint-react/no-array-index-key': 'error',
+      '@eslint-react/no-children-map': 'error',
+      '@eslint-react/no-children-to-array': 'error',
+      '@eslint-react/no-clone-element': 'error',
+      '@eslint-react/no-unnecessary-use-prefix': 'error',
+      '@eslint-react/use-state': 'error',
+      '@eslint-react/web-api-no-leaked-fetch': 'error',
+      '@eslint-react/web-api-no-leaked-timeout': 'error',
     },
   },
 

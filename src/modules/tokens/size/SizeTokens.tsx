@@ -7,6 +7,7 @@ import { Switch } from '../../../components/adapters/Switch'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 import { tokenSize } from '../../../core/css/cssVarBuilder'
 import { readCssVarNumber } from '../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 
 export default function SizeTokens() {
@@ -45,35 +46,30 @@ export default function SizeTokens() {
     return map
   }
 
-  const [values, setValues] = useState<Record<string, number>>(readAllFromCss)
-
-  // Re-read from CSS vars when cssVarsUpdated fires (e.g., after reset or recompute)
-  useEffect(() => {
-    const handler = () => {
-      setValues(readAllFromCss())
-    }
-    window.addEventListener('cssVarsUpdated', handler)
-    window.addEventListener('tokenOverridesChanged', handler)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler)
-      window.removeEventListener('tokenOverridesChanged', handler)
-    }
-  }, [tokenKeys])
+  // Re-render on CSS var changes (e.g. after reset or recompute) so the values below stay current
+  useCssVarsRevision()
+  const values = readAllFromCss()
 
   const [scaleByDefault, setScaleByDefault] = useState(true)
 
-  // Listen for the randomizer event to disable auto-scaling and immediately re-read values
+  // Listen for the randomizer event to disable auto-scaling
   useEffect(() => {
     const disableScaleHandler = () => {
       setScaleByDefault(false)
-      setValues(readAllFromCss())
     }
     window.addEventListener('disableAutoScale', disableScaleHandler)
     return () => window.removeEventListener('disableAutoScale', disableScaleHandler)
-  }, [tokenKeys])
+  }, [])
 
-  // Local state to track slider values during drag (for smooth UI when auto-scale is on)
+  // Local state to track slider values during drag, so dragging does not write CSS vars
   const [sliderValues, setSliderValues] = useState<Record<string, number>>({})
+  const clearSliderValue = (key: string) => {
+    setSliderValues((prev) => {
+      const copy = { ...prev }
+      delete copy[key]
+      return copy
+    })
+  }
 
   function parseMultiplier(raw: string): number {
     if (raw === 'default') return 1
@@ -95,7 +91,6 @@ export default function SizeTokens() {
     Object.keys(originalValues).forEach((key) => {
       writeSizeCssVar(key, originalValues[key])
     })
-    setValues({ ...originalValues })
   }
 
   return (
@@ -161,7 +156,6 @@ export default function SizeTokens() {
                       writeSizeCssVar(key, computed)
                     }
                   })
-                  setValues(readAllFromCss())
                 }
               }}
               layer="layer-0"
@@ -193,11 +187,9 @@ export default function SizeTokens() {
           // Determine displayed value
           const current: number = isNone
             ? 0
-            : scaleByDefault && isDefault && sliderValues[rawKey] !== undefined
-              ? sliderValues[rawKey]
-              : scaleByDefault && !isDefault
-                ? computed
-                : (values[rawKey] ?? originalValues[rawKey] ?? 0)
+            : scaleByDefault && !isDefault
+              ? computed
+              : (sliderValues[rawKey] ?? values[rawKey] ?? originalValues[rawKey] ?? 0)
 
           const disabled = isNone || (scaleByDefault && !isDefault)
 
@@ -229,12 +221,9 @@ export default function SizeTokens() {
                   value={Number(current)}
                   onChange={(val) => {
                     const next = typeof val === 'number' ? val : val[0]
-                    if (scaleByDefault && isDefault) {
-                      // Dragging default with auto-scale: update local slider state for smooth UI
+                    if (isDefault || !scaleByDefault) {
+                      // Update local slider state only — no CSS write during drag prevents cssVarsUpdated race
                       setSliderValues((prev) => ({ ...prev, [rawKey]: next }))
-                    } else if (!scaleByDefault) {
-                      // Update local state only — no CSS write during drag prevents cssVarsUpdated race
-                      setValues((prev) => ({ ...prev, [rawKey]: next }))
                     }
                   }}
                   onChangeCommitted={(val) => {
@@ -249,17 +238,11 @@ export default function SizeTokens() {
                           writeSizeCssVar(key, c)
                         }
                       })
-                      // Clear slider drag state
-                      setSliderValues((prev) => {
-                        const copy = { ...prev }
-                        delete copy[rawKey]
-                        return copy
-                      })
-                      setValues(readAllFromCss())
+                      clearSliderValue(rawKey)
                     } else if (!scaleByDefault) {
-                      // Write to CSS once on commit — local state already reflects the value
+                      // Write to CSS once on commit, then drop the drag state
                       writeSizeCssVar(rawKey, next)
-                      setValues(readAllFromCss())
+                      clearSliderValue(rawKey)
                     }
                   }}
                   min={0}

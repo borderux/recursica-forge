@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { getTokenLevelForMode, pickOnToneWithOpacity } from './paletteLevels'
 import { readOverrides } from '../theme/tokenOverrides'
@@ -15,6 +15,7 @@ import { buildTokenIndex, resolveBraceRef } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { paletteCore } from '../../core/css/cssVarBuilder'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 
 type PaletteColorSelectorProps = {
   paletteKey: string
@@ -31,20 +32,6 @@ export default function PaletteColorSelector({
   onFamilyChange,
 }: PaletteColorSelectorProps) {
   const { tokens: tokensJson, theme: themeJson, setTheme, palettes: palettesState } = useVars()
-  const [overrideVersion, setOverrideVersion] = useState(0)
-  const [paletteChangeVersion, setPaletteChangeVersion] = useState(0)
-
-  // Listen for palette deletion events to force recalculation of available families
-  useEffect(() => {
-    const handlePaletteDeleted = () => {
-      setPaletteChangeVersion((v) => v + 1)
-    }
-    window.addEventListener('paletteDeleted', handlePaletteDeleted as any)
-    return () => {
-      window.removeEventListener('paletteDeleted', handlePaletteDeleted as any)
-    }
-  }, [])
-
   // Detect which families are used by which palettes from theme JSON
   const familiesUsedByPalettes = useMemo(() => {
     const usedBy: Record<string, string> = {} // paletteKey -> family
@@ -144,7 +131,7 @@ export default function PaletteColorSelector({
     }
 
     return usedBy
-  }, [themeJson, tokensJson, paletteChangeVersion, palettesState, mode])
+  }, [themeJson, tokensJson, palettesState, mode])
 
   // Get available color families
   const allFamilies = useMemo(() => {
@@ -191,7 +178,7 @@ export default function PaletteColorSelector({
       return a.localeCompare(b)
     })
     return list
-  }, [tokensJson, overrideVersion])
+  }, [tokensJson])
 
   // Filter families to exclude those used by other palettes
   const families = useMemo(() => {
@@ -264,7 +251,7 @@ export default function PaletteColorSelector({
 
       return rawValue
     },
-    [tokensJson, overrideVersion],
+    [tokensJson],
   )
 
   // Detect current family from theme (use the already computed familiesUsedByPalettes)
@@ -290,23 +277,27 @@ export default function PaletteColorSelector({
     }
   }
 
-  // Also listen for theme reset to force refresh
+  // Also listen for theme reset to force refresh. The handler waits briefly for the reset theme
+  // to propagate, then reads the latest render's detection through a ref rather than the values
+  // captured when the event fired.
+  const familyAfterResetRef = useRef('')
+  useLayoutEffect(() => {
+    familyAfterResetRef.current = familiesUsedByPalettes[paletteKey] || families[0] || ''
+  })
   useEffect(() => {
+    let resetTimeout: ReturnType<typeof setTimeout> | undefined
     const handleThemeReset = () => {
-      // Force recalculation - the theme has been reset, so re-read from theme
-      // Use a small delay to ensure theme state has updated
-      setTimeout(() => {
-        const currentDetected = familiesUsedByPalettes[paletteKey]
-        if (currentDetected) {
-          setSelectedFamily(currentDetected)
-        } else if (families.length > 0) {
-          setSelectedFamily(families[0])
-        }
+      clearTimeout(resetTimeout)
+      resetTimeout = setTimeout(() => {
+        if (familyAfterResetRef.current) setSelectedFamily(familyAfterResetRef.current)
       }, 50)
     }
     window.addEventListener('themeReset', handleThemeReset)
-    return () => window.removeEventListener('themeReset', handleThemeReset)
-  }, [familiesUsedByPalettes, paletteKey, tokensJson, families])
+    return () => {
+      clearTimeout(resetTimeout)
+      window.removeEventListener('themeReset', handleThemeReset)
+    }
+  }, [])
 
   // Build theme index to read token levels from recursica_brand.json (needed for recheckAACompliance)
   const themeIndex = useMemo(() => {
@@ -533,10 +524,7 @@ export default function PaletteColorSelector({
   useEffect(() => {
     const handler = (ev: Event) => {
       const detail: any = (ev as CustomEvent).detail
-      if (!detail) {
-        setOverrideVersion((v) => v + 1)
-        return
-      }
+      if (!detail) return
 
       // Check if a color token was changed
       const tokenName = detail.name
@@ -550,74 +538,10 @@ export default function PaletteColorSelector({
           }
         }
       }
-
-      setOverrideVersion((v) => v + 1)
     }
     window.addEventListener('tokenOverridesChanged', handler as any)
     return () => window.removeEventListener('tokenOverridesChanged', handler as any)
   }, [selectedFamily, recheckAACompliance])
-
-  // Set CSS vars on mount and when mode changes
-  // When mode changes, read the correct family for the TARGET mode directly from theme JSON,
-  // because selectedFamily state may still reflect the previous mode during React's batched update cycle.
-  const hasInitialized = useRef(false)
-  const lastMode = useRef<string | null>(null)
-  useEffect(() => {
-    // Only initialize once or when mode changes, not on every selectedFamily change
-    if (hasInitialized.current && lastMode.current === mode) return
-
-    // Determine the correct family for THIS mode by reading from theme JSON directly
-    // (Don't rely on selectedFamily which might still be from the previous mode)
-    let familyForMode = selectedFamily
-    const modeLower = mode.toLowerCase()
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
-    const paletteTheme = modes?.[modeLower]?.palettes?.[paletteKey]
-
-    try {
-      if (paletteTheme) {
-        const checkLevels = ['200', '500', '400', '300']
-        for (const lvl of checkLevels) {
-          const toneRaw = paletteTheme?.[lvl]?.color?.tone?.$value
-          if (typeof toneRaw === 'string') {
-            const tokenIndex = buildTokenIndex(tokensJson)
-            const context: TokenReferenceContext = {
-              currentMode: modeLower as 'light' | 'dark',
-              tokenIndex,
-            }
-            const parsed = parseTokenReference(toneRaw, context)
-            if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
-              if (parsed.path[0] === 'colors') {
-                const scaleOrAlias = parsed.path[1]
-                if (scaleOrAlias.startsWith('scale-')) {
-                  familyForMode = scaleOrAlias
-                } else {
-                  // Resolve alias to scale key
-                  for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-                    if (!scaleKey.startsWith('scale-')) continue
-                    if ((scale as any)?.alias === scaleOrAlias) {
-                      familyForMode = scaleKey
-                      break
-                    }
-                  }
-                }
-              }
-              break
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error('Failed to detect family for mode:', err)
-    }
-
-    if (!familyForMode) return
-
-    hasInitialized.current = true
-    lastMode.current = mode
-  }, [mode, paletteKey, headerLevels, getTokenValueByName, themeJson, tokensJson])
 
   // Update theme JSON and CSS variables when family changes
   const updatePaletteForFamily = (family: string) => {
@@ -873,17 +797,8 @@ function FamilyDropdown({
   getFamilyInfo: (fam: string) => { alias: string; primaryHex: string | undefined }
 }) {
   const { mode } = useThemeMode()
-  const [tokenVersion, setTokenVersion] = useState(0)
-
-  useEffect(() => {
-    const handler = () => setTokenVersion((v) => v + 1)
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    window.addEventListener('familyNamesChanged', handler as any)
-    return () => {
-      window.removeEventListener('tokenOverridesChanged', handler as any)
-      window.removeEventListener('familyNamesChanged', handler as any)
-    }
-  }, [])
+  // Friendly names are read from CSS variables during render
+  useCssVarsRevision()
 
   useEffect(() => {
     ;(async () => {
@@ -908,7 +823,6 @@ function FamilyDropdown({
           const { alias } = getFamilyInfo(fam)
           if (map[alias]) setFamilyNameByAlias(alias, map[alias])
         }
-        setTokenVersion((v) => v + 1)
       }
     })()
   }, [families, getFamilyInfo])
@@ -928,10 +842,7 @@ function FamilyDropdown({
   }
 
   return (
-    <div
-      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-      data-token-version={tokenVersion}
-    >
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <Dropdown
         items={families.map((fam) => {
           const { primaryHex } = getFamilyInfo(fam)

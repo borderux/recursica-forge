@@ -5,10 +5,11 @@
  * Allows resetting individual CSS variables to their original values.
  */
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
 import { readCssVar } from '../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { removeCssVar } from '../../core/css/updateCssVar'
 import { buildUIKitVars } from '../../core/resolvers/uikit'
 import { Button } from '../../components/adapters/Button'
@@ -92,7 +93,7 @@ export default function ComponentDebugTable({
 }: ComponentDebugTableProps) {
   const { mode } = useThemeMode()
   const { tokens, theme, uikit } = useVars()
-  const [updateKey, setUpdateKey] = useState(0)
+  useCssVarsRevision()
 
   // Get all CSS vars for the component from recursica_ui-kit.json
   const allComponentVars = useMemo(() => {
@@ -160,80 +161,51 @@ export default function ComponentDebugTable({
   }, [allComponentVars, componentName, selectedVariants, selectedLayer])
 
   // Get resolved original values from recursica_ui-kit.json
-  const originalValues = useMemo(() => {
-    try {
-      const resolvedVars = buildUIKitVars(tokens, theme, uikit, mode)
-      return resolvedVars
-    } catch (error) {
-      console.error('Error building UIKit vars:', error)
-      return {}
-    }
-  }, [tokens, theme, uikit, mode])
+  const originalValues = useMemo(
+    () => buildUIKitVars(tokens, theme, uikit, mode),
+    [tokens, theme, uikit, mode],
+  )
 
-  // Get current values and compare with originals
-  const varData = useMemo(() => {
-    return componentVars
-      .map((v) => {
-        // Get the inline style value directly (what's actually set on the element)
-        const inlineValue =
-          typeof document !== 'undefined'
-            ? document.documentElement.style.getPropertyValue(v.cssVar).trim()
-            : ''
+  // Get current values and compare with originals (reads the DOM, so computed every render)
+  const varData = componentVars
+    .map((v) => {
+      // Get the inline style value directly (what's actually set on the element)
+      const inlineValue =
+        typeof document !== 'undefined'
+          ? document.documentElement.style.getPropertyValue(v.cssVar).trim()
+          : ''
 
-        // Get current value (from inline or computed)
-        const currentValueRaw = readCssVar(v.cssVar) || ''
+      // Get current value (from inline or computed)
+      const currentValueRaw = readCssVar(v.cssVar) || ''
 
-        // Extract just the CSS var name if it's wrapped in var(...)
-        // e.g., "var(--recursica_ui-kit_...)" -> "--recursica_ui-kit_..."
-        let currentValue = currentValueRaw
-        const varMatch = currentValueRaw.match(/var\s*\(\s*(--[^)]+)\s*\)/)
-        if (varMatch) {
-          currentValue = varMatch[1]
-        }
+      // Extract just the CSS var name if it's wrapped in var(...)
+      // e.g., "var(--recursica_ui-kit_...)" -> "--recursica_ui-kit_..."
+      let currentValue = currentValueRaw
+      const varMatch = currentValueRaw.match(/var\s*\(\s*(--[^)]+)\s*\)/)
+      if (varMatch) {
+        currentValue = varMatch[1]
+      }
 
-        // Get original value from resolved recursica_ui-kit.json
-        const originalValue = originalValues[v.cssVar] || ''
+      // Get original value from resolved recursica_ui-kit.json
+      const originalValue = originalValues[v.cssVar] || ''
 
-        // A variable is changed if:
-        // 1. There's an inline style set, AND
-        // 2. The inline value differs from the original resolved value
-        // This distinguishes user overrides from system-applied values
-        const isChanged = inlineValue !== '' && inlineValue !== originalValue
+      // A variable is changed if:
+      // 1. There's an inline style set, AND
+      // 2. The inline value differs from the original resolved value
+      // This distinguishes user overrides from system-applied values
+      const isChanged = inlineValue !== '' && inlineValue !== originalValue
 
-        return {
-          ...v,
-          currentValue,
-          originalValue,
-          isChanged,
-        }
-      })
-      .sort((a, b) => a.cssVar.localeCompare(b.cssVar))
-  }, [componentVars, originalValues, updateKey])
-
-  // Listen for CSS var changes to update the table
-  useEffect(() => {
-    const handleVarChange = () => {
-      setUpdateKey((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsReset', handleVarChange)
-    // Also listen for style changes on documentElement
-    const observer = new MutationObserver(handleVarChange)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
+      return {
+        ...v,
+        currentValue,
+        originalValue,
+        isChanged,
+      }
     })
-
-    return () => {
-      window.removeEventListener('cssVarsReset', handleVarChange)
-      observer.disconnect()
-    }
-  }, [])
+    .sort((a, b) => a.cssVar.localeCompare(b.cssVar))
 
   const handleReset = (cssVar: string) => {
     removeCssVar(cssVar)
-    setUpdateKey((prev) => prev + 1)
-    // Trigger a re-render by dispatching the reset event
     window.dispatchEvent(new CustomEvent('cssVarsReset'))
   }
 

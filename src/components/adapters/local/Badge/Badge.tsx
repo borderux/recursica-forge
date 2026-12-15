@@ -4,7 +4,6 @@
  * Mantine-specific Badge component that uses CSS variables for theming.
  */
 
-import { useState, useEffect } from 'react'
 import { Badge as MantineBadge } from '@mantine/core'
 import type { BadgeProps as AdapterBadgeProps } from '../dispatch/Badge'
 import {
@@ -15,6 +14,7 @@ import {
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Badge.css'
 
 export default function Badge({
@@ -59,46 +59,10 @@ export default function Badge({
   const paddingHorizontalVar = getComponentLevelCssVar('Badge', 'padding-horizontal')
 
   // Reactively read elevation from CSS variable
+  useCssVarsRevision()
   const elevationVar = getComponentLevelCssVar('Badge', 'elevation')
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // Force re-render when CSS vars change (needed for Mantine to pick up CSS var changes)
-  const [, setUpdateKey] = useState(0)
-
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-
-      // Update elevation if it was changed
-      if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-
-      // Always trigger re-render on CSS var updates to catch color/font changes
-      setUpdateKey((prev) => prev + 1)
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationVar)
-      setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      setUpdateKey((prev) => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar])
+  const elevationValue = readCssVar(elevationVar)
+  const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   // Determine elevation to apply - prioritize prop, then CSS variable
   const componentElevation = elevation ?? elevationFromVar

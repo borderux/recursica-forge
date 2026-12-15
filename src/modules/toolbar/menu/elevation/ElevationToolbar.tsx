@@ -4,15 +4,16 @@
  * A reusable toolbar for editing elevation property for components.
  */
 
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useMemo, useCallback } from 'react'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { useVars } from '../../../vars/VarsContext'
 import { ComponentProp } from '../../utils/componentToolbarUtils'
 import { buildComponentCssVarPath } from '../../../../components/utils/cssVarNames'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import type { ComponentName } from '../../../../components/registry/types'
 import './ElevationToolbar.css'
 
@@ -66,7 +67,7 @@ export default function ElevationToolbar({
     return cssVar
   }, [componentName, prop.path, prop.cssVar, selectedLayer, mode])
 
-  const globalRef = useGlobalRefControl(elevationVar, uikit)
+  const globalRef = getGlobalRefControl(elevationVar, uikit)
 
   const elevationOptions = useMemo(() => {
     try {
@@ -87,7 +88,7 @@ export default function ElevationToolbar({
 
   // Get current elevation value from CSS var
   // IMPORTANT: Only read from the mode-specific CSS variable - never fall back to other modes
-  const getCurrentElevationName = useCallback((): string => {
+  const getCurrentElevationName = (): string => {
     // Only check inline style for the current mode-specific CSS variable
     // Don't fall back to computed styles as they might cascade from other modes
     const inlineValue =
@@ -127,30 +128,13 @@ export default function ElevationToolbar({
     }
 
     return 'elevation-0'
-  }, [elevationVar, mode])
+  }
 
-  // Bumped whenever the CSS vars change so the elevation value is re-read
-  const [cssVarsVersion, setCssVarsVersion] = useState(0)
-
-  // Re-read elevation value when elevationVar changes (including when mode changes)
-  // This allows each mode to have its own independent elevation value
+  // Re-read elevation value whenever CSS vars change, and when elevationVar changes (including
+  // when mode changes). Each mode keeps its own independent elevation value.
   // IMPORTANT: Only read, never write when mode changes - each mode maintains its own value
-  const currentElevationName = useMemo(
-    () => getCurrentElevationName(),
-    [getCurrentElevationName, cssVarsVersion],
-  )
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      setCssVarsVersion((v) => v + 1)
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [])
+  useCssVarsRevision()
+  const currentElevationName = getCurrentElevationName()
 
   // Convert current elevation name to index for slider
   const currentElevationIndex = useMemo(() => {
@@ -170,9 +154,6 @@ export default function ElevationToolbar({
         // Update CSS var with elevation token reference (use token format, not CSS var format)
         const elevationTokenRef = `{brand.modes.${mode}.elevations.${elevationName}}`
         updateCssVar(elevationVar, elevationTokenRef)
-
-        // Re-read immediately for responsive UI feedback
-        setCssVarsVersion((v) => v + 1)
 
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {
