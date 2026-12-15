@@ -17,6 +17,7 @@
 
 import type { JsonLike } from '../resolvers/tokens'
 import type { TokenIndex } from '../resolvers/tokens'
+import { isJsonObject, type JsonValue } from '../types/json'
 import {
   brandTypography,
   brandDimensions,
@@ -47,17 +48,13 @@ export type TokenReferenceContext = {
  * Extracts the inner content from a brace reference
  * Handles $value wrappers and normalizes whitespace
  */
-export function extractBraceContent(value: any): string | null {
-  if (value == null) return null
-
+export function extractBraceContent(value: unknown): string | null {
   // Handle $value wrapper
-  if (typeof value === 'object' && '$value' in value) {
-    value = value.$value
-  }
+  const raw = isJsonObject(value) && '$value' in value ? value.$value : value
 
-  if (typeof value !== 'string') return null
+  if (typeof raw !== 'string') return null
 
-  const trimmed = value.trim()
+  const trimmed = raw.trim()
   if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) {
     return null
   }
@@ -81,7 +78,7 @@ export function extractBraceContent(value: any): string | null {
  * Parses a token reference into its components
  */
 export function parseTokenReference(
-  value: any,
+  value: unknown,
   context?: TokenReferenceContext,
 ): ParsedTokenReference | null {
   const inner = extractBraceContent(value)
@@ -159,7 +156,7 @@ export function parseTokenReference(
  * This is the main function that should be used throughout the codebase
  */
 export function resolveTokenReferenceToCssVar(
-  value: any,
+  value: unknown,
   context: TokenReferenceContext,
 ): string | null {
   const parsed = parseTokenReference(value, context)
@@ -478,17 +475,17 @@ export function resolveTokenReferenceToCssVar(
  * Resolves a token reference to its actual value from the theme/tokens
  * This traverses the JSON structure to get the actual value
  */
-export function resolveTokenReferenceToValue(
-  value: any,
+export function resolveTokenReferenceToValue<T>(
+  value: T,
   context: TokenReferenceContext,
   depth = 0,
-): any {
+): T | JsonValue | undefined {
   if (depth > 10) return undefined
 
   const parsed = parseTokenReference(value, context)
   if (!parsed) {
     // Not a brace reference, return as-is
-    if (typeof value === 'object' && '$value' in value) {
+    if (isJsonObject(value) && '$value' in value) {
       return resolveTokenReferenceToValue(value.$value, context, depth + 1)
     }
     return value
@@ -503,51 +500,21 @@ export function resolveTokenReferenceToValue(
 
   // Brand references → traverse theme JSON
   if (parsed.type === 'brand' && context.theme) {
-    const root: any = (context.theme as any)?.brand ? (context.theme as any).brand : context.theme
-    const modes = root?.modes || root
-
-    let node: any = modes
-    const pathParts = parsed.path
+    const theme = context.theme
+    const root = isJsonObject(theme.brand) ? theme.brand : theme
+    const modes = root.modes || root
 
     // Always use the mode from parsed (which comes from context.currentMode)
     // parsed.mode is always set to currentMode from context
     const mode = parsed.mode || context.currentMode || 'light'
-    node = node?.[mode]
-
-    // Traverse the path
-    for (const part of pathParts) {
-      if (!node) break
-
-      // Check direct property
-      let next = node[part]
-
-      // If not found, check inside $value wrapper
-      if (next == null && node && typeof node === 'object' && '$value' in node) {
-        next = node.$value?.[part]
-      }
-
-      node = next
-    }
+    const node = walkThroughValueWrappers(childOf(modes, mode), parsed.path)
 
     return resolveTokenReferenceToValue(node, context, depth + 1)
   }
 
   // UIKit references → traverse UIKit JSON
   if (parsed.type === 'ui-kit' && context.uikit) {
-    let node: any = context.uikit
-
-    for (const part of parsed.path) {
-      if (!node) break
-
-      let next = node[part]
-
-      // Check inside $value wrapper
-      if (next == null && node && typeof node === 'object' && '$value' in node) {
-        next = node.$value?.[part]
-      }
-
-      node = next
-    }
+    const node = walkThroughValueWrappers(context.uikit, parsed.path)
 
     return resolveTokenReferenceToValue(node, context, depth + 1)
   }
@@ -555,10 +522,40 @@ export function resolveTokenReferenceToValue(
   return undefined
 }
 
+/** The child of `node` at `key`: an object property or an array index. */
+function childOf(node: JsonValue | undefined, key: string): JsonValue | undefined {
+  if (Array.isArray(node)) return node[Number(key)]
+  if (isJsonObject(node)) return node[key]
+  return undefined
+}
+
+/**
+ * Walks `start` along `parts`. Where a step is missing on a token, it is looked up inside the
+ * token's `$value` (composite tokens such as typography keep their fields there).
+ */
+function walkThroughValueWrappers(
+  start: JsonValue | undefined,
+  parts: string[],
+): JsonValue | undefined {
+  let node = start
+  for (const part of parts) {
+    if (!node) break
+
+    // Check direct property, then inside the $value wrapper
+    let next = childOf(node, part)
+    if (next == null && isJsonObject(node) && '$value' in node) {
+      next = childOf(node.$value, part)
+    }
+
+    node = next
+  }
+  return node
+}
+
 /**
  * Checks if a value is a token reference (brace reference)
  */
-export function isTokenReference(value: any): boolean {
+export function isTokenReference(value: unknown): boolean {
   return extractBraceContent(value) !== null
 }
 
@@ -567,7 +564,7 @@ export function isTokenReference(value: any): boolean {
  * Useful for detecting when a core color token changes
  */
 export function tokenReferenceUsesToken(
-  value: any,
+  value: unknown,
   family: string,
   level: string,
   context?: TokenReferenceContext,

@@ -1,5 +1,8 @@
-import type { JsonLike } from './tokens'
+import type { JsonLike, ResolvedRef } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
+import { getJsonPath, isDtcgToken, isJsonObject, unwrapValue } from '../types/json'
+import { brandModes } from '../types/brand'
+import type { JsonValue } from '../types/json'
 import {
   resolveTokenReferenceToCssVar,
   parseTokenReference,
@@ -16,25 +19,28 @@ import {
 
 export type ModeLabel = 'Light' | 'Dark'
 
+/** The node holding the `light` / `dark` mode sections of a brand document. */
 function buildThemeIndex(theme: JsonLike) {
-  const out: Record<string, { value: any }> = {}
-  const visit = (node: any, prefix: string, mode: ModeLabel) => {
+  const out: Record<string, { value: JsonValue | undefined }> = {}
+  const visit = (node: JsonValue | undefined, prefix: string, mode: ModeLabel) => {
     if (!node || typeof node !== 'object') return
-    if (Object.prototype.hasOwnProperty.call(node, '$value')) {
-      out[`${mode}::${prefix}`] = { value: (node as any)['$value'] }
+    if (isDtcgToken(node)) {
+      out[`${mode}::${prefix}`] = { value: node.$value }
       return
     }
-    Object.keys(node).forEach((k) => visit((node as any)[k], prefix ? `${prefix}/${k}` : k, mode))
+    Object.entries(node).forEach(([k, child]) => visit(child, prefix ? `${prefix}/${k}` : k, mode))
   }
-  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-  // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-  const modes = root?.modes || root
+  const modes = brandModes(theme)
   // Support both singular "palette" and plural "palettes" in theme JSON.
   // Always index under "palette/*" to match resolver lookups.
-  if (modes?.light?.palette) visit(modes.light.palette, 'palette', 'Light')
-  if (modes?.dark?.palette) visit(modes.dark.palette, 'palette', 'Dark')
-  if (modes?.light?.palettes) visit(modes.light.palettes, 'palette', 'Light')
-  if (modes?.dark?.palettes) visit(modes.dark.palettes, 'palette', 'Dark')
+  const lightPalette = getJsonPath(modes, ['light', 'palette'])
+  const darkPalette = getJsonPath(modes, ['dark', 'palette'])
+  const lightPalettes = getJsonPath(modes, ['light', 'palettes'])
+  const darkPalettes = getJsonPath(modes, ['dark', 'palettes'])
+  if (lightPalette) visit(lightPalette, 'palette', 'Light')
+  if (darkPalette) visit(darkPalette, 'palette', 'Dark')
+  if (lightPalettes) visit(lightPalettes, 'palette', 'Light')
+  if (darkPalettes) visit(darkPalettes, 'palette', 'Dark')
   return out
 }
 
@@ -62,17 +68,15 @@ export function buildPaletteVars(
   // Derive palette keys from Brand JSON (exclude 'core'); do NOT synthesize extra palettes
   const palettes = (() => {
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const lightPal: any = modes?.light?.palettes || {}
+      const lightPal = getJsonPath(brandModes(theme), ['light', 'palettes'])
+      if (!isJsonObject(lightPal)) return []
       return Object.keys(lightPal).filter((k) => k !== 'core' && k !== 'core-colors')
     } catch {
       return []
     }
   })()
   const vars: Record<string, string> = {}
-  const resolveThemeRef = (ref: any): any =>
+  const resolveThemeRef = (ref: unknown): ResolvedRef =>
     resolveBraceRef(ref, tokenIndex, (path) => {
       const entry = themeIndex[`${mode}::${path}`]
       return entry?.value
@@ -87,9 +91,9 @@ export function buildPaletteVars(
   }
 
   // Helper function to convert opacity values to CSS variable references
-  const getOpacityVar = (v: any): string => {
+  const getOpacityVar = (v: JsonValue | undefined): string => {
     // Extract $value if v is an object with $value property (e.g., { $type: "number", $value: "{tokens.opacity.smoky}" })
-    const rawValue = v && typeof v === 'object' && '$value' in v ? v.$value : v
+    const rawValue = isDtcgToken(v) ? v.$value : v
     // Try to resolve using centralized parser
     if (typeof rawValue === 'string') {
       const parsed = parseTokenReference(rawValue, context)
@@ -132,24 +136,22 @@ export function buildPaletteVars(
   }
 
   // Read brand-level text emphasis from Brand JSON and emit brand vars
-  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-  const modes = root?.modes || root
-  const text: any =
-    (mode === 'Light' ? modes?.light?.['text-emphasis'] : modes?.dark?.['text-emphasis']) || {}
-  const high = getOpacityVar(text['high'])
-  const low = getOpacityVar(text['low'])
+  const modes = brandModes(theme)
+  const modeKey = mode === 'Light' ? 'light' : 'dark'
+  const high = getOpacityVar(getJsonPath(modes, [modeKey, 'text-emphasis', 'high']))
+  const low = getOpacityVar(getJsonPath(modes, [modeKey, 'text-emphasis', 'low']))
   vars[textEmphasisVar(modeLower, 'high')] = high
   vars[textEmphasisVar(modeLower, 'low')] = low
 
   // Helper function to convert color values to CSS variable references
-  const getColorVar = (v: any, depth: number = 0): string => {
+  const getColorVar = (v: JsonValue | undefined, depth: number = 0): string => {
     // Prevent infinite recursion
     if (depth > 5) {
       return `var(${paletteCore(modeLower, 'high-contrast')})`
     }
 
     // Extract $value if v is an object with $value property
-    const rawValue = v && typeof v === 'object' && '$value' in v ? v.$value : v
+    const rawValue = isDtcgToken(v) ? v.$value : v
 
     // Try to resolve to CSS var using centralized parser
     const cssVar = resolveTokenReferenceToCssVar(rawValue, context)
@@ -176,17 +178,17 @@ export function buildPaletteVars(
           }
           if (color && ['high-contrast', 'low-contrast'].includes(color.toLowerCase())) {
             // Resolve to the actual tone value from core-colors, not to the CSS var itself
-            const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-            const modes = root?.modes || root
-            const coreColorsRaw: any =
-              (refMode === 'light'
-                ? modes?.light?.palettes?.['core-colors']
-                : modes?.dark?.palettes?.['core-colors']) || {}
-            const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
-            const colorDef: any = coreColors?.[color]
-            if (colorDef?.tone) {
+            const coreColors = unwrapValue(
+              getJsonPath(modes, [
+                refMode === 'light' ? 'light' : 'dark',
+                'palettes',
+                'core-colors',
+              ]),
+            )
+            const tone = getJsonPath(coreColors, [color, 'tone'])
+            if (tone) {
               // Recursively resolve the tone value (should be a token reference)
-              return getColorVar(colorDef.tone, depth + 1)
+              return getColorVar(tone, depth + 1)
             }
             // Fallback to CSS var if resolution fails
             return `var(${paletteCore(refMode, color)})`
@@ -215,17 +217,14 @@ export function buildPaletteVars(
 
   // Read brand-level state from Brand JSON and emit brand vars
   try {
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const modes = root?.modes || root
-    const state: any = (mode === 'Light' ? modes?.light?.states : modes?.dark?.states) || {}
+    const stateAt = (...keys: string[]) => getJsonPath(modes, [modeKey, 'states', ...keys])
     // Resolve a px/dimension value that may be either a token reference string
     // or an object of shape { value, unit } (e.g. focus margin).
-    const getPxVar = (v: any): string => {
-      const raw = v && typeof v === 'object' && '$value' in v ? v.$value : v
-      if (raw && typeof raw === 'object' && 'value' in raw) {
-        const unit = (raw as any).unit || 'px'
-        return `${(raw as any).value}${unit}`
+    const getPxVar = (v: JsonValue | undefined): string => {
+      const raw = isDtcgToken(v) ? v.$value : v
+      if (isJsonObject(raw) && 'value' in raw) {
+        const unit = raw.unit || 'px'
+        return `${raw.value}${unit}`
       }
       if (typeof raw === 'string') {
         const cssVar = resolveTokenReferenceToCssVar(raw, context)
@@ -237,21 +236,21 @@ export function buildPaletteVars(
       if (typeof raw === 'number') return `${raw}px`
       return '0px'
     }
-    const disabled = getOpacityVar(state?.disabled)
-    const hoverColor = getColorVar(state?.hover?.color)
-    const hoverOpacity = getOpacityVar(state?.hover?.opacity)
-    const focusColor = getColorVar(state?.focus?.color)
-    const focusBorderSize = getPxVar(state?.focus?.['border-size'])
-    const focusMargin = getPxVar(state?.focus?.margin)
-    const focusBlur = getPxVar(state?.focus?.blur)
-    const overlayOpacity = getOpacityVar(state?.overlay?.opacity)
-    const overlayColor = getColorVar(state?.overlay?.color)
+    const disabled = getOpacityVar(stateAt('disabled'))
+    const hoverColor = getColorVar(stateAt('hover', 'color'))
+    const hoverOpacity = getOpacityVar(stateAt('hover', 'opacity'))
+    const focusColor = getColorVar(stateAt('focus', 'color'))
+    const focusBorderSize = getPxVar(stateAt('focus', 'border-size'))
+    const focusMargin = getPxVar(stateAt('focus', 'margin'))
+    const focusBlur = getPxVar(stateAt('focus', 'blur'))
+    const overlayOpacity = getOpacityVar(stateAt('overlay', 'opacity'))
+    const overlayColor = getColorVar(stateAt('overlay', 'color'))
     // Link-only hover text treatment (literal string values: e.g. underline / italic / 700).
-    const linkVal = (v: any, fallback: string) =>
-      v && typeof v === 'object' && '$value' in v ? String(v.$value) : fallback
-    const linkDecoration = linkVal(state?.link?.decoration, 'underline')
-    const linkStyle = linkVal(state?.link?.style, 'normal')
-    const linkWeight = linkVal(state?.link?.weight, '400')
+    const linkVal = (v: JsonValue | undefined, fallback: string) =>
+      isDtcgToken(v) ? String(v.$value) : fallback
+    const linkDecoration = linkVal(stateAt('link', 'decoration'), 'underline')
+    const linkStyle = linkVal(stateAt('link', 'style'), 'normal')
+    const linkWeight = linkVal(stateAt('link', 'weight'), '400')
 
     // Always emit state CSS variables, even if values are undefined (they'll have fallback defaults)
     vars[stateVar(modeLower, 'disabled')] = disabled
@@ -287,11 +286,8 @@ export function buildPaletteVars(
     // Get actual levels defined for this palette in the theme
     const paletteLevels = (() => {
       try {
-        const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-        // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-        const modes = root?.modes || root
-        const palette: any = modes?.[mode.toLowerCase()]?.palettes?.[pk]
-        if (!palette) return []
+        const palette = getJsonPath(modes, [modeLower, 'palettes', pk])
+        if (!isJsonObject(palette)) return []
         // Get all level keys (excluding $type, $value, etc.)
         // Include both 'primary' and 'default' - 'default' will be mapped to 'primary' for CSS vars
         return Object.keys(palette).filter(
@@ -598,33 +594,19 @@ export function buildPaletteVars(
 
   // Process core-colors.interactive with states (default/hover) and types (tone/on-tone)
   // Also process other core-colors (alert, warning, success, black, white)
-  const coreColorsRaw: any =
-    (mode === 'Light'
-      ? modes?.light?.palettes?.['core-colors']
-      : modes?.dark?.palettes?.['core-colors']) || {}
   // Handle $value wrapper: core-colors may be { $type: "color", $value: { black: {...}, interactive: {...} } }
-  const coreColors: any = coreColorsRaw?.$value || coreColorsRaw
+  const coreColors = unwrapValue(getJsonPath(modes, [modeKey, 'palettes', 'core-colors']))
 
   // Process interactive with states
-  const interactive: any = coreColors?.interactive || {}
-  const defaultState: any = interactive?.default || {}
-  if (defaultState?.tone) {
-    const toneValue = getColorVar(defaultState.tone)
-    vars[paletteCore(modeLower, 'interactive', 'default', 'tone')] = toneValue
-  }
-  if (defaultState?.['on-tone']) {
-    const onToneValue = getColorVar(defaultState['on-tone'])
-    vars[paletteCore(modeLower, 'interactive', 'default', 'on-tone')] = onToneValue
-  }
-
-  const hoverState: any = interactive?.hover || {}
-  if (hoverState?.tone) {
-    const toneValue = getColorVar(hoverState.tone)
-    vars[paletteCore(modeLower, 'interactive', 'hover', 'tone')] = toneValue
-  }
-  if (hoverState?.['on-tone']) {
-    const onToneValue = getColorVar(hoverState['on-tone'])
-    vars[paletteCore(modeLower, 'interactive', 'hover', 'on-tone')] = onToneValue
+  for (const interactiveState of ['default', 'hover']) {
+    const tone = getJsonPath(coreColors, ['interactive', interactiveState, 'tone'])
+    if (tone) {
+      vars[paletteCore(modeLower, 'interactive', interactiveState, 'tone')] = getColorVar(tone)
+    }
+    const onTone = getJsonPath(coreColors, ['interactive', interactiveState, 'on-tone'])
+    if (onTone) {
+      vars[paletteCore(modeLower, 'interactive', interactiveState, 'on-tone')] = getColorVar(onTone)
+    }
   }
 
   // ─── Core color on-tone computation ───
@@ -638,9 +620,10 @@ export function buildPaletteVars(
 
   const coreColorKeys = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
   coreColorKeys.forEach((colorKey) => {
-    const colorDef: any = coreColors?.[colorKey]
-    if (colorDef?.tone) {
-      const toneValue = getColorVar(colorDef.tone)
+    const colorDef = getJsonPath(coreColors, [colorKey])
+    const tone = getJsonPath(colorDef, ['tone'])
+    if (tone) {
+      const toneValue = getColorVar(tone)
       vars[paletteCore(modeLower, colorKey, 'tone')] = toneValue
       vars[paletteCore(modeLower, colorKey)] = toneValue
     }
@@ -650,8 +633,9 @@ export function buildPaletteVars(
     // Theme JSON is the single source of truth. Compliance fixes write corrected
     // on-tones via writeCssVarsDirect(). We do NOT re-derive here.
     // Fallback: black→white, white→black for default cases.
-    if (colorDef?.['on-tone']) {
-      const onToneValue = getColorVar(colorDef['on-tone'])
+    const onTone = getJsonPath(colorDef, ['on-tone'])
+    if (onTone) {
+      const onToneValue = getColorVar(onTone)
       vars[paletteCore(modeLower, colorKey, 'on-tone')] = onToneValue
     } else if (colorKey === 'high-contrast') {
       vars[paletteCore(modeLower, 'high-contrast', 'on-tone')] = coreWhiteRef
@@ -660,19 +644,13 @@ export function buildPaletteVars(
     }
 
     // Interactive
-    if (colorDef?.interactive) {
-      if (
-        typeof colorDef.interactive === 'object' &&
-        !colorDef.interactive.$value &&
-        colorDef.interactive['on-tone']
-      ) {
-        const interactiveOnToneValue = getColorVar(colorDef.interactive['on-tone'])
+    const interactive = getJsonPath(colorDef, ['interactive'])
+    if (interactive) {
+      if (isJsonObject(interactive) && !interactive.$value && interactive['on-tone']) {
+        const interactiveOnToneValue = getColorVar(interactive['on-tone'])
         vars[paletteCore(modeLower, colorKey, 'interactive', 'on-tone')] = interactiveOnToneValue
-      } else if (typeof colorDef.interactive === 'object' && colorDef.interactive.$value) {
-        const interactiveValue = getColorVar(colorDef.interactive)
-        vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
       } else {
-        const interactiveValue = getColorVar(colorDef.interactive)
+        const interactiveValue = getColorVar(interactive)
         vars[paletteCore(modeLower, colorKey, 'interactive')] = interactiveValue
       }
     }

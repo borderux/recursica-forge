@@ -1,19 +1,30 @@
 import { JsonLike } from '../../resolvers/tokens'
-import { shiftNumber, randomizeTokenReference } from './randomizerFactories'
+import { isJsonObject, type JsonObject, type JsonValue } from '../../types/json'
+import type { RandomizeOptions } from '../RandomizeOptionsModal'
+import { shiftNumber, randomizeTokenReference, type RandomizerDiff } from './randomizerFactories'
 
-export function randomizeTokens(initialTokens: JsonLike, options: any, diffs: any[]): JsonLike {
-  const modifiedTokens = JSON.parse(JSON.stringify(initialTokens)) as any
-  const tokensOpts = options.tokens || {}
+export function randomizeTokens(
+  initialTokens: JsonLike,
+  options: RandomizeOptions,
+  diffs: RandomizerDiff[],
+): JsonLike {
+  const modifiedTokens = JSON.parse(JSON.stringify(initialTokens)) as JsonObject
+  const tokensOpts = options.tokens
 
-  function walk(node: any, prefix: string[]) {
-    if (!node || typeof node !== 'object') return
+  function walk(node: JsonValue | undefined, prefix: string[]) {
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => walk(item, [...prefix, String(index)]))
+      return
+    }
+    if (!isJsonObject(node)) return
 
     // Disable auto-scaling explicitly to prevent the store from resetting randomized sizes mathematically
-    if (node.$extensions && 'com.recursica.autoscaling' in node.$extensions) {
+    const extensions = node.$extensions
+    if (isJsonObject(extensions) && 'com.recursica.autoscaling' in extensions) {
       if ((prefix.includes('size') || prefix.includes('sizes')) && tokensOpts.sizes) {
-        node.$extensions['com.recursica.autoscaling'] = false
+        extensions['com.recursica.autoscaling'] = false
       } else if (prefix.includes('font') && prefix.includes('sizes') && tokensOpts.fontSizes) {
-        node.$extensions['com.recursica.autoscaling'] = false
+        extensions['com.recursica.autoscaling'] = false
       }
     }
 
@@ -32,7 +43,7 @@ export function randomizeTokens(initialTokens: JsonLike, options: any, diffs: an
       if (typeof oldVal === 'string' && oldVal.startsWith('{')) {
         node.value = randomizeTokenReference(oldVal)
       } else {
-        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(oldVal)
+        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(String(oldVal))
         if (!Number.isNaN(parsed)) {
           if (prefix.includes('font') && prefix.includes('sizes')) {
             node.value = shiftNumber(parsed, 4, 100, 2, 2)
@@ -112,15 +123,8 @@ export function randomizeTokens(initialTokens: JsonLike, options: any, diffs: an
     }
 
     // Handle {value, unit} dimension objects for sizes, font.sizes, letter-spacings, and line-heights
-    if (
-      '$value' in node &&
-      typeof node.$value === 'object' &&
-      node.$value !== null &&
-      !Array.isArray(node.$value) &&
-      'value' in node.$value &&
-      'unit' in node.$value
-    ) {
-      const val = node.$value
+    const val = node.$value
+    if (isJsonObject(val) && 'value' in val && 'unit' in val) {
       let randomized = false
 
       if (

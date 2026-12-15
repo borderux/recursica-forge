@@ -24,8 +24,8 @@ let defined = new Set<string>()
 beforeAll(() => {
   const uikit = expandLayers(JSON.parse(JSON.stringify(uikitJson)))
   const vars = {
-    ...buildUIKitVars(tokensJson as any, brandJson as any, uikit, 'light'),
-    ...buildUIKitVars(tokensJson as any, brandJson as any, uikit, 'dark'),
+    ...buildUIKitVars(tokensJson, brandJson, uikit, 'light'),
+    ...buildUIKitVars(tokensJson, brandJson, uikit, 'dark'),
   }
   document.getElementById('recursica-scoped')?.remove()
   resetScopedCssCache()

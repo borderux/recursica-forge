@@ -14,25 +14,34 @@ import { validateUIKitJson, validateReferences } from '../utils/validateJsonSche
 import uikitJson from '../../../recursica_ui-kit.json'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
+import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
+const COLORS_PATH = 'ui-kit.components.button.variants.styles.text.properties.colors'
+
+/** The keys of `node`; fails the test when it is not an object. */
+const keysOf = (node: JsonValue | undefined): string[] => {
+  if (!isJsonObject(node)) throw new Error('Expected an object')
+  return Object.keys(node)
+}
 const asText = (v: unknown) => JSON.stringify(v)
 
 /** A sample of properties that exercise each way a layer value can behave. */
-const PROBES: Array<{ what: string; at: (uikit: any) => any }> = [
-  {
-    what: 'a value relative to its own layer',
-    at: (u) => u.components.button.variants.styles.text.properties.colors,
-  },
-  {
-    what: 'a value one layer above its own',
-    at: (u) => u.components.card.properties.colors,
-  },
-  {
-    what: 'a value that genuinely differs per layer',
-    at: (u) => u.components.toast.variants.styles.default.properties.colors,
-  },
-]
+const PROBES: Array<{ what: string; at: (uikit: JsonValue | undefined) => JsonValue | undefined }> =
+  [
+    {
+      what: 'a value relative to its own layer',
+      at: (u) => getJsonPath(u, 'components.button.variants.styles.text.properties.colors'),
+    },
+    {
+      what: 'a value one layer above its own',
+      at: (u) => getJsonPath(u, 'components.card.properties.colors'),
+    },
+    {
+      what: 'a value that genuinely differs per layer',
+      at: (u) => getJsonPath(u, 'components.toast.variants.styles.default.properties.colors'),
+    },
+  ]
 
 describe('the shipped file', () => {
   it('is written in the short form', () => {
@@ -40,7 +49,7 @@ describe('the shipped file', () => {
   })
 
   it('passes schema validation as written, without being expanded first', () => {
-    expect(() => validateUIKitJson(clone(uikitJson) as any)).not.toThrow()
+    expect(() => validateUIKitJson(clone(uikitJson))).not.toThrow()
   })
 
   it('holds only real token paths — no placeholder standing in for a layer', () => {
@@ -48,29 +57,25 @@ describe('the shipped file', () => {
   })
 
   it('passes reference validation, which expands it first', () => {
-    const results = validateReferences(
-      clone(brandJson) as any,
-      clone(tokensJson) as any,
-      clone(uikitJson) as any,
-    )
+    const results = validateReferences(clone(brandJson), clone(tokensJson), clone(uikitJson))
     expect(results.filter((r) => !r.valid)).toEqual([])
   })
 })
 
 describe('import', () => {
   it('survives migration with its short form intact', () => {
-    const migrated: any = migrateImportedJson(clone(uikitJson) as any, 'uikit')
-    const colors = migrated['ui-kit'].components.button.variants.styles.text.properties.colors
-    expect(Object.keys(colors)).toEqual(['layers'])
+    const migrated = migrateImportedJson(clone(uikitJson), 'uikit')
+    const colors = getJsonPath(migrated, COLORS_PATH)
+    expect(keysOf(colors)).toEqual(['layers'])
   })
 
   it('expands to all four layers before it reaches the store', () => {
-    const migrated: any = migrateImportedJson(clone(uikitJson) as any, 'uikit')
-    const expanded: any = expandLayers(migrated)
-    const colors = expanded['ui-kit'].components.button.variants.styles.text.properties.colors
-    expect(Object.keys(colors).sort()).toEqual([...LAYERS])
+    const migrated = migrateImportedJson(clone(uikitJson), 'uikit')
+    const expanded = expandLayers(migrated)
+    const colors = getJsonPath(expanded, COLORS_PATH)
+    expect(keysOf(colors).sort()).toEqual([...LAYERS])
     // and each layer reads its own layer's token
-    expect(colors['layer-2']['text-color'].$value).toBe(
+    expect(getJsonPath(colors, ['layer-2', 'text-color', '$value'])).toBe(
       '{brand.layers.layer-2.elements.interactive.color}',
     )
   })
@@ -97,7 +102,7 @@ describe('export', () => {
   })
 
   it('is stable across repeated export → import cycles', () => {
-    let file = clone(uikitJson)
+    let file: JsonObject = clone(uikitJson)
     for (let i = 0; i < 3; i++) file = collapseLayers(expandLayers(clone(file)))
     expect(file).toEqual(clone(uikitJson))
   })
@@ -109,6 +114,6 @@ describe('every kind of layer value survives a round trip', () => {
     const after = at(expandLayers(collapseLayers(expandLayers(clone(uikitJson))))['ui-kit'])
     expect(after).toEqual(before)
     // and it really does hold four distinct layer blocks
-    expect(Object.keys(before).sort()).toEqual([...LAYERS])
+    expect(keysOf(before).sort()).toEqual([...LAYERS])
   })
 })

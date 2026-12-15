@@ -18,6 +18,7 @@
  */
 
 import type { JsonLike } from '../resolvers/tokens'
+import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 /** Maps singular prop-axis names to their plural JSON category keys. */
 const AXIS_TO_CATEGORY: Record<string, string> = {
@@ -102,21 +103,31 @@ export function validateAxisName(name: string, existingAxes: string[]): string |
   return null
 }
 
+/** `value` when it is a JSON object, otherwise undefined. */
+const asObject = (value: JsonValue | undefined): JsonObject | undefined =>
+  isJsonObject(value) ? value : undefined
+
+/** Whether a variant entry carries the custom-variant tag. */
+const isTaggedCustom = (variant: JsonValue | undefined): boolean =>
+  getJsonPath(variant, ['$extensions', 'com.recursica.custom']) === true
+
 /** Returns the components map from a uikit JSON object. */
-function getComponents(uikit: any): any {
-  return uikit?.['ui-kit']?.components ?? uikit?.components ?? {}
+function getComponents(uikit: JsonLike): JsonObject {
+  return asObject(getJsonPath(uikit, ['ui-kit', 'components'])) ?? asObject(uikit.components) ?? {}
 }
 
 /** Returns the component entry for the given key, or undefined. */
-function getComponent(uikit: any, componentKey: string): any {
-  return getComponents(uikit)[componentKey]
+function getComponent(uikit: JsonLike, componentKey: string): JsonObject | undefined {
+  return asObject(getComponents(uikit)[componentKey])
 }
 
 /** Navigates to or creates the variants object under the given axis category. */
-function getOrCreateVariantsCategory(component: any, axisCategory: string): any {
-  if (!component.variants) component.variants = {}
-  if (!component.variants[axisCategory]) component.variants[axisCategory] = {}
-  return component.variants[axisCategory]
+function getOrCreateVariantsCategory(component: JsonObject, axisCategory: string): JsonObject {
+  const variants = asObject(component.variants) ?? {}
+  component.variants = variants
+  const category = asObject(variants[axisCategory]) ?? {}
+  variants[axisCategory] = category
+  return category
 }
 
 /**
@@ -148,19 +159,16 @@ export function cloneVariantInUIKit(
 
   const categorized = getOrCreateVariantsCategory(component, axisCategory)
 
-  let newVariantData: any
-
-  if (sourceVariantName && categorized[sourceVariantName]) {
-    // Deep-clone the source variant
-    newVariantData = JSON.parse(JSON.stringify(categorized[sourceVariantName]))
-  } else {
-    // Zero-variant component or missing source: create a minimal shell
-    newVariantData = { properties: {} }
-  }
+  const sourceVariant = sourceVariantName ? asObject(categorized[sourceVariantName]) : undefined
+  // Deep-clone the source variant; a zero-variant component or missing source gets a minimal shell
+  const newVariantData: JsonObject = sourceVariant
+    ? JSON.parse(JSON.stringify(sourceVariant))
+    : { properties: {} }
 
   // Tag as custom
-  if (!newVariantData.$extensions) newVariantData.$extensions = {}
-  newVariantData.$extensions['com.recursica.custom'] = true
+  const extensions = asObject(newVariantData.$extensions) ?? {}
+  extensions['com.recursica.custom'] = true
+  newVariantData.$extensions = extensions
 
   // Lowercase the key — the resolver's toCssVarName lowercases all path segments,
   // so the JSON key must match to avoid CSS var name mismatches.
@@ -188,14 +196,14 @@ export function deleteCustomVariant(
     throw new Error(`[deleteCustomVariant] Component "${componentKey}" not found in uikit.`)
   }
 
-  const categorized = component?.variants?.[axisCategory]
+  const categorized = asObject(getJsonPath(component, ['variants', axisCategory]))
   if (!categorized || !categorized[variantName]) {
     throw new Error(
       `[deleteCustomVariant] Variant "${variantName}" not found in ${componentKey}.variants.${axisCategory}.`,
     )
   }
 
-  if (!categorized[variantName]?.$extensions?.['com.recursica.custom']) {
+  if (!getJsonPath(categorized, [variantName, '$extensions', 'com.recursica.custom'])) {
     throw new Error(
       `[deleteCustomVariant] Variant "${variantName}" on ${componentKey}.${axisCategory} is not a custom variant.`,
     )
@@ -225,14 +233,15 @@ export function renameCustomVariant(
     throw new Error(`[renameCustomVariant] Component "${componentKey}" not found in uikit.`)
   }
 
-  const categorized = component?.variants?.[axisCategory]
-  if (!categorized || !categorized[oldName]) {
+  const variants = asObject(component.variants)
+  const categorized = asObject(variants?.[axisCategory])
+  if (!variants || !categorized || !categorized[oldName]) {
     throw new Error(
       `[renameCustomVariant] Variant "${oldName}" not found in ${componentKey}.variants.${axisCategory}.`,
     )
   }
 
-  if (!categorized[oldName]?.$extensions?.['com.recursica.custom']) {
+  if (!getJsonPath(categorized, [oldName, '$extensions', 'com.recursica.custom'])) {
     throw new Error(
       `[renameCustomVariant] Variant "${oldName}" on ${componentKey}.${axisCategory} is not a custom variant.`,
     )
@@ -250,11 +259,11 @@ export function renameCustomVariant(
 
   // Rebuild the category object so the renamed key keeps its original position (dropdown order),
   // rather than being appended at the end.
-  const rebuilt: Record<string, any> = {}
+  const rebuilt: JsonObject = {}
   for (const [k, v] of Object.entries(categorized)) {
     rebuilt[k === oldName ? newKey : k] = v
   }
-  component.variants[axisCategory] = rebuilt
+  variants[axisCategory] = rebuilt
 
   return cloned
 }
@@ -267,18 +276,16 @@ export function listCustomVariants(
   uikit: JsonLike,
   componentKey: string,
 ): Array<{ axis: string; axisCategory: string; name: string }> {
-  const component = getComponent(uikit, componentKey)
-  if (!component?.variants) return []
+  const variants = asObject(getComponent(uikit, componentKey)?.variants)
+  if (!variants) return []
 
   const result: Array<{ axis: string; axisCategory: string; name: string }> = []
 
-  for (const [axisCategory, variantsObj] of Object.entries(
-    component.variants as Record<string, any>,
-  )) {
-    if (!variantsObj || typeof variantsObj !== 'object') continue
-    for (const [variantName, variantData] of Object.entries(variantsObj as Record<string, any>)) {
+  for (const [axisCategory, variantsObj] of Object.entries(variants)) {
+    if (!isJsonObject(variantsObj)) continue
+    for (const [variantName, variantData] of Object.entries(variantsObj)) {
       if (variantName.startsWith('$')) continue
-      if (variantData?.$extensions?.['com.recursica.custom'] === true) {
+      if (isTaggedCustom(variantData)) {
         result.push({
           axis: categoryKeyToAxis(axisCategory),
           axisCategory,
@@ -301,10 +308,7 @@ export function isCustomVariant(
   variantName: string,
 ): boolean {
   const component = getComponent(uikit, componentKey)
-  return (
-    component?.variants?.[axisCategory]?.[variantName]?.$extensions?.['com.recursica.custom'] ===
-    true
-  )
+  return isTaggedCustom(getJsonPath(component, ['variants', axisCategory, variantName]))
 }
 
 /**
@@ -317,8 +321,8 @@ export function getExistingVariantNames(
   axisCategory: string,
 ): string[] {
   const component = getComponent(uikit, componentKey)
-  const categorized = component?.variants?.[axisCategory]
-  if (!categorized || typeof categorized !== 'object') return []
+  const categorized = getJsonPath(component, ['variants', axisCategory])
+  if (!isJsonObject(categorized)) return []
   return Object.keys(categorized).filter((k) => !k.startsWith('$'))
 }
 
@@ -326,7 +330,7 @@ export function getExistingVariantNames(
  * Returns the existing axis category keys on a component (e.g. ["styles", "sizes"]).
  */
 export function getExistingAxes(uikit: JsonLike, componentKey: string): string[] {
-  const component = getComponent(uikit, componentKey)
-  if (!component?.variants) return []
-  return Object.keys(component.variants).filter((k) => !k.startsWith('$'))
+  const variants = asObject(getComponent(uikit, componentKey)?.variants)
+  if (!variants) return []
+  return Object.keys(variants).filter((k) => !k.startsWith('$'))
 }

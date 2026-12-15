@@ -4,6 +4,7 @@
 
 import { getVarsStore } from '../store/varsStore'
 import { cssVarToRef } from '../css/cssVarBuilder'
+import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 /**
  * Converts a UIKit CSS variable name to a JSON path
@@ -13,30 +14,31 @@ import { cssVarToRef } from '../css/cssVarBuilder'
  * @example
  * cssVarToUIKitPath('--recursica_ui-kit_modes_light_components_chip_variants_styles_unselected_properties_colors_layer-0_background', currentUIKit)
  */
-export function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null {
+export function cssVarToUIKitPath(cssVar: string, rootObj: JsonValue | undefined): string[] | null {
   const match = cssVar.match(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?(.+)$/)
   if (!match) return null
 
   const pathString = match[1]
   const parts = pathString.split('_')
   const path: string[] = ['ui-kit']
-  let current = rootObj?.['ui-kit'] || rootObj
+  let current = (isJsonObject(rootObj) && rootObj['ui-kit']) || rootObj
   let i = 0
 
   while (i < parts.length) {
-    if (!current || typeof current !== 'object') {
+    if (!isJsonObject(current)) {
       // Reached a leaf or undefined node, append the remaining parts as individual path segments
       path.push(...parts.slice(i))
       break
     }
 
     // Greedy match: try longest possible key combinations
+    const node = current
     let matched = false
     for (let j = parts.length; j > i; j--) {
       const candidateKey = parts.slice(i, j).join('-') // JSON keys use hyphens internally
-      if (candidateKey in current) {
+      if (candidateKey in node) {
         path.push(candidateKey)
-        current = current[candidateKey]
+        current = node[candidateKey]
         i = j
         matched = true
         break
@@ -46,7 +48,7 @@ export function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null
     // If no match found in schema, fallback to word-by-word
     if (!matched) {
       path.push(parts[i])
-      current = current[parts[i]]
+      current = node[parts[i]]
       i++
     }
   }
@@ -63,7 +65,7 @@ export function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null
 export function updateUIKitValue(cssVar: string, value: string): boolean {
   // Get current UIKit JSON
   const currentUIKit = getVarsStore().getState().uikit
-  if (!currentUIKit || typeof currentUIKit !== 'object') {
+  if (!isJsonObject(currentUIKit)) {
     return false
   }
 
@@ -75,21 +77,21 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
   // IMPORTANT: Use path-based shallow cloning (immutable update)
   // This ensures that React/Zustand detects a state reference change and persists it
   // seamlessly without the massive CPU penalty of deep-cloning an entire JSON structure.
-  const updatedUIKit = Array.isArray(currentUIKit) ? [...currentUIKit] : { ...currentUIKit }
+  const updatedUIKit: JsonObject = { ...currentUIKit }
 
   // Navigate to the target location, cloning each node along the path
-  let current: any = updatedUIKit
+  let current = updatedUIKit
   for (let i = 0; i < path.length - 1; i++) {
     const segment = path[i]
-    if (!current[segment]) {
-      current[segment] = {}
-    } else {
-      // Shallow clone the next segment to break reference equality
-      current[segment] = Array.isArray(current[segment])
-        ? [...current[segment]]
-        : { ...current[segment] }
+    const child = current[segment]
+    if (child && !isJsonObject(child)) {
+      // A primitive or array sits where the path needs a group; there is nowhere to write.
+      return false
     }
-    current = current[segment]
+    // Shallow clone the next segment to break reference equality
+    const cloned: JsonObject = isJsonObject(child) ? { ...child } : {}
+    current[segment] = cloned
+    current = cloned
   }
 
   // Get the final key
@@ -156,18 +158,19 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
   // $extensions.recursica.component.selected-variants[finalKey] — not create a
   // sibling token node.
   const parentNode = current
-  const compExt = parentNode?.['$extensions']?.['recursica.component']
+  const parentExt = parentNode.$extensions
+  const compExt = isJsonObject(parentExt) ? parentExt['recursica.component'] : undefined
   if (
-    compExt &&
-    typeof compExt === 'object' &&
+    isJsonObject(parentExt) &&
+    isJsonObject(compExt) &&
     '$value' in parentNode &&
     typeof tokenValue === 'string' &&
     !tokenValue.startsWith('{')
   ) {
-    // Shallow-clone the extensions chain so Zustand detects the change.
-    parentNode['$extensions'] = { ...parentNode['$extensions'] }
-    parentNode['$extensions']['recursica.component'] = { ...compExt }
-    const selectedVariants = { ...(compExt['selected-variants'] ?? {}) } as Record<string, string>
+    const existingVariants = compExt['selected-variants']
+    const selectedVariants: JsonObject = isJsonObject(existingVariants)
+      ? { ...existingVariants }
+      : {}
 
     // Reconstruct the full DTCG reference by replacing the leaf of the existing ref.
     // e.g. existing = "{ui-kit.components.button.variants.styles.solid}", newValue = "outline"
@@ -188,32 +191,35 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
       selectedVariants[finalKey] = tokenValue
     }
 
-    parentNode['$extensions']['recursica.component']['selected-variants'] = selectedVariants
+    // Shallow-clone the extensions chain so Zustand detects the change.
+    parentNode.$extensions = {
+      ...parentExt,
+      'recursica.component': { ...compExt, 'selected-variants': selectedVariants },
+    }
     getVarsStore().setUiKitSilent(updatedUIKit)
     return true
   }
 
   // Update the value, preserving $type if it exists
-  if (current[finalKey] && typeof current[finalKey] === 'object') {
-    const existingType = (current[finalKey] as any).$type
-    const hasUnitObject =
-      current[finalKey].$value &&
-      typeof current[finalKey].$value === 'object' &&
-      'unit' in current[finalKey].$value
+  const target = current[finalKey]
+  if (isJsonObject(target)) {
+    const existingType = target.$type
+    const existingValue = target.$value
+    const hasUnitObject = isJsonObject(existingValue) && 'unit' in existingValue
 
     if (existingType === 'dimension' || hasUnitObject) {
-      current[finalKey].$type = existingType || 'dimension'
+      target.$type = existingType || 'dimension'
       if (
         typeof numericValue === 'string' &&
         numericValue.startsWith('{') &&
         numericValue.endsWith('}')
       ) {
-        current[finalKey].$value = numericValue
+        target.$value = numericValue
       } else {
-        current[finalKey].$value = { value: numericValue, unit: 'px' }
+        target.$value = { value: numericValue, unit: 'px' }
       }
     } else if (existingType === 'number') {
-      current[finalKey].$value = numericValue
+      target.$value = numericValue
     } else if (existingType === 'variant') {
       // Reconstruct the full DTCG alias reference for variant-type tokens.
       // If the incoming value is already a {…} reference, write it directly.
@@ -226,9 +232,9 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
         tokenValue.startsWith('{') &&
         tokenValue.endsWith('}')
       ) {
-        current[finalKey].$value = tokenValue
+        target.$value = tokenValue
       } else {
-        const existingRef = (current[finalKey] as any).$value
+        const existingRef = existingValue
         if (
           typeof existingRef === 'string' &&
           existingRef.startsWith('{') &&
@@ -237,14 +243,14 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
           const inner = existingRef.slice(1, -1)
           const lastDot = inner.lastIndexOf('.')
           const prefix = lastDot >= 0 ? inner.slice(0, lastDot + 1) : ''
-          current[finalKey].$value = `{${prefix}${tokenValue}}`
+          target.$value = `{${prefix}${tokenValue}}`
         } else {
-          current[finalKey].$value = tokenValue
+          target.$value = tokenValue
         }
       }
     } else {
       // Keep original format (e.g., color, raw string)
-      current[finalKey].$value = tokenValue === 'transparent' ? null : tokenValue
+      target.$value = tokenValue === 'transparent' ? null : tokenValue
     }
   } else {
     // Create new entry
@@ -273,7 +279,7 @@ export function updateUIKitValue(cssVar: string, value: string): boolean {
 
 export function removeUIKitValue(cssVar: string): boolean {
   const currentUIKit = getVarsStore().getState().uikit
-  if (!currentUIKit || typeof currentUIKit !== 'object') {
+  if (!isJsonObject(currentUIKit)) {
     return false
   }
 
@@ -281,33 +287,28 @@ export function removeUIKitValue(cssVar: string): boolean {
   if (!path) return false
 
   // Fetch original pristine/imported value
-  const baseUIKit = getVarsStore().getImportedUikit()
-  let baseCurrent: any = baseUIKit
-  for (let i = 0; i < path.length - 1; i++) {
-    if (!baseCurrent) break
-    baseCurrent = baseCurrent[path[i]]
-  }
   const finalKey = path[path.length - 1]
-  const baseValue = baseCurrent?.[finalKey]
+  const baseValue = getJsonPath(getVarsStore().getImportedUikit(), path)
 
-  const updatedUIKit = Array.isArray(currentUIKit) ? [...currentUIKit] : { ...currentUIKit }
-  let current: any = updatedUIKit
+  const updatedUIKit: JsonObject = { ...currentUIKit }
+  let current = updatedUIKit
   for (let i = 0; i < path.length - 1; i++) {
     const segment = path[i]
-    if (!current[segment]) return true // Already removed
-    current[segment] = Array.isArray(current[segment])
-      ? [...current[segment]]
-      : { ...current[segment] }
-    current = current[segment]
+    const child = current[segment]
+    if (!isJsonObject(child)) return true // Already removed
+    const cloned: JsonObject = { ...child }
+    current[segment] = cloned
+    current = cloned
   }
 
+  const target = current[finalKey]
   if (baseValue !== undefined) {
     // Restore from base value
-    current[finalKey] = JSON.parse(JSON.stringify(baseValue))
+    current[finalKey] = JSON.parse(JSON.stringify(baseValue)) as JsonValue
   } else {
     // If it never existed in base, set to null as fallback
-    if (current[finalKey] && typeof current[finalKey] === 'object') {
-      current[finalKey].$value = null
+    if (isJsonObject(target)) {
+      target.$value = null
     } else {
       current[finalKey] = {
         $type: 'color',

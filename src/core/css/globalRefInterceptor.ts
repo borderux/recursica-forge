@@ -25,6 +25,7 @@ import { Button } from '../../components/adapters/Button'
 import { getVarsStore } from '../store/varsStore'
 import { updateUIKitValue } from './updateUIKitValue'
 import { iconNameToReactComponent } from '../../modules/components/iconUtils'
+import { getJsonPath, isJsonObject, type JsonValue } from '../types/json'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -60,7 +61,6 @@ const DEBOUNCE_MS = 150
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let pendingConflict: GlobalRefConflict | null = null
-let modalCallback: any = null
 
 /**
  * Flag to suppress interception during `applyGlobalUpdate`.
@@ -108,28 +108,29 @@ export function clearGlobalRefPreference(): void {
  * Converts a UIKit CSS variable name to a JSON path array using the
  * same greedy-match algorithm as `updateUIKitValue.ts`.
  */
-function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null {
+function cssVarToUIKitPath(cssVar: string, rootObj: JsonValue | undefined): string[] | null {
   const match = cssVar.match(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?(.+)$/)
   if (!match) return null
 
   const pathString = match[1]
   const parts = pathString.split('_')
   const path: string[] = ['ui-kit']
-  let current = rootObj?.['ui-kit'] || rootObj
+  let current = (isJsonObject(rootObj) && rootObj['ui-kit']) || rootObj
   let i = 0
 
   while (i < parts.length) {
-    if (!current || typeof current !== 'object') {
+    if (!isJsonObject(current)) {
       path.push(parts.slice(i).join('_'))
       break
     }
 
+    const node = current
     let matched = false
     for (let j = parts.length; j > i; j--) {
       const candidateKey = parts.slice(i, j).join('-')
-      if (candidateKey in current) {
+      if (candidateKey in node) {
         path.push(candidateKey)
-        current = current[candidateKey]
+        current = node[candidateKey]
         i = j
         matched = true
         break
@@ -138,7 +139,7 @@ function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null {
 
     if (!matched) {
       path.push(parts[i])
-      current = current[parts[i]]
+      current = node[parts[i]]
       i++
     }
   }
@@ -155,14 +156,9 @@ function cssVarToUIKitPath(cssVar: string, rootObj: any): string[] | null {
  * Returns the reference string (e.g. `{ui-kit.globals.form.field.colors.background}`)
  * or `null`.
  */
-function findGlobalRef(uikit: any, jsonPath: string[]): string | null {
-  let node: any = uikit
-  for (const seg of jsonPath) {
-    if (!node || typeof node !== 'object') return null
-    node = node[seg]
-  }
-
-  if (!node || typeof node !== 'object') return null
+function findGlobalRef(uikit: JsonValue | undefined, jsonPath: string[]): string | null {
+  const node = getJsonPath(uikit, jsonPath)
+  if (!isJsonObject(node)) return null
   const val = node.$value
 
   // Direct string reference (color, typography, etc.)
@@ -175,7 +171,7 @@ function findGlobalRef(uikit: any, jsonPath: string[]): string | null {
 
   // Dimension tokens store the reference inside $value.value
   // e.g. { value: "{ui-kit.globals.form.field.size.border-radius}", unit: "px" }
-  if (val && typeof val === 'object' && 'value' in val) {
+  if (isJsonObject(val)) {
     const inner = val.value
     if (typeof inner === 'string') {
       const trimmed = inner.trim()
@@ -230,14 +226,14 @@ function extractComponentName(cssVar: string): string {
   // Greedy match: walk the UIKit JSON to find the component key
   const store = getVarsStore()
   const uikit = store.getPristineUikit()
-  const components = (uikit as any)?.['ui-kit']?.components || {}
+  const components = getJsonPath(uikit, ['ui-kit', 'components'])
   const pathString = cssVar.replace(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?components_/, '')
   const parts = pathString.split('_')
 
   // Try greedy match against component keys
   for (let j = parts.length; j > 0; j--) {
     const candidate = parts.slice(0, j).join('-')
-    if (candidate in components) return candidate
+    if (isJsonObject(components) && candidate in components) return candidate
   }
 
   return parts[0] || 'unknown'
@@ -343,34 +339,6 @@ export function checkForGlobalRef(cssVarName: string, newValue: string, immediat
   }, DEBOUNCE_MS)
 }
 
-export function initGlobalRefInterceptor(
-  showModal: (
-    conflict: GlobalRefConflict,
-    onResolve: (decision: 'override' | 'global' | 'cancel') => void,
-  ) => void,
-) {
-  modalCallback = showModal
-
-  if (typeof window === 'undefined') return
-
-  window.addEventListener('globalRefConflict', (e: Event) => {
-    const detail = (e as CustomEvent<GlobalRefConflict>).detail
-
-    if (detail.isDetached) {
-      // It's already detached, so clicking the icon means we want to reattach.
-      // Show the modal in a state where it asks to reattach
-      if (modalCallback) {
-        modalCallback(detail, resolveGlobalRefConflict)
-      }
-      return
-    }
-
-    if (modalCallback) {
-      modalCallback(detail, resolveGlobalRefConflict)
-    }
-  })
-}
-
 /**
  * Called by the modal (or silently by the preference system) to finalize
  * the user's decision.
@@ -434,15 +402,17 @@ export function resolveGlobalRefConflict(
       const path = conflict.originalDtcgRef.slice(1, -1).split('.')
       const store = getVarsStore()
       const uikit = store.getPristineUikit()
-      let node: any = uikit
-      for (const p of path) {
-        if (node) node = node[p]
-      }
-      if (node && node.$value !== undefined) {
-        overrideValue =
-          typeof node.$value === 'object' && node.$value.value !== undefined
-            ? node.$value.value
-            : node.$value
+      const node = getJsonPath(uikit, path)
+      if (isJsonObject(node)) {
+        const tokenValue = node.$value
+        const resolved =
+          isJsonObject(tokenValue) && tokenValue.value !== undefined ? tokenValue.value : tokenValue
+        if (typeof resolved === 'string') {
+          overrideValue = resolved
+        } else if (typeof resolved === 'number') {
+          const unit = isJsonObject(tokenValue) ? tokenValue.unit : undefined
+          overrideValue = typeof unit === 'string' ? `${resolved}${unit}` : String(resolved)
+        }
       }
     }
 
@@ -515,7 +485,10 @@ export interface GlobalRefStatus {
   globalCssVarName: string | null
 }
 
-export function getPropertyGlobalRefStatus(cssVarName: string, currentUikit: any): GlobalRefStatus {
+export function getPropertyGlobalRefStatus(
+  cssVarName: string,
+  currentUikit: JsonValue | undefined,
+): GlobalRefStatus {
   const store = getVarsStore()
   const pristineUikit = store.getPristineUikit()
 
@@ -566,7 +539,7 @@ export function getPropertyGlobalRefStatus(cssVarName: string, currentUikit: any
   }
 }
 
-export function getGlobalRefControl(primaryVar: string, uikit: any) {
+export function getGlobalRefControl(primaryVar: string, uikit: JsonValue | undefined) {
   const status = getPropertyGlobalRefStatus(primaryVar, uikit)
   const isAttached = status.isAttached
   const isDetached = status.isDetached

@@ -1,5 +1,6 @@
 import { buildTokenIndex, type TokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject } from '../types/json'
 import { tokenColors, parseTokenCssVar, extractColorToken } from '../css/cssVarBuilder'
 import { findAaCompliantColor } from '../resolvers/colorSteppingForAa'
 import { updateCssVar } from '../css/updateCssVar'
@@ -11,13 +12,13 @@ import {
   stepUntilAACompliant,
   hexToCssVarRef,
   findColorFamilyAndLevel,
+  type TokenLookup,
 } from './layerColorStepping'
+import { objectAt, unwrapValue } from '../types/json'
+import { brandModes, brandRoot } from '../types/brand'
 
 // Helper to get opacity value from CSS var
-function getOpacityValue(
-  opacityVar: string | undefined,
-  tokenIndex: { get: (path: string) => any } | Map<string, any>,
-): number {
+function getOpacityValue(opacityVar: string | undefined, tokenIndex: TokenLookup): number {
   if (!opacityVar) return 1
   const num = Number(opacityVar)
   if (Number.isFinite(num)) {
@@ -36,26 +37,21 @@ function getOpacityValue(
 // Helper to parse core token reference from theme
 function parseCoreTokenRef(
   name: 'interactive' | 'alert' | 'warning' | 'success',
-  theme: any,
+  theme: JsonLike,
   mode: 'light' | 'dark' = 'light',
 ): { family: string; level: string } | null {
-  const root: any = theme?.brand ? theme.brand : theme
   // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-  const modes = root?.modes || root
-  const core: any =
-    modes?.[mode]?.palettes?.['core']?.['$value'] ||
-    modes?.[mode]?.palettes?.['core'] ||
-    modes?.[mode]?.palettes?.['core-colors']?.['$value'] ||
-    modes?.[mode]?.palettes?.['core-colors'] ||
-    root?.[mode]?.palettes?.['core']?.['$value'] ||
-    root?.[mode]?.palettes?.['core'] ||
-    root?.[mode]?.palettes?.['core-colors']?.['$value'] ||
-    root?.[mode]?.palettes?.['core-colors'] ||
-    root?.[mode]?.palettes?.core?.['$value'] ||
-    root?.[mode]?.palettes?.core ||
-    {}
-  const v: any = core?.[name]
-  const s = typeof v === 'string' ? v : typeof v?.['$value'] === 'string' ? String(v['$value']) : ''
+  const modePalettes = objectAt(brandModes(theme), mode, 'palettes')
+  const rootPalettes = objectAt(brandRoot(theme), mode, 'palettes')
+  const core = objectAt(
+    unwrapValue(modePalettes?.['core']) ||
+      unwrapValue(modePalettes?.['core-colors']) ||
+      unwrapValue(rootPalettes?.['core']) ||
+      unwrapValue(rootPalettes?.['core-colors']),
+  )
+  const v = core?.[name]
+  const s =
+    typeof v === 'string' ? v : isJsonObject(v) && typeof v.$value === 'string' ? v.$value : ''
   if (!s) return null
   const parsed = parseTokenReference(s)
   if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
@@ -879,8 +875,7 @@ export class AAComplianceWatcher {
   checkAllPaletteOnTones() {
     // Get all palettes from theme and check all their on-tone variables
     try {
-      const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-      const modes = root?.modes || root
+      const modes = brandModes(this.theme)
       // Include all standard levels including 1000 and 000
       const levels = [
         '1000',
@@ -899,7 +894,7 @@ export class AAComplianceWatcher {
 
       // Check both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
-        const pal: any = modes?.[mode]?.palettes || {}
+        const pal = objectAt(modes, mode, 'palettes') ?? {}
         Object.keys(pal).forEach((paletteKey) => {
           if (paletteKey === 'core' || paletteKey === 'core-colors') return
           levels.forEach((level) => {
@@ -985,8 +980,7 @@ export class AAComplianceWatcher {
    * Port of checkAllPaletteOnTones() but operates on allVars instead of DOM.
    */
   public fixPaletteOnTonesInMap(allVars: Record<string, string>) {
-    const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-    const modes = root?.modes || root
+    const modes = brandModes(this.theme)
     const levels = [
       '1000',
       '900',
@@ -1003,7 +997,7 @@ export class AAComplianceWatcher {
     ]
 
     for (const mode of ['light', 'dark'] as const) {
-      const pal: any = modes?.[mode]?.palettes || {}
+      const pal = objectAt(modes, mode, 'palettes') ?? {}
 
       // Read core black/white from allVars
       const coreBlackVar = `--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast_tone`
@@ -1193,16 +1187,13 @@ export class AAComplianceWatcher {
     coreColor: 'high-contrast' | 'low-contrast',
     mode: 'light' | 'dark',
   ): { family: string; level: string } | null {
-    const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-    const modes = root?.modes || root
-    const coreColors =
-      modes?.[mode]?.palettes?.['core-colors']?.$value ||
-      modes?.[mode]?.palettes?.['core-colors'] ||
-      {}
-    const colorDef = coreColors[coreColor]
+    const coreColors = objectAt(
+      unwrapValue(objectAt(brandModes(this.theme), mode, 'palettes')?.['core-colors']),
+    )
+    const colorDef = objectAt(coreColors?.[coreColor])
     if (!colorDef) return null
 
-    const toneRef = colorDef.tone?.$value || colorDef.tone
+    const toneRef = unwrapValue(colorDef.tone)
     if (!toneRef || typeof toneRef !== 'string') return null
 
     const parsed = parseTokenReference(toneRef, {

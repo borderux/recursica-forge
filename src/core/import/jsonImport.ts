@@ -10,6 +10,7 @@ import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
 import type { JsonLike } from '../resolvers/tokens'
+import type { JsonObject } from '../types/json'
 import {
   validateBrandJson,
   validateTokensJson,
@@ -18,13 +19,25 @@ import {
 import { validateImportedReferences } from './importHydration'
 import { migrateImportedJson, reconcileUikitFontRefs } from './migrateImportedJson'
 
+/** The files picked for one import, keyed by the document each one was detected as. */
+export interface ImportFiles {
+  tokens?: JsonObject
+  brand?: JsonObject
+  uikit?: JsonObject
+}
+
+/** `json` under its root key (`tokens`, `brand`, `ui-kit`), wrapping it when it is not already. */
+export function wrapInRoot(json: JsonObject, rootKey: 'tokens' | 'brand' | 'ui-kit'): JsonObject {
+  return json[rootKey] ? json : { [rootKey]: json }
+}
+
 /**
  * Clears CSS variables based on what's being imported
  * - If recursica_tokens.json is imported, clears only --recursica_tokens_* vars
  * - If recursica_brand.json is imported, clears only --recursica_brand_* vars
  * - If recursica_ui-kit.json is imported, clears only --recursica_ui-kit_* vars
  */
-function clearCssVarsForImport(files: { tokens?: object; brand?: object; uikit?: object }): void {
+function clearCssVarsForImport(files: ImportFiles): void {
   const root = document.documentElement
   const style = root.style
   const varsToRemove: string[] = []
@@ -88,20 +101,14 @@ export function detectDirtyData(): boolean {
     const importedUikit = localStorage.getItem('recursica_uikit_imported')
 
     if (importedTokens || importedBrand || importedUikit) {
-      baselineTokens = importedTokens ? JSON.parse(importedTokens) : (tokensJson as JsonLike)
-      baselineBrand = importedBrand
-        ? JSON.parse(importedBrand)
-        : (((brandJson as any)?.brand ? brandJson : { brand: brandJson }) as JsonLike)
-      baselineUiKit = importedUikit
-        ? JSON.parse(importedUikit)
-        : (((uikitJson as any)?.['ui-kit'] ? uikitJson : { 'ui-kit': uikitJson }) as JsonLike)
+      baselineTokens = importedTokens ? JSON.parse(importedTokens) : tokensJson
+      baselineBrand = importedBrand ? JSON.parse(importedBrand) : wrapInRoot(brandJson, 'brand')
+      baselineUiKit = importedUikit ? JSON.parse(importedUikit) : wrapInRoot(uikitJson, 'ui-kit')
     } else {
       // No imported data — compare against bundled app JSON
-      baselineTokens = tokensJson as JsonLike
-      baselineBrand = ((brandJson as any)?.brand ? brandJson : { brand: brandJson }) as JsonLike
-      baselineUiKit = (
-        (uikitJson as any)?.['ui-kit'] ? uikitJson : { 'ui-kit': uikitJson }
-      ) as JsonLike
+      baselineTokens = tokensJson
+      baselineBrand = wrapInRoot(brandJson, 'brand')
+      baselineUiKit = wrapInRoot(uikitJson, 'ui-kit')
     }
 
     // Compare using stable stringify (key-order independent)
@@ -119,10 +126,10 @@ export function detectDirtyData(): boolean {
 /**
  * Detects which type of JSON file was uploaded
  */
-export function detectJsonFileType(json: any): 'tokens' | 'brand' | 'uikit' | null {
-  if (json?.tokens) return 'tokens'
-  if (json?.brand || json?.modes) return 'brand'
-  if (json?.['ui-kit'] || json?.uiKit) return 'uikit'
+export function detectJsonFileType(json: JsonObject): 'tokens' | 'brand' | 'uikit' | null {
+  if (json.tokens) return 'tokens'
+  if (json.brand || json.modes) return 'brand'
+  if (json['ui-kit'] || json.uiKit) return 'uikit'
   return null
 }
 
@@ -131,42 +138,24 @@ export function detectJsonFileType(json: any): 'tokens' | 'brand' | 'uikit' | nu
  * Clears relevant CSS variables before importing to ensure clean state.
  * All imports flow through this single entry point → store.bulkImport().
  */
-export function importJsonFiles(files: { tokens?: object; brand?: object; uikit?: object }): void {
+export function importJsonFiles(files: ImportFiles): void {
   // Clear running CSS variables for the files being imported
   clearCssVarsForImport(files)
 
   const store = getVarsStore()
 
-  const normalizedTokens = files.tokens
-    ? (files.tokens as any)?.tokens
-      ? files.tokens
-      : { tokens: files.tokens }
-    : undefined
-
-  const normalizedBrand = files.brand
-    ? (files.brand as any)?.brand
-      ? files.brand
-      : { brand: files.brand }
-    : undefined
-
-  const normalizedUikit = files.uikit
-    ? (files.uikit as any)?.['ui-kit']
-      ? files.uikit
-      : { 'ui-kit': files.uikit }
-    : undefined
+  const normalizedTokens = files.tokens ? wrapInRoot(files.tokens, 'tokens') : undefined
+  const normalizedBrand = files.brand ? wrapInRoot(files.brand, 'brand') : undefined
+  const normalizedUikit = files.uikit ? wrapInRoot(files.uikit, 'ui-kit') : undefined
 
   // Run structural migrations on the imported files, upgrading any older (1.x)
   // structure to the current (2.x) shape before validation. File-type-aware so
   // brand `states` and ui-kit globals/interaction-states are reshaped correctly.
   const migratedTokens = normalizedTokens
-    ? migrateImportedJson(normalizedTokens as JsonLike, 'tokens')
+    ? migrateImportedJson(normalizedTokens, 'tokens')
     : undefined
-  const migratedBrand = normalizedBrand
-    ? migrateImportedJson(normalizedBrand as JsonLike, 'brand')
-    : undefined
-  const migratedUikit = normalizedUikit
-    ? migrateImportedJson(normalizedUikit as JsonLike, 'uikit')
-    : undefined
+  const migratedBrand = normalizedBrand ? migrateImportedJson(normalizedBrand, 'brand') : undefined
+  const migratedUikit = normalizedUikit ? migrateImportedJson(normalizedUikit, 'uikit') : undefined
 
   // Cross-file reconciliation. Per-file migration cannot see the brand, so a ui-kit font
   // reference left pointing at a role the brand does not define (e.g. a template default of

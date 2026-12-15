@@ -8,12 +8,13 @@ import { recursicaJsonTransform } from './recursicaJsonTransformScoped'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
+import { getJsonPath, type JsonObject } from '../types/json'
 
 const css = recursicaJsonTransform({
   tokens: tokensJson,
   brand: brandJson,
   uikit: uikitJson,
-} as any)[0].contents
+})[0].contents
 const P = '--recursica_ui-kit_components_button_'
 const SEL = '[data-recursica="button"]'
 
@@ -61,10 +62,10 @@ describe('button component contract', () => {
 })
 
 describe('component contract for every component', () => {
-  const components = (uikitJson as any)['ui-kit'].components as Record<string, any>
+  const components: JsonObject = uikitJson['ui-kit'].components
   // A component only gets a contract when some variant defines a property (segmented-control's variants are empty).
   const withVariants = Object.keys(components).filter((n) =>
-    JSON.stringify(components[n]?.variants ?? {}).includes('"$value"'),
+    JSON.stringify(getJsonPath(components, [n, 'variants']) ?? {}).includes('"$value"'),
   )
 
   it('emits a contract section for each component that has variants', () => {

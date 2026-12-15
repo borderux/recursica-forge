@@ -31,7 +31,6 @@ import { startGitHubOAuth } from './githubOAuth'
 import { API_ENDPOINTS } from './auth'
 import { exportTokensJson, exportBrandJson, exportUIKitJson } from './jsonExport'
 import { exportManifestJson } from './manifestExport'
-import type { JsonLike } from '../resolvers/tokens'
 import { recursicaJsonTransform as recursicaJsonTransformSpecific } from './recursicaJsonTransformSpecific'
 import { recursicaJsonTransform as recursicaJsonTransformScoped } from './recursicaJsonTransformScoped'
 import {
@@ -215,9 +214,9 @@ export function GitHubExportModal({
       }
       if (selectedFiles.manifest) {
         const manifest = exportManifestJson(
-          exportTokensJson() as JsonLike,
-          exportBrandJson() as JsonLike,
-          exportUIKitJson() as JsonLike,
+          exportTokensJson(),
+          exportBrandJson(),
+          exportUIKitJson(),
         )
         files.push({
           path: EXPORT_FILENAME_MANIFEST,

@@ -95,7 +95,6 @@ describe('applyCssVars', () => {
     const vars: Record<string, string> = {
       '': 'value',
     }
-    vars[null as any] = 'value'
 
     const result = applyCssVars(vars)
 
@@ -103,10 +102,10 @@ describe('applyCssVars', () => {
   })
 
   it('should reject null/undefined values', () => {
-    const vars = {
-      '--test-var': null as any,
-      '--test-var-2': undefined as any,
-    }
+    // Values arrive from untyped JSON at runtime, so write them past the CssVarMap type.
+    const vars: Record<string, string> = {}
+    Reflect.set(vars, '--test-var', null)
+    Reflect.set(vars, '--test-var-2', undefined)
 
     const result = applyCssVars(vars)
 

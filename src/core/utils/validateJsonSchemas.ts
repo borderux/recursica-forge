@@ -12,10 +12,12 @@
 import { expandLayers } from '../uikit/expandLayers'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
+import type { ErrorObject } from 'ajv'
 import brandSchema from '../../../schemas/brand.schema.json'
 import tokensSchema from '../../../schemas/tokens.schema.json'
 import uikitSchema from '../../../schemas/uikit.schema.json'
 import type { JsonLike } from '../resolvers/tokens'
+import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
 
 const ajv = new Ajv({ allErrors: true, strict: false })
 addFormats(ajv)
@@ -130,10 +132,16 @@ export function validateDtcgStructure(json: JsonLike, filename: string): void {
   }
 }
 
+/** `ui-kit.components` from a ui-kit document, wrapped in `ui-kit` or not. */
+function uikitComponents(uikitJson: JsonLike): JsonObject {
+  const components = getJsonPath(uikitJson, ['ui-kit', 'components']) ?? uikitJson.components
+  return isJsonObject(components) ? components : {}
+}
+
 /**
  * Filters validation errors to only critical ones
  */
-function filterCriticalErrors(errors: any[] | null | undefined): any[] {
+function filterCriticalErrors(errors: ErrorObject[] | null | undefined): ErrorObject[] {
   if (!errors) return []
 
   return errors.filter((e) => {
@@ -206,7 +214,7 @@ export function validateTokensJson(tokensJson: JsonLike): void {
  * Returns an array of paths where theme references were found
  */
 function findThemeReferences(
-  obj: any,
+  obj: unknown,
   path: string[] = [],
   themeRefs: Array<{ path: string; value: string }> = [],
 ): Array<{ path: string; value: string }> {
@@ -297,8 +305,7 @@ function looksLikeVariantCategory(node: unknown): boolean {
  * Throws if violations are found.
  */
 export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ?? (uikitJson as any)?.components ?? {}
+  const components = uikitComponents(uikitJson)
 
   const errors: string[] = []
 
@@ -347,7 +354,7 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
     }
   }
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (compData === null || typeof compData !== 'object') continue
     const compObj = compData as Record<string, unknown>
     if (compObj.variants) {
@@ -379,8 +386,7 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
  * Throws if violations are found.
  */
 export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ?? (uikitJson as any)?.components ?? {}
+  const components = uikitComponents(uikitJson)
 
   type Chain = Array<[string, string]>
   const errors: string[] = []
@@ -431,7 +437,7 @@ export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
       ? 'component root'
       : chain.map(([dim, value]) => `${dim}.${value}`).join(' > ')
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (!isNode(compData)) continue
     const owners = new Map<string, Chain[]>()
     collect(compData, [], [], owners)
@@ -474,8 +480,7 @@ export const UIKIT_STATE_PRIORITY = ['visited', 'active', 'error', 'disabled'] a
  * Throws if violations are found.
  */
 export function validateUIKitStateNames(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ?? (uikitJson as any)?.components ?? {}
+  const components = uikitComponents(uikitJson)
 
   const allowed = new Set<string>(UIKIT_STATE_PRIORITY)
   const errors: string[] = []
@@ -500,7 +505,7 @@ export function validateUIKitStateNames(uikitJson: JsonLike): void {
     }
   }
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (isNode(compData)) visit(`components.${compName}`, compData)
   }
 
@@ -527,8 +532,7 @@ export function validateUIKitStateNames(uikitJson: JsonLike): void {
  * Throws if violations are found.
  */
 export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ?? (uikitJson as any)?.components ?? {}
+  const components = uikitComponents(uikitJson)
 
   const errors: string[] = []
 
@@ -539,7 +543,7 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
       .filter(([k, v]) => !k.startsWith('$') && isNode(v))
       .map(([k]) => k)
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (!isNode(compData)) continue
     // dimension chain -> list of { where, values } for each parent value that nests it
     const groups = new Map<string, Array<{ where: string; values: string[] }>>()
@@ -627,8 +631,9 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
  * Throws if any violation is found.
  */
 export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
-  const uikit = (uikitJson as any)?.['ui-kit'] ?? (uikitJson as any)
-  const components: Record<string, unknown> = uikit?.components ?? {}
+  const uikit = uikitJson['ui-kit'] ?? uikitJson
+  const componentsNode = isJsonObject(uikit) ? uikit.components : undefined
+  const components: JsonObject = isJsonObject(componentsNode) ? componentsNode : {}
 
   const errors: string[] = []
 
@@ -1054,18 +1059,19 @@ function resolveRefToToken(
     if (parts.length >= 3) {
       const family = parts[2]
       const level = parts[3] || '500'
-      const colorsRoot: any = (combined.tokens as any)?.colors || {}
+      const tokensNode = combined.tokens
+      const colorsNode = isJsonObject(tokensNode) ? tokensNode.colors : undefined
+      const colorsRoot: JsonObject = isJsonObject(colorsNode) ? colorsNode : {}
 
       // 1. Try finding by key, alias, or friendlyName
       for (const [key, scaleObj] of Object.entries(colorsRoot)) {
-        const s: any = scaleObj
+        const friendlyName = getJsonPath(scaleObj, ['$extensions', 'com.recursica.friendlyName'])
         if (
           key === family ||
-          s?.alias === family ||
-          (typeof s?.$extensions?.['com.recursica.friendlyName'] === 'string' &&
-            s.$extensions['com.recursica.friendlyName'].toLowerCase() === family.toLowerCase())
+          (isJsonObject(scaleObj) && scaleObj.alias === family) ||
+          (typeof friendlyName === 'string' && friendlyName.toLowerCase() === family.toLowerCase())
         ) {
-          const targetToken = s?.[level]
+          const targetToken = getJsonPath(scaleObj, [level])
           if (isToken(targetToken))
             return { resolved: true, workaround: 'color-scale-alias-resolution' }
         }
@@ -1076,8 +1082,7 @@ function resolveRefToToken(
       const scaleIndex = scaleMatch ? parseInt(scaleMatch[1], 10) - 1 : -1
       const scaleEntries = Object.values(colorsRoot)
       if (scaleIndex >= 0 && scaleIndex < scaleEntries.length) {
-        const targetScale: any = scaleEntries[scaleIndex]
-        const targetToken = targetScale?.[level]
+        const targetToken = getJsonPath(scaleEntries[scaleIndex], [level])
         if (isToken(targetToken))
           return { resolved: true, workaround: 'color-scale-alias-resolution' }
       }
@@ -1086,13 +1091,12 @@ function resolveRefToToken(
       if (scaleEntries.length > 0) {
         if (scaleIndex >= 0) {
           const clampedIndex = Math.min(Math.max(0, scaleIndex), scaleEntries.length - 1)
-          const clampedScale: any = scaleEntries[clampedIndex]
-          if (isToken(clampedScale?.[level])) {
+          if (isToken(getJsonPath(scaleEntries[clampedIndex], [level]))) {
             return { resolved: true, workaround: 'color-scale-alias-resolution' }
           }
         }
         for (const scaleObj of scaleEntries) {
-          if (isToken((scaleObj as any)?.[level])) {
+          if (isToken(getJsonPath(scaleObj, [level]))) {
             return { resolved: true, workaround: 'color-scale-alias-resolution' }
           }
         }

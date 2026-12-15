@@ -16,6 +16,7 @@ import { checkForGlobalRef } from './globalRefInterceptor'
 import { checkForOnToneConflict, readCurrentDtcgRef } from './onToneInterceptor'
 import { updateBrandValue } from './updateBrandValue'
 import { typographySubVars } from './typographySubVars'
+import { getJsonPath, isJsonObject, type JsonValue } from '../types/json'
 
 // Global flag to suppress events during bulk updates
 let suppressEvents = false
@@ -113,7 +114,7 @@ export function modeIndependentLayerCounterpart(cssVarName: string): string | nu
 export function updateCssVar(
   cssVarName: string,
   value: string,
-  tokens?: any,
+  tokens?: JsonValue,
   options?:
     | { silent?: boolean; immediate?: boolean; noGlobalRefCheck?: boolean; noOnToneCheck?: boolean }
     | boolean,
@@ -281,7 +282,7 @@ export function updateCssVar(
  */
 export function updateCssVars(
   vars: Record<string, string>,
-  tokens?: any,
+  tokens?: JsonValue,
   silent?: boolean,
 ): number {
   let successCount = 0
@@ -296,7 +297,7 @@ export function updateCssVars(
 /**
  * Tries to fix a brand CSS variable value by finding a matching token
  */
-function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): string | null {
+function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: JsonValue): string | null {
   const trimmed = value.trim()
 
   // If it's a hex color, try to find matching token
@@ -313,13 +314,15 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
           return `var(--recursica_tokens_colors_${scaleKey}_${normalizedLevel})`
         }
         // If no scale found, try to resolve alias to scale key
-        const tokensRoot: any = (tokens as any)?.tokens || tokens || {}
-        const colorsRoot: any = tokensRoot?.colors || {}
-        const resolvedScaleKey = Object.keys(colorsRoot).find((key) => {
-          if (!key.startsWith('scale-')) return false
-          const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === tokenMatch.family
-        })
+        const tokensRoot = (isJsonObject(tokens) && tokens.tokens) || tokens
+        const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+        const resolvedScaleKey = isJsonObject(colorsRoot)
+          ? Object.keys(colorsRoot).find((key) => {
+              if (!key.startsWith('scale-')) return false
+              const scale = colorsRoot[key]
+              return isJsonObject(scale) && scale.alias === tokenMatch.family
+            })
+          : undefined
         if (resolvedScaleKey) {
           const normalizedLevel =
             tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
@@ -330,12 +333,13 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
         let tokenName = `colors/${tokenMatch.family}/${tokenMatch.level}`
         let cssVar = tokenToCssVar(tokenName, tokens)
         // If that didn't work and we have old format tokens, try old format (color/...)
-        if (!cssVar && tokens?.tokens?.colors) {
+        const legacyColors = getJsonPath(tokens, ['tokens', 'colors'])
+        if (!cssVar && legacyColors) {
           tokenName = `color/${tokenMatch.family}/${tokenMatch.level}`
           cssVar = tokenToCssVar(tokenName, tokens)
         }
         // If still no CSS var and we have old format, generate old format CSS var directly
-        if (!cssVar && tokens?.tokens?.colors && !tokenMatch.scale) {
+        if (!cssVar && legacyColors && !tokenMatch.scale) {
           const normalizedLevel =
             tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
           return `var(--recursica_tokens_color_${tokenMatch.family}_${normalizedLevel})`

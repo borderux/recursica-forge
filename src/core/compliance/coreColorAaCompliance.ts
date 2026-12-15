@@ -3,6 +3,9 @@ import { tokenColors } from '../css/cssVarBuilder'
 import { updateCssVar } from '../css/updateCssVar'
 import { buildTokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject, type JsonObject } from '../types/json'
+import { objectAt, unwrapValue } from '../types/json'
+import { brandModes } from '../types/brand'
 import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import { resolveCssVarToHex, findColorFamilyAndLevel } from './layerColorStepping'
 import { parseTokenReference, type TokenReferenceContext } from '../utils/tokenReferenceParser'
@@ -88,14 +91,13 @@ function getCoreToneRef(
   theme: JsonLike,
   mode: 'light' | 'dark',
 ): { family: string; level: string } | null {
-  const root: any = theme?.brand ? theme.brand : theme
-  const modes = root?.modes || root
-  const coreColors =
-    modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
-  const colorDef = coreColors?.[coreColor]
+  const coreColors = objectAt(
+    unwrapValue(objectAt(brandModes(theme), mode, 'palettes')?.['core-colors']),
+  )
+  const colorDef = objectAt(coreColors?.[coreColor])
   if (!colorDef) return null
 
-  const toneRef = colorDef.tone?.$value || colorDef.tone
+  const toneRef = unwrapValue(colorDef.tone)
   if (!toneRef || typeof toneRef !== 'string') return null
 
   const context: TokenReferenceContext = {
@@ -264,18 +266,19 @@ export function updateCoreColorInteractiveOnToneForCompliance(
         // Only user-initiated changes should update JSON
         if (setTheme && theme && setTheme.toString() !== '() => {}') {
           try {
-            const themeCopy = getVarsStore().getLatestThemeCopy()
-            const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-            const modes = root?.modes || root
-            const coreColors =
-              modes?.[mode]?.palettes?.['core-colors']?.$value ||
-              modes?.[mode]?.palettes?.['core-colors']
-            const colorDef = coreColors?.[coreColorName]
+            const themeCopy: JsonObject = getVarsStore().getLatestThemeCopy()
+            const coreColors = objectAt(
+              unwrapValue(objectAt(brandModes(themeCopy), mode, 'palettes')?.['core-colors']),
+            )
+            const colorDef = objectAt(coreColors?.[coreColorName])
             if (colorDef) {
               const tokenRef = `{tokens.colors.${interactiveToneRef.family}.${normalizedLevel}}`
               if (!colorDef.interactive) colorDef.interactive = {}
-              colorDef.interactive.$value = tokenRef
-              getVarsStore().setThemeSilent(themeCopy)
+              const interactive = colorDef.interactive
+              if (isJsonObject(interactive)) {
+                interactive.$value = tokenRef
+                getVarsStore().setThemeSilent(themeCopy)
+              }
             }
           } catch (err) {
             console.error('Failed to update interactive in theme JSON:', err)

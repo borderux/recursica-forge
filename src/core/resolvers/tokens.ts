@@ -1,72 +1,62 @@
-export type JsonLike = Record<string, any>
+import { getJsonPath, isJsonObject } from '../types/json'
+import type { JsonObject, JsonValue } from '../types/json'
+
+export type JsonLike = JsonObject
 
 export type TokenIndex = {
-  get: (path: string) => any
+  get: (path: string) => JsonValue | undefined
 }
 
+/** A value `resolveBraceRef` can end on: a literal string or number, or nothing. */
+export type ResolvedRef = string | number | undefined
+
 export function buildTokenIndex(tokens: JsonLike | null | undefined): TokenIndex {
-  const root: any = (tokens as any)?.tokens || tokens || {}
-  const get = (path: string): any => {
+  const root: JsonValue = tokens?.tokens || tokens || {}
+  const tokenValue = (...keys: string[]): JsonValue | undefined => {
+    const token = getJsonPath(root, keys)
+    return isJsonObject(token) ? token.$value : undefined
+  }
+  const get = (path: string): JsonValue | undefined => {
     const parts = String(path || '')
       .split('/')
       .filter(Boolean)
     if (parts.length === 0) return undefined
     const [head, ...rest] = parts
     switch (head) {
-      case 'color': {
-        // Support both old format (color/family/level) and new format (color/scale-XX/level)
-        const [scaleOrFamily, level] = rest
-        if (scaleOrFamily?.startsWith('scale-')) {
-          // New format: colors.scale-XX.XXX
-          return root?.colors?.[scaleOrFamily]?.[level]?.$value
-        } else {
-          // Old format: color.family.level (for backwards compatibility)
-          return root?.colors?.[scaleOrFamily]?.[level]?.$value
-        }
-      }
+      case 'color':
       case 'colors': {
-        // New format: colors/scale-XX/level
-        const [scale, level] = rest
-        return root?.colors?.[scale]?.[level]?.$value
+        // color/scale-XX/level, colors/scale-XX/level, or the older color/family/level
+        const [scaleOrFamily, level] = rest
+        return tokenValue('colors', scaleOrFamily, level)
       }
-      case 'opacity': {
-        const [name] = rest
-        return root?.opacities?.[name]?.$value || root?.opacity?.[name]?.$value
-      }
+      case 'opacity':
       case 'opacities': {
         const [name] = rest
-        return root?.opacities?.[name]?.$value || root?.opacity?.[name]?.$value
+        return tokenValue('opacities', name) || tokenValue('opacity', name)
       }
-      case 'size': {
-        const [name] = rest
-        return root?.sizes?.[name]?.$value || root?.size?.[name]?.$value
-      }
+      case 'size':
       case 'sizes': {
         const [name] = rest
-        return root?.sizes?.[name]?.$value || root?.size?.[name]?.$value
+        return tokenValue('sizes', name) || tokenValue('size', name)
       }
       case 'font': {
         const [kind, key] = rest
         // Handle pluralized font keys
         if (kind === 'weights' || kind === 'weight')
-          return root?.font?.weights?.[key]?.$value || root?.font?.weight?.[key]?.$value
+          return tokenValue('font', 'weights', key) || tokenValue('font', 'weight', key)
         if (kind === 'sizes' || kind === 'size')
-          return root?.font?.sizes?.[key]?.$value || root?.font?.size?.[key]?.$value
+          return tokenValue('font', 'sizes', key) || tokenValue('font', 'size', key)
         if (kind === 'letter-spacings' || kind === 'letter-spacing')
           return (
-            root?.font?.['letter-spacings']?.[key]?.$value ||
-            root?.font?.['letter-spacing']?.[key]?.$value
+            tokenValue('font', 'letter-spacings', key) || tokenValue('font', 'letter-spacing', key)
           )
         if (kind === 'line-heights' || kind === 'line-height')
-          return (
-            root?.font?.['line-heights']?.[key]?.$value ||
-            root?.font?.['line-height']?.[key]?.$value
-          )
+          return tokenValue('font', 'line-heights', key) || tokenValue('font', 'line-height', key)
         if (kind === 'typefaces' || kind === 'typeface')
-          return root?.font?.typefaces?.[key]?.$value || root?.font?.typeface?.[key]?.$value
-        if (kind === 'cases') return root?.font?.cases?.[key]?.$value
-        if (kind === 'decorations') return root?.font?.decorations?.[key]?.$value
-        if (kind === 'family') return root?.font?.family?.[key]?.$value
+          return tokenValue('font', 'typefaces', key) || tokenValue('font', 'typeface', key)
+        if (kind === 'cases') return tokenValue('font', 'cases', key)
+        if (kind === 'decorations') return tokenValue('font', 'decorations', key)
+        if (kind === 'family') return tokenValue('font', 'family', key)
         return undefined
       }
       default:
@@ -77,21 +67,19 @@ export function buildTokenIndex(tokens: JsonLike | null | undefined): TokenIndex
 }
 
 export function resolveBraceRef(
-  ref: any,
+  ref: unknown,
   tokenIndex: TokenIndex,
-  themeAccessor?: (path: string) => any,
+  themeAccessor?: (path: string) => unknown,
   depth = 0,
-): any {
+): ResolvedRef {
   if (depth > 8) return undefined
   if (ref == null) return undefined
   if (typeof ref === 'number') return ref
-  if (typeof ref === 'object')
-    return resolveBraceRef(
-      (ref as any).$value ?? (ref as any).value ?? ref,
-      tokenIndex,
-      themeAccessor,
-      depth + 1,
-    )
+  if (typeof ref === 'object') {
+    const tokenValue = '$value' in ref ? ref.$value : undefined
+    const plainValue = 'value' in ref ? ref.value : undefined
+    return resolveBraceRef(tokenValue ?? plainValue ?? ref, tokenIndex, themeAccessor, depth + 1)
+  }
   const s = String(ref).trim()
   if (!s) return undefined
   if (!s.startsWith('{') || !s.endsWith('}')) {

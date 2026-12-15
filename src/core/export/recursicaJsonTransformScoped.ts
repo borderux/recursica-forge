@@ -21,6 +21,13 @@
  * Expanding here means this transform accepts either form and emits exactly the same CSS.
  * (Inlined rather than imported: this file is deliberately self-contained — see the header.)
  */
+/** A JSON object from one of the input documents; its values are narrowed where they are read. */
+type JsonObject = Record<string, unknown>
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 const LAYER_KEYS = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
 const BASE_LAYER_KEY = 'layer-0'
 const LAYERS_KEY = 'layers'
@@ -42,37 +49,39 @@ function shiftLayerRefsInValue(value: unknown, distance: number): unknown {
   return value
 }
 
-function expandUIKitLayers<T>(node: T): T {
-  const walk = (n: any): any => {
+function expandUIKitLayers(node: JsonObject): JsonObject {
+  const walk = (n: unknown): unknown => {
     if (Array.isArray(n)) return n.map(walk)
-    if (!n || typeof n !== 'object') return n
+    return isJsonObject(n) ? walkObject(n) : n
+  }
+  const walkObject = (n: JsonObject): JsonObject => {
     const blocks = n[LAYERS_KEY]
-    const blockKeys =
-      blocks && typeof blocks === 'object' && !Array.isArray(blocks)
-        ? Object.keys(blocks).filter((k) => !k.startsWith('$'))
-        : []
-    if (blockKeys.length > 0 && blockKeys.every((k) => LAYER_KEYS.includes(k))) {
-      const out: Record<string, unknown> = {}
-      for (const [k, v] of Object.entries(n)) if (k !== LAYERS_KEY) out[k] = walk(v)
-      const base = blocks[BASE_LAYER_KEY]
-      LAYER_KEYS.forEach((layer, i) => {
-        const merged: Record<string, unknown> = {}
-        for (const [k, v] of Object.entries(base ?? {})) {
-          merged[k] = shiftLayerRefsInValue(JSON.parse(JSON.stringify(v)), i)
-        }
-        // An override is written for the layer it applies to, so it is used as-is.
-        for (const [k, v] of Object.entries(blocks[layer] ?? {})) {
-          merged[k] = JSON.parse(JSON.stringify(v))
-        }
-        out[layer] = walk(merged)
-      })
-      return out
+    if (isJsonObject(blocks)) {
+      const blockKeys = Object.keys(blocks).filter((k) => !k.startsWith('$'))
+      if (blockKeys.length > 0 && blockKeys.every((k) => LAYER_KEYS.includes(k))) {
+        const out: JsonObject = {}
+        for (const [k, v] of Object.entries(n)) if (k !== LAYERS_KEY) out[k] = walk(v)
+        const base = blocks[BASE_LAYER_KEY]
+        LAYER_KEYS.forEach((layer, i) => {
+          const merged: JsonObject = {}
+          for (const [k, v] of Object.entries(isJsonObject(base) ? base : {})) {
+            merged[k] = shiftLayerRefsInValue(JSON.parse(JSON.stringify(v)), i)
+          }
+          // An override is written for the layer it applies to, so it is used as-is.
+          const override = blocks[layer]
+          for (const [k, v] of Object.entries(isJsonObject(override) ? override : {})) {
+            merged[k] = JSON.parse(JSON.stringify(v))
+          }
+          out[layer] = walkObject(merged)
+        })
+        return out
+      }
     }
-    const out: Record<string, unknown> = {}
+    const out: JsonObject = {}
     for (const [k, v] of Object.entries(n)) out[k] = walk(v)
     return out
   }
-  return walk(node)
+  return walkObject(node)
 }
 
 const FILENAME = 'recursica_variables_scoped.css'
@@ -108,9 +117,9 @@ export interface RecursicaJsonInput {
  */
 function getSourceJsonVersion(json: RecursicaJsonInput): string {
   for (const doc of [json.tokens, json.uikit, json.brand]) {
-    const version = (doc as Record<string, any> | undefined)?.['$extensions']?.[
-      'recursica.metadata'
-    ]?.version
+    const extensions = isJsonObject(doc) ? doc['$extensions'] : undefined
+    const metadata = isJsonObject(extensions) ? extensions['recursica.metadata'] : undefined
+    const version = isJsonObject(metadata) ? metadata.version : undefined
     if (typeof version === 'string' && version.length > 0) return version
   }
   return 'unknown'
@@ -918,11 +927,13 @@ type BreakpointOverride = {
 
 /** Reads a width off brand.layout-grids.<name>, following a `$value` wrapper. */
 function layoutGridWidth(
-  brandRoot: any,
+  brandRoot: unknown,
   name: string,
   key: 'max-width' | 'min-width',
 ): number | null {
-  const node = brandRoot?.['layout-grids']?.[name]?.[key]
+  const grids = isJsonObject(brandRoot) ? brandRoot['layout-grids'] : undefined
+  const grid = isJsonObject(grids) ? grids[name] : undefined
+  const node = isJsonObject(grid) ? grid[key] : undefined
   const raw = node && typeof node === 'object' && '$value' in node ? node.$value : node
   const num = typeof raw === 'number' ? raw : Number(raw)
   return Number.isFinite(num) ? num : null
@@ -947,12 +958,12 @@ function layoutGridWidth(
 const BASE_GRID = 'default'
 const WIDTH_KEYS = ['min-width', 'max-width']
 
-type CollectedBreakpoint = { trees: Array<{ prefix: string; tree: unknown }>; ext?: any }
+type CollectedBreakpoint = { trees: Array<{ prefix: string; tree: unknown }>; ext?: unknown }
 
-const isNode = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object'
+const isNode = (v: unknown): v is JsonObject => v !== null && typeof v === 'object'
 
 /** The properties a grid contributes to the active grid: everything but its own width bounds. */
-function gridProps(grid: Record<string, any>): string[] {
+function gridProps(grid: JsonObject): string[] {
   return Object.keys(grid).filter(
     (k) => !k.startsWith('$') && !WIDTH_KEYS.includes(k) && isNode(grid[k]),
   )
@@ -962,23 +973,33 @@ function gridProps(grid: Record<string, any>): string[] {
  * Adds the active-grid aliases to `base.brand` and one breakpoint entry per non-default grid with
  * a width. Returns the (possibly new) base; the input is never mutated.
  */
-function addLayoutGridBreakpoints(base: any, collected: Map<string, CollectedBreakpoint>): any {
-  const wrapper: any = base.brand
+function addLayoutGridBreakpoints(
+  base: RecursicaJsonInput,
+  collected: Map<string, CollectedBreakpoint>,
+): RecursicaJsonInput {
+  const wrapper = base.brand
   if (!isNode(wrapper)) return base
-  const wrapped = isNode(wrapper.brand)
-  const root: any = wrapped ? wrapper.brand : wrapper
+  const inner = wrapper.brand
+  const wrapped = isNode(inner)
+  const root = wrapped ? inner : wrapper
   const grids = root['layout-grids']
-  if (!isNode(grids) || !isNode(grids[BASE_GRID])) return base
+  if (!isNode(grids)) return base
+  const baseGrid = grids[BASE_GRID]
+  if (!isNode(baseGrid)) return base
 
   const names = Object.keys(grids).filter((name) => {
-    if (name.startsWith('$') || name === BASE_GRID || !isNode(grids[name])) return false
-    return WIDTH_KEYS.some((k) => grids[name][k] !== undefined)
+    const grid = grids[name]
+    if (name.startsWith('$') || name === BASE_GRID || !isNode(grid)) return false
+    return WIDTH_KEYS.some((k) => grid[k] !== undefined)
   })
-  const baseProps = gridProps(grids[BASE_GRID])
-  const alias = (grid: string, prop: string) => ({
-    $type: grids[BASE_GRID][prop]?.$type ?? 'number',
-    $value: `{brand.layout-grids.${grid}.${prop}}`,
-  })
+  const baseProps = gridProps(baseGrid)
+  const alias = (grid: string, prop: string) => {
+    const baseProp = baseGrid[prop]
+    return {
+      $type: (isNode(baseProp) ? baseProp.$type : undefined) ?? 'number',
+      $value: `{brand.layout-grids.${grid}.${prop}}`,
+    }
+  }
 
   const activeGrid: Record<string, unknown> = {}
   for (const prop of baseProps) activeGrid[prop] = alias(BASE_GRID, prop)
@@ -986,8 +1007,10 @@ function addLayoutGridBreakpoints(base: any, collected: Map<string, CollectedBre
   const nextBase = { ...base, brand: wrapped ? { ...wrapper, brand: nextRoot } : nextRoot }
 
   for (const name of names) {
+    const grid = grids[name]
+    if (!isNode(grid)) continue
     const overrides: Record<string, unknown> = {}
-    for (const prop of gridProps(grids[name])) overrides[prop] = alias(name, prop)
+    for (const prop of gridProps(grid)) overrides[prop] = alias(name, prop)
     if (Object.keys(overrides).length === 0) continue
     const entry = collected.get(name) ?? { trees: [] }
     entry.trees.push({ prefix: 'brand', tree: { 'layout-grids': overrides } })
@@ -1005,41 +1028,41 @@ function extractBreakpoints(
   json: RecursicaJsonInput,
   errors: TransformError[],
 ): { base: RecursicaJsonInput; breakpoints: BreakpointOverride[] } {
-  const base: any = { ...json }
-  const collected = new Map<
-    string,
-    { trees: Array<{ prefix: string; tree: unknown }>; ext?: any }
-  >()
+  const base: RecursicaJsonInput = { ...json }
+  const collected = new Map<string, CollectedBreakpoint>()
 
   for (const key of ['tokens', 'brand'] as const) {
-    const wrapper: any = (json as any)[key]
-    if (!wrapper || typeof wrapper !== 'object') continue
-    const wrapped = wrapper[key] && typeof wrapper[key] === 'object'
-    const root: any = wrapped ? wrapper[key] : wrapper
-    const group = root?.[BREAKPOINTS_KEY]
-    if (!group || typeof group !== 'object') continue
+    const wrapper: unknown = json[key]
+    if (!isNode(wrapper)) continue
+    const inner = wrapper[key]
+    const wrapped = isNode(inner)
+    const root = wrapped ? inner : wrapper
+    const group = root[BREAKPOINTS_KEY]
+    if (!isNode(group)) continue
 
-    const strippedRoot: any = { ...root }
+    const strippedRoot = { ...root }
     delete strippedRoot[BREAKPOINTS_KEY]
     base[key] = wrapped ? { ...wrapper, [key]: strippedRoot } : strippedRoot
 
-    for (const [name, tree] of Object.entries<any>(group)) {
-      if (name.startsWith('$') || !tree || typeof tree !== 'object') continue
+    for (const [name, tree] of Object.entries(group)) {
+      if (name.startsWith('$') || !isNode(tree)) continue
       const { $extensions, ...overrides } = tree
       const entry = collected.get(name) ?? { trees: [] }
       entry.trees.push({ prefix: key, tree: overrides })
-      const ext = $extensions?.[BREAKPOINT_EXT]
+      const ext = isNode($extensions) ? $extensions[BREAKPOINT_EXT] : undefined
       if (ext) entry.ext = ext
       collected.set(name, entry)
     }
   }
 
   const withGrids = addLayoutGridBreakpoints(base, collected)
-  const brandRoot: any = (withGrids.brand as any)?.brand ?? withGrids.brand
+  const brandRoot = isNode(withGrids.brand)
+    ? (withGrids.brand.brand ?? withGrids.brand)
+    : withGrids.brand
   const breakpoints: BreakpointOverride[] = []
 
   for (const [name, { trees, ext }] of collected) {
-    const declared = typeof ext?.condition === 'string' ? ext.condition.trim() : ''
+    const declared = isNode(ext) && typeof ext.condition === 'string' ? ext.condition.trim() : ''
     const maxWidth = layoutGridWidth(brandRoot, name, 'max-width')
     const minWidth = layoutGridWidth(brandRoot, name, 'min-width')
     // A breakpoint usually has both bounds, which makes one query with two conditions.
@@ -1249,8 +1272,7 @@ const CONTRACT_NATIVE_AXIS_SELECTORS: Record<string, Record<string, Record<strin
   },
 }
 
-const isContractNode = (v: unknown): v is Record<string, any> =>
-  v !== null && typeof v === 'object' && !Array.isArray(v)
+const isContractNode = isJsonObject
 
 /** Leaf property ids under a `properties` node, with the per-layer groups collapsed (colors.layers.layer-N.x -> colors_x). */
 function contractPropertyIds(node: unknown, path: string[] = [], out: string[] = []): string[] {
@@ -1277,11 +1299,14 @@ function contractPropertyIds(node: unknown, path: string[] = [], out: string[] =
  * no rule. Each property has one owner, so only states override, and those come last in priority order.
  */
 export function renderComponentContracts(uikitDoc: unknown): string {
-  const components = (uikitDoc as any)?.['ui-kit']?.components ?? (uikitDoc as any)?.components
+  if (!isContractNode(uikitDoc)) return ''
+  const uiKit = uikitDoc['ui-kit']
+  const components = (isContractNode(uiKit) ? uiKit.components : undefined) ?? uikitDoc.components
   if (!isContractNode(components)) return ''
   let out = ''
   for (const name of Object.keys(components)) {
-    const variants = components[name]?.variants
+    const component = components[name]
+    const variants = isContractNode(component) ? component.variants : undefined
     if (!isContractNode(variants)) continue
     const prefix = `${PREFIX}ui-kit_components_${name}_`
     const blocks: string[] = []
@@ -1297,10 +1322,12 @@ export function renderComponentContracts(uikitDoc: unknown): string {
       return css + `}\n`
     }
     // Each position carries the attribute form and, when one exists, the native form; nested blocks combine them all.
-    const visit = (node: Record<string, any>, selectors: string[], ownerPath: string[]): void => {
+    const visit = (node: JsonObject, selectors: string[], ownerPath: string[]): void => {
       const join = (suffixes: string[]) =>
         selectors.flatMap((sel) => suffixes.map((suf) => `${sel}${suf}`))
-      for (const [axis, values] of Object.entries(node.variants ?? {})) {
+      const axes = node.variants
+      if (!isContractNode(axes)) return
+      for (const [axis, values] of Object.entries(axes)) {
         if (!isContractNode(values)) continue
         for (const [value, child] of Object.entries(values)) {
           if (!isContractNode(child)) continue
@@ -1345,7 +1372,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   // Split the optional breakpoint groups off first so the base output is unchanged by their
   // presence; they are rendered as media blocks after the base CSS is built.
   // Accept the collapsed layer form as well as the written-out one.
-  const input = { ...json, uikit: expandUIKitLayers((json as any).uikit) } as RecursicaJsonInput
+  const input: RecursicaJsonInput = { ...json, uikit: expandUIKitLayers(json.uikit) }
   const { base: baseJson, breakpoints } = extractBreakpoints(input, errors)
   const entries = flattenInput(baseJson)
 

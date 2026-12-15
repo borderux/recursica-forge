@@ -106,16 +106,13 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
   }
 
   // Helpers to check selection status
-  const isSelected = (section: 'tokens' | 'theme', key: string): boolean => {
-    if (section === 'tokens') return (options.tokens as any)[key]
-    if (section === 'theme') return (options.theme as any)[key]
-    return false
+  const isSelected = (section: string, key: string): boolean => {
+    const flags: Record<string, boolean> | undefined =
+      section === 'tokens' ? options.tokens : section === 'theme' ? options.theme : undefined
+    return flags?.[key] ?? false
   }
 
-  const areAllDescendantsSelected = (
-    items: CheckboxItem[],
-    section: 'tokens' | 'theme',
-  ): boolean => {
+  const areAllDescendantsSelected = (items: CheckboxItem[], section: string): boolean => {
     return items.every((item) => {
       const selected = isSelected(section, item.key)
       if (!selected) return false
@@ -124,10 +121,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     })
   }
 
-  const areAnyDescendantsSelected = (
-    items: CheckboxItem[],
-    section: 'tokens' | 'theme',
-  ): boolean => {
+  const areAnyDescendantsSelected = (items: CheckboxItem[], section: string): boolean => {
     return items.some((item) => {
       const selected = isSelected(section, item.key)
       if (selected) return true
@@ -140,7 +134,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     if (rootKey === 'tokens') {
       if (item.key === 'tokens') {
         const newTokens = { ...options.tokens }
-        Object.keys(newTokens).forEach((k) => ((newTokens as any)[k] = checked))
+        Object.keys(newTokens).forEach((k) => Reflect.set(newTokens, k, checked))
         setOptions({ ...options, tokens: newTokens })
       } else {
         setOptions({ ...options, tokens: { ...options.tokens, [item.key]: checked } })
@@ -148,7 +142,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     } else if (rootKey === 'theme') {
       if (item.key === 'theme') {
         const newTheme = { ...options.theme }
-        Object.keys(newTheme).forEach((k) => ((newTheme as any)[k] = checked))
+        Object.keys(newTheme).forEach((k) => Reflect.set(newTheme, k, checked))
         setOptions({ ...options, theme: newTheme })
       } else {
         setOptions({ ...options, theme: { ...options.theme, [item.key]: checked } })
@@ -167,13 +161,13 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
 
     if (item.key === rootKey) {
       if (hasChildren) {
-        const all = areAllDescendantsSelected(item.children!, rootKey as any)
-        const any = areAnyDescendantsSelected(item.children!, rootKey as any)
+        const all = areAllDescendantsSelected(item.children!, rootKey)
+        const any = areAnyDescendantsSelected(item.children!, rootKey)
         selected = all
         indeterminate = !all && any
       }
     } else {
-      selected = isSelected(rootKey as any, item.key)
+      selected = isSelected(rootKey, item.key)
     }
 
     return (

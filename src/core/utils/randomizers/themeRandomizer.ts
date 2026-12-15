@@ -1,18 +1,29 @@
 import { JsonLike } from '../../resolvers/tokens'
+import { isJsonObject, type JsonObject, type JsonValue } from '../../types/json'
+import type { RandomizeOptions } from '../RandomizeOptionsModal'
 import {
   randomizeTokenReference,
   randomizeRawColor,
   randomizeNumberValue,
   randomizeStringValue,
   randomizeNullValue,
+  type RandomizerDiff,
 } from './randomizerFactories'
 
-export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[]): JsonLike {
-  const modifiedTheme = JSON.parse(JSON.stringify(initialTheme)) as any
-  const themeOpts = options.theme || {}
+export function randomizeTheme(
+  initialTheme: JsonLike,
+  options: RandomizeOptions,
+  diffs: RandomizerDiff[],
+): JsonLike {
+  const modifiedTheme = JSON.parse(JSON.stringify(initialTheme)) as JsonObject
+  const themeOpts = options.theme
 
-  function walk(node: any, path: string[]) {
-    if (!node || typeof node !== 'object') return
+  function walk(node: JsonValue | undefined, path: string[]) {
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => walk(item, [...path, String(index)]))
+      return
+    }
+    if (!isJsonObject(node)) return
 
     // Check if we should randomize this path based on options
     const isCoreProps = path.includes('core-colors')
@@ -37,16 +48,10 @@ export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[
     if (isLayers && themeOpts.layers) shouldRandomize = true
 
     // Check if dimension object
-    let dimObj = null
+    let dimObj: JsonObject | null = null
     if ('value' in node && 'unit' in node) {
       dimObj = node
-    } else if (
-      '$value' in node &&
-      typeof node.$value === 'object' &&
-      node.$value !== null &&
-      'value' in node.$value &&
-      'unit' in node.$value
-    ) {
+    } else if (isJsonObject(node.$value) && 'value' in node.$value && 'unit' in node.$value) {
       dimObj = node.$value
     }
 
@@ -56,7 +61,7 @@ export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[
       if (typeof oldVal === 'string' && oldVal.startsWith('{')) {
         dimObj.value = randomizeTokenReference(oldVal, path.join('.'))
       } else {
-        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(oldVal)
+        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(String(oldVal))
         if (!Number.isNaN(parsed)) {
           if (dimObj.unit === 'percentage') {
             const asFloat = parsed <= 1 ? parsed : parsed / 100
@@ -100,7 +105,7 @@ export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[
     ) {
       if (!shouldRandomize) return
       const oldVal = node.$value
-      let newVal = oldVal
+      let newVal: JsonValue | undefined = oldVal
       if (typeof oldVal === 'string' && oldVal.startsWith('{')) {
         newVal = randomizeTokenReference(oldVal, path.join('.'))
       } else if (typeof oldVal === 'string' && /^#[0-9a-fA-F]{6}$/.test(oldVal)) {
@@ -126,7 +131,7 @@ export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[
       } else if (typeof oldVal === 'string') {
         newVal = randomizeStringValue(path[path.length - 1], oldVal)
       } else if (oldVal === null) {
-        const type = node.$type || 'string'
+        const type = typeof node.$type === 'string' && node.$type ? node.$type : 'string'
         newVal = randomizeNullValue(type, path[path.length - 1])
       }
       let displayOld = oldVal
@@ -148,7 +153,7 @@ export function randomizeTheme(initialTheme: JsonLike, options: any, diffs: any[
 
     if ('$type' in node && node.$type === 'typography' && themeOpts.type) {
       const tv = node.$value
-      if (tv && typeof tv === 'object') {
+      if (isJsonObject(tv)) {
         for (const key of Object.keys(tv)) {
           const oldVal = tv[key]
           const fullPathStr = path.join('.') + '.$value.' + key

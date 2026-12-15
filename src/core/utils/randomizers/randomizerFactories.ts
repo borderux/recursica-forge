@@ -2,6 +2,20 @@
  * Centralized factories for randomly modifying values with a max shift limit.
  */
 import { getVarsStore } from '../../store/varsStore'
+import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../../types/json'
+
+/** One value the randomizer touched, saved to sessionStorage for the dev results page. */
+export interface RandomizerDiff {
+  path: string
+  before: JsonValue | undefined
+  after: JsonValue | undefined
+  changed?: boolean
+}
+
+/** The first candidate that is a JSON object, or an empty object when none is. */
+function firstObject(...candidates: (JsonValue | undefined)[]): JsonObject {
+  return candidates.find(isJsonObject) ?? {}
+}
 
 export function shiftValue<T>(current: T, options: T[], maxSteps: number = 2): T {
   const currentIndex = options.indexOf(current)
@@ -54,22 +68,27 @@ export function getConstants() {
   const state = getVarsStore().getState()
 
   // Extract available palettes dynamically
-  const lightPalettes =
-    state.theme?.brand?.modes?.light?.palettes ||
-    state.theme?.modes?.light?.palettes ||
-    state.theme?.palettes ||
-    {}
+  const lightPalettes = firstObject(
+    getJsonPath(state.theme, ['brand', 'modes', 'light', 'palettes']),
+    getJsonPath(state.theme, ['modes', 'light', 'palettes']),
+    state.theme.palettes,
+  )
   const paletteNames = Object.keys(lightPalettes).filter((k) => k !== 'core-colors')
   if (!paletteNames.includes('neutral')) paletteNames.push('neutral')
   if (!paletteNames.includes('core-colors')) paletteNames.push('core-colors')
 
   // Extract available typefaces dynamically
-  const typefacesRoot = state.tokens?.tokens?.font?.typefaces ||
-    state.tokens?.font?.typefaces || { primary: {} }
+  const typefacesRoot = firstObject(
+    getJsonPath(state.tokens, ['tokens', 'font', 'typefaces']),
+    getJsonPath(state.tokens, ['font', 'typefaces']),
+  )
   const typefaces = Object.keys(typefacesRoot).filter((k) => !k.startsWith('$'))
 
   // Extract available color scales dynamically
-  const colorsRoot = state.tokens?.tokens?.colors || state.tokens?.colors || {}
+  const colorsRoot = firstObject(
+    getJsonPath(state.tokens, ['tokens', 'colors']),
+    state.tokens.colors,
+  )
   let colorScales = Object.keys(colorsRoot).filter((k) => k.startsWith('scale-'))
   if (colorScales.length === 0)
     colorScales = ['scale-01', 'scale-02', 'scale-03', 'scale-04', 'scale-05', 'scale-06']
@@ -120,7 +139,7 @@ export function getConstants() {
     iconSizes: ['xs', 'sm', 'default', 'lg'],
     elevations: ['elevation-0', 'elevation-1', 'elevation-2', 'elevation-3', 'elevation-4'],
     opacities: ['invisible', 'mist', 'ghost', 'faint', 'veiled', 'smoky', 'solid'],
-    uikit: state.uikit?.['ui-kit'] || state.uikit || {},
+    uikit: firstObject(state.uikit['ui-kit'], state.uikit),
   }
 }
 
@@ -437,11 +456,9 @@ export function randomizeTokenReference(tokenRef: string, _originPath?: string):
   if (componentVariantMatch) {
     const [, comp, category, value] = componentVariantMatch
     // Attempt to find actual available variants for this component category
-    const componentDef = CONSTANTS.uikit?.components?.[comp]
-    if (componentDef && componentDef.variants && componentDef.variants[category]) {
-      const availableVariants = Object.keys(componentDef.variants[category]).filter(
-        (k) => !k.startsWith('$'),
-      )
+    const variantGroup = getJsonPath(CONSTANTS.uikit, ['components', comp, 'variants', category])
+    if (isJsonObject(variantGroup)) {
+      const availableVariants = Object.keys(variantGroup).filter((k) => !k.startsWith('$'))
       if (availableVariants.length > 0) {
         return `{ui-kit.components.${comp}.variants.${category}.${shiftValue(value, availableVariants)}}`
       }
@@ -508,7 +525,7 @@ export function randomizeStringValue(propName: string, oldVal: string): string {
   return oldVal
 }
 
-export function randomizeNullValue(type: string, propName: string): any {
+export function randomizeNullValue(type: string, propName: string): string | number | null {
   const CONSTANTS = getConstants()
 
   if (type === 'color') {

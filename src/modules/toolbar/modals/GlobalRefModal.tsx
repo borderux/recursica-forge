@@ -27,6 +27,7 @@ import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { getVarsStore } from '../../../core/store/varsStore'
+import { getJsonPath, isJsonObject, type JsonValue } from '../../../core/types/json'
 import OpacitySlider from '../utils/OpacitySlider'
 
 function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string; label: string }) {
@@ -123,18 +124,14 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   // Scan uikit for components using the same global variable reference
   const otherComponents = useMemo(() => {
     if (!uikit || !conflict || !conflict.originalDtcgRef) return []
-    const componentsObj = uikit?.['ui-kit']?.components || uikit?.components || {}
+    const componentsObj = getJsonPath(uikit, ['ui-kit', 'components']) ?? uikit.components
+    if (!isJsonObject(componentsObj)) return []
     const matches: string[] = []
 
-    function hasValue(obj: any, val: string): boolean {
-      if (typeof obj === 'string') {
-        return obj === val
-      }
-      if (obj && typeof obj === 'object') {
-        for (const key of Object.keys(obj)) {
-          if (hasValue(obj[key], val)) return true
-        }
-      }
+    function hasValue(obj: JsonValue | undefined, val: string): boolean {
+      if (typeof obj === 'string') return obj === val
+      if (Array.isArray(obj)) return obj.some((item) => hasValue(item, val))
+      if (isJsonObject(obj)) return Object.values(obj).some((item) => hasValue(item, val))
       return false
     }
 

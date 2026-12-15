@@ -7,16 +7,20 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { recursicaJsonTransform as scoped } from './recursicaJsonTransformScoped'
+import {
+  recursicaJsonTransform as scoped,
+  type RecursicaJsonInput,
+} from './recursicaJsonTransformScoped'
 import { recursicaJsonTransform as specific } from './recursicaJsonTransformSpecific'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
+import type { JsonObject } from '../types/json'
 
 const clone = (o: unknown) => JSON.parse(JSON.stringify(o))
 
 /** Base input plus whatever breakpoint groups the test needs. */
-const build = (opts: { tokenBps?: any; brandBps?: any } = {}) => {
+const build = (opts: { tokenBps?: JsonObject; brandBps?: JsonObject } = {}) => {
   const tokens = clone(tokensJson)
   const brand = clone(brandJson)
   // Declare the grids the tests derive conditions from. The shipped brand ships a single
@@ -31,11 +35,12 @@ const build = (opts: { tokenBps?: any; brandBps?: any } = {}) => {
   }
   if (opts.tokenBps) tokens.tokens.breakpoints = opts.tokenBps
   if (opts.brandBps) brand.brand.breakpoints = opts.brandBps
-  return { tokens, brand, uikit: clone(uikitJson) } as any
+  return { tokens, brand, uikit: clone(uikitJson) }
 }
 
 const px = (value: number) => ({ $type: 'dimension', $value: { value, unit: 'px' } })
-const run = (fn: any, input: any): string => fn(input)[0].contents
+const run = (fn: typeof scoped | typeof specific, input: RecursicaJsonInput): string =>
+  fn(input)[0].contents
 const mediaPart = (css: string) =>
   css.includes('/* Breakpoint:') ? css.slice(css.indexOf('/* Breakpoint:')) : ''
 const basePart = (css: string) =>

@@ -1,4 +1,7 @@
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import { ensureObject, objectAt, unwrapValue } from '../types/json'
+import { brandModes } from '../types/brand'
 import {
   tokenColors,
   tokenColorFamilyName,
@@ -41,6 +44,9 @@ import {
   getDefaultFonts,
   deriveFontsFromJson,
   populateWindowFontUrlMap,
+  getWindowFontUrlMap,
+  parseStoredFonts,
+  type FontEntry,
 } from './fontStore'
 import { buildStructuralMetadata, type StructuralMetadata } from './structuralMetadata'
 import { clearGlobalRefPreference } from '../css/globalRefInterceptor'
@@ -137,15 +143,10 @@ function defaultPaletteStore(): PaletteStore {
  * Derive the dynamic palette list by scanning the theme JSON.
  * Since the JSON is the single source of truth, we just look at the keys present.
  */
-function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
+function deriveDynamicPalettes(themeState?: JsonValue): PaletteStore['dynamic'] {
   const base = defaultPaletteStore().dynamic
 
-  let lightPalettes: any = null
-  if (themeState) {
-    const brandRoot: any = themeState?.brand ? themeState.brand : themeState
-    const modes: any = brandRoot?.modes || brandRoot
-    lightPalettes = modes?.light?.palettes
-  }
+  const lightPalettes = objectAt(brandModes(themeState), 'light', 'palettes')
 
   if (!lightPalettes) {
     return base
@@ -155,8 +156,8 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
 
   // First add base palettes if they exist in JSON
   for (const b of base) {
-    if (lightPalettes[b.key]) {
-      const paletteObj = lightPalettes[b.key]
+    const paletteObj = objectAt(lightPalettes, b.key)
+    if (paletteObj) {
       const hasSteps = Object.keys(paletteObj).some((k) => !isNaN(parseInt(k, 10)))
       if (hasSteps) {
         result.push(b)
@@ -169,8 +170,8 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
   for (const key of keys) {
     if (key === 'neutral' || key === 'palette-1' || key === 'palette-2') continue
     const m = key.match(/^palette-(\d+)$/)
-    if (m) {
-      const paletteObj = lightPalettes[key]
+    const paletteObj = objectAt(lightPalettes, key)
+    if (m && paletteObj) {
       const hasSteps = Object.keys(paletteObj).some((k) => !isNaN(parseInt(k, 10)))
       if (hasSteps) {
         result.push({
@@ -198,6 +199,83 @@ function deriveDynamicPalettes(themeState?: any): PaletteStore['dynamic'] {
   ]
 }
 
+/** Font token categories, singular or plural, mapped to the plural group name in recursica_tokens.json. */
+const FONT_KIND_PLURALS: Record<string, string> = {
+  size: 'sizes',
+  sizes: 'sizes',
+  weight: 'weights',
+  weights: 'weights',
+  'letter-spacing': 'letter-spacings',
+  'letter-spacings': 'letter-spacings',
+  'line-height': 'line-heights',
+  'line-heights': 'line-heights',
+  typeface: 'typefaces',
+  typefaces: 'typefaces',
+  cases: 'cases',
+  decorations: 'decorations',
+}
+
+/** A DTCG dimension value: an object carrying its own `value` (and usually a `unit`). */
+function isDimensionObject(val: JsonValue | undefined): val is JsonObject {
+  return isJsonObject(val) && Object.prototype.hasOwnProperty.call(val, 'value')
+}
+
+/** A dimension object as CSS (`${value}${unit}`), or undefined when its value is not numeric. */
+function formatDimension(val: JsonObject, defaultUnit: string): string | undefined {
+  const num = typeof val.value === 'number' ? val.value : Number(val.value)
+  const unit = val.unit || defaultUnit
+  return Number.isFinite(num) ? `${num}${unit}` : undefined
+}
+
+/** A size token value as CSS: numbers and numeric strings get `px`, dimension objects their unit. */
+function toPxString(v: JsonValue | undefined): string | undefined {
+  if (v == null) return undefined
+  if (isDimensionObject(v)) {
+    const val = v.value
+    const unit = v.unit
+    if (typeof val === 'number') return unit ? `${val}${unit}` : `${val}px`
+    return typeof val === 'string' ? val : undefined
+  }
+  if (typeof v === 'number') return `${v}px`
+  if (typeof v === 'string') {
+    // if numeric string, append px; else assume it already has a unit
+    return /^-?\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()}px` : v.trim()
+  }
+  return undefined
+}
+
+/** The key of the color scale (`scale-01`, …) whose `alias` is `alias`. */
+function findScaleByAlias(colors: JsonObject | undefined, alias: string): string | undefined {
+  return Object.keys(colors || {}).find((key) => objectAt(colors, key)?.alias === alias)
+}
+
+/**
+ * An elevation property as a number: a token `{ $value: { value } }` or `{ $value: n }`, or a
+ * bare number or numeric string. Anything else is 0.
+ */
+function elevationNumber(ref: JsonValue | undefined): number {
+  // Handle new structure: { $value: { value: number, unit: "px" }, $type: "number" }
+  if (isJsonObject(ref) && '$value' in ref) {
+    const val = ref.$value
+    if (isJsonObject(val) && 'value' in val) {
+      return typeof val.value === 'number' ? val.value : Number(val.value) || 0
+    }
+    // Fallback: try to parse as number directly
+    if (typeof val === 'number') return val
+    if (typeof val === 'string') {
+      const num = Number(val)
+      return Number.isFinite(num) ? num : 0
+    }
+  }
+  // Handle old structure: direct number or string
+  if (typeof ref === 'number') return ref
+  if (typeof ref === 'string') {
+    const num = Number(ref)
+    return Number.isFinite(num) ? num : 0
+  }
+  return 0
+}
+
 type Listener = () => void
 
 /**
@@ -206,15 +284,11 @@ type Listener = () => void
  */
 function sortFontTokenObjects(tokens: JsonLike): JsonLike {
   const sorted = JSON.parse(JSON.stringify(tokens)) as JsonLike
-  const tokensRoot: any = (sorted as any)?.tokens?.font
-    ? (sorted as any).tokens
-    : sorted?.font
-      ? sorted
-      : (sorted as any)?.tokens || sorted || {}
+  const wrapped = objectAt(sorted, 'tokens')
+  const tokensRoot = wrapped && (wrapped.font || !sorted.font) ? wrapped : sorted
+  const font = objectAt(tokensRoot, 'font')
 
-  if (tokensRoot.font) {
-    const font = tokensRoot.font
-
+  if (font) {
     // Define semantic ordering for each font category
     // Note: 2xs is smaller than xs, so it comes first
     const sizeOrder = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']
@@ -241,8 +315,8 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
     const lineHeightOrder = ['shortest', 'shorter', 'short', 'default', 'tall', 'taller', 'tallest']
 
     const sortCategory = (category: string, order: string[]) => {
-      if (font[category] && typeof font[category] === 'object') {
-        const categoryObj = font[category] as Record<string, any>
+      const categoryObj = objectAt(font, category)
+      if (categoryObj) {
         const keys = Object.keys(categoryObj)
 
         // Create a case-insensitive lookup map for the order array
@@ -268,7 +342,7 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
           return aLower.localeCompare(bLower)
         })
 
-        const sortedObj: Record<string, any> = {}
+        const sortedObj: JsonObject = {}
         sortedKeys.forEach((key) => {
           sortedObj[key] = categoryObj[key]
         })
@@ -281,23 +355,16 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
     sortCategory('letter-spacing', letterSpacingOrder)
     sortCategory('line-height', lineHeightOrder)
     // For family and typeface, use alphabetical sorting
-    if (font.family && typeof font.family === 'object') {
-      const categoryObj = font.family as Record<string, any>
-      const sortedKeys = Object.keys(categoryObj).sort()
-      const sortedObj: Record<string, any> = {}
-      sortedKeys.forEach((key) => {
-        sortedObj[key] = categoryObj[key]
-      })
-      font.family = sortedObj
-    }
-    if (font.typeface && typeof font.typeface === 'object') {
-      const categoryObj = font.typeface as Record<string, any>
-      const sortedKeys = Object.keys(categoryObj).sort()
-      const sortedObj: Record<string, any> = {}
-      sortedKeys.forEach((key) => {
-        sortedObj[key] = categoryObj[key]
-      })
-      font.typeface = sortedObj
+    for (const category of ['family', 'typeface']) {
+      const categoryObj = objectAt(font, category)
+      if (!categoryObj) continue
+      const sortedObj: JsonObject = {}
+      Object.keys(categoryObj)
+        .sort()
+        .forEach((key) => {
+          sortedObj[key] = categoryObj[key]
+        })
+      font[category] = sortedObj
     }
   }
 
@@ -329,15 +396,12 @@ class VarsStore {
   /** Read-only structural metadata (what keys/palettes/layers exist) */
   public structure: StructuralMetadata | null = null
 
-  private getTokensRoot(t?: any): any {
-    const obj = t || this.state?.tokens
+  private getTokensRoot(): JsonObject {
+    const obj = this.state?.tokens
     if (!obj || typeof obj !== 'object') return {}
-    if (
-      obj.tokens &&
-      typeof obj.tokens === 'object' &&
-      (obj.tokens.colors || obj.tokens.font || obj.tokens.sizes || obj.tokens.opacities)
-    ) {
-      return obj.tokens
+    const inner = objectAt(obj, 'tokens')
+    if (inner && (inner.colors || inner.font || inner.sizes || inner.opacities)) {
+      return inner
     }
     return obj
   }
@@ -356,9 +420,9 @@ class VarsStore {
   private readonly pristineBrand: JsonLike = JSON.parse(JSON.stringify(themeImport))
 
   constructor() {
-    let tokensRaw = cloneJSON(tokensImport) as any
-    let themeImportRaw = cloneJSON(themeImport) as any
-    let uikitRaw = cloneJSON(uikitImport) as any
+    let tokensRaw: JsonValue = cloneJSON<JsonValue>(tokensImport)
+    let themeImportRaw: JsonValue = cloneJSON<JsonValue>(themeImport)
+    let uikitRaw: JsonValue = cloneJSON<JsonValue>(uikitImport)
 
     if (this.lsAvailable) {
       // Migrate old _original keys to _imported keys (one-time rename)
@@ -379,14 +443,18 @@ class VarsStore {
         // Load state from localStorage: edited → imported → bundled app JSON.
         // Edited keys are created by writeState as the user modifies data.
         // Imported keys are set during an explicit import and serve as the baseline.
-        const initKey = (editedKey: string, importedKey: string, fallbackJson: any) => {
+        const initKey = (
+          editedKey: string,
+          importedKey: string,
+          fallbackJson: JsonValue,
+        ): JsonValue => {
           const edited = localStorage.getItem(editedKey)
-          if (edited) return JSON.parse(edited)
+          if (edited) return JSON.parse(edited) as JsonValue
 
           const imported = localStorage.getItem(importedKey)
-          if (imported) return JSON.parse(imported)
+          if (imported) return JSON.parse(imported) as JsonValue
 
-          return JSON.parse(JSON.stringify(fallbackJson))
+          return cloneJSON(fallbackJson)
         }
 
         tokensRaw = initKey(STORAGE_KEYS.editedTokens, STORAGE_KEYS.importedTokens, tokensRaw)
@@ -404,14 +472,14 @@ class VarsStore {
         for (const [raw, editedKey, isBrand] of [
           [themeImportRaw, STORAGE_KEYS.editedBrand, true],
           [uikitRaw, STORAGE_KEYS.editedUikit, false],
-        ] as Array<[any, string, boolean]>) {
+        ] as Array<[JsonValue, string, boolean]>) {
           if (!raw) continue
           const before = typeof raw === 'string' ? raw : JSON.stringify(raw)
           const after = before
             .replace(/\{brand\.themes\./g, '{brand.modes.')
             .replace(/--recursica_(brand|ui-kit)_themes_/g, '--recursica_$1_modes_')
           if (after === before) continue
-          const parsed = JSON.parse(after)
+          const parsed = JSON.parse(after) as JsonValue
           if (isBrand) themeImportRaw = parsed
           else uikitRaw = parsed
           try {
@@ -420,9 +488,9 @@ class VarsStore {
             /* noop */
           }
         }
-        if (themeImportRaw) {
+        if (isJsonObject(themeImportRaw)) {
           const brandRoot = themeImportRaw.brand ?? themeImportRaw
-          if (brandRoot && typeof brandRoot === 'object' && brandRoot.themes && !brandRoot.modes) {
+          if (isJsonObject(brandRoot) && brandRoot.themes && !brandRoot.modes) {
             const rebuilt: Record<string, unknown> = {}
             for (const [key, value] of Object.entries(brandRoot)) {
               rebuilt[key === 'themes' ? 'modes' : key] = value
@@ -448,7 +516,7 @@ class VarsStore {
             '{brand.modes.$1.palettes.core-colors.$2.$3}',
           )
           if (fixedStr !== themeStr) {
-            themeImportRaw = JSON.parse(fixedStr)
+            themeImportRaw = JSON.parse(fixedStr) as JsonValue
             try {
               localStorage.setItem(STORAGE_KEYS.editedBrand, fixedStr)
             } catch {
@@ -463,18 +531,21 @@ class VarsStore {
 
     tokensRaw = cloneJSON(tokensRaw)
     // Sort font token objects once during initialization to maintain consistent order
-    const tokens = sortFontTokenObjects(tokensRaw) || tokensRaw || {}
+    const tokens = sortFontTokenObjects(objectAt(tokensRaw) ?? {})
     themeImportRaw = cloneJSON(themeImportRaw)
-    const theme = themeImportRaw?.brand ? themeImportRaw : { brand: themeImportRaw }
+    const theme: JsonObject =
+      isJsonObject(themeImportRaw) && themeImportRaw.brand
+        ? themeImportRaw
+        : { brand: themeImportRaw }
     // The ui-kit may be written in the collapsed layer form; everything downstream — the
     // resolvers, the adapters, the validators — expects all four layers, so expand it here, once,
     // before it reaches the state.
-    const uikit = expandLayers(cloneJSON(uikitRaw))
+    const uikit = expandLayers(objectAt(cloneJSON(uikitRaw)) ?? {})
     const palettes = defaultPaletteStore()
 
     // Ensure tokens is defined before passing to initElevationState
     // initElevationState will create elevation tokens and add them to the tokens object
-    const elevation = this.initElevationState(theme as any, tokens || {})
+    const elevation = this.initElevationState(theme, tokens)
     this.state = { tokens, theme, uikit, palettes, elevation, version: 0 }
 
     // The three stores are loaded independently (edited → imported → bundled), so they can end up
@@ -506,20 +577,17 @@ class VarsStore {
       if (typeof window !== 'undefined') {
         // Populate fontUrlMap directly by reading from tokens synchronously
         // This duplicates logic from fontUtils but ensures it runs before recomputeAndApplyAll
-        const fontRoot = this.getTokensRoot().font || {}
-        const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
+        const fontRoot = objectAt(this.getTokensRoot(), 'font') ?? {}
+        const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
 
         // Store URLs in window.__fontUrlMap so ensureFontLoaded can look them up
         // synchronously before fontUtils' async module-level fontUrlMap is populated.
-        if (!(window as any).__fontUrlMap) {
-          ;(window as any).__fontUrlMap = new Map<string, string>()
-        }
-        const urlMap = (window as any).__fontUrlMap as Map<string, string>
+        const urlMap = getWindowFontUrlMap()
 
-        Object.entries(typefaces).forEach(([, rec]: [string, any]) => {
+        Object.values(typefaces).forEach((rec) => {
           try {
             let val = ''
-            const rawValue = rec?.$value
+            const rawValue = objectAt(rec)?.$value
             if (Array.isArray(rawValue) && rawValue.length > 0) {
               val = typeof rawValue[0] === 'string' ? rawValue[0].trim() : ''
             } else if (typeof rawValue === 'string') {
@@ -530,7 +598,8 @@ class VarsStore {
               const cleanVal = val.replace(/^["']|["']$/g, '')
               // Access com.google.fonts as a single key, not nested properties
               const googleFontsExt =
-                rec?.$extensions?.['com.google.fonts'] || rec?.$extensions?.com?.google?.fonts
+                objectAt(rec, '$extensions', 'com.google.fonts') ??
+                objectAt(rec, '$extensions', 'com', 'google', 'fonts')
               const url = googleFontsExt?.url
               if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
                 urlMap.set(cleanVal, url)
@@ -706,7 +775,7 @@ class VarsStore {
     return true
   }
 
-  private applyHistoryState(historyState: any) {
+  private applyHistoryState(historyState: Omit<VarsState, 'version'>) {
     this.state = {
       ...this.state,
       ...historyState,
@@ -790,9 +859,9 @@ class VarsStore {
     if (!/^scale-\d+$/.test(scaleKeyToDelete)) return
 
     const stateStr = JSON.stringify(this.state)
-    const stateObj = JSON.parse(stateStr)
+    const stateObj = JSON.parse(stateStr) as VarsState
 
-    const colorsRoot = stateObj.tokens?.tokens?.colors || {}
+    const colorsRoot = objectAt(stateObj.tokens, 'tokens', 'colors') ?? {}
     if (!colorsRoot[scaleKeyToDelete]) return
 
     delete colorsRoot[scaleKeyToDelete]
@@ -809,7 +878,10 @@ class VarsStore {
 
     let finalStateStr = JSON.stringify({
       ...stateObj,
-      tokens: { ...stateObj.tokens, tokens: { ...stateObj.tokens?.tokens, colors: colorsRoot } },
+      tokens: {
+        ...stateObj.tokens,
+        tokens: { ...objectAt(stateObj.tokens, 'tokens'), colors: colorsRoot },
+      },
     })
 
     // Renumber remaining scales to close the gap
@@ -850,7 +922,7 @@ class VarsStore {
       expectedNum++
     }
 
-    this.writeState(JSON.parse(finalStateStr))
+    this.writeState(JSON.parse(finalStateStr) as VarsState)
     this.recomputeAndApplyAll()
   }
 
@@ -882,17 +954,20 @@ class VarsStore {
       toRemove.forEach((p) => style.removeProperty(p))
     }
 
-    const stateObj = JSON.parse(stateStr)
+    const stateObj = JSON.parse(stateStr) as VarsState
     if (stateObj.palettes && stateObj.palettes.dynamic) {
       stateObj.palettes.dynamic = stateObj.palettes.dynamic.filter(
-        (p: any) => p.key !== paletteKeyToDelete,
+        (p) => p.key !== paletteKeyToDelete,
       )
     }
 
-    const modes = stateObj.theme?.brand?.modes || stateObj.theme?.modes || stateObj.theme
+    const modes =
+      objectAt(stateObj.theme, 'brand', 'modes') ??
+      objectAt(stateObj.theme, 'modes') ??
+      stateObj.theme
 
     for (const mode of ['light', 'dark']) {
-      const palettes = modes?.[mode]?.palettes
+      const palettes = objectAt(modes, mode, 'palettes')
       if (!palettes) continue
       delete palettes[paletteKeyToDelete]
     }
@@ -901,9 +976,9 @@ class VarsStore {
 
     // Renumber remaining palettes
     const remainingPalettes = (stateObj.palettes?.dynamic || [])
-      .map((p: any) => parseInt(p.key.replace('palette-', ''), 10))
-      .filter((n: number) => !isNaN(n))
-      .sort((a: number, b: number) => a - b)
+      .map((p) => parseInt(p.key.replace('palette-', ''), 10))
+      .filter((n) => !isNaN(n))
+      .sort((a, b) => a - b)
 
     let expectedNum = 1
     for (const currentNum of remainingPalettes) {
@@ -939,7 +1014,7 @@ class VarsStore {
       expectedNum++
     }
 
-    this.writeState(JSON.parse(finalStateStr))
+    this.writeState(JSON.parse(finalStateStr) as VarsState)
     this.recomputeAndApplyAll()
   }
 
@@ -958,7 +1033,8 @@ class VarsStore {
     // 1. Update recursica_fonts in localStorage — remove deleted, renumber kept
     const storedFontsRaw = localStorage.getItem('recursica_fonts')
     if (!storedFontsRaw) return
-    const storedFonts: any[] = JSON.parse(storedFontsRaw)
+    const storedFonts = parseStoredFonts(storedFontsRaw)
+    if (!storedFonts) return
 
     // The last position slot (e.g. "tertiary" when there are 3 fonts) always disappears after
     // deletion, regardless of which font was deleted.  Remaining fonts shift down to fill gaps.
@@ -992,7 +1068,7 @@ class VarsStore {
       toRemove.forEach((p) => style.removeProperty(p))
     }
 
-    this.writeState(JSON.parse(stateStr))
+    this.writeState(JSON.parse(stateStr) as VarsState)
     this.syncFontsToTokens()
   }
 
@@ -1034,15 +1110,15 @@ class VarsStore {
     return localStorage.getItem('recursica_has_imported') === 'true'
   }
 
-  public getLatestThemeCopy(): any {
-    return JSON.parse(JSON.stringify(this.state.theme))
+  public getLatestThemeCopy(): JsonLike {
+    return cloneJSON(this.state.theme)
   }
   public syncFontsToTokens(silent = false) {
     if (typeof localStorage !== 'undefined') {
       const storedFontsRaw = localStorage.getItem('recursica_fonts')
       if (!storedFontsRaw) return
-      const storedFonts = JSON.parse(storedFontsRaw)
-      if (!Array.isArray(storedFonts)) return
+      const storedFonts = parseStoredFonts(storedFontsRaw)
+      if (!storedFonts) return
 
       const ORDER_SET = new Set([
         'primary',
@@ -1056,25 +1132,24 @@ class VarsStore {
       ])
 
       // ── Tokens: rebuild typefaces + families ────────────────────────────────
-      const tokens = JSON.parse(JSON.stringify(this.state.tokens))
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-      if (!fontRoot.typefaces) fontRoot.typefaces = {}
-      if (!fontRoot.families) fontRoot.families = {}
-      const typefaces = fontRoot.typefaces
-      const families = fontRoot.families
+      const tokens = cloneJSON(this.state.tokens)
+      const fontRoot = objectAt(tokens, 'tokens', 'font') ?? objectAt(tokens, 'font') ?? {}
+      const typefaces = ensureObject(fontRoot, 'typefaces')
+      const families = ensureObject(fontRoot, 'families')
 
       // Build lookup from slug → existing named entry to preserve metadata (variants, $type, $extensions)
-      const existingBySlug: Record<string, any> = {}
+      const existingBySlug: Record<string, JsonObject> = {}
       Object.keys(typefaces)
         .filter((k) => !k.startsWith('$') && !ORDER_SET.has(k))
         .forEach((k) => {
-          existingBySlug[k] = JSON.parse(JSON.stringify(typefaces[k]))
+          const entry = objectAt(typefaces, k)
+          if (entry) existingBySlug[k] = cloneJSON(entry)
         })
       // Also handle legacy structure: ORDER keys directly on typefaces carrying real values
       Object.keys(typefaces)
         .filter((k) => ORDER_SET.has(k))
         .forEach((seqKey) => {
-          const entry = typefaces[seqKey]
+          const entry = objectAt(typefaces, seqKey)
           if (!entry) return
           const rawValue = entry.$value
           if (typeof rawValue === 'string' && rawValue.startsWith('{')) return
@@ -1100,7 +1175,7 @@ class VarsStore {
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, '-')
               .replace(/^-+|-+$/g, '')
-            if (!existingBySlug[slug]) existingBySlug[slug] = JSON.parse(JSON.stringify(entry))
+            if (!existingBySlug[slug]) existingBySlug[slug] = cloneJSON(entry)
           }
         })
 
@@ -1113,9 +1188,9 @@ class VarsStore {
       })
 
       // ── Brand: rebuild fonts (primary/secondary/tertiary aliases) ────────────
-      const theme = JSON.parse(JSON.stringify(this.state.theme))
-      const brandRoot = (theme as any)?.brand || theme
-      const levelsGroup: any = { $type: 'fontFamily' }
+      const theme = cloneJSON(this.state.theme)
+      const brandRoot = objectAt(theme, 'brand') ?? theme
+      const levelsGroup: JsonObject = { $type: 'fontFamily' }
 
       storedFonts.forEach((font) => {
         if (!font.id || !font.family) return
@@ -1134,7 +1209,7 @@ class VarsStore {
         const quotedName = cleanFamily.includes(' ') ? `"${cleanFamily}"` : cleanFamily
 
         // Preserve existing generic fallback from the token's array $value if not on font.category
-        const existing = existingBySlug[slug] || {}
+        const existing: JsonObject = existingBySlug[slug] || {}
         const existingGeneric =
           Array.isArray(existing.$value) && existing.$value.length > 1
             ? existing.$value[existing.$value.length - 1]
@@ -1147,12 +1222,12 @@ class VarsStore {
         const cssFontStack = `${quotedName}, ${generic}`
 
         // Write named font entry to tokens.typefaces (preserving all existing metadata)
-        const namedEntry: any = { $type: 'fontFamily', ...existing, $value: dtcgValue }
+        const namedEntry: JsonObject = { $type: 'fontFamily', ...existing, $value: dtcgValue }
         if (font.url) {
           namedEntry.$extensions = {
-            ...(existing.$extensions || {}),
+            ...objectAt(existing, '$extensions'),
             'com.google.fonts': {
-              ...(existing.$extensions?.['com.google.fonts'] || {}),
+              ...objectAt(existing, '$extensions', 'com.google.fonts'),
               url: font.url,
             },
           }
@@ -1162,8 +1237,9 @@ class VarsStore {
         typefaces[slug] = namedEntry
         levelsGroup[font.id] = { $type: 'fontFamily', $value: `{tokens.font.typefaces.${slug}}` }
         // families: CSS string $value (direct CSS output, no variants metadata)
-        families[slug] = { $type: 'fontFamily', $value: cssFontStack }
-        if (font.url) families[slug].$extensions = { 'com.google.fonts': { url: font.url } }
+        const familyEntry: JsonObject = { $type: 'fontFamily', $value: cssFontStack }
+        if (font.url) familyEntry.$extensions = { 'com.google.fonts': { url: font.url } }
+        families[slug] = familyEntry
       })
 
       brandRoot.fonts = levelsGroup
@@ -1367,70 +1443,57 @@ class VarsStore {
     // Sync paletteSelections, controls, and directions back to theme.brand so exportBrandJson captures current choices.
     // Each mode's selections are written only to that mode's brand JSON elevations node.
     try {
-      const theme = this.state.theme as any
-      const brand = theme?.brand || theme
-      const modes = brand?.modes || brand
+      const modes = brandModes(this.state.theme)
+      const writeToken = (parent: JsonObject, key: string, type: string, value: JsonValue) => {
+        const node = ensureObject(parent, key)
+        node.$type = type
+        node.$value = value
+      }
       if (modes) {
         for (const m of ['light', 'dark'] as const) {
           // Sync palette selections (color)
           const modeSelections = next.paletteSelections[m] || {}
           for (const [elevKey, sel] of Object.entries(modeSelections)) {
             const { paletteKey, level } = sel
-            const elevNode = modes?.[m]?.elevations?.[elevKey]
-            if (elevNode?.['$value']) {
-              if (!elevNode['$value'].color) elevNode['$value'].color = {}
-              elevNode['$value'].color.$type = 'color'
+            const elevValue = objectAt(modes, m, 'elevations', elevKey, '$value')
+            if (elevValue) {
               // Core-colors entries are flat (e.g. alert.tone), regular palette steps
               // have a .color. subgroup (e.g. neutral.500.color.tone).
               const isCoreColors = paletteKey === 'core-colors'
-              elevNode['$value'].color.$value = isCoreColors
-                ? `{brand.modes.${m}.palettes.${paletteKey}.${level}.tone}`
-                : `{brand.modes.${m}.palettes.${paletteKey}.${level}.color.tone}`
+              writeToken(
+                elevValue,
+                'color',
+                'color',
+                isCoreColors
+                  ? `{brand.modes.${m}.palettes.${paletteKey}.${level}.tone}`
+                  : `{brand.modes.${m}.palettes.${paletteKey}.${level}.color.tone}`,
+              )
             }
           }
 
           // Sync controls (blur, spread, opacity, offsetX, offsetY)
           const modeControls = next.controls[m] || {}
           for (const [elevKey, ctrl] of Object.entries(modeControls)) {
-            const elevNode = modes?.[m]?.elevations?.[elevKey]
-            if (elevNode?.['$value']) {
-              if (!elevNode['$value'].blur) elevNode['$value'].blur = {}
-              elevNode['$value'].blur.$type = 'number'
-              elevNode['$value'].blur.$value = { value: ctrl.blur, unit: 'px' }
-
-              if (!elevNode['$value'].spread) elevNode['$value'].spread = {}
-              elevNode['$value'].spread.$type = 'number'
-              elevNode['$value'].spread.$value = { value: ctrl.spread, unit: 'px' }
-
-              if (!elevNode['$value'].opacity) elevNode['$value'].opacity = {}
-              elevNode['$value'].opacity.$type = 'number'
-              elevNode['$value'].opacity.$value = {
+            const elevValue = objectAt(modes, m, 'elevations', elevKey, '$value')
+            if (elevValue) {
+              writeToken(elevValue, 'blur', 'number', { value: ctrl.blur, unit: 'px' })
+              writeToken(elevValue, 'spread', 'number', { value: ctrl.spread, unit: 'px' })
+              writeToken(elevValue, 'opacity', 'number', {
                 value: Math.round(ctrl.opacity * 100),
                 unit: 'percentage',
-              }
-
-              if (!elevNode['$value'].x) elevNode['$value'].x = {}
-              elevNode['$value'].x.$type = 'number'
-              elevNode['$value'].x.$value = { value: ctrl.offsetX, unit: 'px' }
-
-              if (!elevNode['$value'].y) elevNode['$value'].y = {}
-              elevNode['$value'].y.$type = 'number'
-              elevNode['$value'].y.$value = { value: ctrl.offsetY, unit: 'px' }
+              })
+              writeToken(elevValue, 'x', 'number', { value: ctrl.offsetX, unit: 'px' })
+              writeToken(elevValue, 'y', 'number', { value: ctrl.offsetY, unit: 'px' })
             }
           }
 
           // Sync directions (x-direction, y-direction)
           const modeDirections = next.directions[m] || {}
           for (const [elevKey, dir] of Object.entries(modeDirections)) {
-            const elevNode = modes?.[m]?.elevations?.[elevKey]
-            if (elevNode?.['$value']) {
-              if (!elevNode['$value']['x-direction']) elevNode['$value']['x-direction'] = {}
-              elevNode['$value']['x-direction'].$type = 'number'
-              elevNode['$value']['x-direction'].$value = dir.x === 'right' ? 1 : -1
-
-              if (!elevNode['$value']['y-direction']) elevNode['$value']['y-direction'] = {}
-              elevNode['$value']['y-direction'].$type = 'number'
-              elevNode['$value']['y-direction'].$value = dir.y === 'down' ? 1 : -1
+            const elevValue = objectAt(modes, m, 'elevations', elevKey, '$value')
+            if (elevValue) {
+              writeToken(elevValue, 'x-direction', 'number', dir.x === 'right' ? 1 : -1)
+              writeToken(elevValue, 'y-direction', 'number', dir.y === 'down' ? 1 : -1)
             }
           }
         }
@@ -1464,77 +1527,30 @@ class VarsStore {
 
     const [category, ...rest] = parts
     const varsToUpdate: Record<string, string> = {}
-    const tokensRoot: any = this.getTokensRoot()
+    const tokensRoot = this.getTokensRoot()
 
     if (category === 'font' && rest.length >= 2) {
       const [kind, key] = rest
-      // Map singular to plural for font categories
-      const pluralMap: Record<string, string> = {
-        size: 'sizes',
-        sizes: 'sizes',
-        weight: 'weights',
-        weights: 'weights',
-        'letter-spacing': 'letter-spacings',
-        'letter-spacings': 'letter-spacings',
-        'line-height': 'line-heights',
-        'line-heights': 'line-heights',
-        typeface: 'typefaces',
-        typefaces: 'typefaces',
-        cases: 'cases',
-        decorations: 'decorations',
-      }
-      const pluralKind = pluralMap[kind] || kind
+      const pluralKind = FONT_KIND_PLURALS[kind] || kind
       // Read the updated value from state - try plural first, then singular for backwards compatibility
       const tokenValue =
-        tokensRoot?.font?.[pluralKind]?.[key]?.$value || tokensRoot?.font?.[kind]?.[key]?.$value
+        objectAt(tokensRoot, 'font', pluralKind, key)?.$value ||
+        objectAt(tokensRoot, 'font', kind, key)?.$value
       if (tokenValue == null) return
 
       // Update ONLY the direct font token CSS var
       // Do NOT rebuild all typography vars - they will be updated on next full recompute
-      const formatFontValue = (val: any, category: string): string | undefined => {
+      const formatFontValue = (val: JsonValue, category: string): string | undefined => {
         if (category === 'size' || category === 'sizes') {
-          if (
-            val &&
-            typeof val === 'object' &&
-            Object.prototype.hasOwnProperty.call(val, 'value')
-          ) {
-            const num =
-              typeof (val as any).value === 'number'
-                ? (val as any).value
-                : Number((val as any).value)
-            const unit = (val as any).unit || 'px'
-            return Number.isFinite(num) ? `${num}${unit}` : undefined
-          }
+          if (isDimensionObject(val)) return formatDimension(val, 'px')
           const num = typeof val === 'number' ? val : Number(val)
           return Number.isFinite(num) ? `${num}px` : undefined
         } else if (category === 'letter-spacing' || category === 'letter-spacings') {
-          if (
-            val &&
-            typeof val === 'object' &&
-            Object.prototype.hasOwnProperty.call(val, 'value')
-          ) {
-            const num =
-              typeof (val as any).value === 'number'
-                ? (val as any).value
-                : Number((val as any).value)
-            const unit = (val as any).unit || 'rem'
-            return Number.isFinite(num) ? `${num}${unit}` : undefined
-          }
+          if (isDimensionObject(val)) return formatDimension(val, 'rem')
           const num = typeof val === 'number' ? val : Number(val)
           return Number.isFinite(num) ? `${num}rem` : undefined
         } else if (category === 'line-height' || category === 'line-heights') {
-          if (
-            val &&
-            typeof val === 'object' &&
-            Object.prototype.hasOwnProperty.call(val, 'value')
-          ) {
-            const num =
-              typeof (val as any).value === 'number'
-                ? (val as any).value
-                : Number((val as any).value)
-            const unit = (val as any).unit || 'rem'
-            return Number.isFinite(num) ? `${num}${unit}` : undefined
-          }
+          if (isDimensionObject(val)) return formatDimension(val, 'rem')
           return String(val)
         } else if (category === 'weight' || category === 'weights') {
           return String(val)
@@ -1559,31 +1575,17 @@ class VarsStore {
       // via CSS var() references, so we don't need to rebuild them here
     } else if (category === 'size' || category === 'sizes') {
       const [key] = rest
-      const tokenValue = tokensRoot?.sizes?.[key]?.$value
+      const tokenValue = objectAt(tokensRoot, 'sizes', key)?.$value
       if (tokenValue == null) return
 
-      const toPxString = (v: any): string | undefined => {
-        if (v == null) return undefined
-        if (typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) {
-          const val: any = (v as any).value
-          const unit: any = (v as any).unit
-          if (typeof val === 'number') return unit ? `${val}${unit}` : `${val}px`
-          return typeof val === 'string' ? val : undefined
-        }
-        if (typeof v === 'number') return `${v}px`
-        if (typeof v === 'string') {
-          return /^-?\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()}px` : v.trim()
-        }
-        return undefined
-      }
       const px = toPxString(tokenValue)
       if (px) varsToUpdate[tokenSize(key)] = px
     } else if (category === 'opacities' && rest.length >= 1) {
       const [key] = rest
-      const tokenValue = tokensRoot?.opacities?.[key]?.$value
+      const tokenValue = objectAt(tokensRoot, 'opacities', key)?.$value
       if (tokenValue == null) return
 
-      const normalize = (v: any): string | undefined => {
+      const normalize = (v: JsonValue): string | undefined => {
         try {
           const n = typeof v === 'number' ? v : Number(v)
           if (!Number.isFinite(n)) return undefined
@@ -1604,23 +1606,19 @@ class VarsStore {
       const normalizedLevel =
         level === '000' ? '000' : level === '1000' ? '1000' : String(level).padStart(3, '0')
 
-      let tokenValue: any = null
+      let tokenValue: JsonValue | undefined
       let scaleKey: string | null
 
       if (scaleOrFamily.startsWith('scale-')) {
         // Direct scale reference: colors/scale-01/100
         scaleKey = scaleOrFamily
-        tokenValue = tokensRoot?.colors?.[scaleKey]?.[level]?.$value
+        tokenValue = objectAt(tokensRoot, 'colors', scaleKey, level)?.$value
       } else {
         // Alias-based reference: colors/cornflower/100
         // Find the scale that has this alias
-        scaleKey =
-          Object.keys(tokensRoot?.colors || {}).find((key) => {
-            const scale = tokensRoot?.colors?.[key]
-            return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
-          }) || null
+        scaleKey = findScaleByAlias(objectAt(tokensRoot, 'colors'), scaleOrFamily) || null
         if (scaleKey) {
-          tokenValue = tokensRoot?.colors?.[scaleKey]?.[level]?.$value
+          tokenValue = objectAt(tokensRoot, 'colors', scaleKey, level)?.$value
         }
       }
 
@@ -1649,123 +1647,77 @@ class VarsStore {
     if (parts.length === 0) return
 
     // Deep clone tokens to avoid mutation
-    const nextTokens = JSON.parse(JSON.stringify(this.state.tokens)) as JsonLike
-    const tokensRoot: any = (nextTokens as any)?.tokens || nextTokens || {}
+    const nextTokens = cloneJSON(this.state.tokens)
+    const tokensRoot = objectAt(nextTokens, 'tokens') ?? nextTokens
 
     const [category, ...rest] = parts
 
     if (category === 'colors' && rest.length >= 2) {
       const [scaleOrFamily, level] = rest
-      if (!tokensRoot.colors) tokensRoot.colors = {}
+      const colors = ensureObject(tokensRoot, 'colors')
       // Check if it's a scale-XX key or an alias (family name)
       if (scaleOrFamily.startsWith('scale-')) {
         // Direct scale reference: colors/scale-01/100
-        if (!tokensRoot.colors[scaleOrFamily]) tokensRoot.colors[scaleOrFamily] = {}
-        if (!tokensRoot.colors[scaleOrFamily][level]) tokensRoot.colors[scaleOrFamily][level] = {}
-        tokensRoot.colors[scaleOrFamily][level].$value = String(value)
+        ensureObject(ensureObject(colors, scaleOrFamily), level).$value = String(value)
       } else {
         // Alias-based reference: colors/cornflower/100
         // Find the scale that has this alias
-        const scaleKey = Object.keys(tokensRoot.colors || {}).find((key) => {
-          const scale = tokensRoot.colors?.[key]
-          return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
-        })
+        const scaleKey = findScaleByAlias(colors, scaleOrFamily)
         if (scaleKey) {
-          if (!tokensRoot.colors[scaleKey][level]) tokensRoot.colors[scaleKey][level] = {}
-          tokensRoot.colors[scaleKey][level].$value = String(value)
-        } else {
-          // Scale not found, create it (shouldn't happen normally)
+          ensureObject(ensureObject(colors, scaleKey), level).$value = String(value)
         }
       }
     } else if (category === 'sizes' && rest.length >= 1) {
       const [key] = rest
-      if (!tokensRoot.sizes) tokensRoot.sizes = {}
-      if (!tokensRoot.sizes[key]) tokensRoot.sizes[key] = {}
-      const existingSize = tokensRoot.sizes[key]?.$value
-      if (
-        existingSize &&
-        typeof existingSize === 'object' &&
-        Object.prototype.hasOwnProperty.call(existingSize, 'value')
-      ) {
-        tokensRoot.sizes[key].$value = {
+      const sizeToken = ensureObject(ensureObject(tokensRoot, 'sizes'), key)
+      const existingSize = sizeToken.$value
+      if (isDimensionObject(existingSize)) {
+        sizeToken.$value = {
           value: typeof value === 'number' ? value : Number(value),
-          unit: (existingSize as any).unit || 'px',
+          unit: existingSize.unit || 'px',
         }
       } else {
-        tokensRoot.sizes[key].$value = typeof value === 'number' ? value : String(value)
+        sizeToken.$value = typeof value === 'number' ? value : String(value)
       }
     } else if (category === 'opacities' && rest.length >= 1) {
       const [key] = rest
-      if (!tokensRoot.opacities) tokensRoot.opacities = {}
-      if (!tokensRoot.opacities[key]) tokensRoot.opacities[key] = {}
-      tokensRoot.opacities[key].$value = typeof value === 'number' ? value : String(value)
+      ensureObject(ensureObject(tokensRoot, 'opacities'), key).$value =
+        typeof value === 'number' ? value : String(value)
     } else if (category === 'font' && rest.length >= 2) {
       const [kind, key] = rest
-      if (!tokensRoot.font) tokensRoot.font = {}
-      // Map singular to plural for font categories
-      const pluralMap: Record<string, string> = {
-        size: 'sizes',
-        sizes: 'sizes',
-        weight: 'weights',
-        weights: 'weights',
-        'letter-spacing': 'letter-spacings',
-        'letter-spacings': 'letter-spacings',
-        'line-height': 'line-heights',
-        'line-heights': 'line-heights',
-        typeface: 'typefaces',
-        typefaces: 'typefaces',
-        cases: 'cases',
-        decorations: 'decorations',
-      }
-      const pluralKind = pluralMap[kind] || kind
+      const font = ensureObject(tokensRoot, 'font')
+      const pluralKind = FONT_KIND_PLURALS[kind] || kind
       if (
         pluralKind === 'sizes' ||
         pluralKind === 'weights' ||
         pluralKind === 'letter-spacings' ||
         pluralKind === 'line-heights'
       ) {
-        if (!tokensRoot.font[pluralKind]) tokensRoot.font[pluralKind] = {}
-        if (!tokensRoot.font[pluralKind][key]) tokensRoot.font[pluralKind][key] = {}
-        const existing = tokensRoot.font[pluralKind]?.[key]?.$value
-        if (
-          existing &&
-          typeof existing === 'object' &&
-          Object.prototype.hasOwnProperty.call(existing, 'value')
-        ) {
+        const fontToken = ensureObject(ensureObject(font, pluralKind), key)
+        const existing = fontToken.$value
+        if (isDimensionObject(existing)) {
           // Preserve {value, unit} dimension object format for all font token categories that use it
-          const unit = (existing as any).unit || (pluralKind === 'sizes' ? 'px' : 'rem')
-          tokensRoot.font[pluralKind][key].$value = {
+          const unit = existing.unit || (pluralKind === 'sizes' ? 'px' : 'rem')
+          fontToken.$value = {
             value: typeof value === 'number' ? value : Number(value),
             unit,
           }
         } else {
-          tokensRoot.font[pluralKind][key].$value =
-            typeof value === 'number' ? value : String(value)
+          fontToken.$value = typeof value === 'number' ? value : String(value)
         }
       } else if (
         pluralKind === 'typefaces' ||
         pluralKind === 'cases' ||
         pluralKind === 'decorations'
       ) {
-        if (!tokensRoot.font[pluralKind]) tokensRoot.font[pluralKind] = {}
-        tokensRoot.font[pluralKind][key] =
-          typeof value === 'object' ? value : { $value: String(value) }
+        ensureObject(font, pluralKind)[key] = { $value: String(value) }
       }
     } else if (category === 'shadow' && rest.length >= 1) {
       const [key] = rest
-      if (!tokensRoot.shadow) tokensRoot.shadow = {}
-      if (!tokensRoot.shadow[key]) tokensRoot.shadow[key] = {}
-      tokensRoot.shadow[key].$value = String(value)
+      ensureObject(ensureObject(tokensRoot, 'shadow'), key).$value = String(value)
     } else if (category === 'effect' && rest.length >= 1) {
       const [key] = rest
-      if (!tokensRoot.effect) tokensRoot.effect = {}
-      if (!tokensRoot.effect[key]) tokensRoot.effect[key] = {}
-      tokensRoot.effect[key].$value = String(value)
-    }
-
-    // Ensure tokens structure exists
-    if (!(nextTokens as any).tokens) {
-      ;(nextTokens as any).tokens = tokensRoot
+      ensureObject(ensureObject(tokensRoot, 'effect'), key).$value = String(value)
     }
 
     // Sort font token objects to maintain consistent order
@@ -1785,16 +1737,13 @@ class VarsStore {
       if (category === 'colors' && scaleOrFamily.startsWith('scale-')) {
         scaleKey = scaleOrFamily
         // Find the alias for this scale
-        const scale = tokensRoot.colors?.[scaleOrFamily]
-        if (scale && typeof scale === 'object' && scale.alias) {
-          family = scale.alias
+        const alias = objectAt(tokensRoot, 'colors', scaleOrFamily)?.alias
+        if (typeof alias === 'string' && alias) {
+          family = alias
         }
       } else {
         // It's an alias - find the scale key
-        const foundScaleKey = Object.keys(tokensRoot.colors || {}).find((key) => {
-          const scale = tokensRoot.colors?.[key]
-          return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
-        })
+        const foundScaleKey = findScaleByAlias(objectAt(tokensRoot, 'colors'), scaleOrFamily)
         if (foundScaleKey) {
           scaleKey = foundScaleKey
         }
@@ -1844,9 +1793,9 @@ class VarsStore {
     sessionStorage.removeItem('randomizer_diffs')
     sessionStorage.removeItem('randomizer_ratios')
 
-    let nextTokensRaw: any = tokensImport
-    let nextThemeRaw: any = themeImport
-    let nextUikitRaw: any = this.pristineUikit
+    let nextTokensRaw: JsonValue = tokensImport
+    let nextThemeRaw: JsonValue = themeImport
+    let nextUikitRaw: JsonValue = this.pristineUikit
 
     if (toOriginal) {
       // Reset to app defaults — clear ALL localStorage keys (imported + edited)
@@ -1863,11 +1812,11 @@ class VarsStore {
       // Reset to imported state — read imported keys, then clear edited keys
       if (this.lsAvailable) {
         const t = localStorage.getItem(STORAGE_KEYS.importedTokens)
-        if (t) nextTokensRaw = JSON.parse(t)
+        if (t) nextTokensRaw = JSON.parse(t) as JsonValue
         const b = localStorage.getItem(STORAGE_KEYS.importedBrand)
-        if (b) nextThemeRaw = JSON.parse(b)
+        if (b) nextThemeRaw = JSON.parse(b) as JsonValue
         const u = localStorage.getItem(STORAGE_KEYS.importedUikit)
-        if (u) nextUikitRaw = JSON.parse(u)
+        if (u) nextUikitRaw = JSON.parse(u) as JsonValue
 
         // Clear edited keys so next reload picks up the imported snapshot
         localStorage.removeItem(STORAGE_KEYS.editedTokens)
@@ -1878,12 +1827,11 @@ class VarsStore {
 
     // Reset state from deep-cloned state
     // This ensures we have fresh objects that haven't been mutated in-memory
-    const tokens = JSON.parse(JSON.stringify(nextTokensRaw))
-    const sortedTokens = sortFontTokenObjects(tokens as any)
-    const normalizedTheme = JSON.parse(
-      JSON.stringify(nextThemeRaw?.brand ? nextThemeRaw : { brand: nextThemeRaw }),
+    const sortedTokens = sortFontTokenObjects(objectAt(cloneJSON(nextTokensRaw)) ?? {})
+    const normalizedTheme: JsonObject = cloneJSON(
+      isJsonObject(nextThemeRaw) && nextThemeRaw.brand ? nextThemeRaw : { brand: nextThemeRaw },
     )
-    const uikit = JSON.parse(JSON.stringify(nextUikitRaw))
+    const uikit = objectAt(cloneJSON(nextUikitRaw)) ?? {}
 
     // Reset localStorage to original values
     if (this.lsAvailable) {
@@ -1901,13 +1849,13 @@ class VarsStore {
     }
 
     // Initialize elevation state (this will create elevation tokens in sortedTokens)
-    const elevation = this.initElevationState(normalizedTheme as any, sortedTokens)
+    const elevation = this.initElevationState(normalizedTheme, sortedTokens)
 
     // Reset state
     this.state = {
       tokens: sortedTokens,
-      theme: normalizedTheme as any,
-      uikit: uikit as any,
+      theme: normalizedTheme,
+      uikit,
       palettes: defaultPaletteStore(),
       elevation,
       version: (this.state?.version || 0) + 1,
@@ -1944,12 +1892,11 @@ class VarsStore {
     // Dispatch palettePrimaryLevelChanged events for all palettes in both modes
     // This ensures all PaletteGrid components re-read primary levels from theme JSON
     // Get palette keys from the reset state
-    const root: any = normalizedTheme?.brand ? normalizedTheme.brand : normalizedTheme
-    const modes = root?.modes || root
+    const modes = brandModes(normalizedTheme)
     const allPaletteKeys = new Set<string>()
 
     for (const modeKey of ['light', 'dark']) {
-      const palettes = modes?.[modeKey]?.palettes || {}
+      const palettes = objectAt(modes, modeKey, 'palettes') ?? {}
       Object.keys(palettes).forEach((key) => {
         if (key !== 'core' && key !== 'core-colors') {
           allPaletteKeys.add(key)
@@ -1976,8 +1923,8 @@ class VarsStore {
   }
 
   private initElevationState(
-    theme: any,
-    tokens?: any,
+    theme: JsonObject,
+    tokens?: JsonObject,
     forceRebuildFromTheme = false,
   ): ElevationState {
     // Always build from theme JSON — CSS var values persist via the delta system.
@@ -2001,52 +1948,30 @@ class VarsStore {
 
     {
       // Build defaults from theme for both modes
-      const brand: any = (theme as any)?.brand || (theme as any)
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = brand?.modes || brand
-      const toNumeric = (ref?: any): number => {
-        // Handle new structure: { $value: { value: number, unit: "px" }, $type: "number" }
-        if (ref && typeof ref === 'object' && '$value' in ref) {
-          const val = ref.$value
-          if (val && typeof val === 'object' && 'value' in val) {
-            return typeof val.value === 'number' ? val.value : Number(val.value) || 0
-          }
-          // Fallback: try to parse as number directly
-          if (typeof val === 'number') return val
-          if (typeof val === 'string') {
-            const num = Number(val)
-            return Number.isFinite(num) ? num : 0
-          }
-        }
-        // Handle old structure: direct number or string
-        if (typeof ref === 'number') return ref
-        if (typeof ref === 'string') {
-          const num = Number(ref)
-          return Number.isFinite(num) ? num : 0
-        }
-        return 0
-      }
+      const modes = brandModes(theme)
+      const toNumeric = elevationNumber
 
       // Initialize controls for both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
-        const modeElevations: any = modes?.[mode]?.elevations || {}
+        const modeElevations = objectAt(modes, mode, 'elevations') ?? {}
         controls[mode] = {}
         for (let i = 0; i <= 4; i++) {
-          const node: any = modeElevations[`elevation-${i}`]?.['$value'] || {}
-          const blurRaw = node?.blur
-          const spreadRaw = node?.spread
-          const xRaw = node?.x
-          const yRaw = node?.y
+          const node = objectAt(modeElevations, `elevation-${i}`, '$value') ?? {}
+          const blurRaw = node.blur
+          const spreadRaw = node.spread
+          const xRaw = node.x
+          const yRaw = node.y
           const blur = toNumeric(blurRaw)
           const spread = toNumeric(spreadRaw)
           const offsetX = toNumeric(xRaw)
           const offsetY = toNumeric(yRaw)
-          const opacityRaw = node?.opacity
+          const opacityRaw = node.opacity
           // Parse opacity: brand JSON stores as percentage { value: 84, unit: 'percentage' } or 0-1 number
           let opacityNorm = 0.84 // sensible default
-          if (opacityRaw && typeof opacityRaw === 'object' && '$value' in opacityRaw) {
+          if (isJsonObject(opacityRaw) && '$value' in opacityRaw) {
             const ov = opacityRaw.$value
-            if (ov && typeof ov === 'object' && 'value' in ov) {
+            if (isJsonObject(ov) && 'value' in ov) {
               const raw = typeof ov.value === 'number' ? ov.value : Number(ov.value)
               opacityNorm = ov.unit === 'percentage' ? raw / 100 : raw
             } else if (typeof ov === 'number') {
@@ -2065,7 +1990,9 @@ class VarsStore {
         }
       }
 
-      const parsePaletteSelection = (s?: string): { paletteKey: string; level: string } | null => {
+      const parsePaletteSelection = (
+        s: JsonValue | undefined,
+      ): { paletteKey: string; level: string } | null => {
         if (!s) return null
         // Only parse if we have tokens available
         const tokensToUse = tokens || this.state?.tokens
@@ -2091,13 +2018,10 @@ class VarsStore {
             // If level is 'default', try to resolve it from the theme
             if (level === 'default' || !level) {
               try {
-                // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-                const brandRoot = (theme as any)?.brand || theme
-                const modes = brandRoot?.modes || brandRoot
-                const defaultRef = modes?.light?.palettes?.[paletteKey]?.default
+                const defaultRef = objectAt(modes, 'light', 'palettes', paletteKey)?.default
                 if (defaultRef) {
-                  let defaultValue: any
-                  if (typeof defaultRef === 'object' && defaultRef.$value) {
+                  let defaultValue: JsonValue | undefined
+                  if (isJsonObject(defaultRef) && defaultRef.$value) {
                     defaultValue = defaultRef.$value
                   } else if (typeof defaultRef === 'string') {
                     defaultValue = defaultRef
@@ -2138,10 +2062,13 @@ class VarsStore {
             if (level === 'primary') {
               // Try to get primary level from palette
               try {
-                // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-                const brandRoot = (theme as any)?.brand || theme
-                const modes = brandRoot?.modes || brandRoot
-                const primaryLevel = modes?.light?.palettes?.[paletteKey]?.['primary-level']?.$value
+                const primaryLevel = objectAt(
+                  modes,
+                  'light',
+                  'palettes',
+                  paletteKey,
+                  'primary-level',
+                )?.$value
                 if (typeof primaryLevel === 'string') {
                   level = primaryLevel
                 } else {
@@ -2158,9 +2085,11 @@ class VarsStore {
         return null
       }
       // Get light mode elevations for shadow color control and palette selections (these are mode-independent settings)
-      const lightElevations: any = modes?.light?.elevations || {}
-      const elev1: any =
-        lightElevations?.['elevation-1']?.['$value'] || lightElevations?.['elevation-1'] || {}
+      const lightElevations = objectAt(modes, 'light', 'elevations') ?? {}
+      const elev1 =
+        objectAt(lightElevations, 'elevation-1', '$value') ??
+        objectAt(lightElevations, 'elevation-1') ??
+        {}
       shadowColorControl = { colorToken: '', alphaToken: '' }
 
       // Initialize palette selections and color tokens from brand.json for each elevation, per mode
@@ -2170,11 +2099,12 @@ class VarsStore {
       > = { light: {}, dark: {} }
       const tokensToUse = tokens || this.state?.tokens
       for (const m of ['light', 'dark'] as const) {
-        const modeElevations: any = modes?.[m]?.elevations || {}
+        const modeElevations = objectAt(modes, m, 'elevations') ?? {}
         for (let i = 0; i <= 4; i++) {
           const key = `elevation-${i}`
-          const elev: any = modeElevations?.[key]?.['$value'] || modeElevations?.[key] || {}
-          const colorRef = elev?.color?.['$value'] ?? elev?.color
+          const elev =
+            objectAt(modeElevations, key, '$value') ?? objectAt(modeElevations, key) ?? {}
+          const colorRef = objectAt(elev, 'color')?.$value ?? elev.color
 
           const paletteSel = parsePaletteSelection(colorRef)
           if (paletteSel) {
@@ -2193,34 +2123,37 @@ class VarsStore {
         }
       }
 
-      const baseX = elev1?.['x-direction'] !== undefined ? toNumeric(elev1['x-direction']) : 1
-      const baseY = elev1?.['y-direction'] !== undefined ? toNumeric(elev1['y-direction']) : 1
+      const baseX = elev1['x-direction'] !== undefined ? toNumeric(elev1['x-direction']) : 1
+      const baseY = elev1['y-direction'] !== undefined ? toNumeric(elev1['y-direction']) : 1
       baseXDirection = baseX >= 0 ? 'right' : 'left'
       baseYDirection = baseY >= 0 ? 'down' : 'up'
 
       // Initialize directions per mode from theme
       for (const mode of ['light', 'dark'] as const) {
-        const modeElevations: any = modes?.[mode]?.elevations || {}
+        const modeElevations = objectAt(modes, mode, 'elevations') ?? {}
         const modeElev1Node =
-          modeElevations?.['elevation-1']?.['$value'] || modeElevations?.['elevation-1'] || {}
+          objectAt(modeElevations, 'elevation-1', '$value') ??
+          objectAt(modeElevations, 'elevation-1') ??
+          {}
         const modeBaseX =
-          modeElev1Node?.['x-direction'] !== undefined
+          modeElev1Node['x-direction'] !== undefined
             ? toNumeric(modeElev1Node['x-direction'])
             : baseX
         const modeBaseY =
-          modeElev1Node?.['y-direction'] !== undefined
+          modeElev1Node['y-direction'] !== undefined
             ? toNumeric(modeElev1Node['y-direction'])
             : baseY
 
         directions[mode] = {}
         for (let i = 1; i <= 4; i += 1) {
           const elevKey = `elevation-${i}`
-          const elevNode = modeElevations[elevKey]?.['$value'] || modeElevations[elevKey] || {}
+          const elevNode =
+            objectAt(modeElevations, elevKey, '$value') ?? objectAt(modeElevations, elevKey) ?? {}
 
           const xVal =
-            elevNode?.['x-direction'] !== undefined ? toNumeric(elevNode['x-direction']) : modeBaseX
+            elevNode['x-direction'] !== undefined ? toNumeric(elevNode['x-direction']) : modeBaseX
           const yVal =
-            elevNode?.['y-direction'] !== undefined ? toNumeric(elevNode['y-direction']) : modeBaseY
+            elevNode['y-direction'] !== undefined ? toNumeric(elevNode['y-direction']) : modeBaseY
 
           directions[mode][elevKey] = {
             x: xVal >= 0 ? 'right' : 'left',
@@ -2296,55 +2229,8 @@ class VarsStore {
     if (finalState.offsetXTokens) Object.assign(offsetXTokens, finalState.offsetXTokens)
     if (finalState.offsetYTokens) Object.assign(offsetYTokens, finalState.offsetYTokens)
 
-    // Get or create tokens structure
-    if (!tokens) tokens = {}
-    if (!(tokens as any).tokens) (tokens as any).tokens = {}
-
-    // Ensure size tokens structure exists (use plural 'sizes' to match updateToken)
-    if (!(tokens as any).tokens.sizes) (tokens as any).tokens.sizes = {}
-    const sizeTokens = (tokens as any).tokens.sizes
-
-    // Use controls from finalState
-    const finalControls = finalState.controls || {}
-    const baseCtrl = (finalControls as Record<string, any>)['elevation-0']
-
-    for (let i = 0; i <= 4; i++) {
-      const k = `elevation-${i}`
-      const ctrl = (finalControls as Record<string, any>)[k] || baseCtrl
-
-      // Set token references for elevation state tracking
-      const blurTokenName = `size/elevation-${i}-blur`
-      const spreadTokenName = `size/elevation-${i}-spread`
-      const offsetXTokenName = `size/elevation-${i}-offset-x`
-      const offsetYTokenName = `size/elevation-${i}-offset-y`
-
-      if (!blurTokens[k]) blurTokens[k] = blurTokenName
-      if (!spreadTokens[k]) spreadTokens[k] = spreadTokenName
-      if (!offsetXTokens[k]) offsetXTokens[k] = offsetXTokenName
-      if (!offsetYTokens[k]) offsetYTokens[k] = offsetYTokenName
-
-      // Create elevation tokens in the tokens structure if they don't exist
-      // These tokens are needed for CSS variable generation (referenced as --recursica_tokens_size_elevation_X-blur, etc.)
-      if (ctrl) {
-        const blurKey = `elevation-${i}-blur`
-        const spreadKey = `elevation-${i}-spread`
-        const offsetXKey = `elevation-${i}-offset-x`
-        const offsetYKey = `elevation-${i}-offset-y`
-
-        if (!sizeTokens[blurKey]) {
-          sizeTokens[blurKey] = { $type: 'number', $value: ctrl.blur || 0 }
-        }
-        if (!sizeTokens[spreadKey]) {
-          sizeTokens[spreadKey] = { $type: 'number', $value: ctrl.spread || 0 }
-        }
-        if (!sizeTokens[offsetXKey]) {
-          sizeTokens[offsetXKey] = { $type: 'number', $value: ctrl.offsetX || 0 }
-        }
-        if (!sizeTokens[offsetYKey]) {
-          sizeTokens[offsetYKey] = { $type: 'number', $value: ctrl.offsetY || 0 }
-        }
-      }
-    }
+    // Ensure the size tokens group exists (plural 'sizes', to match updateToken)
+    if (tokens) ensureObject(ensureObject(tokens, 'tokens'), 'sizes')
 
     return { ...finalState, blurTokens, spreadTokens, offsetXTokens, offsetYTokens }
   }
@@ -2437,13 +2323,13 @@ class VarsStore {
 
     try {
       // Tokens: expose size tokens as CSS vars under --recursica_tokens_sizes_<key>
-      const tokensRoot: any = this.getTokensRoot()
+      const tokensRoot = this.getTokensRoot()
 
       // Elevation tokens should NOT be in tokens - they belong in brand.json
       // CSS variables for elevations are generated directly from brand.json elevations
 
       // Use sizes (plural) - the store now uses plural consistently
-      const sizesRoot: any = tokensRoot?.sizes || {}
+      const sizesRoot = objectAt(tokensRoot, 'sizes') ?? {}
 
       if (
         sizesRoot &&
@@ -2452,26 +2338,11 @@ class VarsStore {
         Object.keys(sizesRoot).length > 0
       ) {
         const vars: Record<string, string> = {}
-        const toPxString = (v: any): string | undefined => {
-          if (v == null) return undefined
-          if (typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) {
-            const val: any = (v as any).value
-            const unit: any = (v as any).unit
-            if (typeof val === 'number') return unit ? `${val}${unit}` : `${val}px`
-            return typeof val === 'string' ? val : undefined
-          }
-          if (typeof v === 'number') return `${v}px`
-          if (typeof v === 'string') {
-            // if numeric string, append px; else assume it already has a unit
-            return /^-?\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()}px` : v.trim()
-          }
-          return undefined
-        }
         const elevationTokensFound: string[] = []
         Object.keys(sizesRoot).forEach((short) => {
           if (short.startsWith('$')) return
           const sizeObj = sizesRoot[short]
-          if (!sizeObj || typeof sizeObj !== 'object') return
+          if (!isJsonObject(sizeObj)) return
           const val = sizeObj.$value
           const px = toPxString(val)
           if (typeof px === 'string' && px) {
@@ -2489,7 +2360,7 @@ class VarsStore {
       // CSS variables for elevations are generated directly from brand.json elevations
 
       // Use opacities (plural) - the store now uses plural consistently
-      const finalOpacityRoot: any = tokensRoot?.opacities || {}
+      const finalOpacityRoot = objectAt(tokensRoot, 'opacities') ?? {}
 
       if (
         !finalOpacityRoot ||
@@ -2500,14 +2371,10 @@ class VarsStore {
         // Skip if opacityRoot is not a valid object or is empty
       } else {
         const vars: Record<string, string> = {}
-        const normalize = (v: any): string | undefined => {
+        const normalize = (v: JsonValue | undefined): string | undefined => {
           try {
-            const n =
-              typeof v === 'number'
-                ? v
-                : typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
-                  ? Number((v as any).value)
-                  : Number(v)
+            if (v === null) return undefined
+            const n = typeof v === 'number' ? v : isDimensionObject(v) ? Number(v.value) : Number(v)
             if (!Number.isFinite(n)) return undefined
             const val = n <= 1 ? n : n / 100
             return String(Math.max(0, Math.min(1, val)))
@@ -2518,7 +2385,7 @@ class VarsStore {
         Object.keys(finalOpacityRoot).forEach((short) => {
           if (short.startsWith('$')) return
           const opacityObj = finalOpacityRoot[short]
-          if (!opacityObj || typeof opacityObj !== 'object') return
+          if (!isJsonObject(opacityObj)) return
           const v = opacityObj.$value
           const norm = normalize(v)
           if (typeof norm === 'string') {
@@ -2529,7 +2396,7 @@ class VarsStore {
       }
       // Tokens: expose color tokens as CSS vars under --recursica_tokens_colors_<scale>_<level>
       // New structure: tokens.colors.scale-XX.XXX with alias property
-      const colorsRoot: any = tokensRoot?.colors
+      const colorsRoot = objectAt(tokensRoot, 'colors')
       const colorVars: Record<string, string> = {}
       const processedKeys = new Set<string>()
 
@@ -2538,13 +2405,13 @@ class VarsStore {
         Object.keys(colorsRoot).forEach((scaleKey) => {
           if (!scaleKey || typeof scaleKey !== 'string' || !scaleKey.startsWith('scale-')) return
           const scale = colorsRoot[scaleKey]
-          if (!scale || typeof scale !== 'object' || Array.isArray(scale)) return
+          if (!isJsonObject(scale)) return
 
           const alias = scale.alias // Get the alias (e.g., "cornflower", "gray")
 
           // Emit family-name CSS var for the display name
           if (typeof alias === 'string' && alias) {
-            const extName = scale.$extensions?.['com.recursica.friendlyName']
+            const extName = objectAt(scale, '$extensions')?.['com.recursica.friendlyName']
             const displayName =
               typeof extName === 'string' && extName
                 ? extName
@@ -2559,7 +2426,7 @@ class VarsStore {
             if (!/^(\d{2,4}|000|050)$/.test(lvl)) return
 
             const levelObj = scale[lvl]
-            if (!levelObj || typeof levelObj !== 'object') return
+            if (!isJsonObject(levelObj)) return
 
             // Preserve 000 and 1000 as-is, pad others to 3 digits
             const normalizedLevel =
@@ -2580,16 +2447,16 @@ class VarsStore {
 
       Object.assign(allVars, colorVars)
       // Tokens: expose font cases and decorations as CSS vars under --recursica_tokens_font_cases_<key> and --recursica_tokens_font_decorations_<key>
-      const fontRoot: any = tokensRoot?.font || {}
+      const fontRoot = objectAt(tokensRoot, 'font') ?? {}
 
       // Generate font cases CSS variables
-      const casesRoot: any = fontRoot?.cases || {}
+      const casesRoot = objectAt(fontRoot, 'cases') ?? {}
       if (casesRoot && typeof casesRoot === 'object' && !Array.isArray(casesRoot)) {
         const vars: Record<string, string> = {}
         Object.keys(casesRoot).forEach((caseKey) => {
           if (caseKey.startsWith('$')) return
           const caseObj = casesRoot[caseKey]
-          if (!caseObj || typeof caseObj !== 'object') return
+          if (!isJsonObject(caseObj)) return
           const val = caseObj.$value
           if (typeof val === 'string') {
             vars[tokenFont('cases', caseKey)] = val
@@ -2605,7 +2472,7 @@ class VarsStore {
       }
 
       // Generate font decorations CSS variables
-      const decorationsRoot: any = fontRoot?.decorations || {}
+      const decorationsRoot = objectAt(fontRoot, 'decorations') ?? {}
       if (
         decorationsRoot &&
         typeof decorationsRoot === 'object' &&
@@ -2615,7 +2482,7 @@ class VarsStore {
         Object.keys(decorationsRoot).forEach((decorationKey) => {
           if (decorationKey.startsWith('$')) return
           const decorationObj = decorationsRoot[decorationKey]
-          if (!decorationObj || typeof decorationObj !== 'object') return
+          if (!isJsonObject(decorationObj)) return
           const val = decorationObj.$value
           // `decorations.none` carries the real keyword `none` (text-decoration: none is a
           // meaningful declaration), so it is emitted like any other value. A null here would
@@ -2631,10 +2498,10 @@ class VarsStore {
       const fontVars: Record<string, string> = {}
 
       // Read font typefaces exclusively from recursica_fonts local storage
-      let storedFonts: any[] = []
+      let storedFonts: FontEntry[] | undefined = []
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem('recursica_fonts')
-        if (raw) storedFonts = JSON.parse(raw)
+        if (raw) storedFonts = parseStoredFonts(raw)
       }
 
       // Font typefaces (e.g., --recursica_tokens_font_typefaces_primary)
@@ -2693,9 +2560,9 @@ class VarsStore {
         // No recursica_fonts in localStorage (fresh load / cache cleared):
         // Emit brand.fonts CSS vars by resolving each brand.fonts.{level} alias
         // through the token store → tokens.font.typefaces.{slug}.$value
-        const brandRoot: any = (this.state.theme as any)?.brand || this.state.theme
-        const brandFonts: any = brandRoot?.fonts || {}
-        const typefaces: any = tokensRoot?.font?.typefaces || {}
+        const brandRoot = objectAt(this.state.theme, 'brand') ?? this.state.theme
+        const brandFonts = objectAt(brandRoot, 'fonts') ?? {}
+        const typefaces = objectAt(tokensRoot, 'font', 'typefaces') ?? {}
         const ORDER_LEVELS = [
           'primary',
           'secondary',
@@ -2707,7 +2574,7 @@ class VarsStore {
           'octonary',
         ]
         ORDER_LEVELS.forEach((level) => {
-          const brandFontEntry = brandFonts[level]
+          const brandFontEntry = objectAt(brandFonts, level)
           if (!brandFontEntry?.$value) return
           // Resolve alias: {tokens.font.typefaces.lexend} → slug → token entry
           const aliasMatch = String(brandFontEntry.$value).match(
@@ -2715,7 +2582,7 @@ class VarsStore {
           )
           if (!aliasMatch) return
           const slug = aliasMatch[1]
-          const typefaceEntry = typefaces[slug]
+          const typefaceEntry = objectAt(typefaces, slug)
           if (!typefaceEntry) return
           const raw = typefaceEntry.$value
           let family = ''
@@ -2742,12 +2609,12 @@ class VarsStore {
       }
 
       // Font weights (e.g., --recursica_tokens_font_weights_regular)
-      const weights: any = fontRoot?.weights || fontRoot?.weight || {}
+      const weights = objectAt(fontRoot, 'weights') ?? objectAt(fontRoot, 'weight') ?? {}
       if (weights && typeof weights === 'object') {
         Object.keys(weights).forEach((key) => {
           if (key.startsWith('$')) return
           const rec = weights[key]
-          const val = rec?.$value !== undefined ? rec.$value : rec
+          const val = isJsonObject(rec) && rec.$value !== undefined ? rec.$value : rec
           if (val !== undefined && val !== null) {
             fontVars[tokenFont('weights', key)] = String(val)
           }
@@ -2755,25 +2622,16 @@ class VarsStore {
       }
 
       // Font sizes (e.g., --recursica_tokens_font_sizes_md)
-      const sizes: any = fontRoot?.sizes || fontRoot?.size || {}
+      const sizes = objectAt(fontRoot, 'sizes') ?? objectAt(fontRoot, 'size') ?? {}
       if (sizes && typeof sizes === 'object') {
         Object.keys(sizes).forEach((key) => {
           if (key.startsWith('$')) return
-          const rec = sizes[key]
-          const val = rec?.$value
+          const val = objectAt(sizes, key)?.$value
           if (val !== undefined && val !== null) {
             // Handle {value, unit} dimension objects (DTCG format)
-            if (
-              val &&
-              typeof val === 'object' &&
-              Object.prototype.hasOwnProperty.call(val, 'value')
-            ) {
-              const num =
-                typeof (val as any).value === 'number'
-                  ? (val as any).value
-                  : Number((val as any).value)
-              const unit = (val as any).unit || 'px'
-              if (Number.isFinite(num)) fontVars[tokenFont('sizes', key)] = `${num}${unit}`
+            if (isDimensionObject(val)) {
+              const formatted = formatDimension(val, 'px')
+              if (formatted) fontVars[tokenFont('sizes', key)] = formatted
             } else {
               const num = typeof val === 'number' ? val : Number(val)
               if (Number.isFinite(num)) {
@@ -2787,26 +2645,16 @@ class VarsStore {
       }
 
       // Font letter-spacings (e.g., --recursica_tokens_font_letter-spacings_default)
-      const letterSpacings: any =
-        fontRoot?.['letter-spacings'] || fontRoot?.['letter-spacing'] || {}
+      const letterSpacings =
+        objectAt(fontRoot, 'letter-spacings') ?? objectAt(fontRoot, 'letter-spacing') ?? {}
       if (letterSpacings && typeof letterSpacings === 'object') {
         Object.keys(letterSpacings).forEach((key) => {
           if (key.startsWith('$')) return
-          const rec = letterSpacings[key]
-          const val = rec?.$value
+          const val = objectAt(letterSpacings, key)?.$value
           if (val !== undefined && val !== null) {
-            if (
-              val &&
-              typeof val === 'object' &&
-              Object.prototype.hasOwnProperty.call(val, 'value')
-            ) {
-              const num =
-                typeof (val as any).value === 'number'
-                  ? (val as any).value
-                  : Number((val as any).value)
-              const unit = (val as any).unit || 'rem'
-              if (Number.isFinite(num))
-                fontVars[tokenFont('letter-spacings', key)] = `${num}${unit}`
+            if (isDimensionObject(val)) {
+              const formatted = formatDimension(val, 'rem')
+              if (formatted) fontVars[tokenFont('letter-spacings', key)] = formatted
             } else {
               const num = typeof val === 'number' ? val : Number(val)
               if (Number.isFinite(num)) {
@@ -2820,24 +2668,16 @@ class VarsStore {
       }
 
       // Font line-heights (e.g., --recursica_tokens_font_line-heights_normal)
-      const lineHeights: any = fontRoot?.['line-heights'] || fontRoot?.['line-height'] || {}
+      const lineHeights =
+        objectAt(fontRoot, 'line-heights') ?? objectAt(fontRoot, 'line-height') ?? {}
       if (lineHeights && typeof lineHeights === 'object') {
         Object.keys(lineHeights).forEach((key) => {
           if (key.startsWith('$')) return
-          const rec = lineHeights[key]
-          const val = rec?.$value
+          const val = objectAt(lineHeights, key)?.$value
           if (val !== undefined && val !== null) {
-            if (
-              val &&
-              typeof val === 'object' &&
-              Object.prototype.hasOwnProperty.call(val, 'value')
-            ) {
-              const num =
-                typeof (val as any).value === 'number'
-                  ? (val as any).value
-                  : Number((val as any).value)
-              const unit = (val as any).unit || 'rem'
-              if (Number.isFinite(num)) fontVars[tokenFont('line-heights', key)] = `${num}${unit}`
+            if (isDimensionObject(val)) {
+              const formatted = formatDimension(val, 'rem')
+              if (formatted) fontVars[tokenFont('line-heights', key)] = formatted
             } else {
               fontVars[tokenFont('line-heights', key)] = String(val)
             }
@@ -2846,12 +2686,11 @@ class VarsStore {
       }
 
       // Font styles (e.g., --recursica_tokens_font_styles_normal)
-      const styles: any = fontRoot?.styles || fontRoot?.style || {}
+      const styles = objectAt(fontRoot, 'styles') ?? objectAt(fontRoot, 'style') ?? {}
       if (styles && typeof styles === 'object') {
         Object.keys(styles).forEach((key) => {
           if (key.startsWith('$')) return
-          const rec = styles[key]
-          const val = rec?.$value
+          const val = objectAt(styles, key)?.$value
           if (typeof val === 'string' && val.trim()) {
             fontVars[tokenFont('styles', key)] = val.trim()
           }
@@ -2861,11 +2700,8 @@ class VarsStore {
       Object.assign(allVars, fontVars)
       // Core palette colors (black/white/alert/warning/success/interactive) - read directly from theme JSON
       // Generate for both light and dark modes
-      const root: any = (this.state.theme as any)?.brand
-        ? (this.state.theme as any).brand
-        : this.state.theme
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
+      const modes = brandModes(this.state.theme)
 
       const normalizeLevel = (lvl?: string): string | undefined => {
         if (!lvl) return undefined
@@ -2893,10 +2729,10 @@ class VarsStore {
       // Process both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
         // Get core-colors object - it may have $value wrapper or be direct
-        const coreColorsObj: any =
-          modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core
+        const modePalettes = objectAt(modes, mode, 'palettes')
+        const coreColorsObj = modePalettes?.['core-colors'] || modePalettes?.core
         // Extract the actual colors object (handle both $value wrapper and direct structure)
-        const core: any = coreColorsObj?.$value || coreColorsObj || {}
+        const core = objectAt(unwrapValue(coreColorsObj)) ?? {}
 
         // Map core color names to CSS variable names
         // Use --recursica_brand_modes_ format to match palettes.ts resolver
@@ -2922,7 +2758,7 @@ class VarsStore {
         const colors: Record<string, string> = {}
 
         // Helper function to resolve a token reference using centralized parser
-        const resolveTokenRef = (value: any): string | null => {
+        const resolveTokenRef = (value: JsonValue | undefined): string | null => {
           const context: TokenReferenceContext = {
             currentMode: mode,
             tokenIndex: buildTokenIndex(this.state.tokens),
@@ -2934,27 +2770,17 @@ class VarsStore {
         // Process each core color
         Object.entries(coreColorMap).forEach(([colorName, cssVar]) => {
           // Get the value from theme JSON - core should now be the direct colors object
-          const coreValue: any = core[colorName]
+          const coreValue = core[colorName]
           let tokenRef: string | null = null
 
           // Special handling for interactive (nested structure)
-          if (
-            colorName === 'interactive' &&
-            coreValue &&
-            typeof coreValue === 'object' &&
-            !coreValue.$value
-          ) {
+          if (colorName === 'interactive' && isJsonObject(coreValue) && !coreValue.$value) {
             // Handle flat structure: interactive.tone, interactive.on-tone
             const tone =
-              coreValue.tone?.$value ||
-              coreValue.tone ||
-              coreValue.default?.tone?.$value ||
-              coreValue.default?.tone
+              unwrapValue(coreValue.tone) || unwrapValue(objectAt(coreValue, 'default')?.tone)
             const onTone =
-              coreValue['on-tone']?.$value ||
-              coreValue['on-tone'] ||
-              coreValue.default?.['on-tone']?.$value ||
-              coreValue.default?.['on-tone']
+              unwrapValue(coreValue['on-tone']) ||
+              unwrapValue(objectAt(coreValue, 'default')?.['on-tone'])
 
             // Main interactive var (backward compatibility) maps to tone
             if (tone) {
@@ -2976,11 +2802,11 @@ class VarsStore {
                   onToneRef
               }
             }
-          } else if (coreValue && typeof coreValue === 'object' && !coreValue.$value) {
+          } else if (isJsonObject(coreValue) && !coreValue.$value) {
             // Handle new structure: each core color has tone, on-tone, and interactive
-            const tone = coreValue.tone?.$value || coreValue.tone
-            const onTone = coreValue['on-tone']?.$value || coreValue['on-tone']
-            const interactive = coreValue.interactive?.$value || coreValue.interactive
+            const tone = unwrapValue(coreValue.tone)
+            const onTone = unwrapValue(coreValue['on-tone'])
+            const interactive = unwrapValue(coreValue.interactive)
 
             // Main tone var (backward compatibility)
             if (tone) {
@@ -3115,13 +2941,13 @@ class VarsStore {
       Object.assign(allVars, typeVars)
 
       // Re-apply recursica_fonts font stacks AFTER typography merge, keyed by SLUG (not font.id).
-      let fontsForOverride: any[] = []
+      let fontsForOverride: FontEntry[] | undefined = []
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem('recursica_fonts')
-        if (raw) fontsForOverride = JSON.parse(raw)
+        if (raw) fontsForOverride = parseStoredFonts(raw)
       }
       if (Array.isArray(fontsForOverride) && fontsForOverride.length > 0) {
-        fontsForOverride.forEach((font: any) => {
+        fontsForOverride.forEach((font) => {
           if (font.id && font.family) {
             let cleanFamily = font.family.trim().replace(/^["']|["']$/g, '')
             if (cleanFamily.includes(',')) cleanFamily = cleanFamily.split(',')[0].trim()
@@ -3158,8 +2984,8 @@ class VarsStore {
       const actualFamiliesToLoad: string[] = []
       const raw =
         typeof localStorage !== 'undefined' ? localStorage.getItem('recursica_fonts') : null
-      const storedForLoad: any[] = raw ? JSON.parse(raw) : []
-      storedForLoad.forEach((font: any) => {
+      const storedForLoad = (raw ? parseStoredFonts(raw) : undefined) ?? []
+      storedForLoad.forEach((font) => {
         if (font.family) {
           const clean = font.family
             .trim()
@@ -3197,25 +3023,7 @@ class VarsStore {
       }
 
       for (const mode of ['light', 'dark'] as const) {
-        const toNumeric = (ref?: any): number => {
-          if (ref && typeof ref === 'object' && '$value' in ref) {
-            const val = ref.$value
-            if (val && typeof val === 'object' && 'value' in val) {
-              return typeof val.value === 'number' ? val.value : Number(val.value) || 0
-            }
-            if (typeof val === 'number') return val
-            if (typeof val === 'string') {
-              const num = Number(val)
-              return Number.isFinite(num) ? num : 0
-            }
-          }
-          if (typeof ref === 'number') return ref
-          if (typeof ref === 'string') {
-            const num = Number(ref)
-            return Number.isFinite(num) ? num : 0
-          }
-          return 0
-        }
+        const toNumeric = elevationNumber
 
         const shadowColorForLevel = (
           level: number,
@@ -3254,26 +3062,22 @@ class VarsStore {
           return dir
         }
 
-        const brand: any = (this.state.theme as any)?.brand || (this.state.theme as any)
-        const modes = brand?.modes || brand
-        const modeElevations: any = modes?.[mode]?.elevations || {}
-        const baseElevationNode: any = modeElevations?.['elevation-0']?.['$value'] || {}
+        const modeElevations = objectAt(brandModes(this.state.theme), mode, 'elevations') ?? {}
+        const baseElevationNode = objectAt(modeElevations, 'elevation-0', '$value') ?? {}
 
         const vars: Record<string, string> = {}
-        const tokensRoot: any = this.getTokensRoot()
-        if (!tokensRoot.sizes) tokensRoot.sizes = {}
-        const sizeTokens = tokensRoot.sizes
+        const sizeTokens = ensureObject(this.getTokensRoot(), 'sizes')
 
         for (let i = 0; i <= 4; i += 1) {
           const k = `elevation-${i}`
-          const elevNode: any = modeElevations?.[k]?.['$value'] || baseElevationNode
-          if (!elevNode || Object.keys(elevNode).length === 0) continue
+          const elevNode = objectAt(modeElevations, k, '$value') ?? baseElevationNode
+          if (Object.keys(elevNode).length === 0) continue
 
           const control = this.state.elevation.controls[mode]?.[k]
-          const blurValue = control ? control.blur : toNumeric(elevNode?.blur)
-          const spreadValue = control ? control.spread : toNumeric(elevNode?.spread)
-          const xValue = control ? control.offsetX : toNumeric(elevNode?.x)
-          const yValue = control ? control.offsetY : toNumeric(elevNode?.y)
+          const blurValue = control ? control.blur : toNumeric(elevNode.blur)
+          const spreadValue = control ? control.spread : toNumeric(elevNode.spread)
+          const xValue = control ? control.offsetX : toNumeric(elevNode.x)
+          const yValue = control ? control.offsetY : toNumeric(elevNode.y)
 
           const dir = dirForLevel(i)
           const brandScope = `--brand_modes_${mode}_elevations_elevation-${i}`
@@ -3404,23 +3208,21 @@ class VarsStore {
    * Check if an opacity token is used for high/low emphasis in theme JSON
    */
   private isEmphasisOpacityToken(opacityKey: string): boolean {
-    const root: any = this.state.theme?.brand ? this.state.theme.brand : this.state.theme
-    const modes = root?.modes || root
+    const modes = brandModes(this.state.theme)
 
     // Check both light and dark modes
     for (const mode of ['light', 'dark'] as const) {
-      const textEmphasis = modes?.[mode]?.['text-emphasis']
+      const textEmphasis = objectAt(modes, mode, 'text-emphasis')
       if (!textEmphasis) continue
 
       // Check high and low emphasis
-      const highRef = textEmphasis?.high?.$value || textEmphasis?.high
-      const lowRef = textEmphasis?.low?.$value || textEmphasis?.low
-      const highEmphasis =
-        textEmphasis?.['high-emphasis']?.$value || textEmphasis?.['high-emphasis']
-      const lowEmphasis = textEmphasis?.['low-emphasis']?.$value || textEmphasis?.['low-emphasis']
+      const highRef = unwrapValue(textEmphasis.high)
+      const lowRef = unwrapValue(textEmphasis.low)
+      const highEmphasis = unwrapValue(textEmphasis['high-emphasis'])
+      const lowEmphasis = unwrapValue(textEmphasis['low-emphasis'])
 
       // Check if any of these references use this opacity token
-      const checkRef = (ref: any): boolean => {
+      const checkRef = (ref: JsonValue | undefined): boolean => {
         if (typeof ref !== 'string') return false
         // Check for {tokens.opacity.key} or {tokens.opacities.key}
         return ref.includes(`opacity.${opacityKey}`) || ref.includes(`opacities.${opacityKey}`)
@@ -3447,13 +3249,12 @@ class VarsStore {
     familyAlias: string,
   ): Array<{ paletteKey: string; mode: 'light' | 'dark' }> {
     const result: Array<{ paletteKey: string; mode: 'light' | 'dark' }> = []
-    const root: any = this.state.theme?.brand ? this.state.theme.brand : this.state.theme
-    const modes = root?.modes || root
+    const modes = brandModes(this.state.theme)
     const tokenIndex = buildTokenIndex(this.state.tokens)
 
     // Check both light and dark modes
     for (const mode of ['light', 'dark'] as const) {
-      const pal: any = modes?.[mode]?.palettes || {}
+      const pal = objectAt(modes, mode, 'palettes') ?? {}
       const levels = [
         '1000',
         '900',
@@ -3475,8 +3276,7 @@ class VarsStore {
         // Check a few levels to see if this palette uses the color family
         for (const level of levels.slice(0, 4)) {
           // Check first 4 levels
-          const toneRef =
-            pal[paletteKey]?.[level]?.color?.tone?.$value || pal[paletteKey]?.[level]?.color?.tone
+          const toneRef = unwrapValue(objectAt(pal, paletteKey, level, 'color')?.tone)
           if (typeof toneRef === 'string') {
             const context: TokenReferenceContext = {
               currentMode: mode,
@@ -3505,13 +3305,11 @@ class VarsStore {
   }
 
   private isCoreColorToken(family: string, level: string): boolean {
-    const root: any = this.state.theme?.brand ? this.state.theme.brand : this.state.theme
-    const modes = root?.modes || root
+    const modes = brandModes(this.state.theme)
 
     // Check both light and dark modes
     for (const mode of ['light', 'dark'] as const) {
-      const coreColors =
-        modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
+      const coreColors = objectAt(unwrapValue(objectAt(modes, mode, 'palettes')?.['core-colors']))
       if (!coreColors) continue
 
       const coreColorKeys = [
@@ -3523,11 +3321,11 @@ class VarsStore {
         'interactive',
       ]
       for (const colorKey of coreColorKeys) {
-        const colorDef = coreColors[colorKey]
+        const colorDef = objectAt(coreColors, colorKey)
         if (!colorDef) continue
 
         // Check tone reference using centralized parser
-        const toneRef = colorDef.tone?.$value || colorDef.tone
+        const toneRef = unwrapValue(colorDef.tone)
         if (toneRef) {
           const context: TokenReferenceContext = {
             currentMode: mode,
@@ -3549,8 +3347,8 @@ class VarsStore {
 
         // Check interactive default/hover tone references
         if (colorKey === 'interactive') {
-          const defaultToneRef = colorDef.default?.tone?.$value || colorDef.default?.tone
-          const hoverToneRef = colorDef.hover?.tone?.$value || colorDef.hover?.tone
+          const defaultToneRef = unwrapValue(objectAt(colorDef, 'default')?.tone)
+          const hoverToneRef = unwrapValue(objectAt(colorDef, 'hover')?.tone)
           const context: TokenReferenceContext = {
             currentMode: mode,
             tokenIndex: buildTokenIndex(this.state.tokens),

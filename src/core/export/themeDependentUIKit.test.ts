@@ -15,7 +15,7 @@ const css = recursicaJsonTransform({
   tokens: tokensJson,
   brand: brandJson,
   uikit: uikitJson,
-} as any)[0].contents
+})[0].contents
 
 /** Declarations inside the first block whose selector line starts with `selector`. */
 function block(selector: string): string {

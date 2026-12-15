@@ -19,7 +19,6 @@ import {
 } from '../utils/validateJsonSchemas'
 import { validateCssExport } from './validateCss'
 import { getVarsStore } from '../store/varsStore'
-import type { JsonLike } from '../resolvers/tokens'
 
 export function useJsonExport() {
   const [showSelectionModal, setShowSelectionModal] = useState(false)
@@ -47,7 +46,7 @@ export function useJsonExport() {
     // Validate JSON files (always validate all, even if not exporting them)
     try {
       const tokens = exportTokensJson()
-      validateTokensJson(tokens as JsonLike)
+      validateTokensJson(tokens)
     } catch (error) {
       errors.push({
         file: 'tokens',
@@ -57,7 +56,7 @@ export function useJsonExport() {
 
     try {
       const brand = exportBrandJson()
-      validateBrandJson(brand as JsonLike)
+      validateBrandJson(brand)
     } catch (error) {
       errors.push({
         file: 'brand',
@@ -67,7 +66,7 @@ export function useJsonExport() {
 
     try {
       const uikit = exportUIKitJson()
-      validateUIKitJson(uikit as JsonLike)
+      validateUIKitJson(uikit)
     } catch (error) {
       errors.push({
         file: 'uikit',
@@ -77,11 +76,7 @@ export function useJsonExport() {
 
     // Manifest self-validates in exportManifestJson (every extracted path must match its source)
     try {
-      exportManifestJson(
-        exportTokensJson() as JsonLike,
-        exportBrandJson() as JsonLike,
-        exportUIKitJson() as JsonLike,
-      )
+      exportManifestJson(exportTokensJson(), exportBrandJson(), exportUIKitJson())
     } catch (error) {
       errors.push({
         file: 'manifest',
@@ -94,7 +89,7 @@ export function useJsonExport() {
       const uikit = exportUIKitJson()
       const brand = exportBrandJson()
       const tokens = exportTokensJson()
-      validateReferences(brand as JsonLike, tokens as JsonLike, uikit as JsonLike)
+      validateReferences(brand, tokens, uikit)
     } catch (error) {
       errors.push({
         file: 'references',

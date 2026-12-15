@@ -87,7 +87,7 @@ describe('layer cascade', () => {
     tokens: clone(tokensJson),
     brand: clone(brandJson),
     uikit: clone(uikitJson),
-  } as any)[0].contents
+  })[0].contents
   const blocks = parse(css)
 
   /** The names components use, which never carry a mode or a layer. */

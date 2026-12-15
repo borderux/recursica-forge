@@ -102,7 +102,7 @@ describe('recursicaJsonTransform (Specific)', () => {
       },
     }
 
-    expect(() => recursicaJsonTransform(invalidJson as any)).toThrow(/targets non-existent var/i)
+    expect(() => recursicaJsonTransform(invalidJson)).toThrow(/targets non-existent var/i)
   })
 
   it('emits literal CSS keyword and numeric string values bare, not quoted (link decoration/style/weight)', () => {

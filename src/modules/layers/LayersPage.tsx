@@ -8,6 +8,7 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import { ResetButton } from '../../components/shared/ResetButton'
 import brandDefault from '../../../recursica_brand.json'
 import { getVarsStore } from '../../core/store/varsStore'
+import { ensureObject, objectAt } from '../../core/types/json'
 import {
   genericLayerProperty,
   genericLayerText,
@@ -78,18 +79,15 @@ export default function LayersPage() {
 
     // Update theme JSON with defaults for all layers
     const nextTheme = getVarsStore().getLatestThemeCopy()
-    const target = nextTheme.brand || nextTheme
+    const target = objectAt(nextTheme, 'brand') ?? nextTheme
     const container =
-      target?.modes?.[mode]?.layers ||
-      target?.modes?.[mode]?.layer ||
-      target?.[mode]?.layers ||
-      target?.[mode]?.layer
+      objectAt(target, 'modes', mode, 'layers') ??
+      objectAt(target, 'modes', mode, 'layer') ??
+      objectAt(target, mode, 'layers') ??
+      objectAt(target, mode, 'layer')
 
     if (!container) {
-      if (!target.modes) target.modes = {}
-      if (!target.modes[mode]) target.modes[mode] = {}
-      if (!target.modes[mode].layers) target.modes[mode].layers = {}
-      const newContainer = target.modes[mode].layers
+      const newContainer = ensureObject(ensureObject(ensureObject(target, 'modes'), mode), 'layers')
       allLayers.forEach((lvl) => {
         const key = `layer-${lvl}`
         const def = defaults[key]
@@ -197,19 +195,17 @@ export default function LayersPage() {
             onClose={() => setSelectedLayerLevels(new Set())}
             onUpdate={(updater) => {
               const nextTheme = getVarsStore().getLatestThemeCopy()
-              const target = nextTheme.brand || nextTheme
+              const target = objectAt(nextTheme, 'brand') ?? nextTheme
               // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-              const modes = target?.modes || target
+              const modes = objectAt(target, 'modes') ?? target
               const container =
-                modes?.[mode]?.layers ||
-                modes?.[mode]?.layer ||
-                target?.[mode]?.layers ||
-                target?.[mode]?.layer
+                objectAt(modes, mode, 'layers') ??
+                objectAt(modes, mode, 'layer') ??
+                objectAt(target, mode, 'layers') ??
+                objectAt(target, mode, 'layer')
               if (!container) {
                 // Create the structure if it doesn't exist
-                if (!modes[mode]) modes[mode] = {}
-                if (!modes[mode].layers) modes[mode].layers = {}
-                const newContainer = modes[mode].layers
+                const newContainer = ensureObject(ensureObject(modes, mode), 'layers')
                 Array.from(selectedLayerLevels).forEach((lvl) => {
                   const key = `layer-${lvl}`
                   if (!newContainer[key]) newContainer[key] = {}

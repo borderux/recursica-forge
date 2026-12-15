@@ -1,15 +1,11 @@
 import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
-import type { JsonLike } from './tokens'
+import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
 import { readCssVar } from '../css/readCssVar'
 import { tokenColor, extractColorToken, unwrapVar, parseBrandCssVar } from '../css/cssVarBuilder'
 
 // Helper to resolve CSS var to hex (recursively)
-function resolveCssVarToHex(
-  cssVar: string,
-  tokenIndex: { get: (path: string) => any } | Map<string, any>,
-  depth = 0,
-): string | null {
+function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex, depth = 0): string | null {
   if (depth > 10) return null
   const trimmed = cssVar.trim()
   // If it's already a hex, return it

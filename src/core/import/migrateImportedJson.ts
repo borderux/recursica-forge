@@ -34,6 +34,7 @@
 import uikitTemplate from '../../../recursica_ui-kit.json'
 import { expandLayers } from '../uikit/expandLayers'
 import { sanitizeGoogleFontsUrl } from '../../modules/type/fontUtils'
+import { getJsonPath, isJsonObject, objectAt, type JsonObject, type JsonValue } from '../types/json'
 
 const TARGET_STRUCTURE_VERSION = '2.2.0'
 
@@ -42,7 +43,7 @@ export interface MigrationRule {
   // Regex to match string values like references (e.g. "{tokens.opacity.mist}")
   stringReplacement?: {
     pattern: RegExp
-    replacement: string | ((substring: string, ...args: any[]) => string)
+    replacement: string | ((substring: string, ...args: unknown[]) => string)
   }
 }
 
@@ -171,8 +172,8 @@ export const MIGRATION_RULES: MigrationRule[] = [
  * string leaf. Returns a fresh object graph (safe for the structural passes to
  * mutate in place).
  */
-function applyStringRules(data: any): any {
-  if (data === null || data === undefined) {
+function applyStringRules(data: JsonValue): JsonValue {
+  if (data === null) {
     return data
   }
 
@@ -188,7 +189,7 @@ function applyStringRules(data: any): any {
         } else {
           result = result.replace(
             rule.stringReplacement.pattern,
-            rule.stringReplacement.replacement as any,
+            rule.stringReplacement.replacement,
           )
         }
       }
@@ -201,17 +202,36 @@ function applyStringRules(data: any): any {
   }
 
   if (typeof data === 'object') {
-    const migrated: any = {}
-    for (const [key, value] of Object.entries(data)) {
-      migrated[key] = applyStringRules(value)
-    }
-    return migrated
+    return applyStringRulesToObject(data)
   }
 
   return data
 }
 
+function applyStringRulesToObject(data: JsonObject): JsonObject {
+  const migrated: JsonObject = {}
+  for (const [key, value] of Object.entries(data)) {
+    migrated[key] = value === undefined ? undefined : applyStringRules(value)
+  }
+  return migrated
+}
+
 // ── Structural-migration helpers ──────────────────────────────────────────────
+
+/** The value when it is a JSON object, otherwise undefined. */
+/** The object held at `parent[key]`, creating an empty one there when it is absent. */
+function ensureObject(parent: JsonObject, key: string): JsonObject {
+  const existing = parent[key]
+  if (isJsonObject(existing)) return existing
+  const created: JsonObject = {}
+  parent[key] = created
+  return created
+}
+
+/** Deep copy of a JSON value. */
+function cloneJson<T extends JsonValue>(value: T): T {
+  return JSON.parse(JSON.stringify(value))
+}
 
 const px = (value: number) => ({ value, unit: 'px' })
 
@@ -237,11 +257,11 @@ const defaultHoverColor = (mode: string) => ({
 })
 
 /** Stamp the structure version onto a file root (informational; idempotent). */
-function stampVersion(root: any): void {
-  if (!root || typeof root !== 'object') return
-  root.$extensions = root.$extensions || {}
-  root.$extensions['recursica.metadata'] = {
-    ...(root.$extensions['recursica.metadata'] || {}),
+function stampVersion(root: JsonValue | undefined): void {
+  if (!isJsonObject(root)) return
+  const extensions = ensureObject(root, '$extensions')
+  extensions['recursica.metadata'] = {
+    ...objectAt(extensions['recursica.metadata']),
     version: TARGET_STRUCTURE_VERSION,
   }
 }
@@ -260,9 +280,9 @@ function stampVersion(root: any): void {
  *
  * Must run before the other brand migrations, which all read `brand.modes`.
  */
-export function renameBrandThemesToModes(root: any): any {
-  const brand = root?.brand ?? root
-  if (!brand || typeof brand !== 'object') return root
+export function renameBrandThemesToModes(root: JsonObject): JsonObject {
+  const brand = root.brand ?? root
+  if (!isJsonObject(brand)) return root
   if (!brand.themes || brand.modes) {
     // Nothing to do — already migrated, or no per-mode container at all.
     if (brand.themes && brand.modes) delete brand.themes
@@ -270,7 +290,7 @@ export function renameBrandThemesToModes(root: any): any {
   }
   // Rebuild so `modes` sits where `themes` did rather than being appended at the end; the JSON
   // is read by people as well as machines and the mode block belongs at the top.
-  const rebuilt: Record<string, unknown> = {}
+  const rebuilt: JsonObject = {}
   for (const [key, value] of Object.entries(brand)) {
     rebuilt[key === 'themes' ? 'modes' : key] = value
   }
@@ -279,17 +299,15 @@ export function renameBrandThemesToModes(root: any): any {
   return root
 }
 
-export function migrateBrandTo2x(root: any): any {
-  const brand = root?.brand ?? root
-  const modes = brand?.modes
-  if (modes && typeof modes === 'object') {
+export function migrateBrandTo2x(root: JsonObject): JsonObject {
+  const modes = objectAt(getJsonPath(root.brand ?? root, ['modes']))
+  if (modes) {
     for (const mode of Object.keys(modes)) {
-      const states = modes[mode]?.states
-      if (!states || typeof states !== 'object') continue
+      const states = objectAt(getJsonPath(modes[mode], ['states']))
+      if (!states) continue
       // 1.x `hover` was a bare opacity number → { color, opacity } (preserve the number as opacity)
       if (
-        states.hover &&
-        typeof states.hover === 'object' &&
+        isJsonObject(states.hover) &&
         '$value' in states.hover &&
         !('color' in states.hover) &&
         !('opacity' in states.hover)
@@ -315,7 +333,7 @@ export function migrateBrandTo2x(root: any): any {
 
 // The bundled ui-kit is written in the short layer form; an overlay maps old values onto the
 // current structure path by path, so it needs the layers written out.
-const CURRENT_UIKIT_TEMPLATE: any = expandLayers((uikitTemplate as any)?.['ui-kit'])
+const CURRENT_UIKIT_TEMPLATE: JsonObject = expandLayers(uikitTemplate['ui-kit'])
 
 const FORM_INPUTS = new Set([
   'text-field',
@@ -634,34 +652,34 @@ export function mapOldUikitPath(path: string): string[] {
 }
 
 /** True when the uikit is the older (1.x) structure that needs the value overlay. */
-function isOldUikitStructure(uikit: any): boolean {
-  const c = uikit?.components
-  if (!c || typeof c !== 'object') return false
-  if (c.chip?.variants?.styles) return true // chip axis was `styles`, now `selection-states`
-  if (c['text-field']?.variants?.states?.default) return true // form-input `default` state was promoted
-  if (c.checkbox?.properties?.colors) return true // checkbox colours were flat, now per selection-state
-  if (c.tree?.properties?.['selected-text']) return true // tree text/colours were flat, now per selection-state
-  if (c['table-cell']?.properties?.colors?.['layer-0']?.['text-color-enabled']) return true
+function isOldUikitStructure(uikit: JsonObject | undefined): boolean {
+  const c = objectAt(uikit?.components)
+  if (!c) return false
+  if (getJsonPath(c, ['chip', 'variants', 'styles'])) return true // chip axis was `styles`, now `selection-states`
+  if (getJsonPath(c, ['text-field', 'variants', 'states', 'default'])) return true // form-input `default` state was promoted
+  if (getJsonPath(c, ['checkbox', 'properties', 'colors'])) return true // checkbox colours were flat, now per selection-state
+  if (getJsonPath(c, ['tree', 'properties', 'selected-text'])) return true // tree text/colours were flat, now per selection-state
+  if (getJsonPath(c, ['table-cell', 'properties', 'colors', 'layer-0', 'text-color-enabled']))
+    return true
   // ^ table colours were per-state suffixes, now split across properties / states.disabled
   return false
 }
 
 /** Overlay the (string-migrated) old uikit's values onto the current uikit template. */
-function overlayOldUikit(root: any): any {
-  const oldUikit = root?.['ui-kit'] ?? root
-  const template = JSON.parse(JSON.stringify(CURRENT_UIKIT_TEMPLATE))
-  const setAt = (segs: string[], value: any): void => {
-    let node = template
-    for (let i = 0; i < segs.length - 1; i++) {
-      node = node?.[segs[i]]
-      if (!node || typeof node !== 'object') return
-    }
+function overlayOldUikit(root: JsonObject): JsonObject {
+  const oldUikit = root['ui-kit'] ?? root
+  const template = cloneJson(CURRENT_UIKIT_TEMPLATE)
+  const setAt = (segs: string[], value: JsonObject): void => {
+    const node = getJsonPath(template, segs.slice(0, -1))
     const leaf = segs[segs.length - 1]
-    if (node && typeof node === 'object' && leaf in node)
-      node[leaf] = JSON.parse(JSON.stringify(value))
+    if (isJsonObject(node) && leaf in node) node[leaf] = cloneJson(value)
   }
-  const walk = (node: any, p: string): void => {
-    if (!node || typeof node !== 'object') return
+  const walk = (node: JsonValue | undefined, p: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((entry, i) => walk(entry, p ? `${p}.${i}` : `${i}`))
+      return
+    }
+    if (!isJsonObject(node)) return
     if ('$value' in node) {
       for (const np of mapOldUikitPath(p)) setAt(np.split('.'), node)
       return
@@ -671,8 +689,14 @@ function overlayOldUikit(root: any): any {
       walk(node[k], p ? `${p}.${k}` : k)
     }
   }
-  walk({ components: oldUikit.components, globals: oldUikit.globals }, '')
-  const out = root?.['ui-kit'] ? { ...root, 'ui-kit': template } : template
+  walk(
+    {
+      components: getJsonPath(oldUikit, ['components']),
+      globals: getJsonPath(oldUikit, ['globals']),
+    },
+    '',
+  )
+  const out = root['ui-kit'] ? { ...root, 'ui-kit': template } : template
   stampVersion(out)
   return out
 }
@@ -682,35 +706,29 @@ function overlayOldUikit(root: any): any {
  * that became global in 2.x (hover/focus/visited-hover), and prune the emptied
  * `states` / `variants` containers. Idempotent.
  */
-export function migrateUikitTo2x(root: any): any {
-  const uikit = root?.['ui-kit'] ?? root
+export function migrateUikitTo2x(root: JsonObject): JsonObject {
+  const uikit = objectAt(root['ui-kit'] ?? root)
   // Rename globals.form.field.colors.border-error → error-border-color (the key;
   // references are handled by the string rule).
-  const colors = uikit?.globals?.form?.field?.colors
-  if (
-    colors &&
-    typeof colors === 'object' &&
-    colors['border-error'] &&
-    !colors['error-border-color']
-  ) {
+  const colors = objectAt(getJsonPath(uikit, ['globals', 'form', 'field', 'colors']))
+  if (colors && colors['border-error'] && !colors['error-border-color']) {
     colors['error-border-color'] = colors['border-error']
     delete colors['border-error']
   }
 
-  const components = uikit?.components
-  const clone = (v: any) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)))
+  const components = objectAt(uikit?.components)
 
   // Disabled-state global: components reference {ui-kit.globals.states.disabled}, which in turn
   // references the brand value. Ensure the global exists and repoint any legacy component
   // references from {brand.states.disabled} onto it. (The global's own $value stays on brand.)
-  if (components && typeof components === 'object') {
+  if (uikit && components) {
     let usesBrandDisabled = false
-    const repoint = (node: any): void => {
-      if (!node || typeof node !== 'object') return
+    const repoint = (node: JsonValue | undefined): void => {
       if (Array.isArray(node)) {
         node.forEach(repoint)
         return
       }
+      if (!isJsonObject(node)) return
       for (const k of Object.keys(node)) {
         if (k === '$value' && node[k] === '{brand.states.disabled}') {
           node[k] = '{ui-kit.globals.states.disabled}'
@@ -725,29 +743,29 @@ export function migrateUikitTo2x(root: any): any {
       '{ui-kit.globals.states.disabled}',
     )
     if (usesBrandDisabled || alreadyRefsGlobal) {
-      uikit.globals = uikit.globals || {}
-      uikit.globals.states = uikit.globals.states || {}
-      if (!uikit.globals.states.disabled) {
-        uikit.globals.states.disabled = { $type: 'number', $value: '{brand.states.disabled}' }
+      const globalStates = ensureObject(ensureObject(uikit, 'globals'), 'states')
+      if (!globalStates.disabled) {
+        globalStates.disabled = { $type: 'number', $value: '{brand.states.disabled}' }
       }
     }
   }
 
   // Segmented control item: selected/unselected property groups (+ selected-text/unselected-text)
   // → variants/selection-states/{selected,unselected}/properties/{…, text}.
-  const sci = components?.['segmented-control-item']
-  if (sci?.properties && typeof sci.properties === 'object' && sci.properties.selected) {
-    const p = sci.properties
-    const mkState = (block: any, text: any) => {
-      const props: any = {}
-      if (block?.colors) props.colors = block.colors
+  const sci = objectAt(components?.['segmented-control-item'])
+  const sciProps = objectAt(sci?.properties)
+  if (sci && sciProps && sciProps.selected) {
+    const p = sciProps
+    const mkState = (block: JsonValue | undefined, text: JsonValue | undefined): JsonObject => {
+      const blockObj = objectAt(block)
+      const props: JsonObject = {}
+      if (blockObj?.colors) props.colors = blockObj.colors
       for (const k of ['elevation', 'border-size', 'border-radius'])
-        if (block && k in block) props[k] = block[k]
+        if (blockObj && k in blockObj) props[k] = blockObj[k]
       if (text) props.text = text
       return { properties: props }
     }
-    sci.variants = sci.variants || {}
-    sci.variants['selection-states'] = {
+    ensureObject(sci, 'variants')['selection-states'] = {
       selected: mkState(p.selected, p['selected-text']),
       unselected: mkState(p.unselected, p['unselected-text']),
     }
@@ -759,34 +777,35 @@ export function migrateUikitTo2x(root: any): any {
 
   // Menu item: per-layer selected-item/unselected-item colour groups →
   // variants/selection-states/{selected,unselected}/properties/colors/<layer>/<prop>.
-  const menuItem = components?.['menu-item']
-  const miColors = menuItem?.properties?.colors
+  const menuItem = objectAt(components?.['menu-item'])
+  const miProps = objectAt(menuItem?.properties)
+  const miColors = objectAt(miProps?.colors)
   if (
+    menuItem &&
+    miProps &&
     miColors &&
-    typeof miColors === 'object' &&
-    Object.values(miColors).some(
-      (layer: any) => layer && typeof layer === 'object' && layer['selected-item'],
-    )
+    Object.values(miColors).some((layer) => isJsonObject(layer) && layer['selected-item'])
   ) {
     // The disabled state is per selection-state in 2.x: nest a copy under each.
-    const disabledBlock = menuItem.variants?.states?.disabled
-    const mkState = (itemKey: string) => {
-      const perLayer: any = {}
-      for (const [layerName, layerObj] of Object.entries<any>(miColors)) {
-        if (layerName.startsWith('$') || !layerObj || typeof layerObj !== 'object') continue
-        if (layerObj[itemKey]) perLayer[layerName] = clone(layerObj[itemKey])
+    const disabledBlock = getJsonPath(menuItem, ['variants', 'states', 'disabled'])
+    const mkState = (itemKey: string): JsonObject => {
+      const perLayer: JsonObject = {}
+      for (const [layerName, layerObj] of Object.entries(miColors)) {
+        if (layerName.startsWith('$') || !isJsonObject(layerObj)) continue
+        const item = layerObj[itemKey]
+        if (item) perLayer[layerName] = cloneJson(item)
       }
-      const state: any = { properties: { colors: perLayer } }
-      if (disabledBlock) state.variants = { states: { disabled: clone(disabledBlock) } }
+      const state: JsonObject = { properties: { colors: perLayer } }
+      if (disabledBlock) state.variants = { states: { disabled: cloneJson(disabledBlock) } }
       return state
     }
-    menuItem.variants = menuItem.variants || {}
-    menuItem.variants['selection-states'] = {
+    const miVariants = ensureObject(menuItem, 'variants')
+    miVariants['selection-states'] = {
       unselected: mkState('unselected-item'),
       selected: mkState('selected-item'),
     }
-    delete menuItem.properties.colors
-    if (menuItem.variants.states) delete menuItem.variants.states
+    delete miProps.colors
+    if (miVariants.states) delete miVariants.states
   }
 
   // Tabs: split per-tab appearance into a new `tabs-item` component with active/inactive as a
@@ -794,52 +813,65 @@ export function migrateUikitTo2x(root: any): any {
   // tabs/variants/styles/<style>/properties/{active,inactive}; text from tabs/properties/{active,inactive}-text.
   // Per-tab sizing also moves onto tabs-item (per style): min/max-width were global on the
   // container; padding/icon-size/element-gap were per-orientation — take the horizontal set.
-  const tabs = components?.tabs
-  const tabStyles = tabs?.variants?.styles
+  const tabs = objectAt(components?.tabs)
+  const tabStyles = objectAt(getJsonPath(tabs, ['variants', 'styles']))
   if (
+    components &&
+    tabs &&
     tabStyles &&
-    typeof tabStyles === 'object' &&
-    Object.values(tabStyles).some((s: any) => s?.properties?.active)
+    Object.values(tabStyles).some((s) => getJsonPath(s, ['properties', 'active']))
   ) {
-    const activeText = tabs.properties?.['active-text']
-    const inactiveText = tabs.properties?.['inactive-text']
-    const globalMin = tabs.properties?.['min-width']
-    const globalMax = tabs.properties?.['max-width']
-    const horizProps = tabs.variants?.orientation?.horizontal?.properties || {}
-    const vertProps = tabs.variants?.orientation?.vertical?.properties || {}
+    const tabsProps = objectAt(tabs.properties)
+    const activeText = tabsProps?.['active-text']
+    const inactiveText = tabsProps?.['inactive-text']
+    const globalMin = tabsProps?.['min-width']
+    const globalMax = tabsProps?.['max-width']
+    const horizProps =
+      objectAt(getJsonPath(tabs, ['variants', 'orientation', 'horizontal', 'properties'])) ?? {}
+    const vertProps =
+      objectAt(getJsonPath(tabs, ['variants', 'orientation', 'vertical', 'properties'])) ?? {}
     const SIZE_KEYS = ['horizontal-padding', 'vertical-padding', 'icon-size', 'element-gap']
     // tab-content-alignment moves onto tabs-item, per style × orientation.
     const horizAlign = horizProps['tab-content-alignment']
     const vertAlign = vertProps['tab-content-alignment']
-    const itemStyles: any = {}
-    for (const [sname, s] of Object.entries<any>(tabStyles)) {
+    const itemStyles: JsonObject = {}
+    for (const [sname, s] of Object.entries(tabStyles)) {
       if (sname.startsWith('$')) continue
-      const props = s?.properties || {}
+      const props = objectAt(getJsonPath(s, ['properties'])) ?? {}
       if (!props.active) continue
-      const mkState = (block: any, text: any) => {
-        const pp: any = {}
-        if (block?.colors) pp.colors = block.colors
-        if (block && 'border-size' in block) pp['border-size'] = block['border-size']
-        if (text) pp.text = clone(text)
+      const mkState = (block: JsonValue | undefined, text: JsonValue | undefined): JsonObject => {
+        const blockObj = objectAt(block)
+        const pp: JsonObject = {}
+        if (blockObj?.colors) pp.colors = blockObj.colors
+        if (blockObj && 'border-size' in blockObj) pp['border-size'] = blockObj['border-size']
+        if (text) pp.text = cloneJson(text)
         return { properties: pp }
       }
-      const istyle: any = { properties: {} }
-      if (props['border-radius']) istyle.properties['border-radius'] = props['border-radius']
-      if (globalMin) istyle.properties['min-width'] = clone(globalMin)
-      if (globalMax) istyle.properties['max-width'] = clone(globalMax)
-      for (const k of SIZE_KEYS) if (horizProps[k]) istyle.properties[k] = clone(horizProps[k])
-      istyle.variants = {
+      const itemProps: JsonObject = {}
+      const istyle: JsonObject = { properties: itemProps }
+      const borderRadius = props['border-radius']
+      if (borderRadius) itemProps['border-radius'] = borderRadius
+      if (globalMin) itemProps['min-width'] = cloneJson(globalMin)
+      if (globalMax) itemProps['max-width'] = cloneJson(globalMax)
+      for (const k of SIZE_KEYS) {
+        const size = horizProps[k]
+        if (size) itemProps[k] = cloneJson(size)
+      }
+      const itemVariants: JsonObject = {
         'selection-states': {
           inactive: mkState(props.inactive, inactiveText),
           active: mkState(props.active, activeText),
         },
       }
+      istyle.variants = itemVariants
       if (horizAlign || vertAlign) {
-        istyle.variants.orientation = {
+        itemVariants.orientation = {
           horizontal: {
-            properties: horizAlign ? { 'tab-content-alignment': clone(horizAlign) } : {},
+            properties: horizAlign ? { 'tab-content-alignment': cloneJson(horizAlign) } : {},
           },
-          vertical: { properties: vertAlign ? { 'tab-content-alignment': clone(vertAlign) } : {} },
+          vertical: {
+            properties: vertAlign ? { 'tab-content-alignment': cloneJson(vertAlign) } : {},
+          },
         }
       }
       itemStyles[sname] = istyle
@@ -848,112 +880,118 @@ export function migrateUikitTo2x(root: any): any {
       delete props['border-radius']
     }
     components['tabs-item'] = { variants: { styles: itemStyles } }
-    if (tabs.properties) {
-      delete tabs.properties['active-text']
-      delete tabs.properties['inactive-text']
-      delete tabs.properties['min-width']
-      delete tabs.properties['max-width']
+    if (tabsProps) {
+      delete tabsProps['active-text']
+      delete tabsProps['inactive-text']
+      delete tabsProps['min-width']
+      delete tabsProps['max-width']
     }
     // space-between-tabs moves onto each style's per-orientation group (per style × orientation).
     for (const o of ['horizontal', 'vertical']) {
-      const sbt = tabs.variants?.orientation?.[o]?.properties?.['space-between-tabs']
+      const sbt = getJsonPath(tabs, [
+        'variants',
+        'orientation',
+        o,
+        'properties',
+        'space-between-tabs',
+      ])
       if (!sbt) continue
-      for (const [sname, st] of Object.entries<any>(tabStyles)) {
+      for (const [sname, st] of Object.entries(tabStyles)) {
         if (sname.startsWith('$')) continue
-        const so = st?.variants?.orientation?.[o]
-        if (so) {
-          so.properties = so.properties || {}
-          so.properties['space-between-tabs'] = clone(sbt)
-        }
+        const so = objectAt(getJsonPath(st, ['variants', 'orientation', o]))
+        if (so) ensureObject(so, 'properties')['space-between-tabs'] = cloneJson(sbt)
       }
     }
     // Sizing, alignment, and spacing have all moved off the container's top-level orientation axis.
-    if (tabs.variants) delete tabs.variants.orientation
+    const tabsVariants = objectAt(tabs.variants)
+    if (tabsVariants) delete tabsVariants.orientation
   }
 
   // Table: row hover is driven by the global theme hover state in 2.x, so the per-component
   // highlight-on-hover color/opacity overrides are removed from every layer.
-  const tableProps = components?.table?.properties
-  if (tableProps && typeof tableProps === 'object') {
-    for (const layer of Object.values<any>(tableProps.colors || {})) {
-      if (layer && typeof layer === 'object') delete layer['highlight-on-hover-color']
+  const tableProps = objectAt(getJsonPath(components, ['table', 'properties']))
+  if (tableProps) {
+    for (const layer of Object.values(objectAt(tableProps.colors) ?? {})) {
+      if (isJsonObject(layer)) delete layer['highlight-on-hover-color']
     }
-    for (const layer of Object.values<any>(tableProps.opacities || {})) {
-      if (layer && typeof layer === 'object') delete layer['highlight-on-hover-opacity']
+    for (const layer of Object.values(objectAt(tableProps.opacities) ?? {})) {
+      if (isJsonObject(layer)) delete layer['highlight-on-hover-opacity']
     }
   }
 
   // Pagination: the active-page button ref moved out of variants.states.active.properties.pages
   // onto a top-level properties.active-pages (matching inactive-pages / navigation-controls), and
   // the now-empty variants block is dropped.
-  const pagination = components?.pagination
-  const activePages = pagination?.variants?.states?.active?.properties?.pages
-  if (pagination && activePages && !pagination.properties?.['active-pages']) {
-    pagination.properties = pagination.properties || {}
-    pagination.properties['active-pages'] = clone(activePages)
+  const pagination = objectAt(components?.pagination)
+  const activePages = getJsonPath(pagination, [
+    'variants',
+    'states',
+    'active',
+    'properties',
+    'pages',
+  ])
+  if (pagination && activePages && !getJsonPath(pagination, ['properties', 'active-pages'])) {
+    ensureObject(pagination, 'properties')['active-pages'] = cloneJson(activePages)
     delete pagination.variants
   }
 
   // Panel: the shared header/footer background split into separate header and footer colours.
-  const panelColors = components?.panel?.properties?.colors
-  if (panelColors && typeof panelColors === 'object') {
-    for (const layer of Object.values<any>(panelColors)) {
-      if (!layer || typeof layer !== 'object' || !layer['header-footer-background-color']) continue
+  const panelColors = objectAt(getJsonPath(components, ['panel', 'properties', 'colors']))
+  if (panelColors) {
+    for (const layer of Object.values(panelColors)) {
+      if (!isJsonObject(layer)) continue
       const shared = layer['header-footer-background-color']
-      if (!layer['header-background-color']) layer['header-background-color'] = clone(shared)
-      if (!layer['footer-background-color']) layer['footer-background-color'] = clone(shared)
+      if (!shared) continue
+      if (!layer['header-background-color']) layer['header-background-color'] = cloneJson(shared)
+      if (!layer['footer-background-color']) layer['footer-background-color'] = cloneJson(shared)
       delete layer['header-footer-background-color']
     }
   }
 
   // Modal: the single background split into separate header, content, and footer colours.
-  const modalColors = components?.modal?.properties?.colors
-  if (modalColors && typeof modalColors === 'object') {
-    for (const layer of Object.values<any>(modalColors)) {
-      if (!layer || typeof layer !== 'object' || !layer['background-color']) continue
+  const modalColors = objectAt(getJsonPath(components, ['modal', 'properties', 'colors']))
+  if (modalColors) {
+    for (const layer of Object.values(modalColors)) {
+      if (!isJsonObject(layer)) continue
       const shared = layer['background-color']
-      if (!layer['header-background-color']) layer['header-background-color'] = clone(shared)
-      if (!layer['content-background-color']) layer['content-background-color'] = clone(shared)
-      if (!layer['footer-background-color']) layer['footer-background-color'] = clone(shared)
+      if (!shared) continue
+      if (!layer['header-background-color']) layer['header-background-color'] = cloneJson(shared)
+      if (!layer['content-background-color']) layer['content-background-color'] = cloneJson(shared)
+      if (!layer['footer-background-color']) layer['footer-background-color'] = cloneJson(shared)
       delete layer['background-color']
     }
   }
 
   // Modal: the single horizontal/vertical padding split into header/footer + content padding.
-  const modalProps = components?.modal?.properties
-  if (modalProps && typeof modalProps === 'object') {
+  const modalProps = objectAt(getJsonPath(components, ['modal', 'properties']))
+  if (modalProps) {
     for (const axis of ['horizontal', 'vertical']) {
       const shared = modalProps[`${axis}-padding`]
       if (!shared) continue
       if (!modalProps[`header-footer-${axis}-padding`])
-        modalProps[`header-footer-${axis}-padding`] = clone(shared)
+        modalProps[`header-footer-${axis}-padding`] = cloneJson(shared)
       if (!modalProps[`content-${axis}-padding`])
-        modalProps[`content-${axis}-padding`] = clone(shared)
+        modalProps[`content-${axis}-padding`] = cloneJson(shared)
       delete modalProps[`${axis}-padding`]
     }
   }
 
   const REMOVED_STATES = new Set(['hover', 'focus', 'visited-hover'])
-  const prune = (node: any): void => {
-    if (!node || typeof node !== 'object' || Array.isArray(node) || '$value' in node) return
+  const prune = (node: JsonValue | undefined): void => {
+    if (!isJsonObject(node) || '$value' in node) return
     // Recurse first so empties propagate bottom-up.
     for (const key of Object.keys(node)) prune(node[key])
     const states = node.states
-    if (states && typeof states === 'object' && !('$value' in states)) {
+    if (isJsonObject(states) && !('$value' in states)) {
       for (const s of Object.keys(states)) if (REMOVED_STATES.has(s)) delete states[s]
       if (Object.keys(states).length === 0) delete node.states
     }
     const variants = node.variants
-    if (
-      variants &&
-      typeof variants === 'object' &&
-      !('$value' in variants) &&
-      Object.keys(variants).length === 0
-    ) {
+    if (isJsonObject(variants) && !('$value' in variants) && Object.keys(variants).length === 0) {
       delete node.variants
     }
   }
-  if (uikit?.components && typeof uikit.components === 'object') prune(uikit.components)
+  prune(uikit?.components)
 
   // Older (1.x) files diverge structurally from 2.x in ways the in-place passes above don't
   // fully cover (colour-key renames, selection-state axes, component splits, …). Overlay the
@@ -992,22 +1030,22 @@ export function migrateUikitTo2x(root: any): any {
  * and key order. Idempotent — a layer that already has `.color` is left alone, and `.tone`
  * beside an existing `.color` is left in place rather than clobbering it.
  */
-export function migrateInteractiveElementTo2_1(root: any): any {
-  const modes = root?.brand?.modes
-  if (!modes || typeof modes !== 'object') return root
+export function migrateInteractiveElementTo2_1(root: JsonObject): JsonObject {
+  const modes = objectAt(getJsonPath(root, ['brand', 'modes']))
+  if (!modes) return root
 
-  for (const theme of Object.values<any>(modes)) {
-    const layers = theme?.layers
-    if (!layers || typeof layers !== 'object') continue
+  for (const theme of Object.values(modes)) {
+    const layers = objectAt(getJsonPath(theme, ['layers']))
+    if (!layers) continue
 
-    for (const layer of Object.values<any>(layers)) {
-      const elements = layer?.elements
-      const interactive = elements?.interactive
-      if (!interactive || typeof interactive !== 'object') continue
+    for (const layer of Object.values(layers)) {
+      const elements = objectAt(getJsonPath(layer, ['elements']))
+      const interactive = objectAt(elements?.interactive)
+      if (!elements || !interactive) continue
       if (interactive.color || !interactive.tone) continue
 
       // Rebuild so `color` takes the position `tone` held.
-      const rebuilt: Record<string, unknown> = {}
+      const rebuilt: JsonObject = {}
       for (const [key, value] of Object.entries(interactive)) {
         rebuilt[key === 'tone' ? 'color' : key] = value
       }
@@ -1030,17 +1068,16 @@ export function migrateInteractiveElementTo2_1(root: any): any {
  * Path-aware by necessity — MIGRATION_RULES applies to string leaves with no knowledge of the
  * owning key, so a blanket replacement could not tell a text colour from a fill.
  */
-export function repointInteractiveRefsTo2_1(root: any): any {
+export function repointInteractiveRefsTo2_1(root: JsonObject): JsonObject {
   const READABLE = new Set(['text-color', 'icon-color'])
   const LAYER_TONE = /^\{brand\.layers\.layer-([0-3])\.elements\.interactive\.tone\}$/
 
-  const visit = (node: any, ownKey: string | null): void => {
-    if (!node || typeof node !== 'object') return
-
+  const visit = (node: JsonValue | undefined, ownKey: string | null): void => {
     if (Array.isArray(node)) {
       for (const entry of node) visit(entry, ownKey)
       return
     }
+    if (!isJsonObject(node)) return
 
     if (typeof node.$value === 'string') {
       const match = LAYER_TONE.exec(node.$value.trim())
@@ -1078,14 +1115,14 @@ export function repointInteractiveRefsTo2_1(root: any): any {
  * tokens: sanitize every `$extensions['com.google.fonts'].url` value in place. Idempotent — an
  * already-clean URL is returned unchanged by `sanitizeGoogleFontsUrl`.
  */
-export function repairCorruptedGoogleFontsUrls(root: any): any {
-  const visit = (node: any): void => {
-    if (!node || typeof node !== 'object') return
+export function repairCorruptedGoogleFontsUrls(root: JsonObject): JsonObject {
+  const visit = (node: JsonValue | undefined): void => {
     if (Array.isArray(node)) {
       node.forEach(visit)
       return
     }
-    const googleFonts = node.$extensions?.['com.google.fonts']
+    if (!isJsonObject(node)) return
+    const googleFonts = objectAt(getJsonPath(node, ['$extensions', 'com.google.fonts']))
     if (googleFonts && typeof googleFonts.url === 'string') {
       googleFonts.url = sanitizeGoogleFontsUrl(googleFonts.url)
     }
@@ -1135,16 +1172,13 @@ const DUPLICATE_PROPERTY_OWNERS: string[][] = [
  * ui-kit: delete the duplicate property definitions listed above. Idempotent — an absent key is
  * left alone — and removal only, so it never adds or rewrites a value.
  */
-export function removeDuplicatePropertyOwnersTo2_2(root: any): any {
-  const components = (root?.['ui-kit'] ?? root)?.components
-  if (!components || typeof components !== 'object') return root
+export function removeDuplicatePropertyOwnersTo2_2(root: JsonObject): JsonObject {
+  const components = objectAt(getJsonPath(root['ui-kit'] ?? root, ['components']))
+  if (!components) return root
 
   for (const path of DUPLICATE_PROPERTY_OWNERS) {
-    let parent: any = components
-    for (const segment of path.slice(0, -1)) {
-      parent = parent && typeof parent === 'object' ? parent[segment] : undefined
-    }
-    if (parent && typeof parent === 'object') delete parent[path[path.length - 1]]
+    const parent = getJsonPath(components, path.slice(0, -1))
+    if (isJsonObject(parent)) delete parent[path[path.length - 1]]
   }
 
   stampVersion(root)
@@ -1156,8 +1190,11 @@ export function removeDuplicatePropertyOwnersTo2_2(root: any): any {
  * Applies string rules to every file; applies file-type-specific structural
  * migrations when `fileType` is provided. Structural passes are idempotent.
  */
-export function migrateImportedJson(data: any, fileType?: 'tokens' | 'brand' | 'uikit'): any {
-  const migrated = applyStringRules(data)
+export function migrateImportedJson(
+  data: JsonObject,
+  fileType?: 'tokens' | 'brand' | 'uikit',
+): JsonObject {
+  const migrated = applyStringRulesToObject(data)
   if (fileType === 'brand')
     return migrateInteractiveElementTo2_1(migrateBrandTo2x(renameBrandThemesToModes(migrated)))
   if (fileType === 'uikit')
@@ -1182,21 +1219,21 @@ export function migrateImportedJson(data: any, fileType?: 'tokens' | 'brand' | '
  * Missing roles degrade to the first role the brand does define (`primary` in practice), which
  * is the only font guaranteed to exist.
  */
-export function reconcileUikitFontRefs(uikitRoot: any, brandRoot: any): any {
-  const fonts = (brandRoot?.brand ?? brandRoot)?.fonts
-  if (!fonts || typeof fonts !== 'object') return uikitRoot
+export function reconcileUikitFontRefs(uikitRoot: JsonObject, brandRoot: JsonObject): JsonObject {
+  const fonts = objectAt(getJsonPath(brandRoot.brand ?? brandRoot, ['fonts']))
+  if (!fonts) return uikitRoot
 
   const roles = Object.keys(fonts).filter((k) => !k.startsWith('$'))
   if (roles.length === 0) return uikitRoot
   const fallback = roles.includes('primary') ? 'primary' : roles[0]
 
   const FONT_REF = /^\{brand\.fonts\.([^.}]+)\}$/
-  const visit = (node: any): void => {
-    if (!node || typeof node !== 'object') return
+  const visit = (node: JsonValue | undefined): void => {
     if (Array.isArray(node)) {
       node.forEach(visit)
       return
     }
+    if (!isJsonObject(node)) return
     if (typeof node.$value === 'string') {
       const m = FONT_REF.exec(node.$value.trim())
       if (m && !roles.includes(m[1])) node.$value = `{brand.fonts.${fallback}}`
@@ -1205,6 +1242,6 @@ export function reconcileUikitFontRefs(uikitRoot: any, brandRoot: any): any {
       if (!k.startsWith('$')) visit(v)
     }
   }
-  visit(uikitRoot?.['ui-kit'] ?? uikitRoot)
+  visit(uikitRoot['ui-kit'] ?? uikitRoot)
   return uikitRoot
 }

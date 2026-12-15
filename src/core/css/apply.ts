@@ -2,13 +2,14 @@ import { applyCssVars as applyDirect } from '../../modules/theme/varsUtil'
 import { isBrandVar, validateCssVarValue } from './varTypes'
 import { findTokenByHex, tokenToCssVar } from './tokenRefs'
 import { TOKEN_PREFIX, unwrapVar } from './cssVarBuilder'
+import type { JsonValue } from '../types/json'
 
 export type CssVarMap = Record<string, string>
 
 /**
  * Tries to fix a brand CSS variable value by finding a matching token
  */
-function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): string | null {
+function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: JsonValue): string | null {
   const trimmed = value.trim()
 
   // If it's a hex color, try to find matching token
@@ -30,7 +31,7 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
   return null
 }
 
-export function applyCssVars(vars: CssVarMap, tokens?: any) {
+export function applyCssVars(vars: CssVarMap, tokens?: JsonValue) {
   // Validate all brand vars use token references
   const fixedVars: CssVarMap = { ...vars }
   const errors: Array<{ var: string; value: string; error: string; context?: string }> = []
@@ -156,7 +157,7 @@ export function clearAllCssVars() {
 export function applyCssVarsDelta(
   prev: CssVarMap | null,
   next: CssVarMap,
-  tokens?: any,
+  tokens?: JsonValue,
 ): { applied: number; errors: number; warnings: number } {
   // Validate before applying delta
   const validation = applyCssVars(next, tokens)

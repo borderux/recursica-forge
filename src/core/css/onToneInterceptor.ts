@@ -24,6 +24,7 @@ import { cssVarToUIKitPath } from './updateUIKitValue'
 import { updateCssVar } from './updateCssVar'
 import { readCssVarResolved } from './readCssVar'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
+import { getJsonPath, isJsonObject } from '../types/json'
 
 /** WCAG AA contrast threshold for normal text. */
 const AA = 4.5
@@ -196,12 +197,8 @@ export function readCurrentDtcgRef(cssVar: string): string | null {
   const path = cssVarToUIKitPath(cssVar, uikit)
   if (!path) return null
 
-  let node: any = uikit
-  for (const seg of path) {
-    if (!node || typeof node !== 'object') return null
-    node = node[seg]
-  }
-  if (!node || typeof node !== 'object') return null
+  const node = getJsonPath(uikit, path)
+  if (!isJsonObject(node)) return null
   const val = node.$value
   if (typeof val !== 'string') return null
   return val
@@ -264,15 +261,8 @@ export function checkForOnToneConflict(
 
   // The layer-N node is the parent of the propKey — go up one level
   const layerNodePath = layerPath.slice(0, -1)
-  let layerNode: any = uikit
-  for (const seg of layerNodePath) {
-    if (!layerNode || typeof layerNode !== 'object') {
-      layerNode = null
-      break
-    }
-    layerNode = layerNode[seg]
-  }
-  if (!layerNode || typeof layerNode !== 'object') return
+  const layerNode = getJsonPath(uikit, layerNodePath)
+  if (!isJsonObject(layerNode)) return
 
   // A layer group can hold several region-specific backgrounds (e.g. Card's
   // `background-color`, `header-background-color`, `footer-background-color`). A foreground
@@ -302,7 +292,7 @@ export function checkForOnToneConflict(
     if (/background/.test(key)) continue // other backgrounds aren't foregrounds
     if (/opacity/.test(key)) continue // non-colour props
 
-    const entryVal = (entry as any)?.$value
+    const entryVal = isJsonObject(entry) ? entry.$value : undefined
     if (typeof entryVal !== 'string') continue
 
     const siblingCssVar = `${parsed.prefix}${key}`

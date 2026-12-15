@@ -10,6 +10,8 @@ import type { JsonLike } from '../resolvers/tokens'
 import type { RandomizeOptions } from './RandomizeOptionsModal'
 import { randomizeTokens } from './randomizers/tokenRandomizer'
 import { randomizeTheme } from './randomizers/themeRandomizer'
+import type { RandomizerDiff } from './randomizers/randomizerFactories'
+import { getJsonPath } from '../types/json'
 import { removeCssVar } from '../css/updateCssVar'
 
 export function randomizeAllVariables(options?: RandomizeOptions): void {
@@ -46,16 +48,16 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
   sessionStorage.removeItem('randomizer_diffs')
 
   const initialTokens = JSON.parse(JSON.stringify(state.tokens)) as JsonLike
-  const initialTheme = getVarsStore().getLatestThemeCopy() as JsonLike
+  const initialTheme = getVarsStore().getLatestThemeCopy()
 
   const shouldRandomizeTokens = Object.values(opts.tokens).some((v) => v === true)
   const shouldRandomizeTheme = Object.values(opts.theme).some((v) => v === true)
 
-  const diffs: { path: string; before: any; after: any; changed?: boolean }[] = []
+  const diffs: RandomizerDiff[] = []
 
   // Update Tokens
   if (shouldRandomizeTokens) {
-    const modifiedTokens: any = randomizeTokens(initialTokens, opts, diffs)
+    const modifiedTokens = randomizeTokens(initialTokens, opts, diffs)
     store.setTokens(modifiedTokens)
     if (
       opts.tokens.sizes ||
@@ -81,12 +83,12 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
       > = { light: {}, dark: {} }
       const newColorTokens: Record<string, string> = {}
 
-      if (modifiedTheme?.brand?.modes) {
+      if (getJsonPath(modifiedTheme, ['brand', 'modes'])) {
         for (const mode of ['light', 'dark'] as const) {
-          const els = modifiedTheme.brand.modes[mode]?.elevations || {}
+          const els = getJsonPath(modifiedTheme, ['brand', 'modes', mode, 'elevations'])
           for (let i = 1; i <= 4; i++) {
             const key = `elevation-${i}`
-            const colorRef = els[key]?.$value?.color?.$value
+            const colorRef = getJsonPath(els, [key, '$value', 'color', '$value'])
             if (typeof colorRef === 'string') {
               const match = colorRef.match(/palettes\.([a-z0-9-]+)\.(\d+)\.color\.tone/)
               if (match) {

@@ -11,6 +11,10 @@ export interface BrokenReference {
   location?: 'root' | 'element' | 'stylesheet' | 'computed'
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 /**
  * Known CSS variables that are calculated/set on component instances (not on :root)
  * These are valid even if not found on :root during audit
@@ -933,21 +937,26 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
       (key) => key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance'),
     )
     if (reactKey) {
-      const fiber = (el as any)[reactKey]
+      // React's internal fiber: an untyped object hung off the DOM node under a generated key.
+      const fiber: unknown = Reflect.get(el, reactKey)
       if (fiber) {
-        let current = fiber
+        let current: unknown = fiber
         let depth = 0
-        while (current && depth < 10) {
-          if (current._debugSource) {
-            const fileName = current._debugSource.fileName
-            if (fileName) {
+        while (isRecord(current) && depth < 10) {
+          const debugSource = current._debugSource
+          if (isRecord(debugSource)) {
+            const fileName = debugSource.fileName
+            if (typeof fileName === 'string' && fileName) {
               // Extract just the filename
               const match = fileName.match(/([^/\\]+\.(tsx?|jsx?))$/)
               if (match) return match[1]
             }
           }
-          if (current.elementType && typeof current.elementType === 'function') {
-            const componentName = current.elementType.name || current.elementType.displayName
+          const elementType = current.elementType
+          if (typeof elementType === 'function') {
+            const displayName = 'displayName' in elementType ? elementType.displayName : undefined
+            const componentName =
+              elementType.name || (typeof displayName === 'string' ? displayName : '')
             if (componentName && componentName !== 'Anonymous') {
               // Infer filename from component name
               const inferredFile = `${componentName}.tsx`

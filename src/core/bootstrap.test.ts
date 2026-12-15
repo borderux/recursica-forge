@@ -45,7 +45,7 @@ describe('bootstrapTheme', () => {
     process.env.NODE_ENV = 'development'
     // Suppress expected warnings from bootstrap (font loading errors in test environment)
     originalWarn = console.warn
-    console.warn = vi.fn((...args: any[]) => {
+    console.warn = vi.fn((...args: unknown[]) => {
       const message = String(args[0] || '')
       // Suppress expected bootstrap warnings
       if (

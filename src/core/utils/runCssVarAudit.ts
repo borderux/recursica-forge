@@ -3,8 +3,24 @@
  * Can be called from browser console: window.auditCssVars()
  */
 
-import { auditRecursicaCssVars, deepAuditCssVars, type DeepAuditIssue } from './auditCssVars'
+import {
+  auditRecursicaCssVars,
+  deepAuditCssVars,
+  type BrokenReference,
+  type DeepAuditIssue,
+} from './auditCssVars'
 import { getCssAuditAutoRun } from './cssAuditPreference'
+
+type RoutedIssue = DeepAuditIssue & { routes: string[] }
+
+declare global {
+  interface Window {
+    auditCssVars?: typeof runCssVarAudit
+    deepAuditCssVars?: typeof deepAuditCssVars
+    getAllCssVars?: () => string[]
+    auditAllRoutes?: (routes?: string[]) => Promise<Record<string, AuditSummary>>
+  }
+}
 
 export interface AuditSummary {
   totalVars: number
@@ -12,7 +28,7 @@ export interface AuditSummary {
   missingVars: string[]
   allVars: string[]
   deepIssues?: DeepAuditIssue[]
-  broken?: any[]
+  broken?: BrokenReference[]
 }
 
 export function runCssVarAudit(silent: boolean = false): AuditSummary {
@@ -210,7 +226,7 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
     broken,
   }
 
-  return summary as any
+  return summary
 }
 
 // Helper function to get all CSS variables
@@ -287,13 +303,12 @@ if (
   typeof window !== 'undefined' &&
   (import.meta.env.DEV || process.env.NODE_ENV === 'development')
 ) {
-  const win = window as any
-  win.auditCssVars = runCssVarAudit
-  win.deepAuditCssVars = deepAuditCssVars
-  win.getAllCssVars = getAllCssVars
+  window.auditCssVars = runCssVarAudit
+  window.deepAuditCssVars = deepAuditCssVars
+  window.getAllCssVars = getAllCssVars
 
   // Helper to run audit on multiple routes
-  win.auditAllRoutes = async function auditAllRoutes(routes?: string[]) {
+  window.auditAllRoutes = async function auditAllRoutes(routes?: string[]) {
     // Default routes include all main routes and sub-routes from left navigation
     const defaultRoutes = [
       // Tokens routes (path-based navigation)
@@ -337,8 +352,8 @@ if (
     console.log(`🚀 Starting CSS variable audit on ${routesToAudit.length} route(s)...\n`)
 
     // Collect all issues across routes with route tracking
-    const allDeepIssues: (DeepAuditIssue & { routes: string[] })[] = []
-    const allBroken: any[] = []
+    const allDeepIssues: RoutedIssue[] = []
+    const allBroken: BrokenReference[] = []
 
     for (let i = 0; i < routesToAudit.length; i++) {
       const route = routesToAudit[i]
@@ -373,9 +388,10 @@ if (
     console.log('='.repeat(80))
 
     // Deduplicate broken references
-    const brokenKey = (ref: any) => `${ref.variable}|${ref.element || ref.location || 'unknown'}`
+    const brokenKey = (ref: BrokenReference) =>
+      `${ref.variable}|${ref.element || ref.location || 'unknown'}`
     const seenBroken = new Set<string>()
-    const uniqueBroken: any[] = []
+    const uniqueBroken: BrokenReference[] = []
     for (const ref of allBroken) {
       const key = brokenKey(ref)
       if (!seenBroken.has(key)) {
@@ -387,7 +403,7 @@ if (
     // Deduplicate deep issues while preserving route information
     const issueKey = (issue: DeepAuditIssue) =>
       `${issue.sourceFile || 'unknown'}|${issue.cssVar}|${issue.elementPath}`
-    const issueMap = new Map<string, DeepAuditIssue & { routes: string[] }>()
+    const issueMap = new Map<string, RoutedIssue>()
     for (const issue of allDeepIssues) {
       const key = issueKey(issue)
       if (issueMap.has(key)) {
@@ -417,7 +433,7 @@ if (
 
       // Output all deep issues grouped by file (already deduplicated above)
       if (uniqueDeepIssues.length > 0) {
-        const byFile = new Map<string, DeepAuditIssue[]>()
+        const byFile = new Map<string, RoutedIssue[]>()
         for (const issue of uniqueDeepIssues) {
           const file = issue.sourceFile || 'unknown'
           if (!byFile.has(file)) {
@@ -443,8 +459,8 @@ if (
             console.log(`   Issue Type: ${issue.issueType}`)
 
             // Display routes where this issue was found
-            if ((issue as any).routes && (issue as any).routes.length > 0) {
-              const routes = (issue as any).routes
+            if (issue.routes.length > 0) {
+              const routes = issue.routes
               if (routes.length === 1) {
                 console.log(`   Found on route: ${routes[0]}`)
               } else {

@@ -5,7 +5,13 @@
  */
 
 import { useState } from 'react'
-import { detectDirtyData, detectJsonFileType, importJsonFiles } from './jsonImport'
+import {
+  detectDirtyData,
+  detectJsonFileType,
+  importJsonFiles,
+  wrapInRoot,
+  type ImportFiles,
+} from './jsonImport'
 import { migrateImportedJson } from './migrateImportedJson'
 import { ImportValidationError } from './importHydration'
 import {
@@ -13,14 +19,8 @@ import {
   validateBrandJson,
   validateUIKitJson,
 } from '../utils/validateJsonSchemas'
-import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 import JSZip from 'jszip'
-
-export interface ImportFiles {
-  tokens?: object
-  brand?: object
-  uikit?: object
-}
 
 export function useJsonImport() {
   const [showDirtyModal, setShowDirtyModal] = useState(false)
@@ -41,13 +41,10 @@ export function useJsonImport() {
       // here would wrongly reject legitimately-importable older files (e.g. a 1.x brand where
       // `states.hover` is a bare opacity number rather than `{ color, opacity }`).
       const migrateForValidation = (
-        file: object,
+        file: JsonObject,
         wrapperKey: 'tokens' | 'brand' | 'ui-kit',
         fileType: 'tokens' | 'brand' | 'uikit',
-      ): JsonLike => {
-        const normalized = (file as any)?.[wrapperKey] ? file : { [wrapperKey]: file }
-        return migrateImportedJson(normalized as JsonLike, fileType)
-      }
+      ): JsonObject => migrateImportedJson(wrapInRoot(file, wrapperKey), fileType)
       if (files.tokens) {
         validateTokensJson(migrateForValidation(files.tokens, 'tokens', 'tokens'))
       }
@@ -145,7 +142,8 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
 
   if (!files || files.length === 0) return result
 
-  const processJson = (json: object) => {
+  const processJson = (json: JsonValue) => {
+    if (!isJsonObject(json)) return
     const fileType = detectJsonFileType(json)
     if (fileType === 'tokens') result.tokens = json
     else if (fileType === 'brand') result.brand = json

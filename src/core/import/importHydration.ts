@@ -4,6 +4,7 @@ import {
   resolveTokenReferenceToValue,
 } from '../utils/tokenReferenceParser'
 import { buildTokenIndex } from '../resolvers/tokens'
+import { getJsonPath, type JsonObject, type JsonValue } from '../types/json'
 
 export class ImportValidationError extends Error {
   missingNodes: string[]
@@ -18,9 +19,11 @@ export class ImportValidationError extends Error {
  * Validates imported JSON state by scanning for unresolved or missing references.
  * Throws an ImportValidationError containing all missing nodes if any are found.
  */
-export function validateImportedReferences(tokensInput: any, themeInput: any, uikitInput: any) {
-  if (!uikitInput || !themeInput || !tokensInput) return
-
+export function validateImportedReferences(
+  tokensInput: JsonObject,
+  themeInput: JsonObject,
+  uikitInput: JsonObject,
+) {
   const tokenIndex = buildTokenIndex(tokensInput)
   const context = {
     currentMode: 'light' as const,
@@ -32,8 +35,13 @@ export function validateImportedReferences(tokensInput: any, themeInput: any, ui
   const missingReferences: string[] = []
 
   // Crawl JSON and accumulate missing paths
-  const crawl = (obj: any, path: string[] = [], isBrand: boolean = false) => {
-    if (!obj || typeof obj !== 'object') return
+  const crawl = (obj: JsonValue | undefined, path: string[] = [], isBrand: boolean = false) => {
+    if (obj === null || typeof obj !== 'object') return
+
+    if (Array.isArray(obj)) {
+      obj.forEach((item, i) => crawl(item, [...path, String(i)], isBrand))
+      return
+    }
 
     if ('$value' in obj && '$type' in obj) {
       const val = obj.$value
@@ -49,10 +57,11 @@ export function validateImportedReferences(tokensInput: any, themeInput: any, ui
             const paletteMatch = cssVar?.match(/_palettes_([a-z0-9-]+)_/)
             if (paletteMatch) {
               const paletteKey = paletteMatch[1]
-              const modes: any =
-                (themeInput as any)?.brand?.modes || (themeInput as any)?.modes || themeInput
+              const modes =
+                getJsonPath(themeInput, ['brand', 'modes']) || themeInput.modes || themeInput
               const paletteExists =
-                modes?.light?.palettes?.[paletteKey] || modes?.dark?.palettes?.[paletteKey]
+                getJsonPath(modes, ['light', 'palettes', paletteKey]) ||
+                getJsonPath(modes, ['dark', 'palettes', paletteKey])
 
               if (!paletteExists) {
                 missingReferences.push(
@@ -68,11 +77,6 @@ export function validateImportedReferences(tokensInput: any, themeInput: any, ui
           }
         }
       }
-      return
-    }
-
-    if (Array.isArray(obj)) {
-      obj.forEach((item, i) => crawl(item, [...path, String(i)], isBrand))
       return
     }
 

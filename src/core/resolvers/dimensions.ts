@@ -4,8 +4,10 @@
  * Generates CSS variables from recursica_brand.json dimension section.
  */
 
-import type { JsonLike } from './tokens'
+import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
+import { isJsonObject } from '../types/json'
+import type { JsonValue } from '../types/json'
 import {
   resolveTokenReferenceToCssVar,
   type TokenReferenceContext,
@@ -15,10 +17,10 @@ import {
  * Recursively traverses dimension object and generates CSS variables
  */
 function traverseDimensions(
-  obj: any,
+  obj: JsonValue | undefined,
   prefix: string[],
   vars: Record<string, string>,
-  tokenIndex: ReturnType<typeof buildTokenIndex>,
+  tokenIndex: TokenIndex,
   theme: JsonLike,
   mode: 'light' | 'dark',
 ): void {
@@ -31,9 +33,9 @@ function traverseDimensions(
     const currentPath = [...prefix, key]
 
     // If this is a value object with $type and $value
-    if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
-      const val = (value as any).$value
-      const type = (value as any).$type
+    if (isJsonObject(value) && '$value' in value && '$type' in value) {
+      const val = value.$value
+      const type = value.$type
       // Dimensions are now at brand level, so CSS vars don't include mode
       const cssVarName = `--recursica_brand_dimensions_${currentPath.join('_')}`
 
@@ -90,9 +92,9 @@ export function buildDimensionVars(
   const vars: Record<string, string> = {}
   const tokenIndex = buildTokenIndex(tokens)
 
-  const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
+  const troot = theme?.brand ? theme.brand : theme
   // Dimensions are now at brand level, not mode level
-  const dimensions = troot?.dimensions
+  const dimensions = isJsonObject(troot) ? troot.dimensions : undefined
 
   if (dimensions) {
     // Dimensions are mode-agnostic, but we still need mode for CSS var naming

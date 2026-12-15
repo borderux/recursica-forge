@@ -23,9 +23,10 @@ vi.mock('../css/updateUIKitValue', () => ({
 
 import { AAComplianceWatcher } from './AAComplianceWatcher'
 import { readCssVar } from '../css/readCssVar'
+import type { JsonObject } from '../types/json'
 
 // Mock tokens and theme for testing
-const mockTokens = {
+const mockTokens: JsonObject = {
   tokens: {
     color: {
       gray: {
@@ -41,7 +42,7 @@ const mockTokens = {
   },
 }
 
-const mockTheme = {
+const mockTheme: JsonObject = {
   brand: {
     modes: {
       light: {
@@ -86,7 +87,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
   })
 
   it('should initialize and watch CSS variables', () => {
-    const watcher = new AAComplianceWatcher(mockTokens as any, mockTheme as any)
+    const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
     expect(watcher).toBeDefined()
   })
@@ -94,7 +95,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
   it.skip('should update palette on-tone when tone changes', async () => {
     // Disabled: Complex integration test with event handling issues in CI
     // The watcher's event-driven updates are flaky in test environment
-    const watcher = new AAComplianceWatcher(mockTokens as any, mockTheme as any)
+    const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
     const toneVar = '--recursica_brand_modes_light_palettes_test_500_tone'
     const onToneVar = '--recursica_brand_modes_light_palettes_test_500_on-tone'
@@ -127,7 +128,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
   })
 
   it('should update layer element colors when surface changes', async () => {
-    const watcher = new AAComplianceWatcher(mockTokens as any, mockTheme as any)
+    const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
     // Set up layer surface first - use direct DOM manipulation for test setup to bypass validation
     // In real usage, this would be set via updateCssVar with proper token references
@@ -148,7 +149,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const watcher = new AAComplianceWatcher(mockTokens as any, mockTheme as any)
+    const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
     // Manually call checkAllPaletteOnTones (replaces validateAllCompliance)
     watcher.checkAllPaletteOnTones()
@@ -165,7 +166,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
   })
 
   it('should update all layers when core colors change', async () => {
-    const watcher = new AAComplianceWatcher(mockTokens as any, mockTheme as any)
+    const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
     // Set up layer surface first - required for updateLayerElementColors to work
     const surfaceVar = '--recursica_brand_modes_light_layers_layer-0_properties_surface'

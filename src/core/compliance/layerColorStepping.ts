@@ -2,15 +2,21 @@ import { readCssVar } from '../css/readCssVar'
 import { tokenColors, extractColorToken, unwrapVar, parseBrandCssVar } from '../css/cssVarBuilder'
 import { buildTokenIndex, type TokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject } from '../types/json'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
 // HSV imports removed — suggestions must only use exact token values
 import { tokenToCssVar } from '../css/tokenRefs'
 
 const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
 
-const tokenIndexCache = new WeakMap<any, TokenIndex>()
+/** Anything that can look up a token value by slash path: a `TokenIndex` or a plain `Map`. */
+export interface TokenLookup {
+  get(path: string): unknown
+}
 
-function getCachedTokenIndex(tokens: any): TokenIndex {
+const tokenIndexCache = new WeakMap<JsonLike, TokenIndex>()
+
+function getCachedTokenIndex(tokens: JsonLike): TokenIndex {
   if (!tokens || typeof tokens !== 'object') {
     return buildTokenIndex(tokens)
   }
@@ -81,7 +87,7 @@ function getVarFallback(value: string): string | null {
  */
 export function resolveCssVarToHex(
   cssVar: string,
-  tokenIndex: TokenIndex | Map<string, any>,
+  tokenIndex: TokenLookup,
   depth = 0,
 ): string | null {
   if (depth > 10) return null
@@ -141,15 +147,17 @@ export function findColorFamilyAndLevel(
   const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
 
   // Search through new colors structure (colors.scale-XX.level)
-  const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-  for (const [scaleKey, scale] of Object.entries(jsonColors)) {
+  const tokensRoot = tokens.tokens
+  const jsonColors =
+    isJsonObject(tokensRoot) && isJsonObject(tokensRoot.colors) ? tokensRoot.colors : {}
+  for (const [scaleKey, scaleObj] of Object.entries(jsonColors)) {
     if (!scaleKey.startsWith('scale-')) continue
-    const scaleObj = scale as any
+    if (!isJsonObject(scaleObj)) continue
 
     // Skip the alias property
     for (const [level, value] of Object.entries(scaleObj)) {
       if (level === 'alias') continue
-      const tokenValue = (value as any)?.$value || value
+      const tokenValue = (isJsonObject(value) && value.$value) || value
       if (typeof tokenValue === 'string') {
         const tokenHex = tokenValue.startsWith('#')
           ? tokenValue.toLowerCase()

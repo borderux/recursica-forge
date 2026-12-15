@@ -47,7 +47,7 @@ const css = recursicaJsonTransform({
   tokens: clone(tokensJson),
   brand: clone(brandJson),
   uikit: clone(uikitJson),
-} as any)[0].contents
+})[0].contents
 
 /** Every variable the stylesheet declares. */
 const declared = new Set([...css.matchAll(/^\s*(--recursica_[\w-]+)\s*:/gm)].map((m) => m[1]))

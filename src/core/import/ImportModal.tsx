@@ -31,7 +31,8 @@ import {
   EXPORT_FILENAME_BRAND,
   EXPORT_FILENAME_UIKIT,
 } from '../export/EXPORT_FILENAMES'
-import { detectJsonFileType } from './jsonImport'
+import { detectJsonFileType, type ImportFiles } from './jsonImport'
+import { getJsonPath, isJsonObject, type JsonValue } from '../types/json'
 import { getVarsStore } from '../store/varsStore'
 
 const IMPORT_MODE_STORAGE_KEY = 'recursica_import_preferredMode'
@@ -62,7 +63,7 @@ interface ImportModalProps {
   show: boolean
   onClose: () => void
   onFileSelect: (files: FileList | null) => void
-  onGithubFilesFetched: (importFiles: any, fileNames: string[]) => void
+  onGithubFilesFetched: (importFiles: ImportFiles, fileNames: string[]) => void
   selectedFileNames: string[]
   onImportClick: () => void
   onClearFiles: () => void
@@ -96,22 +97,23 @@ export function ImportModal({
 
   // Loads a test fixture; callers set the loading state before calling it.
   const loadTestFile = (path: string) =>
-    (devTestFilesMap[path] as () => Promise<any>)()
+    devTestFilesMap[path]()
       .then((module) => {
+        if (!isJsonObject(module)) throw new Error(`${path} did not load as a module`)
         const partial = module.default || module
 
         // Shallow-merge focal components from the partial over the current uikit state.
         // This reconstitutes a complete ui-kit so the import pipeline receives a valid full file.
-        const currentUikit = getVarsStore().getState().uikit as any
-        const currentComponents = currentUikit?.['ui-kit']?.components ?? {}
-        const partialComponents = partial?.['ui-kit']?.components ?? {}
+        const currentUikit = getVarsStore().getState().uikit
+        const currentComponents = getJsonPath(currentUikit, ['ui-kit', 'components'])
+        const partialComponents = getJsonPath(partial, ['ui-kit', 'components'])
 
         const merged = {
           'ui-kit': {
-            ...currentUikit?.['ui-kit'],
+            ...(isJsonObject(currentUikit['ui-kit']) ? currentUikit['ui-kit'] : {}),
             components: {
-              ...currentComponents,
-              ...partialComponents,
+              ...(isJsonObject(currentComponents) ? currentComponents : {}),
+              ...(isJsonObject(partialComponents) ? partialComponents : {}),
             },
           },
         }
@@ -275,14 +277,15 @@ export function ImportModal({
       const repoName = repo.name
       const branch = repo.default_branch
 
-      const importFiles: any = {}
+      const importFiles: ImportFiles = {}
       const foundNames: string[] = []
 
       for (const fileName of fileNamesToTry) {
         try {
           const content = await getFileContent(authToken, owner, repoName, fileName, branch)
           if (content) {
-            const json = JSON.parse(content)
+            const json: JsonValue = JSON.parse(content)
+            if (!isJsonObject(json)) continue
             const type = detectJsonFileType(json)
             if (type && !importFiles[type]) {
               importFiles[type] = json

@@ -1,3 +1,4 @@
+import { getJsonPath, isDtcgToken, isJsonObject, type JsonValue } from '../../types/json'
 import type { ManifestExtractor, ManifestPath, ManifestSources } from './types'
 
 /**
@@ -8,28 +9,27 @@ import type { ManifestExtractor, ManifestPath, ManifestSources } from './types'
  * This is "a component that references a variant of another component."
  */
 function collectComponentVariantReferencePaths(sources: ManifestSources): ManifestPath[] {
-  const components = (sources['ui-kit']?.components ?? {}) as Record<string, unknown>
+  const components = sources['ui-kit'].components
   const paths: ManifestPath[] = []
 
-  function walk(node: unknown, path: ManifestPath): void {
-    if (node === null || typeof node !== 'object') return
-    const obj = node as Record<string, unknown>
+  function walk(node: JsonValue | undefined, path: ManifestPath): void {
+    if (!isJsonObject(node)) return
 
     // Per DTCG, a node with $value is a token — a leaf. Recursion stops there.
-    if (Object.prototype.hasOwnProperty.call(obj, '$value')) {
-      const ext = obj.$extensions as Record<string, unknown> | undefined
-      if (ext && typeof ext === 'object' && 'recursica.component' in ext) {
+    if (isDtcgToken(node)) {
+      if (isJsonObject(node.$extensions) && 'recursica.component' in node.$extensions) {
         paths.push(path)
       }
       return
     }
 
-    for (const [key, value] of Object.entries(obj)) {
+    for (const [key, value] of Object.entries(node)) {
       if (key.startsWith('$')) continue
       walk(value, [...path, key])
     }
   }
 
+  if (!isJsonObject(components)) return paths
   for (const [compName, compData] of Object.entries(components)) {
     walk(compData, ['ui-kit', 'components', compName])
   }
@@ -41,10 +41,10 @@ function collectComponentVariantReferencePaths(sources: ManifestSources): Manife
  * Reduces each `selected-variants` reference (`{ui-kit.components.button.variants.styles.solid}`)
  * to its final segment (`solid`). Values that aren't a `{...}` reference are left untouched.
  */
-function reduceSelectedVariants(value: unknown): unknown {
-  const clone = JSON.parse(JSON.stringify(value)) as Record<string, any>
-  const selected = clone?.$extensions?.['recursica.component']?.['selected-variants']
-  if (selected && typeof selected === 'object') {
+function reduceSelectedVariants(value: JsonValue): JsonValue {
+  const clone: JsonValue = JSON.parse(JSON.stringify(value))
+  const selected = getJsonPath(clone, ['$extensions', 'recursica.component', 'selected-variants'])
+  if (isJsonObject(selected)) {
     for (const [key, ref] of Object.entries(selected)) {
       if (typeof ref !== 'string') continue
       const match = /^\{(?:.*\.)?([^.{}]+)\}$/.exec(ref)

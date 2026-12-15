@@ -12,6 +12,7 @@ import { CheckboxItem as Checkbox } from '../../components/adapters/CheckboxItem
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { exportUIKitJson } from './jsonExport'
+import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
 
 interface ExportSelectionModalProps {
   show: boolean
@@ -72,36 +73,40 @@ export function ExportSelectionModal({
     if (!selectedTestFile) return
     setIsDownloading(true)
     try {
-      const module = await (devTestFilesMap[selectedTestFile] as () => Promise<any>)()
+      const module = await devTestFilesMap[selectedTestFile]()
+      if (!isJsonObject(module)) throw new Error(`${selectedTestFile} did not load as a module`)
       const testJson = module.default || module
-      const liveJson = exportUIKitJson() as any
+      const liveJson = exportUIKitJson()
 
       // Determine which component keys the test fixture covers.
-      const fixtureCompKeys: string[] = Object.keys(testJson?.['ui-kit']?.components ?? {})
+      const fixtureComponents = getJsonPath(testJson, ['ui-kit', 'components'])
+      const fixtureCompKeys = isJsonObject(fixtureComponents) ? Object.keys(fixtureComponents) : []
 
       // Also collect any components referenced via $extensions.recursica.component
       // (e.g. pagination references button) so the component export is self-contained.
       const referencedCompKeys = new Set<string>(fixtureCompKeys)
       for (const compKey of fixtureCompKeys) {
-        const props = testJson['ui-kit'].components[compKey]?.properties ?? {}
-        for (const node of Object.values(props) as any[]) {
-          const compRef = node?.['$extensions']?.['recursica.component']
+        const props = getJsonPath(fixtureComponents, [compKey, 'properties'])
+        for (const node of isJsonObject(props) ? Object.values(props) : []) {
+          if (!isJsonObject(node)) continue
+          const compRef = getJsonPath(node, ['$extensions', 'recursica.component'])
           if (compRef) {
-            const m = /^\{ui-kit\.components\.([^.}]+)\}$/.exec(node['$value'] ?? '')
+            const m = /^\{ui-kit\.components\.([^.}]+)\}$/.exec(String(node.$value ?? ''))
             if (m) referencedCompKeys.add(m[1])
           }
         }
       }
 
       // Build trimmed component JSON: globals + only the needed components from live uikit.
-      const liveComponents: Record<string, unknown> = liveJson?.['ui-kit']?.components ?? {}
-      const trimmedComponents: Record<string, unknown> = {}
+      const liveComponents = getJsonPath(liveJson, ['ui-kit', 'components'])
+      const trimmedComponents: JsonObject = {}
       for (const key of referencedCompKeys) {
-        if (liveComponents[key]) trimmedComponents[key] = liveComponents[key]
+        const liveComponent = isJsonObject(liveComponents) ? liveComponents[key] : undefined
+        if (liveComponent) trimmedComponents[key] = liveComponent
       }
       const trimmedComponentJson = {
         'ui-kit': {
-          globals: liveJson?.['ui-kit']?.globals,
+          globals: getJsonPath(liveJson, ['ui-kit', 'globals']),
           components: trimmedComponents,
         },
       }
@@ -246,7 +251,9 @@ export function ExportSelectionModal({
                 { value: 'test-files', label: 'Test' },
               ]}
               value={mode}
-              onChange={(val) => setMode(val as any)}
+              onChange={(val) => {
+                if (val === 'files' || val === 'test-files') setMode(val)
+              }}
               fullWidth
               layer="layer-3"
             />

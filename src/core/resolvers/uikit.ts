@@ -5,8 +5,10 @@
  * Handles token references and applies them to the document root.
  */
 
-import type { JsonLike } from './tokens'
+import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
+import { getJsonPath, isDtcgToken, isJsonObject } from '../types/json'
+import type { JsonValue } from '../types/json'
 import {
   resolveTokenReferenceToCssVar,
   type TokenReferenceContext,
@@ -59,8 +61,8 @@ function toCssVarName(path: string, mode?: 'light' | 'dark'): string {
  * - {ui-kit.0.globals.form.indicators.colors.required-asterisk}
  */
 function resolveTokenRef(
-  value: any,
-  _tokenIndex: ReturnType<typeof buildTokenIndex>,
+  value: JsonValue | undefined,
+  _tokenIndex: TokenIndex,
   _theme: JsonLike,
   _uikit: JsonLike,
   depth = 0,
@@ -99,10 +101,10 @@ function resolveTokenRef(
  * Traverses recursica_ui-kit.json and generates CSS variables
  */
 function traverseUIKit(
-  obj: any,
+  obj: JsonValue | undefined,
   prefix: string[],
   vars: Record<string, string>,
-  tokenIndex: ReturnType<typeof buildTokenIndex>,
+  tokenIndex: TokenIndex,
   theme: JsonLike,
   uikit: JsonLike,
   mode: 'light' | 'dark' = 'light',
@@ -129,17 +131,16 @@ function traverseUIKit(
     const currentPath = [...prefix, cssVarKey]
 
     // If this is a value object with $value (and optionally $type or $extensions.recursica.type)
-    if (value && typeof value === 'object' && '$value' in value) {
-      const val = (value as any).$value
+    if (isDtcgToken(value)) {
+      const val = value.$value
       // Prefer $type; fall back to $extensions['recursica.type'] for tokens whose type is
       // expressed via extensions (e.g. elevation tokens post-DTCG refactor)
-      const dtcgType: string | undefined =
-        typeof (value as any).$type === 'string' ? (value as any).$type : undefined
-      const extType: string | undefined = !dtcgType
-        ? (((value as any).$extensions as Record<string, unknown> | undefined)?.[
-            'recursica.type'
-          ] as string | undefined)
-        : undefined
+      const dtcgType = typeof value.$type === 'string' ? value.$type : undefined
+      const extTypeValue =
+        !dtcgType && isJsonObject(value.$extensions)
+          ? value.$extensions['recursica.type']
+          : undefined
+      const extType = typeof extTypeValue === 'string' ? extTypeValue : undefined
       const type: string | undefined = dtcgType ?? extType
 
       const cssVarName = toCssVarName(currentPath.join('.'), mode)
@@ -153,7 +154,7 @@ function traverseUIKit(
         }
 
         // Check if it's an object with value and unit properties
-        if (val && typeof val === 'object' && 'value' in val && 'unit' in val) {
+        if (isJsonObject(val) && 'value' in val && 'unit' in val) {
           const dimValue = val.value
           const unit = val.unit || 'px'
 
@@ -389,26 +390,24 @@ export function buildUIKitVars(
   const vars: Record<string, string> = {}
   const tokenIndex = buildTokenIndex(tokens)
 
-  const uikitRoot: any = uikit
-
   // Handle two possible structures:
   // 1. { "0": { "globals": {...}, "button": {...} }, "3": {...} } - mode-based
   // 2. { "ui-kit": { "globals": {...}, "components": {...} } } - flat structure with components inside ui-kit
 
   // First pass: Generate all variables (with placeholders for UIKit self-references)
-  if (uikitRoot?.['0']) {
+  if (uikit?.['0']) {
     // Structure 1: Mode-based (0 = light, 3 = dark)
     // Process mode "0" (light mode) as the default
-    const lightMode = uikitRoot['0']
+    const lightMode = uikit['0']
     traverseUIKit(lightMode, [], vars, tokenIndex, theme, uikit, mode)
-  } else if (uikitRoot?.['ui-kit']) {
+  } else if (uikit?.['ui-kit']) {
     // Structure 2: Flat structure with "ui-kit" containing both "globals" and "components"
     // Process "ui-kit" section (skip the "ui-kit" key in path)
     // This will traverse both "globals" and "components" as siblings
-    traverseUIKit(uikitRoot['ui-kit'], [], vars, tokenIndex, theme, uikit, mode)
+    traverseUIKit(uikit['ui-kit'], [], vars, tokenIndex, theme, uikit, mode)
   } else {
     // Fallback: treat entire object as UIKit structure
-    traverseUIKit(uikitRoot, [], vars, tokenIndex, theme, uikit, mode)
+    traverseUIKit(uikit, [], vars, tokenIndex, theme, uikit, mode)
   }
 
   // Second pass: Resolve any UIKit self-references that weren't resolved in first pass
@@ -438,23 +437,17 @@ export function buildUIKitVars(
   }
 
   // Helper to look up component-level property in recursica_ui-kit.json
-  const lookupComponentProperty = (path: string[]): any => {
+  const lookupComponentProperty = (path: string[]): JsonValue | null => {
     if (path.length === 0) return null
 
-    const uikitRoot: any = uikit
-    const components = uikitRoot?.['ui-kit']?.components || uikitRoot?.['0']?.components || {}
+    const components =
+      getJsonPath(uikit, ['ui-kit', 'components']) || getJsonPath(uikit, ['0', 'components'])
     const componentName = path[0]
-    const component = components[componentName]
-    if (!component) return null
+    const component = isJsonObject(components) ? components[componentName] : undefined
+    if (!isJsonObject(component)) return null
 
     // Navigate to properties.{rest of path}
-    let current: any = component.properties
-    for (let i = 1; i < path.length; i++) {
-      if (!current || typeof current !== 'object') return null
-      current = current[path[i]]
-    }
-
-    return current
+    return getJsonPath(component.properties, path.slice(1)) ?? null
   }
 
   while (changed && iterations < maxIterations) {
@@ -479,12 +472,7 @@ export function buildUIKitVars(
             const componentPropPath = extractComponentPropertyPath(trimmed)
             if (componentPropPath) {
               const propValue = lookupComponentProperty(componentPropPath)
-              if (
-                propValue &&
-                typeof propValue === 'object' &&
-                '$value' in propValue &&
-                '$type' in propValue
-              ) {
+              if (isDtcgToken(propValue) && '$type' in propValue) {
                 // Found the component-level property in recursica_ui-kit.json - generate its CSS variable
                 const componentName = componentPropPath[0]
                 const propPath = componentPropPath.slice(1)

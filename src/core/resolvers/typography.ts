@@ -1,5 +1,7 @@
 import type { JsonLike } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
+import { getJsonPath, isJsonObject } from '../types/json'
+import type { JsonValue } from '../types/json'
 import {
   extractBraceContent,
   parseTokenReference,
@@ -48,21 +50,31 @@ function safeGetCachedFontFamilyName(name: string): string {
 
 export type TypographyChoices = Record<
   string,
-  { family?: string; size?: string; weight?: string; spacing?: string; lineHeight?: string }
+  {
+    family?: string
+    size?: string
+    weight?: string
+    spacing?: string
+    lineHeight?: string
+    style?: string
+    transform?: string
+    decoration?: string
+  }
 >
 
 export function buildTypographyVars(
   tokens: JsonLike,
   theme: JsonLike,
-  overrides: Record<string, any> | undefined,
+  overrides: Record<string, JsonValue> | undefined,
   choices: TypographyChoices | undefined,
 ): { vars: Record<string, string>; familiesToLoad: string[] } {
   const tokenIndex = buildTokenIndex(tokens)
-  const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
-  const ttyp: any = troot?.typography || {}
+  const troot = theme?.brand ? theme.brand : theme
+  const ttyp = getJsonPath(troot, ['typography'])
+  const fontTokens = getJsonPath(tokens, ['tokens', 'font'])
   // The styles are whatever the brand defines, so adding or removing one is a data change, not a
   // code change. Falls back to the original list only for a brand with no typography at all.
-  const PREFIXES = Object.keys(ttyp).filter((k) => !k.startsWith('$'))
+  const PREFIXES = isJsonObject(ttyp) ? Object.keys(ttyp).filter((k) => !k.startsWith('$')) : []
   if (PREFIXES.length === 0)
     PREFIXES.push('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'caption', 'overline')
   const usedFamilies = new Set<string>()
@@ -70,11 +82,7 @@ export function buildTypographyVars(
   const readChoices = choices || {}
 
   // Read overrides — the delta system now handles persistence via tokensJson
-  const readOverrides = (): Record<string, any> => {
-    if (overrides) return overrides
-    return {}
-  }
-  const effectiveOverrides = readOverrides()
+  const effectiveOverrides: Record<string, JsonValue> = overrides ?? {}
 
   // Map of category names to their plural forms
   const pluralMap: Record<string, string> = {
@@ -98,12 +106,11 @@ export function buildTypographyVars(
   // Deleted font families (no longer persisted — always empty on fresh load)
   const deletedFamilies: Record<string, true> = {}
 
-  const src: any = (tokens as any)?.tokens?.font || {}
   const emitCategory = (category: string, unitHint?: string) => {
     const pluralCategory = pluralMap[category] || category
     // Try plural first, then singular for backwards compatibility
-    const cat: any = src?.[pluralCategory] || src?.[category] || {}
-    Object.keys(cat).forEach((short) => {
+    const cat = getJsonPath(fontTokens, [pluralCategory]) || getJsonPath(fontTokens, [category])
+    Object.keys(isJsonObject(cat) ? cat : {}).forEach((short) => {
       if (short.startsWith('$')) return
       // Skip if this font family/typeface is marked as deleted
       const tokenName = `font/${category}/${short}`
@@ -121,7 +128,7 @@ export function buildTypographyVars(
       if (overrideValue !== undefined && overrideValue !== null && String(overrideValue).trim()) {
         valueStr = String(overrideValue)
       } else {
-        const raw = cat[short]?.$value
+        const raw = getJsonPath(cat, [short, '$value'])
         // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
         if (category === 'family' || category === 'typeface' || category === 'typefaces') {
           if (Array.isArray(raw) && raw.length > 0) {
@@ -133,9 +140,9 @@ export function buildTypographyVars(
           valueStr = raw
         } else if (typeof raw === 'number') {
           valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
-        } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-          const val: any = (raw as any).value
-          const unit: any = (raw as any).unit
+        } else if (isJsonObject(raw)) {
+          const val = raw.value
+          const unit = raw.unit
           if (typeof val === 'number')
             valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
           else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
@@ -224,7 +231,7 @@ export function buildTypographyVars(
     }
   })
 
-  const getFontToken = (path: string): any => {
+  const getFontToken = (path: string): JsonValue | undefined => {
     // Allow overrides of font tokens using the same flat key naming used elsewhere
     const parts = path.split('/')
     const name = (() => {
@@ -232,35 +239,30 @@ export function buildTypographyVars(
       if (!kind || !key) return undefined
       return `font/${kind}/${key}`
     })()
-    if (
-      name &&
-      effectiveOverrides &&
-      Object.prototype.hasOwnProperty.call(effectiveOverrides, name)
-    )
-      return effectiveOverrides[name]
+    if (name && Object.hasOwn(effectiveOverrides, name)) return effectiveOverrides[name]
     return tokenIndex.get(`font/${parts[0]}/${parts[1]}`)
   }
 
   const familyTokens: Record<string, string> = (() => {
-    const src: any = (tokens as any)?.tokens?.font?.family || {}
+    const src = getJsonPath(fontTokens, ['family'])
     const map: Record<string, string> = {}
-    Object.keys(src).forEach((short) => {
-      const val = String(src[short]?.$value || '')
+    Object.entries(isJsonObject(src) ? src : {}).forEach(([short, token]) => {
+      const val = String(getJsonPath(token, ['$value']) || '')
       if (val) map[short] = val
     })
     return map
   })()
-  const findOverrideForFamilyLiteral = (literal?: string): string | undefined => {
+  const findOverrideForFamilyLiteral = (literal: JsonValue | undefined): string | undefined => {
     if (!literal) return undefined
     const entry = Object.entries(familyTokens).find(([, val]) => val === literal)
     if (!entry) return undefined
     const short = entry[0]
-    const ov = overrides ? (overrides as any)[`font/family/${short}`] : undefined
+    const ov = overrides ? overrides[`font/family/${short}`] : undefined
     return typeof ov === 'string' && ov.trim() ? ov : undefined
   }
 
   const extractTokenRef = (
-    ref: any,
+    ref: JsonValue | undefined,
   ): {
     category:
       'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height' | 'brand-fonts'
@@ -269,8 +271,8 @@ export function buildTypographyVars(
     const s =
       typeof ref === 'string'
         ? ref.trim()
-        : ref && typeof ref === 'object'
-          ? String(((ref as any).$value ?? (ref as any).value) || '').trim()
+        : isJsonObject(ref)
+          ? String((ref.$value ?? ref.value) || '').trim()
           : ''
     if (!s) return null
     const inner = extractBraceContent(s) || s
@@ -309,7 +311,7 @@ export function buildTypographyVars(
     return null
   }
 
-  const resolveTokenRef = (ref: any) => {
+  const resolveTokenRef = (ref: JsonValue | undefined): JsonValue | undefined => {
     if (typeof ref === 'string') {
       const parsed = parseTokenReference(ref)
       if (
@@ -325,7 +327,10 @@ export function buildTypographyVars(
     return resolveBraceRef(ref, tokenIndex)
   }
 
-  const findTokenByCategoryAndValue = (value: any, category: string): string | null => {
+  const findTokenByCategoryAndValue = (
+    value: JsonValue | undefined,
+    category: string,
+  ): string | null => {
     if (value == null) return null
     const valStr = String(value).trim()
     if (!valStr) return null
@@ -347,13 +352,10 @@ export function buildTypographyVars(
 
     // Otherwise, try to find token by matching value
     const pluralCategory = pluralMap[category] || category
-    const src: any =
-      (tokens as any)?.tokens?.font?.[pluralCategory] ||
-      (tokens as any)?.tokens?.font?.[category] ||
-      {}
-    for (const [key, token] of Object.entries(src)) {
+    const src = getJsonPath(fontTokens, [pluralCategory]) || getJsonPath(fontTokens, [category])
+    for (const [key, token] of Object.entries(isJsonObject(src) ? src : {})) {
       if (key.startsWith('$')) continue
-      const tokenVal = (token as any)?.['$value']
+      const tokenVal = getJsonPath(token, ['$value'])
       if (tokenVal == null) continue
       if (String(tokenVal).trim() === valStr) {
         return `var(--recursica_tokens_font_${pluralCategory}_${key})`
@@ -372,18 +374,19 @@ export function buildTypographyVars(
     const brandKey = mapKey[p] || p
     // Choices were stored under the old numbered names (body-1, subtitle-1), so look there too.
     const legacyKey = Object.keys(mapKey).find((k) => mapKey[k] === brandKey)
-    const spec: any = ttyp?.[brandKey]?.$value
+    const spec = getJsonPath(ttyp, [brandKey, '$value'])
+    const specAt = (key: string) => getJsonPath(spec, [key])
     const ch = readChoices[p] || (legacyKey ? readChoices[legacyKey] : undefined) || {}
     // Use brandKey for CSS variable names to match recursica_brand.json naming
     const cssVarPrefix = brandKey
 
     const familyFromChoice = (() => {
-      const v = (ch as any).family
+      const v = ch.family
       return typeof v === 'string' && v.trim() ? v : undefined
     })()
     const familyResolvedFromTokenRef = (() => {
-      const v: any = spec?.fontFamily
-      if (v && typeof v === 'object') {
+      const v = specAt('fontFamily')
+      if (isJsonObject(v)) {
         if (v.collection === 'Tokens' && typeof v.name === 'string') {
           const name = v.name.replace(/^token\./, '')
           const parts = name.split('/').slice(1) // drop leading 'font'
@@ -397,9 +400,8 @@ export function buildTypographyVars(
     })()
     const defaultFamily = (() => {
       // New architecture: primary font is at brand.fonts.primary
-      const brandRoot: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const brandFonts: any = brandRoot?.fonts || {}
-      if (brandFonts.primary?.$value) return `var(--recursica_brand_fonts_primary)`
+      if (getJsonPath(troot, ['fonts', 'primary', '$value']))
+        return `var(--recursica_brand_fonts_primary)`
       // Legacy fallback
       return getFontToken('typeface/primary') ?? getFontToken('family/primary') ?? undefined
     })()
@@ -411,93 +413,91 @@ export function buildTypographyVars(
     const family =
       familyFromChoice ??
       familyResolvedFromTokenRef ??
-      findOverrideForFamilyLiteral(spec?.fontFamily) ??
-      resolveTokenRef(spec?.fontFamily) ??
-      spec?.fontFamily ??
+      findOverrideForFamilyLiteral(specAt('fontFamily')) ??
+      resolveTokenRef(specAt('fontFamily')) ??
+      specAt('fontFamily') ??
       defaultFamily
     const sizeChoice = ch.size ? getFontToken(`size/${ch.size}`) : undefined
     const size =
       sizeChoice != null
         ? sizeChoice
-        : (resolveTokenRef(spec?.fontSize) ?? spec?.fontSize ?? defaultSize)
+        : (resolveTokenRef(specAt('fontSize')) ?? specAt('fontSize') ?? defaultSize)
     const weightChoice = ch.weight ? getFontToken(`weight/${ch.weight}`) : undefined
     const weight =
       weightChoice != null
         ? weightChoice
-        : (resolveTokenRef(spec?.fontWeight ?? spec?.weight) ??
-          spec?.fontWeight ??
-          spec?.weight ??
+        : (resolveTokenRef(specAt('fontWeight') ?? specAt('weight')) ??
+          specAt('fontWeight') ??
+          specAt('weight') ??
           defaultWeight)
     const spacingChoice = ch.spacing ? getFontToken(`letter-spacing/${ch.spacing}`) : undefined
     const spacing =
       spacingChoice != null
         ? spacingChoice
-        : (resolveTokenRef(spec?.letterSpacing) ?? spec?.letterSpacing ?? defaultSpacing)
-    const lineHeightChoice = (ch as any).lineHeight
-      ? getFontToken(`line-height/${(ch as any).lineHeight}`)
+        : (resolveTokenRef(specAt('letterSpacing')) ?? specAt('letterSpacing') ?? defaultSpacing)
+    const lineHeightChoice = ch.lineHeight
+      ? getFontToken(`line-height/${ch.lineHeight}`)
       : undefined
     const lineHeight =
       lineHeightChoice != null
         ? lineHeightChoice
-        : (resolveTokenRef(spec?.lineHeight) ?? spec?.lineHeight ?? defaultLineHeight)
+        : (resolveTokenRef(specAt('lineHeight')) ?? specAt('lineHeight') ?? defaultLineHeight)
 
-    const styleChoice = (ch as any).style ? getFontToken(`styles/${(ch as any).style}`) : undefined
+    const styleChoice = ch.style ? getFontToken(`styles/${ch.style}`) : undefined
     const style =
       styleChoice != null
         ? styleChoice
-        : (resolveTokenRef(spec?.fontStyle) ?? spec?.fontStyle ?? 'normal')
+        : (resolveTokenRef(specAt('fontStyle')) ?? specAt('fontStyle') ?? 'normal')
 
-    const transformChoice = (ch as any).transform
-      ? getFontToken(`cases/${(ch as any).transform}`)
-      : undefined
-    const transformValue = spec?.textTransform ?? spec?.textCase ?? spec?.textcase
+    const transformChoice = ch.transform ? getFontToken(`cases/${ch.transform}`) : undefined
+    const transformValue = specAt('textTransform') ?? specAt('textCase') ?? specAt('textcase')
     const transform =
       transformChoice != null
         ? transformChoice
         : (resolveTokenRef(transformValue) ?? transformValue ?? 'none')
 
-    const decorationChoice = (ch as any).decoration
-      ? getFontToken(`decorations/${(ch as any).decoration}`)
+    const decorationChoice = ch.decoration
+      ? getFontToken(`decorations/${ch.decoration}`)
       : undefined
     const decoration =
       decorationChoice != null
         ? decorationChoice
-        : (resolveTokenRef(spec?.textDecoration) ?? spec?.textDecoration ?? 'none')
+        : (resolveTokenRef(specAt('textDecoration')) ?? specAt('textDecoration') ?? 'none')
 
     // Prefer token references where possible - always try to extract from spec first
     const familyToken =
-      extractTokenRef(spec?.fontFamily) ||
+      extractTokenRef(specAt('fontFamily')) ||
       (familyFromChoice ? extractTokenRef(familyFromChoice) : null)
     // For choices, construct token reference directly from the choice key
     const sizeToken =
-      extractTokenRef(spec?.fontSize) ||
+      extractTokenRef(specAt('fontSize')) ||
       (sizeChoice != null ? { category: 'size' as const, suffix: ch.size } : null)
     const weightToken =
-      extractTokenRef(spec?.fontWeight ?? spec?.weight) ||
+      extractTokenRef(specAt('fontWeight') ?? specAt('weight')) ||
       (weightChoice != null ? { category: 'weight' as const, suffix: ch.weight } : null)
     const spacingToken =
-      extractTokenRef(spec?.letterSpacing) ||
+      extractTokenRef(specAt('letterSpacing')) ||
       (spacingChoice != null ? { category: 'letter-spacing' as const, suffix: ch.spacing } : null)
     const lineHeightToken =
-      extractTokenRef(spec?.lineHeight) ||
+      extractTokenRef(specAt('lineHeight')) ||
       (lineHeightChoice != null
-        ? { category: 'line-height' as const, suffix: (ch as any).lineHeight }
+        ? { category: 'line-height' as const, suffix: ch.lineHeight }
         : null)
     const styleToken =
-      extractTokenRef(spec?.fontStyle) ||
-      (styleChoice != null ? { category: 'styles' as any, suffix: (ch as any).style } : null)
+      extractTokenRef(specAt('fontStyle')) ||
+      (styleChoice != null ? { category: 'styles' as const, suffix: ch.style } : null)
     const transformToken =
-      extractTokenRef(spec?.textTransform) ||
-      (transformChoice != null ? { category: 'cases' as any, suffix: (ch as any).transform } : null)
+      extractTokenRef(specAt('textTransform')) ||
+      (transformChoice != null ? { category: 'cases' as const, suffix: ch.transform } : null)
     const decorationToken =
-      extractTokenRef(spec?.textDecoration) ||
+      extractTokenRef(specAt('textDecoration')) ||
       (decorationChoice != null
-        ? { category: 'decorations' as any, suffix: (ch as any).decoration }
+        ? { category: 'decorations' as const, suffix: ch.decoration }
         : null)
 
     // Helper to find token by value for fallback
     const findTokenByValue = (
-      value: any,
+      value: JsonValue | undefined,
       category: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height',
     ): string | null => {
       if (value == null) return null
@@ -514,20 +514,17 @@ export function buildTypographyVars(
       }
       const pluralCategory = categoryToPlural[category] || category
       // Try plural form first, then singular for backwards compatibility
-      const src: any =
-        (tokens as any)?.tokens?.font?.[pluralCategory] ||
-        (tokens as any)?.tokens?.font?.[category] ||
-        {}
-      for (const [key, token] of Object.entries(src)) {
+      const src = getJsonPath(fontTokens, [pluralCategory]) || getJsonPath(fontTokens, [category])
+      for (const [key, token] of Object.entries(isJsonObject(src) ? src : {})) {
         if (key.startsWith('$')) continue
-        const tokenVal = (token as any)?.['$value']
+        const tokenVal = getJsonPath(token, ['$value'])
         if (tokenVal == null) continue
         let tokenValStr: string | undefined
         if (typeof tokenVal === 'string') tokenValStr = tokenVal
         else if (typeof tokenVal === 'number') tokenValStr = String(tokenVal)
-        else if (tokenVal && typeof tokenVal === 'object') {
-          const v = (tokenVal as any).value
-          const u = (tokenVal as any).unit
+        else if (isJsonObject(tokenVal)) {
+          const v = tokenVal.value
+          const u = tokenVal.unit
           if (typeof v === 'number') tokenValStr = u ? `${v}${u}` : String(v)
           else if (typeof v === 'string') tokenValStr = u ? `${v}${u}` : String(v)
         }
@@ -703,7 +700,7 @@ export function buildTypographyVars(
       if (brandVal) {
         vars[`${brandPrefix}font-style`] = brandVal
       } else {
-        vars[`${brandPrefix}font-style`] = style
+        vars[`${brandPrefix}font-style`] = String(style)
       }
     }
 

@@ -13,7 +13,7 @@ const css = recursicaJsonTransform({
   tokens: tokensJson,
   brand: brandJson,
   uikit: uikitJson,
-} as any)[0].contents
+})[0].contents
 const MODAL = '--recursica_ui-kit_components_modal_properties_colors_content-background-color'
 
 /** Body of the first block whose selector list contains `selector`. */

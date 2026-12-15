@@ -70,8 +70,8 @@ describe('detectDirtyData', () => {
   it('should return false when data matches original', () => {
     // Normalize to match what detectDirtyData expects
     const originalTokens = tokensJson
-    const originalBrand = (brandJson as any)?.brand ? brandJson : { brand: brandJson }
-    const originalUiKit = (uikitJson as any)?.['ui-kit'] ? uikitJson : { 'ui-kit': uikitJson }
+    const originalBrand = brandJson.brand ? brandJson : { brand: brandJson }
+    const originalUiKit = uikitJson['ui-kit'] ? uikitJson : { 'ui-kit': uikitJson }
 
     // Mock getState to return same structure as original
     mockStore.getState.mockReturnValue({

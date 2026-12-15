@@ -8,7 +8,7 @@
 import { readCssVar } from '../css/readCssVar'
 import { resolveCssVarToHex } from '../compliance/layerColorStepping'
 import { buildTokenIndex } from '../resolvers/tokens'
-import type { JsonLike } from '../resolvers/tokens'
+import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
@@ -30,17 +30,17 @@ const AA_THRESHOLD = 4.5
  */
 export function checkAACompliance(): ComplianceIssue[] {
   const issues: ComplianceIssue[] = []
-  const tokenIndex = buildTokenIndex(tokensJson as JsonLike)
+  const tokenIndex = buildTokenIndex(tokensJson)
+  const brandRoot: JsonObject = brandJson
 
   // Check palette on-tone combinations for both modes
   for (const mode of ['light', 'dark'] as const) {
     try {
-      const root: any = brandJson
-      const modes = root?.brand?.modes || root?.modes || root
-      const palettes = modes?.[mode]?.palettes || {}
+      const modes = getJsonPath(brandRoot, ['brand', 'modes']) || brandRoot.modes || brandRoot
+      const palettes = getJsonPath(modes, [mode, 'palettes'])
       const levels = ['900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
 
-      Object.keys(palettes).forEach((paletteKey) => {
+      Object.keys(isJsonObject(palettes) ? palettes : {}).forEach((paletteKey) => {
         if (paletteKey === 'core' || paletteKey === 'core-colors') return
 
         levels.forEach((level) => {
@@ -52,8 +52,8 @@ export function checkAACompliance(): ComplianceIssue[] {
 
           if (!toneValue || !onToneValue) return
 
-          const toneHex = resolveCssVarToHex(toneValue, tokenIndex as any)
-          const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex as any)
+          const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+          const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
 
           if (!toneHex || !onToneHex) return
 
@@ -84,8 +84,8 @@ export function checkAACompliance(): ComplianceIssue[] {
 
         if (!toneValue || !onToneValue) return
 
-        const toneHex = resolveCssVarToHex(toneValue, tokenIndex as any)
-        const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex as any)
+        const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+        const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
 
         if (!toneHex || !onToneHex) return
 
@@ -116,7 +116,7 @@ export function checkAACompliance(): ComplianceIssue[] {
 
       if (!surfaceValue) continue
 
-      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex as any)
+      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex)
       if (!surfaceHex) continue
 
       // Check all element text colors against surface
@@ -135,7 +135,7 @@ export function checkAACompliance(): ComplianceIssue[] {
 
         if (!textColorValue) return
 
-        const textColorHex = resolveCssVarToHex(textColorValue, tokenIndex as any)
+        const textColorHex = resolveCssVarToHex(textColorValue, tokenIndex)
         if (!textColorHex) return
 
         const ratio = contrastRatio(surfaceHex, textColorHex)
@@ -164,7 +164,7 @@ export function checkAACompliance(): ComplianceIssue[] {
 
       // Check interactive color against surface
       if (interactiveColorValue) {
-        const interactiveColorHex = resolveCssVarToHex(interactiveColorValue, tokenIndex as any)
+        const interactiveColorHex = resolveCssVarToHex(interactiveColorValue, tokenIndex)
 
         if (interactiveColorHex) {
           const ratio = contrastRatio(surfaceHex, interactiveColorHex)
@@ -185,8 +185,8 @@ export function checkAACompliance(): ComplianceIssue[] {
 
       // Check interactive on-tone against interactive tone
       if (interactiveToneValue && interactiveOnToneValue) {
-        const interactiveToneHex = resolveCssVarToHex(interactiveToneValue, tokenIndex as any)
-        const interactiveOnToneHex = resolveCssVarToHex(interactiveOnToneValue, tokenIndex as any)
+        const interactiveToneHex = resolveCssVarToHex(interactiveToneValue, tokenIndex)
+        const interactiveOnToneHex = resolveCssVarToHex(interactiveOnToneValue, tokenIndex)
 
         if (interactiveToneHex && interactiveOnToneHex) {
           const ratio = contrastRatio(interactiveToneHex, interactiveOnToneHex)

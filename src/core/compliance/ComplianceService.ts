@@ -10,6 +10,9 @@ import { readCssVar, readCssVarNumber } from '../css/readCssVar'
 import { resolveCssVarToHex } from './layerColorStepping'
 import { buildTokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject, type JsonObject } from '../types/json'
+import { objectAt } from '../types/json'
+import { brandModes, brandRoot } from '../types/brand'
 import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import {
   findColorFamilyAndLevel,
@@ -238,17 +241,16 @@ class ComplianceServiceImpl {
     mode: 'light' | 'dark',
   ) {
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const modes = root?.modes || root
+      const root = brandRoot(theme)
+      const modes = brandModes(theme)
       // Look for palettes in both possible paths:
       // Palettes inherit from light mode if not explicitly defined in dark mode
-      const lightThemePalettes = modes?.['light']?.palettes || {}
-      const lightRootPalettes =
-        modes !== root && root?.['light']?.palettes ? root['light'].palettes : {}
+      const lightThemePalettes = objectAt(modes, 'light', 'palettes') ?? {}
+      const lightRootPalettes = (modes !== root && objectAt(root, 'light', 'palettes')) || {}
       const basePalettes = { ...lightRootPalettes, ...lightThemePalettes }
 
-      const themePalettes = modes?.[mode]?.palettes || {}
-      const rootPalettes = modes !== root && root?.[mode]?.palettes ? root[mode].palettes : {}
+      const themePalettes = objectAt(modes, mode, 'palettes') ?? {}
+      const rootPalettes = (modes !== root && objectAt(root, mode, 'palettes')) || {}
 
       // Merge: light mode palettes act as the base (inherited), but mode-specific ones take priority
       const palettes = { ...basePalettes, ...rootPalettes, ...themePalettes }
@@ -291,8 +293,8 @@ class ComplianceServiceImpl {
           const onToneValue = readCssVar(onToneVar)
           if (!toneValue || !onToneValue) return
 
-          const toneHex = resolveCssVarToHex(toneValue, tokenIndex as any)
-          const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex as any)
+          const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+          const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
           if (!toneHex || !onToneHex) return
 
           // Check high-contrast on-tone (on-tone blended at high emphasis opacity)
@@ -426,8 +428,8 @@ class ComplianceServiceImpl {
       const onToneValue = readCssVar(onToneVar)
       if (!toneValue || !onToneValue) return
 
-      const toneHex = resolveCssVarToHex(toneValue, tokenIndex as any)
-      const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex as any)
+      const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+      const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
       if (!toneHex || !onToneHex) return
 
       // Check full-opacity (high emphasis) on-tone
@@ -502,7 +504,7 @@ class ComplianceServiceImpl {
       const interactiveVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorKey}_interactive`
       const interactiveValue = readCssVar(interactiveVar)
       if (interactiveValue) {
-        const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex as any)
+        const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex)
         if (interactiveHex) {
           const intRatio = contrastRatio(toneHex, interactiveHex)
           if (intRatio < AA_THRESHOLD) {
@@ -561,8 +563,8 @@ class ComplianceServiceImpl {
       const onToneValue = readCssVar(onToneVar)
       if (!toneValue || !onToneValue) return
 
-      const toneHex = resolveCssVarToHex(toneValue, tokenIndex as any)
-      const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex as any)
+      const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+      const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
       if (!toneHex || !onToneHex) return
 
       const ratio = contrastRatio(toneHex, onToneHex)
@@ -603,7 +605,7 @@ class ComplianceServiceImpl {
       const surfaceValue = readCssVar(surfaceVar)
       if (!surfaceValue) continue
 
-      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex as any)
+      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex)
       if (!surfaceHex) continue
 
       const textProps = [
@@ -618,7 +620,7 @@ class ComplianceServiceImpl {
         const textValue = readCssVar(textVar)
         if (!textValue) return
 
-        const textHex = resolveCssVarToHex(textValue, tokenIndex as any)
+        const textHex = resolveCssVarToHex(textValue, tokenIndex)
         if (!textHex) return
 
         const ratio = contrastRatio(surfaceHex, textHex)
@@ -664,14 +666,14 @@ class ComplianceServiceImpl {
       const surfaceValue = readCssVar(surfaceVar)
       if (!surfaceValue) continue
 
-      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex as any)
+      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex)
       if (!surfaceHex) continue
 
       const textVar = `--recursica_brand_modes_${mode}_layers_layer-${layer}_elements_text-color`
       const textValue = readCssVar(textVar)
       if (!textValue) continue
 
-      const textHex = resolveCssVarToHex(textValue, tokenIndex as any)
+      const textHex = resolveCssVarToHex(textValue, tokenIndex)
       if (!textHex) continue
 
       // Check low-contrast text
@@ -715,14 +717,14 @@ class ComplianceServiceImpl {
       const surfaceValue = readCssVar(surfaceVar)
       if (!surfaceValue) continue
 
-      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex as any)
+      const surfaceHex = resolveCssVarToHex(surfaceValue, tokenIndex)
       if (!surfaceHex) continue
 
       // Check interactive-color vs surface
       const interactiveVar = `--recursica_brand_modes_${mode}_layers_layer-${layer}_elements_interactive-color`
       const interactiveValue = readCssVar(interactiveVar)
       if (interactiveValue) {
-        const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex as any)
+        const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex)
         if (interactiveHex) {
           const ratio = contrastRatio(surfaceHex, interactiveHex)
           if (ratio < AA_THRESHOLD) {
@@ -757,8 +759,8 @@ class ComplianceServiceImpl {
       const iToneValue = readCssVar(iToneVar)
       const iOnToneValue = readCssVar(iOnToneVar)
       if (iToneValue && iOnToneValue) {
-        const iToneHex = resolveCssVarToHex(iToneValue, tokenIndex as any)
-        const iOnToneHex = resolveCssVarToHex(iOnToneValue, tokenIndex as any)
+        const iToneHex = resolveCssVarToHex(iToneValue, tokenIndex)
+        const iOnToneHex = resolveCssVarToHex(iOnToneValue, tokenIndex)
         if (iToneHex && iOnToneHex) {
           const ratio = contrastRatio(iToneHex, iOnToneHex)
           if (ratio < AA_THRESHOLD) {
@@ -793,8 +795,8 @@ class ComplianceServiceImpl {
       const iToneHoverValue = readCssVar(iToneHoverVar)
       const iOnToneHoverValue = readCssVar(iOnToneHoverVar)
       if (iToneHoverValue && iOnToneHoverValue) {
-        const iToneHoverHex = resolveCssVarToHex(iToneHoverValue, tokenIndex as any)
-        const iOnToneHoverHex = resolveCssVarToHex(iOnToneHoverValue, tokenIndex as any)
+        const iToneHoverHex = resolveCssVarToHex(iToneHoverValue, tokenIndex)
+        const iOnToneHoverHex = resolveCssVarToHex(iOnToneHoverValue, tokenIndex)
         if (iToneHoverHex && iOnToneHoverHex) {
           const ratioHover = contrastRatio(iToneHoverHex, iOnToneHoverHex)
           if (ratioHover < AA_THRESHOLD) {
@@ -851,7 +853,7 @@ class ComplianceServiceImpl {
       // Get the current on-tone's color, and all levels in its family
       const onToneValue = readCssVar(onToneCssVar)
       if (!onToneValue) return null
-      const onToneHex = resolveCssVarToHex(onToneValue, _tokenIndex as any)
+      const onToneHex = resolveCssVarToHex(onToneValue, _tokenIndex)
       if (!onToneHex) return null
 
       // 1. Try all levels in the on-tone's own family (tracing the var to find the correct family)
@@ -992,7 +994,7 @@ class ComplianceServiceImpl {
 
     const passesThisMode = (sugg: SuggestedFix | null): SuggestedFix | null => {
       if (!sugg) return null
-      const hex = resolveCssVarToHex(sugg.suggestedValue, tokenIndex as any)
+      const hex = resolveCssVarToHex(sugg.suggestedValue, tokenIndex)
       if (!hex || contrastRatio(res.bgHex, hex) < AA_THRESHOLD) return null
       return sugg
     }
@@ -1206,11 +1208,11 @@ class ComplianceServiceImpl {
       const whiteValue = readCssVar(whiteVar)
 
       if (blackValue) {
-        const bHex = resolveCssVarToHex(blackValue, tokenIndex as any)
+        const bHex = resolveCssVarToHex(blackValue, tokenIndex)
         if (bHex) actualBlackHex = bHex
       }
       if (whiteValue) {
-        const wHex = resolveCssVarToHex(whiteValue, tokenIndex as any)
+        const wHex = resolveCssVarToHex(whiteValue, tokenIndex)
         if (wHex) actualWhiteHex = wHex
       }
     }
@@ -1317,9 +1319,9 @@ class ComplianceServiceImpl {
    * to the theme JSON path and updates the value.
    * Does NOT call setTheme — caller handles persistence via writeCssVarsDirect.
    */
-  private applyFixToThemeCopy(themeCopy: any, cssVar: string, value: string) {
+  private applyFixToThemeCopy(themeCopy: JsonObject, cssVar: string, value: string) {
     try {
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+      const modes = brandModes(themeCopy)
 
       // Resolve the value to a theme JSON $value reference
       const jsonValue = this.cssVarRefToJsonRef(value, cssVar)
@@ -1338,10 +1340,11 @@ class ComplianceServiceImpl {
       )
       if (coreInteractiveMatch) {
         const [, mode, , variant] = coreInteractiveMatch
-        const modes = root?.modes || root
-        const coreKey = modes?.[mode]?.palettes?.['core-colors'] ? 'core-colors' : 'core'
-        if (!modes?.[mode]?.palettes?.[coreKey]?.interactive?.[variant]) return
-        modes[mode].palettes[coreKey].interactive[variant]['on-tone'] = {
+        const palettes = objectAt(modes, mode, 'palettes')
+        const coreKey = palettes?.['core-colors'] ? 'core-colors' : 'core'
+        const variantObj = objectAt(palettes, coreKey, 'interactive', variant)
+        if (!variantObj) return
+        variantObj['on-tone'] = {
           $type: 'color',
           $value: jsonValue,
         }
@@ -1355,18 +1358,19 @@ class ComplianceServiceImpl {
       )
       if (coreMatch) {
         const [, mode, , colorKey] = coreMatch
-        const modes = root?.modes || root
-        const coreKey = modes?.[mode]?.palettes?.['core-colors'] ? 'core-colors' : 'core'
-        const colorObj = modes?.[mode]?.palettes?.[coreKey]?.[colorKey]
+        const palettes = objectAt(modes, mode, 'palettes')
+        const coreKey = palettes?.['core-colors'] ? 'core-colors' : 'core'
+        const colorObj = objectAt(palettes, coreKey, colorKey)
         if (!colorObj) return
 
         // Core colors have on-tone at the top level (e.g., success.on-tone),
         // NOT nested under a 'color' sub-object. The CSS generator reads from
         // the top-level property, so always write there.
         // Clean up any spurious 'color' sub-object from previous bad writes
-        if (colorObj.color && colorObj.color['on-tone']) {
-          delete colorObj.color['on-tone']
-          if (Object.keys(colorObj.color).length === 0) {
+        const nestedColor = colorObj.color
+        if (isJsonObject(nestedColor) && nestedColor['on-tone']) {
+          delete nestedColor['on-tone']
+          if (Object.keys(nestedColor).length === 0) {
             delete colorObj.color
           }
         }
@@ -1384,13 +1388,15 @@ class ComplianceServiceImpl {
       )
       if (paletteMatch) {
         const [, mode, paletteKey, level] = paletteMatch
-        const modes = root?.modes || root
-        if (!modes?.[mode]?.palettes?.[paletteKey]?.[level]) return
+        const levelObj = objectAt(modes, mode, 'palettes', paletteKey, level)
+        if (!levelObj) return
 
-        if (!modes[mode].palettes[paletteKey][level].color) {
-          modes[mode].palettes[paletteKey][level].color = {}
+        if (!levelObj.color) {
+          levelObj.color = {}
         }
-        modes[mode].palettes[paletteKey][level].color['on-tone'] = {
+        const color = levelObj.color
+        if (!isJsonObject(color)) return
+        color['on-tone'] = {
           $type: 'color',
           $value: jsonValue,
         }
@@ -1406,8 +1412,8 @@ class ComplianceServiceImpl {
       )
       if (layerMatch) {
         const [, mode, layer, subpath] = layerMatch
-        const modes = root?.modes || root
-        if (!modes?.[mode]?.layers?.[layer]?.elements) return
+        const elements = objectAt(modes, mode, 'layers', layer, 'elements')
+        if (!elements) return
 
         // Map CSS var subpath to JSON keys
         // Known mappings (CSS hyphen-separated → JSON nested):
@@ -1420,10 +1426,12 @@ class ComplianceServiceImpl {
         const jsonKeys = this.cssSubpathToJsonKeys(subpath)
         if (!jsonKeys) return
 
-        let target: any = modes[mode].layers[layer].elements
+        let target = elements
         for (let i = 0; i < jsonKeys.length - 1; i++) {
           if (!target[jsonKeys[i]]) target[jsonKeys[i]] = {}
-          target = target[jsonKeys[i]]
+          const next = target[jsonKeys[i]]
+          if (!isJsonObject(next)) return
+          target = next
         }
         const lastKey = jsonKeys[jsonKeys.length - 1]
         target[lastKey] = { $type: 'color', $value: jsonValue }
@@ -1438,171 +1446,6 @@ class ComplianceServiceImpl {
       }
     } catch {
       // Silently skip — caller will handle the overall operation
-    }
-  }
-
-  /**
-   * Persist a compliance fix to the theme JSON so it survives navigation.
-   * Maps a CSS var name like `--recursica_brand_modes_light_palettes_palette_1_600_color_on-tone`
-   * to the theme JSON path and updates the value.
-   */
-  private persistFixToThemeJson(cssVar: string, value: string) {
-    if (!this.getTheme || !this.setTheme) return
-
-    try {
-      const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-
-      // Resolve the value to a theme JSON $value reference
-      const jsonValue = this.cssVarRefToJsonRef(value, cssVar)
-      if (!jsonValue) {
-        console.warn(
-          `[persistFixToThemeJson] Could not convert CSS var ref to JSON ref: ${value} for ${cssVar}`,
-        )
-        return
-      }
-
-      // IMPORTANT: Check core color regexes BEFORE the greedy palette regex.
-      // The palette regex uses (.+) which would incorrectly capture
-      // core-interactive vars (e.g. "core-interactive" as paletteKey, "default" as level).
-
-      // Parse core color on-tone vars (interactive):
-      // --recursica_brand_modes_{mode}-palettes-core-interactive-{variant}-on-tone
-      const coreInteractiveMatch = cssVar.match(
-        /--recursica_brand_modes_(light|dark)_palettes_(core|core-colors)_interactive_(default|hover)_on-tone$/,
-      )
-      if (coreInteractiveMatch) {
-        const [, mode, , variant] = coreInteractiveMatch
-        const modes = root?.modes || root
-        const coreKey = modes?.[mode]?.palettes?.['core-colors'] ? 'core-colors' : 'core'
-        if (!modes?.[mode]?.palettes?.[coreKey]?.interactive?.[variant]) {
-          console.warn(
-            `[persistFixToThemeJson] Core interactive path not found: ${mode}.palettes.${coreKey}.interactive.${variant}`,
-          )
-          return
-        }
-        modes[mode].palettes[coreKey].interactive[variant]['on-tone'] = {
-          $type: 'color',
-          $value: jsonValue,
-        }
-        this.setTheme!(themeCopy)
-        return
-      }
-
-      // Parse core color on-tone vars (simple):
-      // --recursica_brand_modes_{mode}-palettes-core-{colorKey}-on-tone
-      const coreMatch = cssVar.match(
-        /--recursica_brand_modes_(light|dark)_palettes_(core|core-colors)_([a-z]+)_on-tone$/,
-      )
-      if (coreMatch) {
-        const [, mode, , colorKey] = coreMatch
-        const modes = root?.modes || root
-        const coreKey = modes?.[mode]?.palettes?.['core-colors'] ? 'core-colors' : 'core'
-        const colorObj = modes?.[mode]?.palettes?.[coreKey]?.[colorKey]
-        if (!colorObj) {
-          console.warn(
-            `[persistFixToThemeJson] Core path not found: ${mode}.palettes.${coreKey}.${colorKey}`,
-          )
-          return
-        }
-
-        // Core colors have on-tone at the top level (e.g., success.on-tone),
-        // NOT nested under a 'color' sub-object. The CSS generator reads from
-        // the top-level property, so always write there.
-        // Clean up any spurious 'color' sub-object from previous bad writes
-        if (colorObj.color && colorObj.color['on-tone']) {
-          delete colorObj.color['on-tone']
-          if (Object.keys(colorObj.color).length === 0) {
-            delete colorObj.color
-          }
-        }
-        colorObj['on-tone'] = {
-          $type: 'color',
-          $value: jsonValue,
-        }
-        this.setTheme!(themeCopy)
-        return
-      }
-
-      // Parse palette on-tone vars (AFTER core regexes to avoid false matches):
-      // --recursica_brand_modes_{mode}_palettes_{paletteKey}_{level}_color_on-tone
-      const paletteMatch = cssVar.match(
-        /--recursica_brand_modes_(light|dark)_palettes_(.+)_(\d{3,4}|primary|default)_color_on-tone$/,
-      )
-      if (paletteMatch) {
-        const [, mode, paletteKey, level] = paletteMatch
-        const modes = root?.modes || root
-        if (!modes?.[mode]?.palettes?.[paletteKey]?.[level]) {
-          console.warn(
-            `[persistFixToThemeJson] Palette path not found: ${mode}.palettes.${paletteKey}.${level}`,
-          )
-          return
-        }
-
-        if (!modes[mode].palettes[paletteKey][level].color) {
-          modes[mode].palettes[paletteKey][level].color = {}
-        }
-        modes[mode].palettes[paletteKey][level].color['on-tone'] = {
-          $type: 'color',
-          $value: jsonValue,
-        }
-        this.setTheme!(themeCopy)
-        return
-      }
-
-      // Parse layer text/interactive vars:
-      // --recursica_brand_modes_{mode}_layers_layer-{n}_elements_{subpath}
-      // e.g., --recursica_brand_modes_light_layers_layer-0_elements_text_warning
-      //       → brand.modes.light.layers.layer-0.elements.text.warning
-      const layerMatch = cssVar.match(
-        /--recursica_brand_modes_(light|dark)_layers_(layer-\d+)_elements_(.+)$/,
-      )
-      if (layerMatch) {
-        const [, mode, layer, subpath] = layerMatch
-        const modes = root?.modes || root
-        if (!modes?.[mode]?.layers?.[layer]?.elements) {
-          console.warn(
-            `[persistFixToThemeJson] Layer path not found: ${mode}.layers.${layer}.elements`,
-          )
-          return
-        }
-
-        // Map CSS var subpath to JSON keys
-        // Known mappings (CSS hyphen-separated → JSON nested):
-        //   text-color → ["text", "color"]
-        //   text-warning → ["text", "warning"]
-        //   text-success → ["text", "success"]
-        //   text-alert → ["text", "alert"]
-        //   interactive-tone → ["interactive", "tone"]
-        //   interactive-on-tone → ["interactive", "on-tone"]
-        const jsonKeys = this.cssSubpathToJsonKeys(subpath)
-        if (!jsonKeys) {
-          console.warn(`[persistFixToThemeJson] Unknown layer subpath: ${subpath}`)
-          return
-        }
-
-        let target: any = modes[mode].layers[layer].elements
-        for (let i = 0; i < jsonKeys.length - 1; i++) {
-          if (!target[jsonKeys[i]]) target[jsonKeys[i]] = {}
-          target = target[jsonKeys[i]]
-        }
-        const lastKey = jsonKeys[jsonKeys.length - 1]
-        target[lastKey] = { $type: 'color', $value: jsonValue }
-
-        // Nothing further to do. Structure 2.1.0 separates the interactive fill
-        // (`interactive.tone`) from the per-layer readable interactive colour
-        // (`interactive.color`), and interactive-color now writes straight to
-        // `interactive.color` above. Previously this also deleted `interactive.color`
-        // and pushed the fixed value into `interactive-tone` (cascading an on-tone
-        // fix), which meant a text-contrast fix silently repainted the fill.
-
-        this.setTheme!(themeCopy)
-        return
-      }
-
-      console.warn(`[persistFixToThemeJson] No regex matched CSS var: ${cssVar}`)
-    } catch (err) {
-      console.warn('Failed to persist compliance fix to theme JSON:', err)
     }
   }
 
@@ -1708,8 +1551,8 @@ class ComplianceServiceImpl {
     prop: string,
     layer: string,
     variantName: string,
-    tokens: any,
-    tokenIndex: any,
+    tokens: JsonLike,
+    tokenIndex: ReturnType<typeof buildTokenIndex>,
     issues: ComplianceIssue[],
   ) {
     const ratio = contrastRatio(bgHex, fgHex)
@@ -1719,10 +1562,7 @@ class ComplianceServiceImpl {
       if (fgValue.includes('interactive') || fgValue.includes('palettes_')) {
         const fgOnToneSuggestion = this.getSemanticPairSuggestion(fgValue, resolveTargetVar(fgVar))
         if (fgOnToneSuggestion) {
-          const fgOnToneHex = resolveCssVarToHex(
-            fgOnToneSuggestion.suggestedValue,
-            tokenIndex as any,
-          )
+          const fgOnToneHex = resolveCssVarToHex(fgOnToneSuggestion.suggestedValue, tokenIndex)
           if (fgOnToneHex && contrastRatio(bgHex, fgOnToneHex) >= AA_THRESHOLD) {
             suggestion = fgOnToneSuggestion
           }
@@ -1733,10 +1573,7 @@ class ComplianceServiceImpl {
             resolveTargetVar(fgVar),
           )
           if (bgOnToneSuggestion) {
-            const bgOnToneHex = resolveCssVarToHex(
-              bgOnToneSuggestion.suggestedValue,
-              tokenIndex as any,
-            )
+            const bgOnToneHex = resolveCssVarToHex(bgOnToneSuggestion.suggestedValue, tokenIndex)
             if (bgOnToneHex && contrastRatio(bgHex, bgOnToneHex) >= AA_THRESHOLD) {
               suggestion = bgOnToneSuggestion
             }
@@ -1754,7 +1591,7 @@ class ComplianceServiceImpl {
       } else {
         suggestion = this.getSemanticPairSuggestion(bgValue, resolveTargetVar(fgVar))
         if (suggestion) {
-          const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex as any)
+          const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex)
           if (!suggHex || contrastRatio(bgHex, suggHex) < AA_THRESHOLD) {
             suggestion = null
           }
@@ -1805,8 +1642,9 @@ class ComplianceServiceImpl {
     mode: 'light' | 'dark',
   ) {
     try {
-      const uikit = getVarsStore().getState().uikit as any
-      const components = uikit?.['ui-kit']?.components ?? uikit?.components ?? {}
+      const uikit = getVarsStore().getState().uikit
+      const components =
+        objectAt(uikit, 'ui-kit', 'components') ?? objectAt(uikit, 'components') ?? {}
       const layers: string[] = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
 
       const toLabel = (s: string) => {
@@ -1864,29 +1702,29 @@ class ComplianceServiceImpl {
       for (const config of compConfigs) {
         for (const compName of config.names) {
           const comp = components[compName]
-          const variantMap = comp?.variants?.[config.variantGroup]
+          const variantMap = objectAt(comp, 'variants', config.variantGroup)
           if (!variantMap) continue
 
           for (const [variantName, variantObj] of Object.entries(variantMap)) {
             if (config.variantGroup === 'states' && variantName === 'disabled') continue
-            const colors = (variantObj as any)?.properties?.colors
+            const colors = objectAt(variantObj, 'properties', 'colors')
             if (!colors) continue
 
             for (const layer of layers) {
-              const layerColors = colors[layer]
+              const layerColors = objectAt(colors, layer)
               if (!layerColors?.['background-color']) continue
 
               const bgVar = `--recursica_ui-kit_modes_${mode}_components_${compName}_variants_${config.variantGroup}_${variantName}_properties_colors_${layer}_background-color`
               const bgValue = readCssVar(bgVar)
               if (!bgValue) continue
-              const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+              const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
               if (!bgHex) continue
 
               const otherMode = mode === 'light' ? 'dark' : 'light'
               const otherBgVar = bgVar.replace(`_modes_${mode}_`, `_modes_${otherMode}_`)
               const otherBgValue = readCssVar(otherBgVar)
               const otherBgHex = otherBgValue
-                ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+                ? resolveCssVarToHex(otherBgValue, tokenIndex)
                 : undefined
 
               for (const prop of config.fgProps) {
@@ -1894,7 +1732,7 @@ class ComplianceServiceImpl {
                 const fgVar = `--recursica_ui-kit_modes_${mode}_components_${compName}_variants_${config.variantGroup}_${variantName}_properties_colors_${layer}_${prop}`
                 const fgValue = readCssVar(fgVar)
                 if (!fgValue) continue
-                const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+                const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
                 if (!fgHex) continue
 
                 const displayName = compName
@@ -1933,8 +1771,8 @@ class ComplianceServiceImpl {
       }
 
       // 2. Check AccordionItem (Custom structure)
-      const accordionItem = components['accordion-item']
-      if (accordionItem?.properties?.colors) {
+      const accordionColors = objectAt(components, 'accordion-item', 'properties', 'colors')
+      if (accordionColors) {
         const accFgProps = ['text', 'content-text', 'icon']
         const accBgGroups = [
           { key: 'background-collapsed', label: 'collapsed' },
@@ -1942,21 +1780,21 @@ class ComplianceServiceImpl {
         ]
 
         for (const layer of layers) {
-          const layerColors = accordionItem.properties.colors[layer]
+          const layerColors = objectAt(accordionColors, layer)
           if (!layerColors) continue
 
           for (const bgGroup of accBgGroups) {
             const bgVar = `--recursica_ui-kit_modes_${mode}_components_accordion-item_properties_colors_${layer}_${bgGroup.key}`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
             const otherBgVar = bgVar.replace(`_modes_${mode}_`, `_modes_${otherMode}_`)
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             for (const prop of accFgProps) {
@@ -1964,7 +1802,7 @@ class ComplianceServiceImpl {
               const fgVar = `--recursica_ui-kit_modes_${mode}_components_accordion-item_properties_colors_${layer}_${prop}`
               const fgValue = readCssVar(fgVar)
               if (!fgValue) continue
-              const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+              const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
               if (!fgHex) continue
 
               const propLabel = prop
@@ -1998,34 +1836,34 @@ class ComplianceServiceImpl {
       }
 
       // 3. Check MenuItem (Custom nested structure)
-      const menuItem = components['menu-item']
-      if (menuItem?.properties?.colors) {
+      const menuItemColors = objectAt(components, 'menu-item', 'properties', 'colors')
+      if (menuItemColors) {
         const itemTypes = ['selected-item', 'unselected-item']
         for (const layer of layers) {
-          const layerColors = menuItem.properties.colors[layer]
+          const layerColors = objectAt(menuItemColors, layer)
           if (!layerColors) continue
 
           for (const type of itemTypes) {
-            const typeObj = layerColors[type]
+            const typeObj = objectAt(layerColors, type)
             if (!typeObj?.background) continue
 
             const bgVar = `--recursica_ui-kit_modes_${mode}_components_menu-item_properties_colors_${layer}_${type}_background`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
             const otherBgVar = bgVar.replace(`_modes_${mode}_`, `_modes_${otherMode}_`)
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             const fgVar = `--recursica_ui-kit_modes_${mode}_components_menu-item_properties_colors_${layer}_${type}_text`
             const fgValue = readCssVar(fgVar)
             if (!fgValue) continue
-            const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+            const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
             if (!fgHex) continue
 
             const location = `Menu Item / ${toLabel(layer)} / ${toLabel(type)} / Text`
@@ -2054,20 +1892,20 @@ class ComplianceServiceImpl {
       }
 
       // 4. Check Tabs (Custom nested structure)
-      const tabs = components['tabs']
-      if (tabs?.variants?.styles) {
+      const tabStyles = objectAt(components, 'tabs', 'variants', 'styles')
+      if (tabStyles) {
         const tabTypes = ['active', 'inactive']
         const tabFgProps = ['text-color', 'icon-color']
-        for (const [styleName, styleObj] of Object.entries(tabs.variants.styles)) {
-          const colors = (styleObj as any)?.properties
+        for (const [styleName, styleObj] of Object.entries(tabStyles)) {
+          const colors = objectAt(styleObj, 'properties')
           if (!colors) continue
 
           for (const type of tabTypes) {
-            const typeObj = colors[type]?.colors
+            const typeObj = objectAt(colors, type, 'colors')
             if (!typeObj) continue
 
             for (const layer of layers) {
-              const layerColors = typeObj[layer]
+              const layerColors = objectAt(typeObj, layer)
               if (!layerColors) continue
 
               const bgVar = `--recursica_ui-kit_modes_${mode}_components_tabs_variants_styles_${styleName}_properties_${type}_colors_${layer}_background`
@@ -2078,7 +1916,7 @@ class ComplianceServiceImpl {
                 )
               }
               if (!bgValue) continue
-              const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+              const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
               if (!bgHex) continue
 
               const otherMode = mode === 'light' ? 'dark' : 'light'
@@ -2091,7 +1929,7 @@ class ComplianceServiceImpl {
                 )
               }
               const otherBgHex = otherBgValue
-                ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+                ? resolveCssVarToHex(otherBgValue, tokenIndex)
                 : undefined
 
               for (const prop of tabFgProps) {
@@ -2099,7 +1937,7 @@ class ComplianceServiceImpl {
                 const fgVar = `--recursica_ui-kit_modes_${mode}_components_tabs_variants_styles_${styleName}_properties_${type}_colors_${layer}_${prop}`
                 const fgValue = readCssVar(fgVar)
                 if (!fgValue) continue
-                const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+                const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
                 if (!fgHex) continue
 
                 const displayName = `Tabs / ${toLabel(styleName)} / ${toLabel(type)}`
@@ -2135,15 +1973,15 @@ class ComplianceServiceImpl {
       }
 
       // 5. Check Link (Custom nested structure)
-      const link = components['link']
-      if (link?.variants?.states) {
+      const linkStates = objectAt(components, 'link', 'variants', 'states')
+      if (linkStates) {
         const linkFgProps = ['text', 'icon']
-        for (const [stateName, stateObj] of Object.entries(link.variants.states)) {
-          const colors = (stateObj as any)?.properties?.colors
+        for (const [stateName, stateObj] of Object.entries(linkStates)) {
+          const colors = objectAt(stateObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const bgVar = `--recursica_ui-kit_modes_${mode}_components_link_variants_states_${stateName}_properties_colors_${layer}_background`
@@ -2154,7 +1992,7 @@ class ComplianceServiceImpl {
               )
             }
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
@@ -2165,7 +2003,7 @@ class ComplianceServiceImpl {
               )
             }
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             for (const prop of linkFgProps) {
@@ -2173,7 +2011,7 @@ class ComplianceServiceImpl {
               const fgVar = `--recursica_ui-kit_modes_${mode}_components_link_variants_states_${stateName}_properties_colors_${layer}_${prop}`
               const fgValue = readCssVar(fgVar)
               if (!fgValue) continue
-              const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+              const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
               if (!fgHex) continue
 
               const displayName = `Link / ${toLabel(stateName)}`
@@ -2222,11 +2060,11 @@ class ComplianceServiceImpl {
       ]
 
       for (const config of flatConfigs) {
-        const comp = components[config.name]
-        if (!comp?.properties?.colors) continue
+        const compColors = objectAt(components, config.name, 'properties', 'colors')
+        if (!compColors) continue
 
         for (const layer of layers) {
-          const layerColors = comp.properties.colors[layer]
+          const layerColors = objectAt(compColors, layer)
           if (!layerColors) continue
 
           let bgVar = `--recursica_ui-kit_modes_${mode}_components_${config.name}_properties_colors_${layer}_background`
@@ -2238,7 +2076,7 @@ class ComplianceServiceImpl {
             isFallbackBg = true
           }
           if (!bgValue) continue
-          const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+          const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
           if (!bgHex) continue
 
           const otherMode = mode === 'light' ? 'dark' : 'light'
@@ -2250,16 +2088,14 @@ class ComplianceServiceImpl {
             otherBgVar = `--recursica_brand_modes_${otherMode}_layers_${layer}_properties_surface`
             otherBgValue = readCssVar(otherBgVar)
           }
-          const otherBgHex = otherBgValue
-            ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
-            : undefined
+          const otherBgHex = otherBgValue ? resolveCssVarToHex(otherBgValue, tokenIndex) : undefined
 
           for (const prop of config.fgProps) {
             if (!layerColors[prop]) continue
             const fgVar = `--recursica_ui-kit_modes_${mode}_components_${config.name}_properties_colors_${layer}_${prop}`
             const fgValue = readCssVar(fgVar)
             if (!fgValue) continue
-            const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+            const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
             if (!fgHex) continue
 
             const displayName = config.name
@@ -2296,27 +2132,27 @@ class ComplianceServiceImpl {
       }
 
       // 7. Assistive Element (variants.types)
-      const assistive = components['assistive-element']
-      if (assistive?.variants?.types) {
-        for (const [typeName, typeObj] of Object.entries(assistive.variants.types)) {
-          const colors = (typeObj as any)?.properties?.colors
+      const assistiveTypes = objectAt(components, 'assistive-element', 'variants', 'types')
+      if (assistiveTypes) {
+        for (const [typeName, typeObj] of Object.entries(assistiveTypes)) {
+          const colors = objectAt(typeObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
             const otherBgVar = `--recursica_brand_modes_${otherMode}_layers_${layer}_properties_surface`
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             const fgProps = ['text-color', 'icon-color']
@@ -2325,7 +2161,7 @@ class ComplianceServiceImpl {
               const fgVar = `--recursica_ui-kit_modes_${mode}_components_assistive-element_variants_types_${typeName}_properties_colors_${layer}_${prop}`
               const fgValue = readCssVar(fgVar)
               if (!fgValue) continue
-              const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+              const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
               if (!fgHex) continue
 
               const propLabel = prop
@@ -2359,15 +2195,15 @@ class ComplianceServiceImpl {
       }
 
       // 8. Segmented Control Item (selected & unselected sub-properties)
-      const segItem = components['segmented-control-item']
-      if (segItem?.properties) {
+      const segItemProps = objectAt(components, 'segmented-control-item', 'properties')
+      if (segItemProps) {
         const states = ['selected', 'unselected']
         for (const stateName of states) {
-          const colors = (segItem.properties as any)?.[stateName]?.colors
+          const colors = objectAt(segItemProps, stateName, 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             let bgVar = `--recursica_ui-kit_modes_${mode}_components_segmented-control-item_properties_${stateName}_colors_${layer}_background`
@@ -2379,7 +2215,7 @@ class ComplianceServiceImpl {
               isFallbackBg = true
             }
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
@@ -2392,13 +2228,13 @@ class ComplianceServiceImpl {
               otherBgValue = readCssVar(otherBgVar)
             }
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             const fgVar = `--recursica_ui-kit_modes_${mode}_components_segmented-control-item_properties_${stateName}_colors_${layer}_text-color`
             const fgValue = readCssVar(fgVar)
             if (!fgValue) continue
-            const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+            const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
             if (!fgHex) continue
 
             const location = `Segmented Control Item / ${toLabel(stateName)} / ${toLabel(layer)} / Text Color`
@@ -2427,34 +2263,41 @@ class ComplianceServiceImpl {
       }
 
       // 9. Avatar (variants.styles.text.variants.types)
-      const avatar = components['avatar']
-      const avatarTypes = avatar?.variants?.styles?.text?.variants?.types
+      const avatarTypes = objectAt(
+        components,
+        'avatar',
+        'variants',
+        'styles',
+        'text',
+        'variants',
+        'types',
+      )
       if (avatarTypes) {
         for (const [typeName, typeObj] of Object.entries(avatarTypes)) {
-          const colors = (typeObj as any)?.properties?.colors
+          const colors = objectAt(typeObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const bgVar = `--recursica_ui-kit_modes_${mode}_components_avatar_variants_styles_text_variants_types_${typeName}_properties_colors_${layer}_background`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherMode = mode === 'light' ? 'dark' : 'light'
             const otherBgVar = `--recursica_ui-kit_modes_${otherMode}_components_avatar_variants_styles_text_variants_types_${typeName}_properties_colors_${layer}_background`
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             const fgVar = `--recursica_ui-kit_modes_${mode}_components_avatar_variants_styles_text_variants_types_${typeName}_properties_colors_${layer}_text-color`
             const fgValue = readCssVar(fgVar)
             if (!fgValue) continue
-            const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+            const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
             if (!fgHex) continue
 
             const location = `Avatar / Text / ${toLabel(typeName)} / ${toLabel(layer)} / Text Color`
@@ -2483,10 +2326,10 @@ class ComplianceServiceImpl {
       }
 
       // 10. Stepper
-      const stepper = components['stepper']
-      if (stepper?.properties?.colors) {
+      const stepperColors = objectAt(components, 'stepper', 'properties', 'colors')
+      if (stepperColors) {
         for (const layer of layers) {
-          const layerColors = stepper.properties.colors[layer]
+          const layerColors = objectAt(stepperColors, layer)
           if (!layerColors) continue
 
           const otherMode = mode === 'light' ? 'dark' : 'light'
@@ -2497,19 +2340,19 @@ class ComplianceServiceImpl {
             const bgVar = `--recursica_ui-kit_modes_${mode}_components_stepper_properties_colors_${layer}_${stateName}-indicator-background`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherBgVar = `--recursica_ui-kit_modes_${otherMode}_components_stepper_properties_colors_${layer}_${stateName}-indicator-background`
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             const fgVar = `--recursica_ui-kit_modes_${mode}_components_stepper_properties_colors_${layer}_${stateName}-indicator-text`
             const fgValue = readCssVar(fgVar)
             if (!fgValue) continue
-            const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+            const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
             if (!fgHex) continue
 
             const location = `Stepper / ${toLabel(stateName)} Indicator / ${toLabel(layer)}`
@@ -2543,20 +2386,20 @@ class ComplianceServiceImpl {
             const bgVar = `--recursica_brand_modes_${mode}_layers_${layer}_properties_surface`
             const bgValue = readCssVar(bgVar)
             if (!bgValue) continue
-            const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+            const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
             if (!bgHex) continue
 
             const otherBgVar = `--recursica_brand_modes_${otherMode}_layers_${layer}_properties_surface`
             const otherBgValue = readCssVar(otherBgVar)
             const otherBgHex = otherBgValue
-              ? resolveCssVarToHex(otherBgValue, tokenIndex as any)
+              ? resolveCssVarToHex(otherBgValue, tokenIndex)
               : undefined
 
             for (const prop of textProps) {
               const fgVar = `--recursica_ui-kit_modes_${mode}_components_stepper_properties_colors_${layer}_${stateName}-${prop.key}`
               const fgValue = readCssVar(fgVar)
               if (!fgValue) continue
-              const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
+              const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
               if (!fgHex) continue
 
               const location = `Stepper / ${toLabel(stateName)} ${prop.label} / ${toLabel(layer)}`
@@ -2603,8 +2446,9 @@ class ComplianceServiceImpl {
     const results: ComponentComplianceIssue[] = []
 
     try {
-      const uikit = getVarsStore().getState().uikit as any
-      const components = uikit?.['ui-kit']?.components ?? uikit?.components ?? {}
+      const uikit = getVarsStore().getState().uikit
+      const components =
+        objectAt(uikit, 'ui-kit', 'components') ?? objectAt(uikit, 'components') ?? {}
       const layers: string[] = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
 
       const toLabel = (s: string) => {
@@ -2637,8 +2481,8 @@ class ComplianceServiceImpl {
             bgValue = readCssVar(surfaceVar)
           }
           if (!fgValue || !bgValue) continue
-          const fgHex = resolveCssVarToHex(fgValue, tokenIndex as any)
-          const bgHex = resolveCssVarToHex(bgValue, tokenIndex as any)
+          const fgHex = resolveCssVarToHex(fgValue, tokenIndex)
+          const bgHex = resolveCssVarToHex(bgValue, tokenIndex)
           if (!fgHex || !bgHex) continue
           const ratio = contrastRatio(bgHex, fgHex)
           modeResults[mode] = { bgHex, fgHex, contrastRatio: ratio, passes: ratio >= AA_THRESHOLD }
@@ -2661,7 +2505,7 @@ class ComplianceServiceImpl {
             lightFgVar,
           )
           if (suggestion) {
-            const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex as any)
+            const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex)
             if (
               !suggHex ||
               contrastRatio(light.bgHex, suggHex) < AA_THRESHOLD ||
@@ -2774,16 +2618,16 @@ class ComplianceServiceImpl {
       for (const config of compConfigs) {
         for (const compName of config.names) {
           const comp = components[compName]
-          const variantMap = comp?.variants?.[config.variantGroup]
+          const variantMap = objectAt(comp, 'variants', config.variantGroup)
           if (!variantMap) continue
 
           for (const [variantName, variantObj] of Object.entries(variantMap)) {
             if (config.variantGroup === 'states' && variantName === 'disabled') continue
-            const colors = (variantObj as any)?.properties?.colors
+            const colors = objectAt(variantObj, 'properties', 'colors')
             if (!colors) continue
 
             for (const layer of layers) {
-              const layerColors = colors[layer]
+              const layerColors = objectAt(colors, layer)
               if (!layerColors?.['background-color']) continue
 
               for (const prop of config.fgProps) {
@@ -2818,8 +2662,8 @@ class ComplianceServiceImpl {
       }
 
       // 2. AccordionItem
-      const accordionItem = components['accordion-item']
-      if (accordionItem?.properties?.colors) {
+      const accordionColors = objectAt(components, 'accordion-item', 'properties', 'colors')
+      if (accordionColors) {
         const accFgProps = ['text', 'content-text', 'icon']
         const accBgGroups = [
           { key: 'background-collapsed', label: 'collapsed' },
@@ -2827,7 +2671,7 @@ class ComplianceServiceImpl {
         ]
 
         for (const layer of layers) {
-          const layerColors = accordionItem.properties.colors[layer]
+          const layerColors = objectAt(accordionColors, layer)
           if (!layerColors) continue
 
           for (const bgGroup of accBgGroups) {
@@ -2858,15 +2702,15 @@ class ComplianceServiceImpl {
       }
 
       // 3. MenuItem
-      const menuItem = components['menu-item']
-      if (menuItem?.properties?.colors) {
+      const menuItemColors = objectAt(components, 'menu-item', 'properties', 'colors')
+      if (menuItemColors) {
         const itemTypes = ['selected-item', 'unselected-item']
         for (const layer of layers) {
-          const layerColors = menuItem.properties.colors[layer]
+          const layerColors = objectAt(menuItemColors, layer)
           if (!layerColors) continue
 
           for (const type of itemTypes) {
-            const typeObj = layerColors[type]
+            const typeObj = objectAt(layerColors, type)
             if (!typeObj?.background) continue
 
             const location = `Menu Item / ${toLabel(layer)} / ${toLabel(type)} / Text`
@@ -2889,20 +2733,20 @@ class ComplianceServiceImpl {
       }
 
       // 4. Tabs
-      const tabs = components['tabs']
-      if (tabs?.variants?.styles) {
+      const tabStyles = objectAt(components, 'tabs', 'variants', 'styles')
+      if (tabStyles) {
         const tabTypes = ['active', 'inactive']
         const tabFgProps = ['text-color', 'icon-color']
-        for (const [styleName, styleObj] of Object.entries(tabs.variants.styles)) {
-          const colors = (styleObj as any)?.properties
+        for (const [styleName, styleObj] of Object.entries(tabStyles)) {
+          const colors = objectAt(styleObj, 'properties')
           if (!colors) continue
 
           for (const type of tabTypes) {
-            const typeObj = colors[type]?.colors
+            const typeObj = objectAt(colors, type, 'colors')
             if (!typeObj) continue
 
             for (const layer of layers) {
-              const layerColors = typeObj[layer]
+              const layerColors = objectAt(typeObj, layer)
               if (!layerColors) continue
 
               for (const prop of tabFgProps) {
@@ -2934,15 +2778,15 @@ class ComplianceServiceImpl {
       }
 
       // 5. Link
-      const link = components['link']
-      if (link?.variants?.states) {
+      const linkStates = objectAt(components, 'link', 'variants', 'states')
+      if (linkStates) {
         const linkFgProps = ['text', 'icon']
-        for (const [stateName, stateObj] of Object.entries(link.variants.states)) {
-          const colors = (stateObj as any)?.properties?.colors
+        for (const [stateName, stateObj] of Object.entries(linkStates)) {
+          const colors = objectAt(stateObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             for (const prop of linkFgProps) {
@@ -2987,11 +2831,11 @@ class ComplianceServiceImpl {
       ]
 
       for (const config of flatConfigs) {
-        const comp = components[config.name]
-        if (!comp?.properties?.colors) continue
+        const compColors = objectAt(components, config.name, 'properties', 'colors')
+        if (!compColors) continue
 
         for (const layer of layers) {
-          const layerColors = comp.properties.colors[layer]
+          const layerColors = objectAt(compColors, layer)
           if (!layerColors) continue
 
           for (const prop of config.fgProps) {
@@ -3026,14 +2870,14 @@ class ComplianceServiceImpl {
       }
 
       // 7. Assistive Element
-      const assistive = components['assistive-element']
-      if (assistive?.variants?.types) {
-        for (const [typeName, typeObj] of Object.entries(assistive.variants.types)) {
-          const colors = (typeObj as any)?.properties?.colors
+      const assistiveTypes = objectAt(components, 'assistive-element', 'variants', 'types')
+      if (assistiveTypes) {
+        for (const [typeName, typeObj] of Object.entries(assistiveTypes)) {
+          const colors = objectAt(typeObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const fgProps = ['text-color', 'icon-color']
@@ -3064,15 +2908,15 @@ class ComplianceServiceImpl {
       }
 
       // 8. Segmented Control Item
-      const segItem = components['segmented-control-item']
-      if (segItem?.properties) {
+      const segItemProps = objectAt(components, 'segmented-control-item', 'properties')
+      if (segItemProps) {
         const states = ['selected', 'unselected']
         for (const stateName of states) {
-          const colors = (segItem.properties as any)?.[stateName]?.colors
+          const colors = objectAt(segItemProps, stateName, 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const location = `Segmented Control Item / ${toLabel(stateName)} / ${toLabel(layer)} / Text Color`
@@ -3095,15 +2939,22 @@ class ComplianceServiceImpl {
       }
 
       // 9. Avatar
-      const avatar = components['avatar']
-      const avatarTypes = avatar?.variants?.styles?.text?.variants?.types
+      const avatarTypes = objectAt(
+        components,
+        'avatar',
+        'variants',
+        'styles',
+        'text',
+        'variants',
+        'types',
+      )
       if (avatarTypes) {
         for (const [typeName, typeObj] of Object.entries(avatarTypes)) {
-          const colors = (typeObj as any)?.properties?.colors
+          const colors = objectAt(typeObj, 'properties', 'colors')
           if (!colors) continue
 
           for (const layer of layers) {
-            const layerColors = colors[layer]
+            const layerColors = objectAt(colors, layer)
             if (!layerColors) continue
 
             const location = `Avatar / Text / ${toLabel(typeName)} / ${toLabel(layer)} / Text Color`
@@ -3126,10 +2977,10 @@ class ComplianceServiceImpl {
       }
 
       // 10. Stepper
-      const stepper = components['stepper']
-      if (stepper?.properties?.colors) {
+      const stepperColors = objectAt(components, 'stepper', 'properties', 'colors')
+      if (stepperColors) {
         for (const layer of layers) {
-          const layerColors = stepper.properties.colors[layer]
+          const layerColors = objectAt(stepperColors, layer)
           if (!layerColors) continue
 
           const indicatorStates = ['completed', 'current', 'upcoming']

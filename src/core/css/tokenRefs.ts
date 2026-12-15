@@ -1,3 +1,5 @@
+import { isJsonObject, type JsonValue } from '../types/json'
+
 /**
  * Token Reference Utilities
  *
@@ -29,7 +31,7 @@ function normalizeColorLevel(level: string): string | null {
  * @param tokenName - Token name (e.g., "color/gray/900", "colors/scale-01/100")
  * @param tokens - Optional tokens JSON to resolve aliases to scale keys
  */
-export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
+export function tokenToCssVar(tokenName: string, tokens?: JsonValue): string | null {
   if (!tokenName || typeof tokenName !== 'string') return null
 
   const parts = tokenName.split('/').filter(Boolean)
@@ -63,15 +65,18 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
             return null
           }
 
-          const tokensRoot: any = (tokens as any)?.tokens || tokens || {}
-          const colorsRoot: any = tokensRoot?.colors || {}
+          const tokensRoot = (isJsonObject(tokens) && tokens.tokens) || tokens
+          const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+          if (!isJsonObject(colorsRoot)) {
+            return null
+          }
 
           // Find the scale that has this alias
           const scaleKey =
             Object.keys(colorsRoot).find((key) => {
               if (!key.startsWith('scale-')) return false
               const scale = colorsRoot[key]
-              return scale && typeof scale === 'object' && scale.alias === scaleOrFamily
+              return isJsonObject(scale) && scale.alias === scaleOrFamily
             }) || null
 
           if (!scaleKey) {
@@ -119,7 +124,7 @@ export function tokenToCssVar(tokenName: string, tokens?: any): string | null {
  */
 export function findTokenByHex(
   hex: string | undefined,
-  tokens: any,
+  tokens: JsonValue | undefined,
 ): { family: string; level: string; scale?: string } | null {
   if (!hex) return null
 
@@ -128,7 +133,7 @@ export function findTokenByHex(
     if (!/^#?[0-9a-f]{6}$/.test(h)) return null
     const normalized = h.startsWith('#') ? h : `#${h}`
 
-    const tokensRoot: any = tokens?.tokens || {}
+    const tokensRoot = isJsonObject(tokens) ? tokens.tokens : undefined
     const levels = [
       '900',
       '800',
@@ -145,21 +150,25 @@ export function findTokenByHex(
     ]
 
     // Try new scale structure first (colors.scale-XX.level)
-    const colorsRoot: any = tokensRoot?.colors
-    if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
+    const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+    if (isJsonObject(colorsRoot)) {
       for (const scaleKey of Object.keys(colorsRoot)) {
         if (!scaleKey || !scaleKey.startsWith('scale-')) continue
         const scale = colorsRoot[scaleKey]
-        if (!scale || typeof scale !== 'object' || Array.isArray(scale)) continue
+        if (!isJsonObject(scale)) continue
 
         for (const level of levels) {
           const levelObj = scale[level]
-          if (levelObj && typeof levelObj === 'object') {
+          if (isJsonObject(levelObj)) {
             const val = levelObj.$value
             if (typeof val === 'string' && val.trim().toLowerCase() === normalized) {
               const alias = scale.alias
               // Return alias if available, otherwise scale name
-              return { family: alias || scaleKey, level, scale: scaleKey }
+              return {
+                family: (typeof alias === 'string' && alias) || scaleKey,
+                level,
+                scale: scaleKey,
+              }
             }
           }
         }

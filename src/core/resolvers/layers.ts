@@ -1,5 +1,7 @@
-import type { JsonLike } from './tokens'
+import type { JsonLike, ResolvedRef } from './tokens'
 import { buildTokenIndex } from './tokens'
+import { getJsonPath, isJsonObject } from '../types/json'
+import type { JsonValue } from '../types/json'
 import { readCssVar } from '../css/readCssVar'
 import {
   resolveTokenReferenceToValue,
@@ -23,14 +25,27 @@ export function buildLayerVars(
   tokens: JsonLike,
   theme: JsonLike,
   mode: 'light' | 'dark' = 'light',
-  overrides?: Record<string, any>,
+  overrides?: Record<string, JsonValue>,
   paletteVars?: Record<string, string>,
 ): Record<string, string> {
   const tokenIndex = buildTokenIndex(tokens)
-  const troot: any = (theme as any)?.brand ? (theme as any).brand : theme
+  const troot = theme?.brand ? theme.brand : theme
   // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-  const modes = troot?.modes || troot
-  const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
+  const modes = getJsonPath(troot, ['modes']) || troot
+  const layersData = getJsonPath(modes, [mode, 'layers']) || getJsonPath(modes, [mode, 'layer'])
+
+  // A reference string held directly, or in a `$value` / `value` wrapper; '' otherwise.
+  const refString = (input: JsonValue | undefined): string => {
+    if (typeof input === 'string') return input
+    if (isJsonObject(input)) {
+      if (typeof input.$value === 'string') return input.$value
+      if (typeof input.value === 'string') return input.value
+    }
+    return ''
+  }
+  // Unwraps `{ $value: '...' }` when the `$value` is a string; returns anything else unchanged.
+  const unwrapStringValue = (val: JsonValue | undefined): JsonValue | undefined =>
+    isJsonObject(val) && typeof val.$value === 'string' ? val.$value : val
 
   const mapBWHexToVar = (hex: string): string => {
     const h = (hex || '').toLowerCase()
@@ -57,22 +72,14 @@ export function buildLayerVars(
     return buildPaletteVarName(mode, paletteKey, levelPart, prop)
   }
   const parsePaletteToneRef = (
-    input: any,
+    input: JsonValue | undefined,
   ): {
     paletteKey: string
     level: string
     type?: 'tone' | 'on-tone'
     refMode?: 'light' | 'dark'
   } | null => {
-    const raw = ((): any => {
-      if (typeof input === 'string') return input
-      if (input && typeof input === 'object') {
-        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-      }
-      return ''
-    })()
-    const s = typeof raw === 'string' ? raw.trim() : ''
+    const s = refString(input).trim()
     if (!s) return null
 
     // Use centralized parser for brace references
@@ -118,20 +125,15 @@ export function buildLayerVars(
   const parseCoreTokenRef = (
     name: 'interactive' | 'alert' | 'warning' | 'success' | 'high-contrast' | 'low-contrast',
   ): { family: string; level: string } | null => {
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const modes = root?.modes || root
-    const core: any =
-      modes?.[mode]?.palettes?.['core']?.['$value'] ||
-      modes?.[mode]?.palettes?.['core'] ||
-      modes?.[mode]?.palettes?.['core-colors']?.['$value'] ||
-      modes?.[mode]?.palettes?.['core-colors'] ||
-      modes?.[mode]?.palettes?.core?.['$value'] ||
-      modes?.[mode]?.palettes?.core ||
-      {}
-    const v: any = core?.[name]
+    const palettes = getJsonPath(modes, [mode, 'palettes'])
+    const core =
+      getJsonPath(palettes, ['core', '$value']) ||
+      getJsonPath(palettes, ['core']) ||
+      getJsonPath(palettes, ['core-colors', '$value']) ||
+      getJsonPath(palettes, ['core-colors'])
+    const v = getJsonPath(core, [name])
     const s =
-      typeof v === 'string' ? v : typeof v?.['$value'] === 'string' ? String(v['$value']) : ''
+      typeof v === 'string' ? v : isJsonObject(v) && typeof v.$value === 'string' ? v.$value : ''
     if (!s) return null
     // Use centralized parser
     const parsed = parseTokenReference(s, context)
@@ -147,17 +149,8 @@ export function buildLayerVars(
   }
   // AA compliance calculations removed - will be handled reactively in Phase 3
 
-  const toCssValue = (v: any, unitIfNumber?: string): string | undefined => {
+  const toCssValue = (v: ResolvedRef, unitIfNumber?: string): string | undefined => {
     if (v == null) return undefined
-    if (typeof v === 'object') {
-      if (Object.prototype.hasOwnProperty.call(v as any, 'value')) {
-        const val: any = (v as any).value
-        const unit: any = (v as any).unit
-        if (typeof val === 'number')
-          return unit ? `${val}${unit}` : unitIfNumber ? `${val}${unitIfNumber}` : String(val)
-        return unit ? `${val}${unit}` : String(val)
-      }
-    }
     if (typeof v === 'number') return unitIfNumber ? `${v}${unitIfNumber}` : String(v)
     if (typeof v === 'string' && unitIfNumber && /^-?\d+(\.\d+)?$/.test(v.trim()))
       return `${v}${unitIfNumber}`
@@ -169,12 +162,15 @@ export function buildLayerVars(
     theme,
   }
 
-  const resolveRef = (input: any, depth = 0): any => {
+  const resolveRef = (input: unknown, depth = 0): ResolvedRef => {
     if (depth > 8) return undefined
     if (input == null) return undefined
     if (typeof input === 'number') return input
-    if (typeof input === 'object')
-      return resolveRef((input as any).$value ?? (input as any).value ?? input, depth + 1)
+    if (typeof input === 'object') {
+      const tokenValue = '$value' in input ? input.$value : undefined
+      const plainValue = 'value' in input ? input.value : undefined
+      return resolveRef(tokenValue ?? plainValue ?? input, depth + 1)
+    }
 
     // Check for token reference and resolve to value
     const resolved = resolveTokenReferenceToValue(input, context, depth)
@@ -184,10 +180,7 @@ export function buildLayerVars(
         const parsed = parseTokenReference(input, context)
         if (parsed && parsed.type === 'token') {
           const path = parsed.path.join('/')
-          const ov =
-            overrides && Object.prototype.hasOwnProperty.call(overrides, path)
-              ? (overrides as any)[path]
-              : undefined
+          const ov = overrides && Object.hasOwn(overrides, path) ? overrides[path] : undefined
           if (ov !== undefined) return resolveRef(ov, depth + 1)
         }
       }
@@ -201,7 +194,7 @@ export function buildLayerVars(
   const result: Record<string, string> = {}
   const missingPaletteSurfaces: string[] = []
   // Coerce any input (brace ref/var/hex) into a palette/core var reference if possible; otherwise null
-  const coerceToVarRef = (rawInput: any): string | null => {
+  const coerceToVarRef = (rawInput: JsonValue | undefined): string | null => {
     // Try to resolve to CSS var using centralized parser
     const cssVar = resolveTokenReferenceToCssVar(rawInput, context)
     if (cssVar) return cssVar
@@ -224,16 +217,8 @@ export function buildLayerVars(
     }
     return null
   }
-  const parseSizeTokenRef = (input: any): string | null => {
-    const raw = ((): any => {
-      if (typeof input === 'string') return input
-      if (input && typeof input === 'object') {
-        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-      }
-      return ''
-    })()
-    const s = typeof raw === 'string' ? raw.trim() : ''
+  const parseSizeTokenRef = (input: JsonValue | undefined): string | null => {
+    const s = refString(input).trim()
     if (!s) return null
     const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
     const m = /^(?:tokens|token)\.size\.([a-z0-9\-_]+)$/i.exec(inner)
@@ -245,16 +230,8 @@ export function buildLayerVars(
     }
     return null
   }
-  const parseOpacityTokenRef = (input: any): string | null => {
-    const raw = ((): any => {
-      if (typeof input === 'string') return input
-      if (input && typeof input === 'object') {
-        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-      }
-      return ''
-    })()
-    const s = typeof raw === 'string' ? raw.trim() : ''
+  const parseOpacityTokenRef = (input: JsonValue | undefined): string | null => {
+    const s = refString(input).trim()
     if (!s) return null
     const inner = s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1).trim() : s
     const m = /^(?:tokens|token)\.opacity\.([a-z0-9\-_]+)$/i.exec(inner)
@@ -267,32 +244,27 @@ export function buildLayerVars(
     }
     return null
   }
-  const applyForLayer = (spec: any, prefix: string) => {
+  const applyForLayer = (spec: JsonValue | undefined, prefix: string) => {
+    const specAt = (...keys: string[]) => getJsonPath(spec, keys)
     const brandBase = layerProperty(mode, prefix, '')
     // brandBase ends in `_properties_` — append property name directly
     // But we use layerProperty() calls directly instead for clarity
     // Extract surface value - handle both direct values and $value wrapper
-    let surfRaw = spec?.properties?.surface
-    if (surfRaw && typeof surfRaw === 'object' && typeof (surfRaw as any)['$value'] === 'string') {
-      surfRaw = (surfRaw as any)['$value']
-    }
+    const surfRaw = unwrapStringValue(specAt('properties', 'surface'))
     const surfPalette = parsePaletteToneRef(surfRaw)
     const surf = resolveRef(surfRaw)
-    const padRaw = spec?.properties?.padding
+    const padRaw = specAt('properties', 'padding')
     const padSizeKey = parseSizeTokenRef(padRaw)
     const padVarRef = coerceToVarRef(padRaw) // Handle {brand.dimensions.spacers.xxx} references
     const pad = resolveRef(padRaw)
     // Preserve only var references for border color; avoid emitting hex
     // Extract border color value - handle both direct values and $value wrapper
-    let bcolRaw = spec?.properties?.['border-color']
-    if (bcolRaw && typeof bcolRaw === 'object' && typeof (bcolRaw as any)['$value'] === 'string') {
-      bcolRaw = (bcolRaw as any)['$value']
-    }
+    const bcolRaw = unwrapStringValue(specAt('properties', 'border-color'))
     const bcolVarRef = coerceToVarRef(bcolRaw)
-    const bthRaw = spec?.properties?.['border-size']
+    const bthRaw = specAt('properties', 'border-size')
     const bthSizeKey = parseSizeTokenRef(bthRaw)
     const bth = resolveRef(bthRaw)
-    const bradRaw = spec?.properties?.['border-radius']
+    const bradRaw = specAt('properties', 'border-radius')
     const bradSizeKey = parseSizeTokenRef(bradRaw)
     const bradVarRef = coerceToVarRef(bradRaw) // Handle {brand.dimensions.border-radius.xxx} references
     const brad = resolveRef(bradRaw)
@@ -315,9 +287,8 @@ export function buildLayerVars(
       }
     }
     // Helper: attempt to map numeric size (e.g., 0, '0', '0px') to a size token suffix
-    const pickSizeTokenByNumeric = (val: any): string | null => {
-      const toNum = (x: any): number | null => {
-        if (x == null) return null
+    const pickSizeTokenByNumeric = (val: string | number): string | null => {
+      const toNum = (x: string | number): number | null => {
         if (typeof x === 'number') return x
         const s = String(x).trim()
         if (!s) return null
@@ -327,16 +298,16 @@ export function buildLayerVars(
       }
       const n = toNum(val)
       if (n == null || Number.isNaN(n)) return null
-      const sizeSrc: any = (tokens as any)?.tokens?.size || {}
+      const sizeSrc = getJsonPath(tokens, ['tokens', 'size'])
       let bestKey: string | null = null
       let bestDelta = Number.POSITIVE_INFINITY
-      Object.keys(sizeSrc).forEach((short) => {
+      Object.keys(isJsonObject(sizeSrc) ? sizeSrc : {}).forEach((short) => {
         if (short.startsWith('$')) return
         const got = tokenIndex.get(`size/${short}`)
         const num =
           typeof got === 'number'
             ? got
-            : Number(got && (got as any).value != null ? (got as any).value : got)
+            : Number(isJsonObject(got) && got.value != null ? got.value : got)
         if (Number.isFinite(num)) {
           const delta = Math.abs(num - n)
           if (delta < bestDelta) {
@@ -390,43 +361,15 @@ export function buildLayerVars(
     // brandTextBase produces `..._elements_text-` — we use layerText() directly
     const brandTextRefBase = brandTextBase
     // Extract text color value - handle both direct values and $value wrapper
-    let tcolorRaw = spec?.elements?.text?.color
-    if (
-      tcolorRaw &&
-      typeof tcolorRaw === 'object' &&
-      typeof (tcolorRaw as any)['$value'] === 'string'
-    ) {
-      tcolorRaw = (tcolorRaw as any)['$value']
-    }
+    const tcolorRaw = unwrapStringValue(specAt('elements', 'text', 'color'))
     // Check if it's a palette reference first, before calling coerceToVarRef
     // This ensures we always use the correct palette variable even if coerceToVarRef fails
     const tcolorPalette = parsePaletteToneRef(tcolorRaw)
 
     // Extract alert, warning, success values from layer elements - handle both direct values and $value wrapper
-    let talertRaw = spec?.elements?.text?.alert
-    if (
-      talertRaw &&
-      typeof talertRaw === 'object' &&
-      typeof (talertRaw as any)['$value'] === 'string'
-    ) {
-      talertRaw = (talertRaw as any)['$value']
-    }
-    let twarnRaw = spec?.elements?.text?.warning
-    if (
-      twarnRaw &&
-      typeof twarnRaw === 'object' &&
-      typeof (twarnRaw as any)['$value'] === 'string'
-    ) {
-      twarnRaw = (twarnRaw as any)['$value']
-    }
-    let tsuccessRaw = spec?.elements?.text?.success
-    if (
-      tsuccessRaw &&
-      typeof tsuccessRaw === 'object' &&
-      typeof (tsuccessRaw as any)['$value'] === 'string'
-    ) {
-      tsuccessRaw = (tsuccessRaw as any)['$value']
-    }
+    const talertRaw = unwrapStringValue(specAt('elements', 'text', 'alert'))
+    const twarnRaw = unwrapStringValue(specAt('elements', 'text', 'warning'))
+    const tsuccessRaw = unwrapStringValue(specAt('elements', 'text', 'success'))
 
     // Try to coerce layer element values to CSS var references (before resolving to hex)
     const talertVarRef = coerceToVarRef(talertRaw)
@@ -597,34 +540,26 @@ export function buildLayerVars(
     const brandInterBase = layerInteractive(mode, prefix, '')
     // brandInterBase produces `..._elements_interactive-` — we use layerInteractive() directly
 
-    // Helper to extract value from $value wrapper or direct value
-    const extractValue = (val: any): any => {
-      if (val && typeof val === 'object' && typeof (val as any)['$value'] === 'string') {
-        return (val as any)['$value']
-      }
-      return val
-    }
-
     // Extract all interactive color values - handle both direct values and $value wrapper
     // New structure: tone, tone-hover, on-tone, on-tone-hover
-    const itoneRaw = extractValue(spec?.elements?.interactive?.tone)
-    const itoneHoverRaw = extractValue(spec?.elements?.interactive?.['tone-hover'])
-    const ionToneRaw = extractValue(spec?.elements?.interactive?.['on-tone'])
-    const ionToneHoverRaw = extractValue(spec?.elements?.interactive?.['on-tone-hover'])
+    const itoneRaw = unwrapStringValue(specAt('elements', 'interactive', 'tone'))
+    const itoneHoverRaw = unwrapStringValue(specAt('elements', 'interactive', 'tone-hover'))
+    const ionToneRaw = unwrapStringValue(specAt('elements', 'interactive', 'on-tone'))
+    const ionToneHoverRaw = unwrapStringValue(specAt('elements', 'interactive', 'on-tone-hover'))
 
     // Legacy support: check for old property names
-    const ibgRaw = extractValue(spec?.elements?.interactive?.background)
-    const ibgHoverRaw = extractValue(spec?.elements?.interactive?.['background-hover'])
-    const itextRaw = extractValue(spec?.elements?.interactive?.text)
-    const itextHoverRaw = extractValue(spec?.elements?.interactive?.['text-hover'])
+    const ibgRaw = unwrapStringValue(specAt('elements', 'interactive', 'background'))
+    const ibgHoverRaw = unwrapStringValue(specAt('elements', 'interactive', 'background-hover'))
+    const itextRaw = unwrapStringValue(specAt('elements', 'interactive', 'text'))
+    const itextHoverRaw = unwrapStringValue(specAt('elements', 'interactive', 'text-hover'))
 
     // Legacy support: check for old 'color' property
-    const icolorRaw = extractValue(spec?.elements?.interactive?.color)
+    const icolorRaw = unwrapStringValue(specAt('elements', 'interactive', 'color'))
     const icolorVar = coerceToVarRef(icolorRaw)
 
-    const ihRaw = spec?.elements?.interactive?.['high-emphasis']
+    const ihRaw = specAt('elements', 'interactive', 'high-emphasis')
     const ih = resolveRef(ihRaw)
-    const ihoverRaw = spec?.elements?.interactive?.['hover-color']
+    const ihoverRaw = specAt('elements', 'interactive', 'hover-color')
 
     // Resolve all interactive properties - prefer new names, fall back to old names
     const itoneVar = coerceToVarRef(itoneRaw) || coerceToVarRef(ibgRaw)
@@ -731,13 +666,13 @@ export function buildLayerVars(
   }
 
   // Dynamically process all available layers from the theme
-  if (layersData && typeof layersData === 'object') {
-    Object.keys(layersData).forEach((key) => {
+  if (isJsonObject(layersData)) {
+    Object.entries(layersData).forEach(([key, layer]) => {
       // Match layer-0, layer-1, etc. pattern
       const layerMatch = /^layer-(\d+)$/.exec(key)
       if (layerMatch) {
         const lvl = layerMatch[1]
-        applyForLayer(layersData[key], lvl)
+        applyForLayer(layer, lvl)
       }
     })
   }

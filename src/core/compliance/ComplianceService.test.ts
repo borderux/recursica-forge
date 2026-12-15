@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { getComplianceService } from './ComplianceService'
+import { getComplianceService, type ComplianceService } from './ComplianceService'
 import realTokens from '../../../recursica_tokens.json'
 import { buildTokenIndex } from '../resolvers/tokens'
+import { getJsonPath, type JsonObject } from '../types/json'
 import { resolveCssVarToHex } from './layerColorStepping'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
 
@@ -354,61 +355,61 @@ describe('ComplianceService interactive-color write path (2.1.0)', () => {
     },
   })
 
-  const interOf = (t: any) => t.modes.dark.layers['layer-3'].elements.interactive
+  const interOf = (t: JsonObject, ...keys: string[]) =>
+    getJsonPath(t, ['modes', 'dark', 'layers', 'layer-3', 'elements', 'interactive', ...keys])
   const VAR = '--recursica_brand_modes_dark_layers_layer-3_elements_interactive-color'
   const TONE_VAR = '--recursica_brand_modes_dark_layers_layer-3_elements_interactive-tone'
   const FIXED = '{tokens.colors.scale-06.100}'
 
-  let svc: any
-  let original: any
+  const svc = getComplianceService()
+  let original: ComplianceService['cssVarRefToJsonRef']
 
   beforeEach(() => {
     // getComplianceService() is a singleton, so stash and restore the real resolver.
-    svc = getComplianceService() as any
-    original = svc.cssVarRefToJsonRef
-    svc.cssVarRefToJsonRef = () => FIXED
+    original = svc['cssVarRefToJsonRef']
+    svc['cssVarRefToJsonRef'] = () => FIXED
   })
 
   afterEach(() => {
-    svc.cssVarRefToJsonRef = original
+    svc['cssVarRefToJsonRef'] = original
   })
 
   it('writes the fixed value to elements.interactive.color', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color.$value).toBe(FIXED)
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color', '$value')).toBe(FIXED)
   })
 
   it('leaves elements.interactive.tone (the fill) untouched', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).tone.$value).toBe('{tokens.colors.scale-06.60}')
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'tone', '$value')).toBe('{tokens.colors.scale-06.60}')
   })
 
   it('does not delete elements.interactive.color as a side effect', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color).toBeDefined()
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color')).toBeDefined()
   })
 
   it('does not cascade an on-tone fix when only the readable colour changed', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme)['on-tone'].$value).toBe('{tokens.colors.scale-06.10}')
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'on-tone', '$value')).toBe('{tokens.colors.scale-06.10}')
   })
 
   it('still routes interactive-tone to the fill, independently', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, TONE_VAR, 'var(--whatever)')
-    expect(interOf(theme).tone.$value).toBe(FIXED)
-    expect(interOf(theme).color.$value).toBe('{tokens.colors.scale-06.80}')
+    svc['applyFixToThemeCopy'](theme, TONE_VAR, 'var(--whatever)')
+    expect(interOf(theme, 'tone', '$value')).toBe(FIXED)
+    expect(interOf(theme, 'color', '$value')).toBe('{tokens.colors.scale-06.80}')
   })
 
   it('is idempotent across repeated scans', () => {
     const theme = makeThemeCopy()
-    for (let i = 0; i < 3; i++) svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color.$value).toBe(FIXED)
-    expect(interOf(theme).tone.$value).toBe('{tokens.colors.scale-06.60}')
+    for (let i = 0; i < 3; i++) svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color', '$value')).toBe(FIXED)
+    expect(interOf(theme, 'tone', '$value')).toBe('{tokens.colors.scale-06.60}')
   })
 })
 
@@ -509,15 +510,20 @@ describe('ComplianceService per-mode component fix', () => {
   }
 
   const call = () => {
-    const svc = getComplianceService() as any
-    return svc.generatePerModeSuggestion(
+    return getComplianceService()['generatePerModeSuggestion'](
       'light',
       failingLight,
       FG_TEMPLATE,
       BG_TEMPLATE,
       realTokens,
-      buildTokenIndex(realTokens as any),
+      buildTokenIndex(realTokens),
     )
+  }
+
+  const callExpectingFix = () => {
+    const fix = call()
+    if (!fix) throw new Error('expected a per-mode suggestion')
+    return fix
   }
 
   it('produces a fix for the failing mode', () => {
@@ -527,7 +533,7 @@ describe('ComplianceService per-mode component fix', () => {
 
   it('targets the mode-scoped brand var, not the shared component binding', () => {
     setup(`var(${BRAND_LIGHT})`)
-    const s = call()
+    const s = callExpectingFix()
     // Writing the component var would move both modes; the brand var is per-mode.
     expect(s.targetCssVar).toBe(BRAND_LIGHT)
     expect(s.targetCssVar).toContain('_modes_light_')
@@ -536,15 +542,15 @@ describe('ComplianceService per-mode component fix', () => {
 
   it('suggests a colour that actually clears 4.5:1 in that mode', () => {
     setup(`var(${BRAND_LIGHT})`)
-    const s = call()
-    const hex = resolveCssVarToHex(s.suggestedValue, buildTokenIndex(realTokens as any) as any)
+    const s = callExpectingFix()
+    const hex = resolveCssVarToHex(s.suggestedValue, buildTokenIndex(realTokens))
     expect(hex).toBeTruthy()
     expect(contrastRatio('#f9f9f9', hex as string)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('labels the suggestion as mode-scoped', () => {
     setup(`var(${BRAND_LIGHT})`)
-    expect(call().description).toContain('light mode only')
+    expect(callExpectingFix().description).toContain('light mode only')
   })
 
   it('returns null when the component colour is a literal, not a brand reference', () => {
