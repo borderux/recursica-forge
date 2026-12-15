@@ -18,7 +18,6 @@ import {
   traceToTokenRef,
   getAllFamilyColorsByKey,
 } from './layerColorStepping'
-import { updateCssVar } from '../css/updateCssVar'
 import { parseBrandCssVar, unwrapVar, paletteCore } from '../css/cssVarBuilder'
 import { getVarsStore } from '../store/varsStore'
 
@@ -999,7 +998,7 @@ class ComplianceServiceImpl {
     }
 
     // Same ladder as the dual-mode path, minus the cross-mode constraint.
-    let suggestion = passesThisMode(this.getSemanticPairSuggestion(bgValue, brandVar, mode, tokens))
+    let suggestion = passesThisMode(this.getSemanticPairSuggestion(bgValue, brandVar))
     if (!suggestion) {
       suggestion = passesThisMode(
         this.generateSteppedColorSuggestion(res.fgHex, res.bgHex, brandVar, tokens, mode),
@@ -1016,22 +1015,11 @@ class ComplianceServiceImpl {
     }
   }
 
-  private getSemanticPairSuggestion(
-    bgValue: string,
-    targetCssVar: string,
-    mode: 'light' | 'dark',
-    tokens: JsonLike,
-  ): SuggestedFix | null {
+  private getSemanticPairSuggestion(bgValue: string, targetCssVar: string): SuggestedFix | null {
     let suggestedVarRef: string | null = null
     let desc = ''
 
     if (!bgValue || !bgValue.includes('var(')) return null
-
-    // Convert to generic mode-less token path if it contains modes_{mode}
-    let genericBgValue = bgValue
-    if (bgValue.includes(`_modes_${mode}_`)) {
-      genericBgValue = bgValue.replace(`_modes_${mode}_`, '_')
-    }
 
     if (bgValue.includes('_palettes_core_') || bgValue.includes('_palettes_core-colors_')) {
       if (bgValue.endsWith('_tone)')) {
@@ -1448,7 +1436,7 @@ class ComplianceServiceImpl {
         // fix), which meant a text-contrast fix silently repainted the fill.
         return
       }
-    } catch (err) {
+    } catch {
       // Silently skip — caller will handle the overall operation
     }
   }
@@ -1729,12 +1717,7 @@ class ComplianceServiceImpl {
       let suggestion = null
       const resolveTargetVar = (uikitVar: string): string => uikitVar
       if (fgValue.includes('interactive') || fgValue.includes('palettes_')) {
-        const fgOnToneSuggestion = this.getSemanticPairSuggestion(
-          fgValue,
-          resolveTargetVar(fgVar),
-          mode,
-          tokens,
-        )
+        const fgOnToneSuggestion = this.getSemanticPairSuggestion(fgValue, resolveTargetVar(fgVar))
         if (fgOnToneSuggestion) {
           const fgOnToneHex = resolveCssVarToHex(
             fgOnToneSuggestion.suggestedValue,
@@ -1748,8 +1731,6 @@ class ComplianceServiceImpl {
           const bgOnToneSuggestion = this.getSemanticPairSuggestion(
             bgValue,
             resolveTargetVar(fgVar),
-            mode,
-            tokens,
           )
           if (bgOnToneSuggestion) {
             const bgOnToneHex = resolveCssVarToHex(
@@ -1771,7 +1752,7 @@ class ComplianceServiceImpl {
           )
         }
       } else {
-        suggestion = this.getSemanticPairSuggestion(bgValue, resolveTargetVar(fgVar), mode, tokens)
+        suggestion = this.getSemanticPairSuggestion(bgValue, resolveTargetVar(fgVar))
         if (suggestion) {
           const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex as any)
           if (!suggHex || contrastRatio(bgHex, suggHex) < AA_THRESHOLD) {
@@ -2678,8 +2659,6 @@ class ComplianceServiceImpl {
           suggestion = this.getSemanticPairSuggestion(
             readCssVar(bgVarTemplate.replace('_modes_MODE_', '_modes_light_')) || '',
             lightFgVar,
-            'light',
-            tokens,
           )
           if (suggestion) {
             const suggHex = resolveCssVarToHex(suggestion.suggestedValue, tokenIndex as any)

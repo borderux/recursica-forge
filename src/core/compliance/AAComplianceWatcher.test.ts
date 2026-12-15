@@ -22,7 +22,6 @@ vi.mock('../css/updateUIKitValue', () => ({
 }))
 
 import { AAComplianceWatcher } from './AAComplianceWatcher'
-import { updateCssVar } from '../css/updateCssVar'
 import { readCssVar } from '../css/readCssVar'
 
 // Mock tokens and theme for testing
@@ -117,6 +116,7 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
     // Wait for update to complete
     await new Promise((resolve) => setTimeout(resolve, 100))
 
+    const onTone = readCssVar(onToneVar)
     expect(onTone).toBeDefined()
     // Should be either black or white based on contrast
     // Gray (#808080) has better contrast with white (#ffffff) than black (#000000)

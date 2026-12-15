@@ -1,10 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { importJsonFiles, detectJsonFileType, detectDirtyData } from './jsonImport'
 import * as validateSchemasModule from '../utils/validateJsonSchemas'
-import * as varsStoreModule from '../store/varsStore'
 
 import { validateImportedReferences, ImportValidationError } from './importHydration'
-import { validateReferences } from '../utils/validateJsonSchemas'
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'

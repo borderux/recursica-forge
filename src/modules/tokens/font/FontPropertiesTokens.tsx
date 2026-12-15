@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import FontSizeTokens from './FontSizeTokens'
 import FontLetterSpacingTokens from './FontLetterSpacingTokens'
 import FontLineHeightTokens from './FontLineHeightTokens'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { useVars } from '../../vars/VarsContext'
-import { Button } from '../../../components/adapters/Button'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { Switch } from '../../../components/adapters/Switch'
 import { Tabs } from '../../../components/adapters/Tabs'
@@ -14,8 +11,7 @@ import tokensImport from '../../../../recursica_tokens.json'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 
 export default function FontPropertiesTokens() {
-  const { mode } = useThemeMode()
-  const { resetAll, tokens: tokensJson, updateToken } = useVars()
+  const { updateToken } = useVars()
   const [activeTab, setActiveTab] = useState<'size' | 'letter-spacing' | 'line-height'>('size')
   const [autoScaleSize, setAutoScaleSize] = useState(false)
   const [autoScaleLetterSpacing, setAutoScaleLetterSpacing] = useState(false)

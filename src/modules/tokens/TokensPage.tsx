@@ -5,14 +5,12 @@ import FontFamiliesTokens from './font/FontFamiliesTokens'
 import { AddButtonWrapper as FontAddButton } from './font/FontFamiliesTokens'
 import FontPropertiesTokens from './font/FontPropertiesTokens'
 import ColorTokens, { AddColorScaleButton } from './colors/ColorTokens'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 
 type NavItem = 'color' | 'font' | 'opacity'
 
 export default function TokensPage() {
   const location = useLocation()
-  const { mode } = useThemeMode()
 
   // Selected nav item comes from the URL pathname
   const selected: NavItem =

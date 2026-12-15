@@ -64,7 +64,7 @@ function fireBatchedEvent() {
             detail: { cssVars: varsToDispatch },
           }),
         )
-      } catch (e) {
+      } catch {
         // Ignore errors if window is not available (SSR)
       }
       pendingCssVars.clear()

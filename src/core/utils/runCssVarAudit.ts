@@ -82,11 +82,11 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors
   }
 
@@ -271,11 +271,11 @@ function getAllCssVars(): string[] {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors
   }
 

@@ -1,8 +1,5 @@
-import { useMemo } from 'react'
 import { TransferList } from '../../components/adapters/TransferList'
 import type { TransferListData } from '../../components/adapters/TransferList'
-import { useThemeMode } from '../theme/ThemeModeContext'
-import { h2Style } from './typographyStyles'
 
 interface TransferListPreviewProps {
   selectedVariants: Record<string, string>
@@ -32,10 +29,7 @@ const DEFAULT_DATA: TransferListData = [
 export default function TransferListPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: TransferListPreviewProps) {
-  const { mode } = useThemeMode()
-
   // Extract state variant — allows custom states
   const state = selectedVariants.states || 'default'
 

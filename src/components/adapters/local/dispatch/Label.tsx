@@ -6,7 +6,6 @@
  */
 
 import React, { Suspense, useState, useEffect } from 'react'
-import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { useComponent } from '../../../hooks/useComponent'
 import { Button } from './Button'
 import { Tooltip } from './Tooltip'
@@ -15,7 +14,6 @@ import {
   buildComponentCssVarPath,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
@@ -85,7 +83,6 @@ export function Label({
   mantine,
 }: LabelProps) {
   const Component = useComponent('Label')
-  const { mode } = useThemeMode()
 
   // Get text CSS variables for reactive updates
   const labelFontSizeVar = getComponentTextCssVar('Label', 'label-text', 'font-size')

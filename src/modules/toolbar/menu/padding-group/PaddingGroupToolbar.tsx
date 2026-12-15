@@ -26,17 +26,14 @@ interface PaddingGroupToolbarProps {
       vertical?: string // default: "vertical-padding"
     }
   }
-  onClose?: () => void
 }
 
 export default function PaddingGroupToolbar({
   componentName,
   prop,
   selectedVariants,
-  selectedLayer,
   groupedPropsConfig,
   config = {},
-  onClose,
 }: PaddingGroupToolbarProps) {
   const { propNameMapping = {} } = config
 

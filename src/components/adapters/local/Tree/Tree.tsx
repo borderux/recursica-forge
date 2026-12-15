@@ -15,7 +15,6 @@ export default function Tree({
   style,
   forceHover = false,
   mantine,
-  ...props
 }: AdapterTreeProps) {
   const indentVar = getComponentLevelCssVar('Tree', 'indent')
   const itemGapVar = getComponentLevelCssVar('Tree', 'item-gap')

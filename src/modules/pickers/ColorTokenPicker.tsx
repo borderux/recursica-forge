@@ -2,35 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useVars } from '../vars/VarsContext'
 import { readOverrides } from '../theme/tokenOverrides'
-import {
-  updateCssVar,
-  removeCssVar,
-  clearPendingCssVars,
-  suppressCssVarEvents,
-} from '../../core/css/updateCssVar'
+import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
-import {
-  updateInteractiveColor,
-  updateCoreColorInteractiveOnTones,
-  updateCoreColorOnTones,
-} from './interactiveColorUpdater'
+import { updateInteractiveColor, updateCoreColorOnTones } from './interactiveColorUpdater'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
-import {
-  parseTokenReference,
-  resolveTokenReferenceToValue,
-  resolveTokenReferenceToCssVar,
-  type TokenReferenceContext,
-} from '../../core/utils/tokenReferenceParser'
-import {
-  hexToCssVarRef,
-  getSteppedColor,
-  resolveCssVarToHex,
-  findColorFamilyAndLevel,
-} from '../../core/compliance/layerColorStepping'
+import { hexToCssVarRef, resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getAllFamilyNames } from '../../core/utils/familyNames'
-import { pickAAOnTone, contrastRatio } from '../theme/contrastUtil'
+import { pickAAOnTone } from '../theme/contrastUtil'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { tokenToCssVar } from '../../core/css/tokenRefs'
 import { getVarsStore } from '../../core/store/varsStore'
 import {
   tokenColors,
@@ -39,7 +18,6 @@ import {
   extractColorToken,
   colorTokenToPath,
 } from '../../core/css/cssVarBuilder'
-import { updateCoreColorOnTonesForCompliance } from '../../core/compliance/coreColorAaCompliance'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import { Label } from '../../components/adapters/Label'
@@ -112,7 +90,7 @@ export default function ColorTokenPicker() {
       }
 
       // Collect all levels from this scale
-      for (const [level, value] of Object.entries(scaleObj)) {
+      for (const level of Object.keys(scaleObj)) {
         if (level === 'alias') continue
         colorFamilyMap[familyName].add(level)
       }
@@ -451,10 +429,6 @@ export default function ColorTokenPicker() {
 
     // Handle interactive colors with nested structure
     if (mapping.isInteractive) {
-      // For main interactive var (backward compatibility), it maps to default.tone
-      const isMainInteractive =
-        cssVar === `--recursica_brand_modes_${modeLower}_palettes_core-colors_interactive`
-
       if (!coreColors.interactive) {
         coreColors.interactive = {
           tone: { $value: tokenRef },
@@ -587,8 +561,8 @@ export default function ColorTokenPicker() {
 
       let tokenHex: string | null
 
-      if (typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)) {
-        tokenHex = tokenValue
+      if (typeof finalTokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(finalTokenValue)) {
+        tokenHex = finalTokenValue
       } else {
         // Fallback to reading from CSS var
         tokenHex =

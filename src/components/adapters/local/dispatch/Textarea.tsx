@@ -10,7 +10,6 @@
 import { Suspense, useState, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -79,7 +78,6 @@ export function Textarea({
   mantine,
 }: TextareaProps) {
   const Component = useComponent('Textarea')
-  const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
   const [inputId] = useState(() => id || `textarea-${Math.random().toString(36).substr(2, 9)}`)
@@ -122,26 +120,6 @@ export function Textarea({
     'text',
   )
 
-  // Get CSS variables for focus state border (when focused)
-  const focusBorderVar = buildComponentCssVarPath(
-    'Textarea',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'colors',
-    layer,
-    'border-color',
-  )
-  const focusBorderSizeVar = buildComponentCssVarPath(
-    'Textarea',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'border-size',
-  )
-
   // Get variant-specific border size
   const borderSizeVar = buildComponentCssVarPath(
     'Textarea',
@@ -159,7 +137,6 @@ export function Textarea({
   const maxWidthVar = getComponentLevelCssVar('Textarea', 'max-width')
   const minWidthVar = getComponentLevelCssVar('Textarea', 'min-width')
   const placeholderOpacityVar = getComponentLevelCssVar('Textarea', 'placeholder-opacity')
-  const rowsVar = getComponentLevelCssVar('Textarea', 'rows')
 
   // Get top-bottom-margin from layout variant
   const topBottomMarginVar = buildComponentCssVarPath(
@@ -260,6 +237,7 @@ export function Textarea({
               style={{
                 width: '100%',
                 maxWidth: `var(${maxWidthVar}, 100%)`,
+                minWidth: `var(${minWidthVar})`,
                 paddingLeft: `var(${horizontalPaddingVar})`,
                 paddingRight: `var(${horizontalPaddingVar})`,
                 paddingTop: `var(${verticalPaddingVar})`,
@@ -310,6 +288,7 @@ export function Textarea({
                 style={{
                   width: '100%',
                   maxWidth: `var(${maxWidthVar}, 100%)`,
+                  minWidth: `var(${minWidthVar})`,
                   paddingLeft: `var(${horizontalPaddingVar})`,
                   paddingRight: `var(${horizontalPaddingVar})`,
                   paddingTop: `var(${verticalPaddingVar})`,

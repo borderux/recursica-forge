@@ -124,7 +124,7 @@ export function getConstants() {
   }
 }
 
-export function randomizeTokenReference(tokenRef: string, originPath?: string): string {
+export function randomizeTokenReference(tokenRef: string, _originPath?: string): string {
   if (!tokenRef.startsWith('{') || !tokenRef.endsWith('}')) return tokenRef
 
   const CONSTANTS = getConstants()
@@ -306,7 +306,7 @@ export function randomizeTokenReference(tokenRef: string, originPath?: string): 
     /^brand\.(?:modes\.(?:light|dark)\.)?layers\.(layer-[0-3])\.(elements|properties)\.([a-z0-9-]+)(?:\.([a-z0-9-]+(?:\.[a-z0-9-]+)*))?$/,
   )
   if (layerMatch) {
-    const [, layerNum, scope, prop] = layerMatch
+    const [, , , prop] = layerMatch
     if (prop.includes('icon') && prop.includes('size') && !prop.includes('gap')) {
       const randomIconSize =
         CONSTANTS.iconSizes[Math.floor(Math.random() * CONSTANTS.iconSizes.length)]
@@ -341,7 +341,7 @@ export function randomizeTokenReference(tokenRef: string, originPath?: string): 
     /^ui-kit\.components\.([a-z0-9-]+)\.properties\.([a-z0-9-.]+)$/,
   )
   if (componentPropMatch) {
-    const [, comp, propPath] = componentPropMatch
+    const [, , propPath] = componentPropMatch
     if (
       propPath.includes('border-size') ||
       (propPath.includes('size') && !propPath.includes('icon')) ||
@@ -380,7 +380,7 @@ export function randomizeTokenReference(tokenRef: string, originPath?: string): 
     /^ui-kit\.globals\.([a-z0-9-]+)\.(properties|field)\.([a-z0-9-.]+)(?:\.([a-z0-9-.]+))?$/,
   )
   if (globalPropMatch) {
-    const [, globalGroup, subgroup, part1, part2] = globalPropMatch
+    const [, , , part1, part2] = globalPropMatch
     const fullPropPath = part2 ? `${part1}.${part2}` : part1
 
     if (fullPropPath.includes('border-radius') || fullPropPath.includes('radius')) {

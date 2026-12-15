@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { AssistiveElement } from '../../components/adapters/AssistiveElement'
 import { iconNameToReactComponent } from './iconUtils'
 
@@ -11,7 +10,6 @@ interface AssistiveElementPreviewProps {
 export default function AssistiveElementPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: AssistiveElementPreviewProps) {
   // Extract variant from selectedVariants
   const variant = (selectedVariants.types || 'help') as 'help' | 'error'

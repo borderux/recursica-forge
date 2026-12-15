@@ -9,7 +9,6 @@ import { useMemo, useState, useEffect, useCallback } from 'react'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { useVars } from '../../../vars/VarsContext'
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { tokenFont, parseTokenCssVar } from '../../../../core/css/cssVarBuilder'
 import { toSentenceCase } from '../../utils/componentToolbarUtils'
 import {
@@ -18,7 +17,6 @@ import {
 } from '../../../../components/utils/cssVarNames'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
-import { Tooltip } from '../../../../components/adapters/Tooltip'
 import { Button } from '../../../../components/adapters/Button'
 import { SegmentedControl } from '../../../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
@@ -41,11 +39,9 @@ export default function TextStyleToolbar({
   textElementName,
   selectedVariants,
   selectedLayer,
-  onClose,
   allowedProps,
 }: TextStyleToolbarProps) {
   const { theme, tokens: tokensFromVars, uikit } = useVars()
-  const { mode } = useThemeMode()
 
   // Whether the user expanded the full property list; starts compact on mount (accordion opens)
   const [expandedAllProperties, setExpandedAllProperties] = useState(false)

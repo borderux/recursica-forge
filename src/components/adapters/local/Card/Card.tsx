@@ -14,7 +14,6 @@ import { Card as MantineCard, Box } from '@mantine/core'
 import { useState, useEffect } from 'react'
 import type { CardProps as AdapterCardProps } from '../dispatch/Card'
 import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readRawCssVar as readCssVar } from '../../../../core/css/readCssVar'
 import './Card.css'
 
@@ -32,8 +31,6 @@ export default function Card({
   mantine,
   ...props
 }: AdapterCardProps) {
-  const { mode } = useThemeMode()
-
   // UIKit per-layer CSS vars (reference brand layer props by default, overridable)
   const bgVar = getComponentLevelCssVar('Card', `colors.${layer}.background-color`)
   const headerBgVar = getComponentLevelCssVar('Card', `colors.${layer}.header-background-color`)

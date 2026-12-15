@@ -540,53 +540,6 @@ export default function TypeStylePanel({
     return undefined
   }
 
-  // Helper to get current font family value from CSS variable (follows the chain)
-  const getCurrentFamily = (cssVar: string): string => {
-    if (!cssVar) return ''
-    try {
-      // Follow the chain to find the actual token reference
-      let cssValue = readVar(cssVar)
-      if (!cssValue) {
-        // Try reading resolved value as fallback
-        cssValue = readVarResolved(cssVar)
-        if (!cssValue) return ''
-      }
-
-      let depth = 0
-      const seen = new Set<string>()
-      while (cssValue && depth < 10) {
-        // Check if we've seen this value before (prevent infinite loops)
-        if (seen.has(cssValue)) break
-        seen.add(cssValue)
-
-        // Extract token reference using central parser
-        const fontParsed = parseTokenCssVar(cssValue)
-        if (fontParsed && fontParsed.type === 'font') {
-          const option = familyOptions.find((o) => o.short === fontParsed.key)
-          if (option) return option.value
-        }
-
-        // If it's a var() reference, follow the chain
-        if (cssValue.startsWith('var(')) {
-          const varMatch: RegExpMatchArray | null = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
-          if (varMatch) {
-            const innerVar: string = varMatch[1].trim()
-            cssValue = readVar(innerVar) || readVarResolved(innerVar) || cssValue
-            depth++
-          } else {
-            break
-          }
-        } else {
-          // If it's a literal value, return it
-          return cssValue
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading font family CSS variable:', cssVar, e)
-    }
-    return ''
-  }
-
   /**
    * Whether a property still follows the core style at this breakpoint. Same idea as the global
    * ref link on component properties: linked by default, broken the moment you set a value here,
@@ -913,7 +866,6 @@ export default function TypeStylePanel({
     ? `--recursica_brand_typography_${cssVarName}-font-letter-spacing`
     : ''
   const lineHeightCssVar = prefix ? `--recursica_brand_typography_${cssVarName}-line-height` : ''
-  const familyCssVar = prefix ? `--recursica_brand_typography_${cssVarName}-font-family` : ''
   const styleCssVar = prefix ? `--recursica_brand_typography_${cssVarName}-font-style` : ''
   const decorationCssVar = prefix
     ? `--recursica_brand_typography_${cssVarName}-text-decoration`
@@ -944,30 +896,6 @@ export default function TypeStylePanel({
     const token = getCurrentTokenName(lineHeightCssVar, lineHeightOptions)
     return token
   }, [lineHeightCssVar, lineHeightOptions, updateKey, prefix, open])
-
-  const styleCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    return getCurrentTokenName(
-      styleCssVar,
-      fontStyleItems.map((i) => ({ short: i.value })),
-    )
-  }, [styleCssVar, fontStyleItems, updateKey, prefix, open])
-
-  const decorationCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    return getCurrentTokenName(
-      decorationCssVar,
-      textDecorationItems.map((i) => ({ short: i.value })),
-    )
-  }, [decorationCssVar, textDecorationItems, updateKey, prefix, open])
-
-  const transformCurrentToken = useMemo(() => {
-    if (!prefix || !open) return undefined
-    return getCurrentTokenName(
-      transformCssVar,
-      textCaseItems.map((i) => ({ short: i.value })),
-    )
-  }, [transformCssVar, textCaseItems, updateKey, prefix, open])
 
   // Resolve current CSS values for SegmentedControl
   const currentFontStyleValueRaw = useMemo(() => {

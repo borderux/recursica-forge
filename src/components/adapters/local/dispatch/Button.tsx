@@ -40,9 +40,7 @@ export const Button = React.forwardRef<any, ButtonProps>((props, ref) => {
     className,
     style,
     icon,
-    title,
     mantine,
-    ...rest
   } = props
   const Component = useComponent('Button')
 

@@ -3,11 +3,11 @@
  *
  * Editor for font family and typeface tokens. Shows cards with font previews and weight selectors.
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { iconNameToReactComponent } from '../../components/iconUtils'
 import { useVars } from '../../vars/VarsContext'
 import { readOverrides, writeOverrides } from '../../theme/tokenOverrides'
-import { getStoredFonts, saveStoredFonts, FontEntry } from '../../../core/store/fontStore'
+import { getStoredFonts, saveStoredFonts } from '../../../core/store/fontStore'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
 import { removeCssVar } from '../../../core/css/updateCssVar'
 import { getVarsStore } from '../../../core/store/varsStore'
@@ -26,10 +26,7 @@ import { Chip } from '../../../components/adapters/Chip'
 import { Badge } from '../../../components/adapters/Badge'
 import { Modal } from '../../../components/adapters/Modal'
 import { Dropdown, DropdownItem } from '../../../components/adapters/Dropdown'
-import { getComponentCssVar } from '../../../components/utils/cssVarNames'
 import { getLayerElevationBoxShadow } from '../../../components/utils/brandCssVars'
-import { readCssVarResolved } from '../../../core/css/readCssVar'
-import tokensImport from '../../../../recursica_tokens.json'
 
 type FamilyRow = { name: string; value: string; position: number }
 
@@ -54,45 +51,8 @@ const FONT_WEIGHTS = [
   'extra-bold',
   'black',
 ]
-const FONT_WEIGHT_MAP: Record<string, number> = {
-  thin: 100,
-  'extra-light': 200,
-  light: 300,
-  regular: 400,
-  medium: 500,
-  'semi-bold': 600,
-  bold: 700,
-  'extra-bold': 800,
-  black: 900,
-}
 const EXAMPLE_TEXT =
   'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
-
-// Check if a font weight is available for a font family
-function isFontWeightAvailable(fontFamily: string, weight: number): boolean {
-  if (!fontFamily || typeof document === 'undefined' || !document.fonts) {
-    return true // Assume available if we can't check
-  }
-
-  try {
-    // Check if the font is loaded and the weight is available
-    const fontFace = Array.from(document.fonts).find(
-      (ff) => ff.family.toLowerCase() === fontFamily.toLowerCase(),
-    )
-
-    if (!fontFace) {
-      // Font not loaded yet, assume all weights are available
-      return true
-    }
-
-    // For Google Fonts and most web fonts, if the font is loaded,
-    // we assume the weight is available (browsers will synthesize if needed)
-    // But we can check the actual weight if available
-    return true // Simplified: assume available if font is loaded
-  } catch {
-    return true // Assume available on error
-  }
-}
 
 // Export AddButton component for use in header
 
@@ -207,17 +167,6 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
     }
 
     return existing
-  }
-
-  // With no stored fonts, show one empty "primary" row for the user to fill in.
-  const buildRows = (): FamilyRow[] => {
-    const stored = getStoredFonts()
-    if (stored.length === 0) return [{ name: PRIMARY_PLACEHOLDER, value: '', position: 0 }]
-    return stored.map((f, index) => ({
-      name: `font/typeface/${f.id}`,
-      value: f.family,
-      position: index,
-    }))
   }
 
   // Calculate available sequences: current font count + 1 (for the new font)
@@ -385,34 +334,9 @@ const PRIMARY_PLACEHOLDER = 'font/typeface/primary'
 export default function FontFamiliesTokens() {
   const { tokens: tokensJson, updateToken } = useVars()
   const { mode } = useThemeMode()
-  const [fonts, setFonts] = useState<string[]>([
-    'Inter',
-    'Roboto',
-    'Open Sans',
-    'Lato',
-    'Montserrat',
-    'Poppins',
-    'Source Sans 3',
-    'Nunito',
-    'Raleway',
-    'Merriweather',
-    'PT Sans',
-    'Ubuntu',
-    'Noto Sans',
-    'Playfair Display',
-    'Work Sans',
-    'Rubik',
-    'Fira Sans',
-    'Manrope',
-    'Crimson Pro',
-    'Space Grotesk',
-    'Custom...',
-  ])
   const [customModalOpen, setCustomModalOpen] = useState(false)
   const [customModalRowName, setCustomModalRowName] = useState<string | null>(null)
   const [showInspiration, setShowInspiration] = useState(true)
-  const [selectedWeights, setSelectedWeights] = useState<Record<string, string>>({})
-  const [availableWeights, setAvailableWeights] = useState<Record<string, string[]>>({})
   const [availableVariants, setAvailableVariants] = useState<
     Record<string, Array<{ weight: string; style: string }>>
   >({})
@@ -509,111 +433,11 @@ export default function FontFamiliesTokens() {
     return () => window.removeEventListener('fontsImported', handler)
   }, [])
 
-  useEffect(() => {
-    const apiKey = (import.meta as any).env?.VITE_GOOGLE_FONTS_API_KEY as string | undefined
-    if (!apiKey) return
-    fetch(`https://www.googleapis.com/webfonts/v1/webfonts?key=${apiKey}&sort=popularity`)
-      .then(async (r) => {
-        if (!r.ok) return
-        const data = await r.json()
-        if (data && Array.isArray(data.items)) {
-          const names = data.items
-            .map((it: any) => String(it.family))
-            .filter(Boolean)
-            .sort((a: string, b: string) => a.localeCompare(b))
-          setFonts([...names, 'Custom...'])
-        }
-      })
-      .catch(() => {})
-  }, [])
-
   const toTitle = (s: string) =>
     (s || '')
       .replace(/[-_/]+/g, ' ')
       .replace(/\b\w/g, (m) => m.toUpperCase())
       .trim()
-
-  // Detect available font weights for a font family
-  const detectAvailableWeights = async (fontFamily: string): Promise<string[]> => {
-    if (!fontFamily) return []
-
-    // Try to get weights from Google Fonts API
-    const apiKey = (import.meta as any).env?.VITE_GOOGLE_FONTS_API_KEY as string | undefined
-    if (apiKey) {
-      try {
-        const response = await fetch(
-          `https://www.googleapis.com/webfonts/v1/webfonts?key=${apiKey}`,
-        )
-        if (response.ok) {
-          const data = await response.json()
-          const font = data.items?.find((f: any) => f.family === fontFamily)
-          if (font && font.variants) {
-            // Map Google Fonts variants to our weight names
-            const availableWeights: string[] = []
-            font.variants.forEach((variant: string) => {
-              if (variant.includes('100') || variant.includes('thin')) {
-                if (!availableWeights.includes('thin')) availableWeights.push('thin')
-              }
-              if (
-                variant.includes('200') ||
-                variant.includes('extralight') ||
-                variant.includes('extra-light')
-              ) {
-                if (!availableWeights.includes('extra-light')) availableWeights.push('extra-light')
-              }
-              if (variant.includes('300') || variant.includes('light')) {
-                if (!availableWeights.includes('light')) availableWeights.push('light')
-              }
-              if (variant.includes('400') || variant.includes('regular')) {
-                if (!availableWeights.includes('regular')) availableWeights.push('regular')
-              }
-              if (variant.includes('500') || variant.includes('medium')) {
-                if (!availableWeights.includes('medium')) availableWeights.push('medium')
-              }
-              if (
-                variant.includes('600') ||
-                variant.includes('semibold') ||
-                variant.includes('semi-bold')
-              ) {
-                if (!availableWeights.includes('semi-bold')) availableWeights.push('semi-bold')
-              }
-              if (variant.includes('700') || variant.includes('bold')) {
-                if (!availableWeights.includes('bold')) availableWeights.push('bold')
-              }
-              if (
-                variant.includes('800') ||
-                variant.includes('extrabold') ||
-                variant.includes('extra-bold')
-              ) {
-                if (!availableWeights.includes('extra-bold')) availableWeights.push('extra-bold')
-              }
-              if (variant.includes('900') || variant.includes('black')) {
-                if (!availableWeights.includes('black')) availableWeights.push('black')
-              }
-            })
-            // Return available weights in order, or all if none found
-            return availableWeights.length > 0 ? availableWeights : FONT_WEIGHTS
-          }
-        }
-      } catch (error) {
-        console.warn('Failed to fetch font weights from Google Fonts API:', error)
-      }
-    }
-
-    // Fallback: check if font is loaded via document.fonts
-    if (typeof document !== 'undefined' && document.fonts) {
-      const fontFaces = Array.from(document.fonts).filter(
-        (ff) => ff.family.toLowerCase() === fontFamily.toLowerCase(),
-      )
-      if (fontFaces.length > 0) {
-        // Font is loaded, return all weights (browser will synthesize if needed)
-        return FONT_WEIGHTS
-      }
-    }
-
-    // Default: return all weights (they'll be available when loaded or browser will synthesize)
-    return FONT_WEIGHTS
-  }
 
   // Get variants from JSON extensions for a font by its value (font name)
   // This works even when fonts are resequenced because we look up by font value, not row name
@@ -669,39 +493,6 @@ export default function FontFamiliesTokens() {
       return resolvedVariants.length > 0 ? resolvedVariants : null
     }
     return null
-  }
-
-  // Helper function to set variants by font name (not sequence)
-  const setVariantsByFontName = (
-    fontName: string,
-    variants: Array<{ weight: string; style: string }> | null,
-  ): void => {
-    try {
-      if (!fontName || !fontName.trim()) return
-
-      const cleanFontName = fontName
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .toLowerCase()
-      const store = getVarsStore()
-      const state = store.getState()
-      const tokens = JSON.parse(JSON.stringify(state.tokens)) as any // Deep clone
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-
-      if (!fontRoot.fontVariants) {
-        fontRoot.fontVariants = {}
-      }
-
-      if (variants && variants.length > 0) {
-        fontRoot.fontVariants[cleanFontName] = variants
-      } else {
-        delete fontRoot.fontVariants[cleanFontName]
-      }
-
-      store.setTokensSilent(tokens)
-    } catch (err) {
-      console.warn('Failed to set variants by font name:', err)
-    }
   }
 
   // Migrate variants from old structure (typefaces[sequence].$extensions.variants) to new structure (fontVariants[fontName])
@@ -806,7 +597,6 @@ export default function FontFamiliesTokens() {
   useEffect(() => {
     const updateVariants = async () => {
       const newAvailableVariants: Record<string, Array<{ weight: string; style: string }>> = {}
-      const newAvailableWeights: Record<string, string[]> = {}
       const allStyles = getAllStyles()
 
       for (const row of rows) {
@@ -816,9 +606,6 @@ export default function FontFamiliesTokens() {
         if (jsonVariants && jsonVariants.length > 0) {
           // Use variants from JSON
           newAvailableVariants[row.name] = jsonVariants
-          // Also populate weights for backwards compatibility
-          const uniqueWeights = [...new Set(jsonVariants.map((v) => v.weight))]
-          newAvailableWeights[row.name] = uniqueWeights
         } else {
           // No variants specified - all weights and styles are allowed
           // Generate all combinations
@@ -829,11 +616,9 @@ export default function FontFamiliesTokens() {
             })
           })
           newAvailableVariants[row.name] = allVariants
-          newAvailableWeights[row.name] = FONT_WEIGHTS
         }
       }
       setAvailableVariants(newAvailableVariants)
-      setAvailableWeights(newAvailableWeights)
     }
     updateVariants()
   }, [rows, tokensJson])
@@ -948,19 +733,6 @@ export default function FontFamiliesTokens() {
     setFallbackFontId('primary')
   }
   const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
-  const interactiveColor = `--recursica_brand_${mode}-palettes-core-interactive`
-  const buttonTextBg = getComponentCssVar('Button', 'colors', 'text-background', 'layer-0')
-  const buttonTextText = getComponentCssVar('Button', 'colors', 'text-text', 'layer-0')
-  const buttonSolidBg = getComponentCssVar('Button', 'colors', 'solid-background-color', 'layer-0')
-  const buttonSolidText = getComponentCssVar('Button', 'colors', 'solid-text', 'layer-0')
-  const buttonBorderRadius = getComponentCssVar('Button', 'size', 'border-radius', undefined)
-  const buttonHeight = getComponentCssVar('Button', 'size', 'default-height', undefined)
-  const buttonPadding = getComponentCssVar(
-    'Button',
-    'size',
-    'default-horizontal-padding',
-    undefined,
-  )
 
   return (
     <>
@@ -986,7 +758,6 @@ export default function FontFamiliesTokens() {
                   .replace(/^-+|-+$/g, '')
               : key
             const fontFamilyVar = tokenFont('typefaces', familySlug)
-            const selectedWeight = selectedWeights[r.name] || 'regular'
 
             return (
               <div

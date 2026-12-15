@@ -14,8 +14,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { Menu as MenuAdapter } from '../dispatch/Menu'
@@ -51,7 +49,6 @@ export default function Autocomplete({
   zIndex,
   mantine,
 }: AdapterAutocompleteProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
   const [opened, setOpened] = useState(false)
   const [inputValue, setInputValue] = useState(value || '')
   const containerRef = useRef<HTMLDivElement>(null)
@@ -177,7 +174,6 @@ export default function Autocomplete({
   const valueFontFamilyVar = getComponentTextCssVar('Autocomplete', 'text', 'font-family')
   const valueFontWeightVar = getComponentTextCssVar('Autocomplete', 'text', 'font-weight')
   const valueLetterSpacingVar = getComponentTextCssVar('Autocomplete', 'text', 'letter-spacing')
-  const valueLineHeightVar = getComponentTextCssVar('Autocomplete', 'text', 'line-height')
   const valueTextDecorationVar = getComponentTextCssVar('Autocomplete', 'text', 'text-decoration')
   const valueTextTransformVar = getComponentTextCssVar('Autocomplete', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('Autocomplete', 'text', 'font-style')

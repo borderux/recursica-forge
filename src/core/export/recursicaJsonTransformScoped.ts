@@ -846,27 +846,6 @@ function collectLayerInvariantUIKitValues(
   return invariant
 }
 
-/** Returns layer numbers (0–3) referenced in a CSS value string (e.g. var(--recursica_brand_layer_1_...)). */
-function getReferencedBrandLayers(value: string): number[] {
-  const matches = value.matchAll(/--recursica_brand_layer_(\d+)_/g)
-  const layers = new Set<number>()
-  for (const m of matches) {
-    const n = parseInt(m[1], 10)
-    if (Number.isInteger(n) && n >= 0) layers.add(n)
-  }
-  return [...layers]
-}
-
-/** True if the CSS value references any brand_layer_N variable. */
-function valueReferencesBrandLayer(value: string): boolean {
-  return /--recursica_brand_layer_\d+_/.test(value)
-}
-
-/** True if the CSS value references brand_layer_1, _2, or _3 (not layer-0). */
-function valueReferencesHigherBrandLayer(value: string): boolean {
-  return /var\(--recursica_brand_layer_[123]_/.test(value)
-}
-
 /**
  * Returns a type-appropriate CSS fallback when the token $value is null.
  * Used for layer-specific ui-kit vars so we emit a valid value per type.
@@ -1496,7 +1475,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   const themeLayerAliases = new Map<string, Array<{ genericName: string; rootName: string }>>()
 
   for (const entry of entries) {
-    const { path, value, type: tokenType } = entry
+    const { path } = entry
     if (isLayerSpecificUIKitPath(path)) {
       const layer = getLayerFromUIKitPath(path)
       if (layer == null) continue

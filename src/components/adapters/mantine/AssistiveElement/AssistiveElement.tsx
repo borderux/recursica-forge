@@ -39,4 +39,4 @@ type _Wiring = AssertWired<
   typeof MantineAssistiveElement,
   'layer' | 'mantine' | 'className' | 'style' | 'text' | 'variant' | 'icon'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

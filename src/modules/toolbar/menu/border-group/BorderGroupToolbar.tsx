@@ -108,20 +108,17 @@ interface BorderGroupToolbarProps {
       style?: string // default: "border-style"
     }
   }
-  onClose?: () => void
 }
 
 export default function BorderGroupToolbar({
   componentName,
-  prop,
   selectedVariants,
   selectedLayer,
   groupedPropsConfig,
   config = {},
-  onClose,
 }: BorderGroupToolbarProps) {
   const { mode } = useThemeMode()
-  const { tokens, uikit } = useVars()
+  const { uikit } = useVars()
 
   const { includeColor = false, propNameMapping = {} } = config
 

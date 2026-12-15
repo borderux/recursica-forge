@@ -5,7 +5,6 @@
  */
 
 import { useMemo, useState, useEffect, useCallback } from 'react'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { useVars } from '../../../vars/VarsContext'
 import { ComponentProp } from '../../utils/componentToolbarUtils'
@@ -28,9 +27,7 @@ interface ElevationToolbarProps {
 export default function ElevationToolbar({
   componentName,
   prop,
-  selectedVariants,
   selectedLayer,
-  onClose,
 }: ElevationToolbarProps) {
   const { theme: themeJson, uikit } = useVars()
   const { mode } = useThemeMode()
@@ -87,17 +84,6 @@ export default function ElevationToolbar({
       return []
     }
   }, [themeJson, mode])
-
-  // Convert elevation name (elevation-0, elevation-1, etc.) to number (0, 1, etc.)
-  const elevationNameToNumber = useCallback((elevationName: string): number => {
-    const match = elevationName.match(/elevation-(\d+)/)
-    return match ? Number(match[1]) : 0
-  }, [])
-
-  // Convert number to elevation name
-  const numberToElevationName = useCallback((num: number): string => {
-    return `elevation-${num}`
-  }, [])
 
   // Get current elevation value from CSS var
   // IMPORTANT: Only read from the mode-specific CSS variable - never fall back to other modes

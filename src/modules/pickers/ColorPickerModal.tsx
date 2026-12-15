@@ -1,6 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { hexToHsv, hsvToHex } from '../tokens/colors/colorUtils'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'
 import { Modal } from '../../components/adapters/Modal'
 
@@ -82,7 +81,6 @@ export function ColorPickerModal({ open, defaultHex, onClose, onAccept }: ColorP
   const hueThumbLeft = `${(hsvState.h / 360) * 100}%`
   const gradientColor = hsvToHex(hsvState.h, 1, 1)
   const currentHex = hsvToHex(hsvState.h, hsvState.s, hsvState.v).toLowerCase()
-  const { mode } = useThemeMode()
 
   const layer3Base = `--recursica_brand_layer_3_properties`
 

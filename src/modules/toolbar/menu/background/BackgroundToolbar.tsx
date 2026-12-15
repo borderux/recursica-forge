@@ -10,7 +10,6 @@ import { useMemo } from 'react'
 import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
 import { useVars } from '../../../vars/VarsContext'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
-import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './BackgroundToolbar.css'
 
 interface BackgroundToolbarProps {
@@ -18,12 +17,10 @@ interface BackgroundToolbarProps {
   prop: ComponentProp // The "background-color" prop
   selectedVariants: Record<string, string>
   selectedLayer: string
-  groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
   config?: {
     includeSelected?: boolean // Whether to include selected-background control
     includeTextColor?: boolean // Whether to include text-color control
   }
-  onClose?: () => void
 }
 
 export default function BackgroundToolbar({
@@ -31,9 +28,7 @@ export default function BackgroundToolbar({
   prop,
   selectedVariants,
   selectedLayer,
-  groupedPropsConfig,
   config = {},
-  onClose,
 }: BackgroundToolbarProps) {
   const { includeSelected = false, includeTextColor = false } = config
 

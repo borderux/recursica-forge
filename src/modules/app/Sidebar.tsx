@@ -6,7 +6,6 @@
  */
 
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { Tabs } from '../../components/adapters/Tabs'
 import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 import { SidebarFooter } from './SidebarFooter'
@@ -16,7 +15,6 @@ type SidebarNavItem = 'color' | 'font' | 'opacity' | 'size'
 export function Sidebar() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
 
   // Determine current sub-route for navigation highlighting
   const getCurrentNavItem = (): SidebarNavItem => {

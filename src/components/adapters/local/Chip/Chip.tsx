@@ -16,7 +16,6 @@ import {
 } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Chip.css'
 
@@ -112,9 +111,6 @@ export default function Chip({
     }
   }, [variant, layer])
 
-  // Map unified size to Mantine size
-  const mantineSize = size === 'small' ? 'xs' : 'md'
-
   // Colors now live under variants.selection-states.<sel>[.variants.states.error].properties.colors.
   // The legacy `variant` values map: unselected/selected → base of that selection; error/error-selected
   // → the `error` interaction-state of unselected/selected respectively.
@@ -189,7 +185,7 @@ export default function Chip({
   // CSS variables in stylesheets ARE reactive - they update automatically when the variable on documentElement changes
   // The border-size is set via CSS custom property in styles.root, which will update reactively
 
-  // Use Button's max-width and height vars (same as Button component)
+  // Use Button's max-width var (same as Button component)
   // Use Chip's own min-width so toolbar can control it
   // NEW STRUCTURE: properties.min-width, properties.max-width
   const sizePrefix = size === 'small' ? 'small' : 'default'
@@ -199,14 +195,6 @@ export default function Chip({
   const maxWidthVar =
     getComponentLevelCssVar('Chip', 'max-width') ||
     buildComponentCssVarPath('Button', 'properties', 'max-width')
-  const heightVar = buildComponentCssVarPath(
-    'Button',
-    'variants',
-    'sizes',
-    sizePrefix,
-    'properties',
-    'height',
-  )
 
   // Handle delete functionality - use ActionIcon in rightSection
   const CloseIcon = iconNameToReactComponent('x')

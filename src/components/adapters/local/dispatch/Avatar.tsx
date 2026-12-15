@@ -8,7 +8,6 @@
 import { Suspense, useMemo, useState, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { parseElevationValue } from '../../../utils/brandCssVars'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -42,7 +41,6 @@ export function Avatar({
   mantine,
 }: AvatarProps) {
   const Component = useComponent('Avatar')
-  const { mode } = useThemeMode()
 
   // Get elevation from CSS vars if not provided as props
   // These are set by the toolbar and initialized from recursica_ui-kit.json

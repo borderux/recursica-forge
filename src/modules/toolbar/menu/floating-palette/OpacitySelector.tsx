@@ -1,7 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useVars } from '../../../vars/VarsContext'
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { token } from '../../../../core/css/cssVarBuilder'
@@ -15,7 +14,6 @@ interface OpacitySelectorProps {
 
 export default function OpacitySelector({ targetCssVar, label }: OpacitySelectorProps) {
   const { tokens: tokensJson } = useVars()
-  const { mode } = useThemeMode()
   const [isOpen, setIsOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ top: 0, left: 0 })

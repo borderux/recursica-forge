@@ -14,10 +14,6 @@ import { contrastRatio } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { ColorTriggerControl } from './ColorTriggerControl'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-} from '../../components/utils/cssVarNames'
 import { useGlobalRefControl } from '../../core/css/globalRefInterceptor'
 import './PaletteColorControl.css'
 

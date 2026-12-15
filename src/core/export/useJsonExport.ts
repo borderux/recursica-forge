@@ -27,14 +27,6 @@ export function useJsonExport() {
   const [showValidationModal, setShowValidationModal] = useState(false)
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([])
   const [complianceIssues, setComplianceIssues] = useState<ReturnType<typeof checkAACompliance>>([])
-  const [pendingExportFiles, setPendingExportFiles] = useState<{
-    tokens: boolean
-    brand: boolean
-    uikit: boolean
-    manifest: boolean
-    cssSpecific: boolean
-    cssScoped: boolean
-  } | null>(null)
   const [showGitHubModal, setShowGitHubModal] = useState(false)
   const [githubExportFiles, setGithubExportFiles] = useState<{
     tokens: boolean

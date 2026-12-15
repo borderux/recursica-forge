@@ -5,15 +5,13 @@
  * Uses native HTML elements since Mantine doesn't have a specific component for this.
  */
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import type { AssistiveElementProps as AdapterAssistiveElementProps } from '../dispatch/AssistiveElement'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import './AssistiveElement.css'
 
 export default function AssistiveElement({
@@ -26,8 +24,6 @@ export default function AssistiveElement({
   mantine,
   ...props
 }: AdapterAssistiveElementProps) {
-  const { mode } = useThemeMode()
-
   // Get CSS variables for colors (variant-specific)
   const textColorVar = buildComponentCssVarPath(
     'AssistiveElement',

@@ -8,7 +8,6 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
-import { TextField } from '../../components/adapters/TextField'
 import { FileUpload } from '../../components/adapters/FileUpload'
 import type { FileUploadItem } from '../../components/adapters/FileUpload'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
@@ -19,7 +18,6 @@ import {
   clearAuth,
   getAuthenticatedUser,
   getUserRepositories,
-  getRepository,
   getFileContent,
   SANDBOX_ENTRY,
   isSandboxRepo,
@@ -93,7 +91,6 @@ export function ImportModal({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedTestFile, setSelectedTestFile] = useState<string>('')
-  const [testFileJson, setTestFileJson] = useState<any>(null)
 
   const navigate = useNavigate()
 
@@ -119,7 +116,6 @@ export function ImportModal({
           },
         }
 
-        setTestFileJson(merged)
         onGithubFilesFetched({ uikit: merged }, [path.split('/').pop() || ''])
       })
       .catch(() => {
@@ -288,7 +284,7 @@ export function ImportModal({
               foundNames.push(fileName)
             }
           }
-        } catch (err) {
+        } catch {
           // ignore individual file fetch/parse errors
         }
       }
@@ -304,9 +300,6 @@ export function ImportModal({
       setLoading(false)
     }
   }
-
-  const FolderIcon = iconNameToReactComponent('file-text')
-  const GithubIcon = iconNameToReactComponent('stack') // fallback for github if no github icon available
 
   const handleImport = () => {
     onImportClick()

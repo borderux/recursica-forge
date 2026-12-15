@@ -22,7 +22,6 @@ export default function Stepper({
   className,
   style,
   mantine,
-  ...props
 }: AdapterStepperProps & { layer?: string }) {
   // --- Color CSS variables for 3 states ---
   // Path: components.stepper.properties.colors.{layer}.{prop}

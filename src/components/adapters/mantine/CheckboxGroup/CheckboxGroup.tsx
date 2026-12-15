@@ -85,4 +85,4 @@ type _Wiring = AssertWired<
     labelAlign: 'labelAlignment'
   }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

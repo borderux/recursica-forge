@@ -3,10 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { iconNameToReactComponent } from '../../components/iconUtils'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
-import { removeCssVar } from '../../../core/css/updateCssVar'
 import {
-  tokenColor,
-  tokenColors,
   layerProperty,
   layerText,
   parseTokenCssVar,
@@ -42,7 +39,6 @@ type ModeName = 'Mode 1' | 'Mode 2' | string
 
 // Export AddButton component for use in header
 export function AddColorScaleButton() {
-  const { mode: themeMode } = useThemeMode()
   const [showAddColorModal, setShowAddColorModal] = useState(false)
   const [pendingColorHex, setPendingColorHex] = useState<string>(
     'var(--recursica_brand_palettes_core-colors_black)',
@@ -183,7 +179,7 @@ export function AddColorScaleButton() {
 }
 
 export default function ColorTokens() {
-  const { tokens: tokensJson, updateToken, setTokens, theme, palettes } = useVars()
+  const { tokens: tokensJson, updateToken, setTokens } = useVars()
   const { mode: themeMode } = useThemeMode()
   const [values, setValues] = useState<Record<string, string | number>>({})
   const [hoveredSwatch, setHoveredSwatch] = useState<string | null>(null)
@@ -275,21 +271,8 @@ export default function ColorTokens() {
     const names = getAllFamilyNames(tokensJson)
     if (Object.keys(names).length > 0) setFamilyNames(names)
   }
-  const [familyOrder, setFamilyOrder] = useState<string[]>([])
   const [showAddColorModal, setShowAddColorModal] = useState(false)
-  const [pendingColorHex, setPendingColorHex] = useState<string>(
-    'var(--recursica_brand_palettes_core-colors_black)',
-  )
   const [deleteConfirmFamily, setDeleteConfirmFamily] = useState<string | null>(null)
-
-  // Listen for theme reset to clear deleted families and family order
-  useEffect(() => {
-    const handleReset = () => {
-      setFamilyOrder([])
-    }
-    window.addEventListener('themeReset', handleReset)
-    return () => window.removeEventListener('themeReset', handleReset)
-  }, [])
 
   useEffect(() => {
     const onNames = (ev: Event) => {
@@ -604,14 +587,6 @@ export default function ColorTokens() {
     })
     setValues(newValues)
 
-    // Update family order - always append new family to the end
-    setFamilyOrder((prev) => {
-      if (!prev.includes(newFamilySlug)) {
-        return [...prev, newFamilySlug]
-      }
-      return prev
-    })
-
     // Update family names via CSS var
     // Use setFamilyName(scaleKey) directly — scaleKey is already known here.
     // setFamilyNameByAlias would use the stale tokensJson closure (pre-render)
@@ -878,7 +853,6 @@ export default function ColorTokens() {
     if (!scaleKeyToDelete) return
 
     setOpenPicker(null)
-    setFamilyOrder((prev) => prev.filter((f) => f !== family))
 
     getVarsStore().deleteScale(scaleKeyToDelete)
   }
@@ -933,9 +907,6 @@ export default function ColorTokens() {
         }
       })
       setValues(newValues)
-
-      // Update family order
-      setFamilyOrder((prev) => prev.map((f) => (f === family ? newFamilySlug : f)))
 
       // Update family names map
       const updatedFamilyNames = { ...familyNames }
@@ -1155,7 +1126,7 @@ export default function ColorTokens() {
       </Modal>
       <ColorPickerModal
         open={showAddColorModal}
-        defaultHex={pendingColorHex}
+        defaultHex="var(--recursica_brand_palettes_core-colors_black)"
         onClose={() => setShowAddColorModal(false)}
         onAccept={(hex) => {
           setShowAddColorModal(false)

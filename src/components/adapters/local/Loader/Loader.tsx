@@ -30,7 +30,6 @@ export default function Loader({
   className,
   style,
   mantine,
-  ...props
 }: AdapterLoaderProps) {
   const indicatorColorVar = buildComponentCssVarPath('Loader', 'properties', 'indicator-color')
   const trackColorVar = buildComponentCssVarPath('Loader', 'properties', 'track-color')

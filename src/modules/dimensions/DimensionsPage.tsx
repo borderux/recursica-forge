@@ -5,14 +5,11 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { parseTokenReference } from '../../core/utils/tokenReferenceParser'
-import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
+import { readCssVarResolved } from '../../core/css/readCssVar'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import brandDefault from '../../../recursica_brand.json'
 import { getVarsStore } from '../../core/store/varsStore'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
@@ -63,8 +60,7 @@ function getSizeOrder(label: string): number {
 }
 
 export default function DimensionsPage() {
-  const { tokens: tokensJson, theme: themeJson, setTheme, updateToken } = useVars()
-  const { mode } = useThemeMode()
+  const { tokens: tokensJson, theme: themeJson, setTheme } = useVars()
 
   // Get available size tokens (exclude elevation tokens - those are only in brand, not tokens)
   const availableSizeTokens = useMemo(() => {
@@ -103,7 +99,7 @@ export default function DimensionsPage() {
     const dims = root?.dimensions
     if (!dims || typeof dims !== 'object') return entries
 
-    const traverse = (obj: any, path: string[], labelPrefix: string) => {
+    const traverse = (obj: any, path: string[]) => {
       Object.keys(obj).forEach((key) => {
         if (key.startsWith('$')) return
         const value = obj[key]
@@ -144,13 +140,13 @@ export default function DimensionsPage() {
             currentValue,
           })
         } else if (value && typeof value === 'object') {
-          // Continue traversing (don't pass labelPrefix to avoid prefixing)
-          traverse(value, currentPath, '')
+          // Continue traversing
+          traverse(value, currentPath)
         }
       })
     }
 
-    traverse(dims, [], '')
+    traverse(dims, [])
     return entries
   }, [themeJson])
 
@@ -401,7 +397,7 @@ export default function DimensionsPage() {
 
               {/* Rows */}
               <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-                {categoryEntries.map((entry, index) => {
+                {categoryEntries.map((entry) => {
                   const isNone = entry.label.toLowerCase() === 'none'
 
                   // Find current token index based on pixel value - always ensure it's an integer
@@ -423,9 +419,6 @@ export default function DimensionsPage() {
                     const token = availableSizeTokens[clampedIdx]
                     return token?.label || '—'
                   }
-
-                  const minToken = availableSizeTokens[0]
-                  const maxToken = availableSizeTokens[availableSizeTokens.length - 1]
 
                   return (
                     <Slider

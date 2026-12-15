@@ -6,9 +6,7 @@ import ElevationStylePanel from './ElevationStylePanel'
 import ElevationModule from './ElevationModule'
 import { removeCssVar } from '../../core/css/updateCssVar'
 import { parseTokenReference } from '../../core/utils/tokenReferenceParser'
-import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 import {
   getElevationColorMirror,
@@ -262,13 +260,10 @@ export default function ElevationsPage() {
 
   // Revert selected levels to theme defaults
   const revertSelected = (levels: Set<number>) => {
-    const brand: any = (theme as any)?.brand || (theme as any)
-    const modes = brand?.modes || brand
     const pristineBrand: any = getVarsStore().getPristineBrand()
     const pristineThemes = pristineBrand?.brand?.modes || pristineBrand?.modes || pristineBrand
     // Read the color ref from the PRISTINE brand JSON to avoid reading back user-mutated values
     const pristineElevations: any = pristineThemes?.[mode]?.elevations || {}
-    const light: any = modes?.[mode]?.elevations || brand?.[mode]?.elevations || {}
 
     const toNumeric = (ref?: any): number => {
       // Handle new structure: { $value: { value: number, unit: "px" }, $type: "number" }
@@ -559,7 +554,6 @@ export default function ElevationsPage() {
                             }
                       }
                       selectable={i > 0}
-                      zIndex={i}
                     />
                   </div>
                 ))}

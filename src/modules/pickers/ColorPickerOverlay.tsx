@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useMemo, useCallback } from 'react'
-import { hexToHsv, hsvToHex, toKebabCase } from '../tokens/colors/colorUtils'
+import { hexToHsv, hsvToHex } from '../tokens/colors/colorUtils'
 
 import { useVars } from '../vars/VarsContext'
 import { TextField } from '../../components/adapters/TextField'
@@ -25,7 +25,6 @@ export function ColorPickerOverlay({
   onClose,
   onChange,
   onNameFromHex,
-  displayFamilyName,
 }: ColorPickerOverlayProps) {
   const svRef = useRef<HTMLDivElement | null>(null)
   const hRef = useRef<HTMLDivElement | null>(null)

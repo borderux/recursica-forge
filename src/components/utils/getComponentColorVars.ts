@@ -19,7 +19,6 @@ export interface GetComponentColorVarsOptions {
   componentName: ComponentName
   colorVariant: string
   layer: ComponentLayer
-  mode: 'light' | 'dark'
   src?: string
   imageError?: boolean
 }
@@ -31,7 +30,6 @@ export function getComponentColorVars({
   componentName,
   colorVariant,
   layer,
-  mode,
   src,
   imageError,
 }: GetComponentColorVarsOptions): ComponentColorVars {

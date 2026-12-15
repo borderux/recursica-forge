@@ -5,10 +5,8 @@ import { useState, useEffect, useMemo } from 'react'
 import React from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
 import brandDefault from '../../../recursica_brand.json'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { getVarsStore } from '../../core/store/varsStore'
 import {
   genericLayerProperty,
@@ -79,8 +77,6 @@ export default function LayersPage() {
     })
 
     // Update theme JSON with defaults for all layers
-    const t: any = theme
-    const themeRoot: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
     const nextTheme = getVarsStore().getLatestThemeCopy()
     const target = nextTheme.brand || nextTheme
     const container =
@@ -200,8 +196,6 @@ export default function LayersPage() {
             theme={theme}
             onClose={() => setSelectedLayerLevels(new Set())}
             onUpdate={(updater) => {
-              const t: any = theme
-              const root: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
               const nextTheme = getVarsStore().getLatestThemeCopy()
               const target = nextTheme.brand || nextTheme
               // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)

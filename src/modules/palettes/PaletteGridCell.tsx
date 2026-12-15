@@ -1,35 +1,17 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { readCssVar, readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
-import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
-import { getVarsStore } from '../../core/store/varsStore'
 import type { JsonLike } from '../../core/resolvers/tokens'
-import { updateCssVar } from '../../core/css/updateCssVar'
-import { useVars } from '../vars/VarsContext'
-import { readOverrides } from '../theme/tokenOverrides'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { Chip } from '../../components/adapters/Chip'
 import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
-import {
-  genericLayerProperty,
-  genericLayerText,
-  paletteCore,
-  extractColorToken,
-} from '../../core/css/cssVarBuilder'
+import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
-
-// Helper to extract token name from CSS variable value
-function extractTokenNameFromCssVar(cssVarValue: string | undefined): string | null {
-  if (!cssVarValue) return null
-  const parsed = extractColorToken(cssVarValue)
-  if (!parsed) return null
-  return `color/${parsed.family}/${parsed.level}`
-}
 
 export type PaletteEmphasisCellProps = {
   toneCssVar: string
@@ -53,7 +35,6 @@ export function PaletteEmphasisCell({
   onToneCssVar,
   emphasisCssVar,
   isPrimary,
-  headerLevels,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -67,31 +48,11 @@ export function PaletteEmphasisCell({
   const [isHovered, setIsHovered] = useState(false)
   const [updateTrigger, setUpdateTrigger] = useState(0)
   const [suggestOpen, setSuggestOpen] = useState(false)
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const cellRef = useRef<HTMLTableCellElement>(null)
-  const { updateToken, theme } = useVars()
   const { mode } = useThemeMode()
   const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
   const AA = 4.5
   const { issues } = useCompliance()
-
-  // Load family names from CSS vars
-  useEffect(() => {
-    const onNames = (ev: Event) => {
-      try {
-        const detail: any = (ev as CustomEvent).detail
-        if (detail && typeof detail === 'object') {
-          setFamilyNames(detail)
-          return
-        }
-        setFamilyNames(getAllFamilyNames())
-      } catch {
-        setFamilyNames({})
-      }
-    }
-    window.addEventListener('familyNamesChanged', onNames as any)
-    return () => window.removeEventListener('familyNamesChanged', onNames as any)
-  }, [])
 
   // Listen for palette variable changes to force re-render
   useEffect(() => {
@@ -113,7 +74,6 @@ export function PaletteEmphasisCell({
 
     const toneValue = readCssVar(toneCssVar)
     const onToneValue = readCssVar(onToneCssVar)
-    const emphasisValue = readCssVar(emphasisCssVar)
 
     if (!toneValue || !onToneValue) return null
 
@@ -194,16 +154,6 @@ export function PaletteEmphasisCell({
       currentLowPasses,
     }
   }, [toneCssVar, onToneCssVar, emphasisCssVar, tokens, paletteKey, level, updateTrigger, mode])
-
-  // Show "x" only if:
-  // 1. Current on-tone doesn't pass AA (with opacity considered)
-  // 2. AND both black and white (with opacity) don't pass AA
-  // This means auto-fix has been attempted (trying both black and white) and failed
-  // Show dot if current on-tone passes AA OR if black or white would pass (auto-fix would work)
-  // If aaStatus is null (can't check), default to showing dot
-  const showAAWarning = aaStatus
-    ? !aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses
-    : false
 
   // If THIS cell's emphasis level fails AA, show warning icon
   const shouldOpenColorPicker = aaStatus
@@ -286,13 +236,13 @@ export function PaletteEmphasisCell({
               ? undefined
               : `Set ${level} as default`
       }
-      onMouseEnter={(e) => {
+      onMouseEnter={() => {
         setIsHovered(true)
         if (!shouldOpenColorPicker) {
           onMouseEnter()
         }
       }}
-      onMouseLeave={(e) => {
+      onMouseLeave={() => {
         setIsHovered(false)
         if (!shouldOpenColorPicker) {
           onMouseLeave()
@@ -617,9 +567,6 @@ export function PalettePrimaryIndicatorCell({
   isHovered,
   onSetPrimary,
 }: PalettePrimaryIndicatorCellProps) {
-  const { mode } = useThemeMode()
-  const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
-
   return (
     <td
       className={isPrimary ? 'default' : undefined}

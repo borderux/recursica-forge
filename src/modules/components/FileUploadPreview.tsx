@@ -2,18 +2,15 @@ import { useState } from 'react'
 import { FileUpload, FileUploadItem } from '../../components/adapters/FileUpload'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface FileUploadPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: string
-  componentElevation?: string
 }
 
 export default function FileUploadPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: FileUploadPreviewProps) {
   const { mode } = useThemeMode()
   // Extract variants

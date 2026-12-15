@@ -4,20 +4,13 @@
  * Mantine-specific SegmentedControl component that uses CSS variables for theming.
  */
 
-import {
-  SegmentedControl as MantineSegmentedControl,
-  Tooltip as MantineTooltip,
-} from '@mantine/core'
+import { SegmentedControl as MantineSegmentedControl } from '@mantine/core'
 import type { SegmentedControlProps as AdapterSegmentedControlProps } from '../dispatch/SegmentedControl'
-import {
-  getComponentLevelCssVar,
-  getComponentTextCssVar,
-  buildComponentCssVarPath,
-} from '../../../utils/cssVarNames'
+import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { useState, useEffect, useRef } from 'react'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
+import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVar } from '../../../hooks/useCssVar'
 import './SegmentedControl.css'
 
@@ -635,7 +628,7 @@ export default function SegmentedControl({
 
       let timeoutId: NodeJS.Timeout | null = null
 
-      const showTooltip = (e: MouseEvent) => {
+      const showTooltip = () => {
         if (timeoutId) clearTimeout(timeoutId)
         timeoutId = setTimeout(() => {
           const rect = control.getBoundingClientRect()
@@ -853,7 +846,6 @@ export default function SegmentedControl({
       // The inline styles use var() references which automatically pick up changes from document.documentElement
       // Only re-render if non-color vars changed (like border-size, elevation, padding which are read in JS)
       if (hasRelevantChange) {
-        const changedColorVars = changedVars.filter((v) => colorOnlyVars.has(v))
         const onlyColorVarsChanged =
           changedVars.length > 0 && changedVars.every((v) => colorOnlyVars.has(v))
         if (!onlyColorVarsChanged) {

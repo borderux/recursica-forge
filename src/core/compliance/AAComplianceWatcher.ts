@@ -4,7 +4,7 @@ import { tokenColors, parseTokenCssVar, extractColorToken } from '../css/cssVarB
 import { findAaCompliantColor } from '../resolvers/colorSteppingForAa'
 import { updateCssVar } from '../css/updateCssVar'
 import { readCssVar, readCssVarResolved, readCssVarNumber } from '../css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import { parseTokenReference } from '../utils/tokenReferenceParser'
 import {
   resolveCssVarToHex,
@@ -1121,15 +1121,9 @@ export class AAComplianceWatcher {
    * Port of updateCoreColorOnTonesForAA() logic operating on allVars.
    */
   public fixCoreColorOnTonesInMap(allVars: Record<string, string>) {
-    const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-    const modes = root?.modes || root
     const coreColors = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
 
     for (const mode of ['light', 'dark'] as const) {
-      const coreColorsObj =
-        modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core || {}
-      const core = coreColorsObj?.$value || coreColorsObj || {}
-
       for (const colorName of coreColors) {
         const onToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`
         const toneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_tone`
@@ -1182,7 +1176,7 @@ export class AAComplianceWatcher {
    * Fix layer element colors in allVars map for AA compliance.
    * Port of updateAllLayers() + updateLayerElementColors() operating on allVars.
    */
-  public fixLayerElementColorsInMap(allVars: Record<string, string>) {
+  public fixLayerElementColorsInMap(_allVars: Record<string, string>) {
     // NO-OP: Layer element colors come from theme JSON via buildLayerVars.
     // Compliance fixes write corrected values to theme JSON via writeCssVarsDirect().
     // We must NOT re-derive here — doing so overwrites compliance fixes.

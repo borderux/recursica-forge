@@ -1,12 +1,11 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
 import { X } from '@phosphor-icons/react'
-import { Box, Group, Text } from '@mantine/core'
+import { Group } from '@mantine/core'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
-  getComponentTextCssVar,
 } from '../../components/utils/cssVarNames'
 import { useThemeMode } from '../../modules/theme/ThemeModeContext'
 import { getElevationBoxShadow } from '../../components/utils/brandCssVars'

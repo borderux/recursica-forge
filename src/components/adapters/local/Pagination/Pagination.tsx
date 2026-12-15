@@ -17,7 +17,6 @@ import {
 } from '@phosphor-icons/react'
 import { Button } from '../dispatch/Button'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { usePaginationConfig } from '../../hooks/usePaginationConfig'
 import type { PaginationProps as AdapterPaginationProps } from '../dispatch/Pagination'
 import './Pagination.css'
@@ -35,9 +34,7 @@ export default function Pagination({
   layer = 'layer-0',
   className,
   style,
-  ...props
 }: AdapterPaginationProps) {
-  const { mode } = useThemeMode()
   const { activeStyle, activeSize, inactiveStyle, inactiveSize, navStyle, navSize, navDisplay } =
     usePaginationConfig()
   const pagination = usePagination({

@@ -1,19 +1,15 @@
 import React, { useMemo, useState, useEffect } from 'react'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { useVars } from '../../vars/VarsContext'
 import tokensImport from '../../../../recursica_tokens.json'
 import { Slider } from '../../../components/adapters/Slider'
-import { Button } from '../../../components/adapters/Button'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { Switch } from '../../../components/adapters/Switch'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 import { tokenSize } from '../../../core/css/cssVarBuilder'
 import { readCssVarNumber } from '../../../core/css/readCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 
 export default function SizeTokens() {
-  const { mode } = useThemeMode()
   const { updateToken } = useVars()
 
   // Original values from the static JSON import (for reset)
@@ -176,7 +172,7 @@ export default function SizeTokens() {
 
       {/* Rows */}
       <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-        {tokenKeys.map((rawKey, index) => {
+        {tokenKeys.map((rawKey) => {
           const label =
             rawKey === 'default' || rawKey === 'none'
               ? rawKey.charAt(0).toUpperCase() + rawKey.slice(1)
@@ -204,7 +200,6 @@ export default function SizeTokens() {
                 : (values[rawKey] ?? originalValues[rawKey] ?? 0)
 
           const disabled = isNone || (scaleByDefault && !isDefault)
-          const isLast = index === tokenKeys.length - 1
 
           return (
             <div

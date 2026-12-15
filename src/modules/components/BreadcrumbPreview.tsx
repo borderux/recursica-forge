@@ -7,13 +7,7 @@ interface BreadcrumbPreviewProps {
   componentElevation?: string // Not used for breadcrumb, but kept for consistency
 }
 
-export default function BreadcrumbPreview({
-  selectedVariants,
-  selectedLayer,
-}: BreadcrumbPreviewProps) {
-  // Get style variant (interactive or read-only)
-  const styleVariant = selectedVariants.style || 'interactive'
-
+export default function BreadcrumbPreview({ selectedLayer }: BreadcrumbPreviewProps) {
   // Create sample breadcrumb items (up to 5 levels)
   const sampleItems: BreadcrumbItem[] = [
     { label: 'Obsidian Mountains', href: '#' },

@@ -6,15 +6,9 @@
  * Composes Label and AssistiveElement internally.
  */
 
-import { Suspense, useState, useEffect, useMemo } from 'react'
+import { Suspense, useState, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-  getFormCssVar,
-} from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
+import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -97,7 +91,6 @@ export function TextField({
   mantine,
 }: TextFieldProps) {
   const Component = useComponent('TextField')
-  const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
   const [inputId] = useState(() => id || `text-field-${Math.random().toString(36).substr(2, 9)}`)
@@ -364,6 +357,10 @@ export function TextField({
                   color: var(${textVar}) !important;
                   opacity: var(${placeholderOpacityVar}) !important;
                 }
+                #${inputId}:focus {
+                  border-color: var(${focusBorderVar}) !important;
+                  border-width: var(${focusBorderSizeVar}) !important;
+                }
               `}</style>
               {trailingIcon && (
                 <div
@@ -458,6 +455,10 @@ export function TextField({
                   #${inputId}::placeholder {
                     color: var(${textVar}) !important;
                     opacity: var(${placeholderOpacityVar}) !important;
+                  }
+                  #${inputId}:focus {
+                    border-color: var(${focusBorderVar}) !important;
+                    border-width: var(${focusBorderSizeVar}) !important;
                   }
                 `}</style>
                 {trailingIcon && (

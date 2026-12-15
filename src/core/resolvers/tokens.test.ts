@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildTokenIndex, resolveBraceRef, type TokenIndex } from './tokens'
+import { buildTokenIndex, resolveBraceRef } from './tokens'
 import type { JsonLike } from './tokens'
 
 describe('buildTokenIndex', () => {

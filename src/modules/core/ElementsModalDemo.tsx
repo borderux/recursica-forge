@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
 import { Button } from '../../components/adapters/Button'
-import { Label } from '../../components/adapters/Label'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
@@ -178,7 +177,6 @@ export default function ElementsModalDemo() {
   const HouseIcon = iconNameToReactComponent('house')
   const XIcon = iconNameToReactComponent('x-mark')
   const PencilIcon = iconNameToReactComponent('pencil')
-  const ResetIcon = iconNameToReactComponent('arrow-path')
   const editOverlayButtonRef = useRef<HTMLDivElement>(null)
 
   // Checkerboard pattern

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Chip } from '../../components/adapters/Chip'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface ChipPreviewProps {
@@ -18,8 +17,6 @@ export default function ChipPreview({
   activeState = 'base',
   componentElevation,
 }: ChipPreviewProps) {
-  const { mode } = useThemeMode()
-
   // The Error interaction-state tab promotes chips to their error/error-selected colour set.
   // Chips have no disabled state — a non-interactive chip is simply a default chip.
   const isError = activeState === 'error'

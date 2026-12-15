@@ -1,6 +1,6 @@
 import { describe, expect, beforeAll, beforeEach } from 'vitest'
 import { useEffect } from 'react'
-import { render, waitFor, act } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { useUiKit } from '../../../modules/uikit/UiKitContext'

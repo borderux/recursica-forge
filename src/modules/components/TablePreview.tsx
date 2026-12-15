@@ -14,23 +14,16 @@ import { TableThead } from '../../components/adapters/TableThead'
 import { TableTbody } from '../../components/adapters/TableTbody'
 import { TableTfoot } from '../../components/adapters/TableTfoot'
 import { TableTr } from '../../components/adapters/TableTr'
-import { TextField } from '../../components/adapters/TextField'
 import { Badge } from '../../components/adapters/Badge'
 import { Avatar } from '../../components/adapters/Avatar'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
-import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import {
-  getComponentLevelCssVar,
-  buildComponentCssVarPath,
-} from '../../components/utils/cssVarNames'
 
 interface TablePreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: string
   componentElevation?: string
   singleRowMode?: boolean
-  hideSearch?: boolean
   /** Show the table header row (thead). Default false — only the Table header preview shows it. */
   showHeader?: boolean
   /** Show the table footer row (tfoot). Default true. */
@@ -381,12 +374,10 @@ type SortField = 'mission' | 'category' | 'status' | 'priority' | 'loot' | 'dueD
 export default function TablePreview({
   selectedLayer,
   singleRowMode = false,
-  hideSearch = false,
   showHeader = false,
   showFooter = true,
 }: TablePreviewProps) {
   const { mode } = useThemeMode()
-  const [filterText, setFilterText] = useState('')
   const [sortField, setSortField] = useState<SortField>('priority')
   const [sortAsc, setSortAsc] = useState(false)
   const [updateKey, setUpdateKey] = useState(0)
@@ -447,20 +438,7 @@ export default function TablePreview({
       return [INITIAL_DATA[0]]
     }
 
-    let result = [...INITIAL_DATA]
-
-    if (filterText) {
-      const lower = filterText.toLowerCase()
-      result = result.filter(
-        (row) =>
-          row.mission.toLowerCase().includes(lower) ||
-          row.category.toLowerCase().includes(lower) ||
-          row.status.toLowerCase().includes(lower) ||
-          row.priority.toLowerCase().includes(lower) ||
-          row.loot.toString().includes(lower) ||
-          row.assignee.name.toLowerCase().includes(lower),
-      )
-    }
+    const result = [...INITIAL_DATA]
 
     const priorityWeight = { Critical: 4, High: 3, Medium: 2, Low: 1 }
 
@@ -479,7 +457,7 @@ export default function TablePreview({
     })
 
     return result
-  }, [filterText, sortField, sortAsc, singleRowMode])
+  }, [sortField, sortAsc, singleRowMode])
 
   // Total loot for the footer. Must be a top-level hook — it was previously called
   // inline inside the conditional `<tfoot>` JSX, which changed the hook count whenever
@@ -488,72 +466,6 @@ export default function TablePreview({
     () => processedData.reduce((sum, r) => sum + r.loot, 0).toLocaleString(),
     [processedData],
   )
-
-  // Get sort chevron icons
-  const ChevronUp = iconNameToReactComponent('chevron-up')
-  const ChevronDown = iconNameToReactComponent('chevron-down')
-  const MagnifyingGlass = iconNameToReactComponent('magnifying-glass')
-
-  const renderSortIndicator = (field: SortField) => {
-    if (sortField !== field) return null
-    return sortAsc ? (
-      ChevronUp ? (
-        <ChevronUp style={{ marginLeft: 6, display: 'inline', width: 14, height: 14 }} />
-      ) : (
-        ' ▲'
-      )
-    ) : ChevronDown ? (
-      <ChevronDown style={{ marginLeft: 6, display: 'inline', width: 14, height: 14 }} />
-    ) : (
-      ' ▼'
-    )
-  }
-
-  // Get status color tokens
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Stable':
-        return {
-          dot: '#4cd137',
-          bg: 'rgba(76, 209, 55, 0.1)',
-          text: mode === 'dark' ? '#4cd137' : '#2f8e1b',
-        }
-      case 'In Progress':
-        return {
-          dot: '#00a8ff',
-          bg: 'rgba(0, 168, 255, 0.1)',
-          text: mode === 'dark' ? '#00a8ff' : '#0070ab',
-        }
-      case 'Not Started':
-        return {
-          dot: '#9c88ff',
-          bg: 'rgba(156, 136, 255, 0.1)',
-          text: mode === 'dark' ? '#a290ff' : '#6653c7',
-        }
-      case 'Deprecated':
-      default:
-        return {
-          dot: '#e84118',
-          bg: 'rgba(232, 65, 24, 0.1)',
-          text: mode === 'dark' ? '#e84118' : '#ab290b',
-        }
-    }
-  }
-
-  // Get priority style
-  const getPriorityStyle = (priority: string) => {
-    switch (priority) {
-      case 'Critical':
-        return { color: '#e84118', weight: 'bold', indicatorColor: '#e84118' }
-      case 'High':
-        return { color: '#e67e22', weight: '600', indicatorColor: '#e67e22' }
-      case 'Medium':
-        return { color: '#f1c40f', weight: '500', indicatorColor: '#f1c40f' }
-      case 'Low':
-      default:
-        return { color: '#7f8c8d', weight: '400', indicatorColor: '#bdc3c7' }
-    }
-  }
 
   // Get assignee avatar source based on name
   const getAssigneeAvatarSrc = (name: string) => {
@@ -695,9 +607,6 @@ export default function TablePreview({
           <TableTbody>
             {processedData.length > 0 ? (
               processedData.map((row) => {
-                const statusStyles = getStatusColor(row.status)
-                const priorityStyles = getPriorityStyle(row.priority)
-
                 return (
                   <TableTr
                     key={row.id}

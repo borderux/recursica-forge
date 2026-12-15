@@ -1,5 +1,4 @@
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { getVarsStore } from '../../../../core/store/varsStore'
 /**
  * IconGroupToolbar Component
  *
@@ -18,7 +17,6 @@ import { Label } from '../../../../components/adapters/Label'
 import { useCssVar } from '../../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { readCssVar } from '../../../../core/css/readCssVar'
-import { getComponentLevelCssVar } from '../../../../components/utils/cssVarNames'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import IconSelector from '../../../components/IconSelector'
 import { Slider } from '../../../../components/adapters/Slider'
@@ -40,17 +38,14 @@ interface IconGroupToolbarProps {
       gap?: string // default: "icon-text-gap"
     }
   }
-  onClose?: () => void
 }
 
 export default function IconGroupToolbar({
   componentName,
-  prop,
   selectedVariants,
   selectedLayer,
   groupedPropsConfig,
   config = {},
-  onClose,
 }: IconGroupToolbarProps) {
   const { includeColors = false, colorProps = [], propNameMapping = {} } = config
 

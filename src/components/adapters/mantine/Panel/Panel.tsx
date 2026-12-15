@@ -72,4 +72,4 @@ type _Wiring = AssertWired<
   | 'mantine',
   { position: 'placement' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -344,10 +344,10 @@ describe.skip('Card Toolbar Props Integration', () => {
       // Component should use layer-1 CSS variables
       await waitFor(
         () => {
-          const layer1ColorVar = getComponentLevelCssVar('Card', 'colors.layer-1.background')
-          const styles = window.getComputedStyle(card!)
-          // Component should reference layer-1 variables
-          expect(styles).toBeTruthy()
+          const layer1ColorVar = getComponentLevelCssVar('Card', 'colors.layer-1.background-color')
+          expect((card as HTMLElement).style.getPropertyValue('--card-bg')).toBe(
+            `var(${layer1ColorVar})`,
+          )
         },
         { timeout: 1000 },
       )

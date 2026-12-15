@@ -128,7 +128,7 @@ export function Accordion({
   if (!Component) {
     return (
       <div className={className} style={style}>
-        {items.map((item, index) => {
+        {items.map((item) => {
           const isOpen = openItems.includes(item.id)
           const ItemIcon = item.icon
           const titleWithIcon = ItemIcon ? (

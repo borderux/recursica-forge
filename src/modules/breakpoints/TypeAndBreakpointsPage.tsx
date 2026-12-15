@@ -16,13 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
-import {
-  genericLayerProperty,
-  genericLayerText,
-  palette,
-  paletteCore,
-  tokenOpacity,
-} from '../../core/css/cssVarBuilder'
+import { genericLayerProperty, genericLayerText, paletteCore } from '../../core/css/cssVarBuilder'
 import { Checkbox } from '../../components/adapters/Checkbox'
 import { Button } from '../../components/adapters/Button'
 import { TextField } from '../../components/adapters/TextField'
@@ -40,7 +34,6 @@ import { overriddenStyles } from './breakpointTypography'
 import {
   DEFAULT_GRID,
   LEGACY_GUTTER,
-  PREVIEW_ROWS,
   DESKTOP_WIDTH,
   type Grid,
   edgeOf,
@@ -128,7 +121,6 @@ export default function TypeAndBreakpointsPage() {
 
   const grid = grids.find((g) => g.name === selectedBp) ?? grids[0]
   const isDefault = !grid || grid.name === DEFAULT_GRID
-  const pxOf = (ref: string, fallback: number) => scale.find((s) => s.ref === ref)?.px ?? fallback
 
   const commitTheme = (mutate: (brand: any) => void) => {
     const next = getVarsStore().getLatestThemeCopy()
@@ -310,8 +302,6 @@ export default function TypeAndBreakpointsPage() {
   }
 
   const text = `var(${genericLayerText(0, 'color')})`
-  const border = `var(${genericLayerProperty(1, 'border-color')})`
-  const surface1 = `var(${genericLayerProperty(1, 'surface')})`
   const accent = 'var(--recursica_brand_palettes_core-colors_interactive_tone)'
   const onAccent = 'var(--recursica_brand_palettes_core-colors_interactive_on-tone)'
 
@@ -331,12 +321,6 @@ export default function TypeAndBreakpointsPage() {
     borderRadius: 'var(--recursica_brand_dimensions_border-radii_xl)',
     padding: 0,
   }
-
-  const colGap = pxOf(grid?.columnGutter ?? '', 16)
-  const rowGap = pxOf(grid?.rowGutter ?? '', 24)
-  const margin = pxOf(grid?.margin ?? '', 24)
-  const cols = Math.max(2, Math.min(24, grid?.columns ?? 6))
-  const samples = styles.slice(0, PREVIEW_ROWS)
 
   return (
     <div style={{ padding: 'var(--recursica_brand_dimensions_general_xl)', color: text }}>

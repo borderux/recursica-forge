@@ -4,7 +4,6 @@ import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Button } from '../Button'
-import { readCssVar } from '../../../core/css/readCssVar'
 
 // TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
 // assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,

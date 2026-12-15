@@ -7,7 +7,6 @@ import { TYPE_PROPS, overrideRef, type TypeProp } from './breakpointTypography'
 
 export const DEFAULT_GRID = 'default'
 export const LEGACY_GUTTER = 'gutter'
-export const PREVIEW_ROWS = 4
 /** A width at or above this reads as wider than the base grid, so it applies from there up. */
 export const DESKTOP_WIDTH = 1280
 

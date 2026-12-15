@@ -4,7 +4,6 @@ import { readCssVar } from '../css/readCssVar'
 import {
   resolveTokenReferenceToValue,
   resolveTokenReferenceToCssVar,
-  extractBraceContent,
   parseTokenReference,
   type TokenReferenceContext,
 } from '../utils/tokenReferenceParser'
@@ -14,7 +13,6 @@ import {
   layerProperty,
   layerText,
   layerInteractive,
-  token as tokenVar,
   tokenOpacity,
   tokenSize,
   tokenColor,
@@ -57,14 +55,6 @@ export function buildLayerVars(
     // Tone and on-tone live under the 'color' node in the JSON: palette/{pk}/{level}/color/{tone|on-tone}
     const prop = type === 'tone' || type === 'on-tone' ? `color_${type}` : type
     return buildPaletteVarName(mode, paletteKey, levelPart, prop)
-  }
-  // Simplified: just return the requested var name (no CSS var reading during resolution)
-  const buildPaletteVarRef = (
-    paletteKey: string,
-    level: string,
-    type: 'tone' | 'on-tone' | 'high-emphasis' | 'low-emphasis',
-  ): string => {
-    return `var(${buildPaletteVar(paletteKey, level, type)})`
   }
   const parsePaletteToneRef = (
     input: any,
@@ -155,79 +145,8 @@ export function buildLayerVars(
     }
     return null
   }
-  const getTokenHex = (family: string, level: string): string | undefined => {
-    const hex = tokenIndex.get(`color/${family}/${level}`)
-    return typeof hex === 'string' ? hex : undefined
-  }
-  // Simplified: just use direct mapping (no CSS var reading during resolution)
-  const parseCoreVarName = (input: any): string | null => {
-    const raw = ((): any => {
-      if (typeof input === 'string') return input
-      if (input && typeof input === 'object') {
-        if (typeof (input as any)['$value'] === 'string') return (input as any)['$value']
-        if (typeof (input as any)['value'] === 'string') return (input as any)['value']
-      }
-      return ''
-    })()
-    const s = typeof raw === 'string' ? raw.trim() : ''
-    if (!s) return null
-    // Direct var(--palette-*) → map to recursica brand core var
-    const mVar =
-      /^var\(\s*(--palette-(high-contrast|low-contrast|interactive|alert|warning|success))\s*\)\s*$/i.exec(
-        s,
-      )
-    if (mVar) {
-      const label = (mVar[2] || '').toLowerCase()
-      return paletteCore(mode, label)
-    }
-    // Use centralized parser for brace references
-    if (s.startsWith('{') && s.endsWith('}')) {
-      const parsed = parseTokenReference(s, context)
-      if (parsed && parsed.type === 'brand') {
-        const pathParts = parsed.path
-        // Check if it's a core color reference: palettes.core-colors.{color} or palettes.core.{color} or palettes.{color}
-        if (pathParts.length >= 2 && pathParts[0] === 'palettes') {
-          let color: string | undefined
-          if (
-            pathParts.length >= 3 &&
-            (pathParts[1] === 'core-colors' || pathParts[1] === 'core')
-          ) {
-            color = pathParts[2]
-          } else if (
-            pathParts.length === 2 &&
-            (pathParts[1] === 'high-contrast' || pathParts[1] === 'low-contrast')
-          ) {
-            color = pathParts[1]
-          }
-          if (
-            color &&
-            [
-              'high-contrast',
-              'low-contrast',
-              'interactive',
-              'alert',
-              'warning',
-              'success',
-            ].includes(color.toLowerCase())
-          ) {
-            const refMode = parsed.mode || mode
-            return `--recursica_brand_modes_${refMode}_palettes_core-colors_${color.toLowerCase()}`
-          }
-        }
-      }
-    }
-    return null
-  }
   // AA compliance calculations removed - will be handled reactively in Phase 3
-  // readCssVar is now imported from centralized utility
-  const readIfCssVarOrHex = (s?: string): string | undefined => {
-    if (!s) return undefined
-    const m = /^\s*var\(\s*(--[a-z0-9\-_]+)\s*\)\s*$/i.exec(s)
-    if (m) return readCssVar(m[1])
-    return s
-  }
 
-  const getTokenValue = (path: string): any => tokenIndex.get(path)
   const toCssValue = (v: any, unitIfNumber?: string): string | undefined => {
     if (v == null) return undefined
     if (typeof v === 'object') {
@@ -604,25 +523,6 @@ export function buildLayerVars(
     const successHex =
       typeof (tsuccess ?? coreSuccess) === 'string' ? String(tsuccess ?? coreSuccess) : undefined
     if (surfaceHex || surfPalette) {
-      const bgHex = surfPalette
-        ? paletteVars?.[buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')] ||
-          readCssVar(buildPaletteVar(surfPalette.paletteKey, surfPalette.level, 'tone')) ||
-          surfaceHex ||
-          ''
-        : readIfCssVarOrHex(surfaceHex) || ''
-      const textHighOpacity = (() => {
-        if (surfPalette) {
-          const hiVarName = buildPaletteVar(
-            surfPalette.paletteKey,
-            surfPalette.level,
-            'high-emphasis',
-          )
-          const hi = paletteVars?.[hiVarName] || readCssVar(hiVarName)
-          const n = typeof hi === 'string' ? Number(hi) : NaN
-          return Number.isFinite(n) ? (n <= 1 ? n : n / 100) : 1
-        }
-        return 1
-      })()
       type Role = {
         name: 'alert' | 'warning' | 'success'
         coreHex?: string
@@ -725,7 +625,6 @@ export function buildLayerVars(
     const ihRaw = spec?.elements?.interactive?.['high-emphasis']
     const ih = resolveRef(ihRaw)
     const ihoverRaw = spec?.elements?.interactive?.['hover-color']
-    const ihover = resolveRef(ihoverRaw)
 
     // Resolve all interactive properties - prefer new names, fall back to old names
     const itoneVar = coerceToVarRef(itoneRaw) || coerceToVarRef(ibgRaw)

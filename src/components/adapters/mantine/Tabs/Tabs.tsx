@@ -75,4 +75,4 @@ type _Wiring = AssertWired<
   typeof MantineTabs,
   'layer' | 'mantine' | 'className' | 'style' | 'tabContentAlignment'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -33,11 +33,7 @@ const STEPS: StepperStepData[] = [
   },
 ]
 
-export default function StepperPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: StepperPreviewProps) {
+export default function StepperPreview({ selectedVariants, selectedLayer }: StepperPreviewProps) {
   const [active, setActive] = useState(1)
 
   const orientation = (selectedVariants.orientation as 'horizontal' | 'vertical') || 'horizontal'

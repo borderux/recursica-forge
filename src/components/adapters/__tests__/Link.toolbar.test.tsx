@@ -2,7 +2,7 @@
  * Link Toolbar Props Integration Tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, beforeEach, afterEach } from 'vitest'
 import { render, waitFor, act } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
@@ -70,7 +70,7 @@ describe.skip('Link Toolbar Props Integration', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      const link = await waitForLink(container!, 'Test Link')
+      await waitForLink(container!, 'Test Link')
 
       const textVar = buildComponentCssVarPath(
         'Link',
@@ -117,7 +117,7 @@ describe.skip('Link Toolbar Props Integration', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      const link = await waitForLink(container!, 'Test Link')
+      await waitForLink(container!, 'Test Link')
       const textVar = buildComponentCssVarPath(
         'Link',
         'variants',
@@ -206,7 +206,7 @@ describe.skip('Link Toolbar Props Integration', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      const link = await waitForLink(container!)
+      await waitForLink(container!)
       const fontWeightVar = buildComponentCssVarPath(
         'Link',
         'variants',
@@ -250,7 +250,7 @@ describe.skip('Link Toolbar Props Integration', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      const link = await waitForLink(container!)
+      await waitForLink(container!)
       const decorationVar = getComponentTextCssVar('Link', 'text', 'text-decoration')
 
       await act(async () => {

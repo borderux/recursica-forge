@@ -7,13 +7,7 @@
 
 import { Suspense, useState, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  getComponentLevelCssVar,
-  buildComponentCssVarPath,
-  getComponentTextCssVar,
-} from '../../../utils/cssVarNames'
-import { getBrandStateCssVar } from '../../../utils/brandCssVars'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
+import { buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVar } from '../../../hooks/useCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
@@ -64,7 +58,6 @@ export function Link({
   mantine,
 }: LinkProps) {
   const Component = useComponent('Link')
-  const { mode } = useThemeMode()
 
   // Get theme-agnostic CSS variables for logical icon settings
   const componentKebab = 'link'
@@ -390,7 +383,7 @@ export function Link({
         className={className}
         title={title}
         style={{
-          ...getLinkStyles(layer, underline, mode),
+          ...getLinkStyles(layer, underline),
           display: 'inline-flex',
           alignItems: 'baseline',
           gap: renderedStartIcon || renderedEndIcon ? `var(${iconGapVar})` : 0,
@@ -451,7 +444,6 @@ export function Link({
 function getLinkStyles(
   layer: ComponentLayer,
   underline: 'hover' | 'always' | 'none' | undefined,
-  mode: 'light' | 'dark' = 'light',
 ): React.CSSProperties {
   const styles: React.CSSProperties = {}
 
@@ -504,6 +496,10 @@ function getLinkStyles(
 
   // Apply styles using CSS variable references directly
   styles.color = `var(${textVar})`
+  styles.fontFamily = `var(${fontFamilyVar})`
+  styles.fontSize = `var(${fontSizeVar})`
+  styles.letterSpacing = `var(${letterSpacingVar})`
+  styles.lineHeight = `var(${lineHeightVar})`
   styles.fontWeight = `var(${fontWeightVar})`
   styles.fontStyle = fontStyleVar ? ((readCssVar(fontStyleVar) || 'normal') as any) : 'normal'
 

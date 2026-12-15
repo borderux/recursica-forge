@@ -2,7 +2,6 @@ import { ReadOnlyField } from '../../components/adapters/ReadOnlyField'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface ReadOnlyFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { layouts: "stacked" }
@@ -13,7 +12,6 @@ interface ReadOnlyFieldPreviewProps {
 export default function ReadOnlyFieldPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: ReadOnlyFieldPreviewProps) {
   const { mode } = useThemeMode()
 

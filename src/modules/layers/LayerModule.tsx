@@ -3,12 +3,6 @@ import { readOverrides } from '../theme/tokenOverrides'
 import { useEffect, useState, useMemo } from 'react'
 import { readCssVar } from '../../core/css/readCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import {
-  parseTokenReference,
-  resolveTokenReferenceToValue,
-  type TokenReferenceContext,
-} from '../../core/utils/tokenReferenceParser'
-import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
 
 type LayerModuleProps = {
@@ -49,42 +43,6 @@ export default function LayerModule({
   const includeBorder = !(layerId === '0')
   const paletteBackground = null
 
-  const getTokenValue = (name: string): any => {
-    const t: any = (tokens as any)?.tokens || {}
-    const parts = name.split('/')
-    if (parts[0] === 'colors' && parts[1] && parts[2])
-      return t?.colors?.[parts[1]]?.[parts[2]]?.$value
-    if (parts[0] === 'opacity' && parts[1]) return t?.opacity?.[parts[1]]?.$value
-    if (parts[0] === 'size' && parts[1]) return t?.size?.[parts[1]]?.$value
-    return undefined
-  }
-  const resolveBraceRef = (input: any, depth = 0): any => {
-    if (depth > 8) return undefined
-    if (input == null) return undefined
-    if (typeof input === 'number') return input
-    if (typeof input === 'object')
-      return resolveBraceRef((input as any).$value ?? (input as any).value ?? input, depth + 1)
-    const s = String(input).trim()
-    if (!s) return undefined
-    if (s.startsWith('{') && s.endsWith('}')) {
-      const context: TokenReferenceContext = {
-        currentMode: 'light',
-        tokenIndex: buildTokenIndex(tokens),
-        theme,
-      }
-      const parsed = parseTokenReference(s, context)
-      if (parsed && parsed.type === 'token') {
-        const path = parsed.path.join('/')
-        return resolveBraceRef(getTokenValue(path), depth + 1)
-      }
-      if (parsed && parsed.type === 'brand') {
-        const resolved = resolveTokenReferenceToValue(s, context)
-        return resolveBraceRef(resolved, depth + 1)
-      }
-      return undefined
-    }
-    return s
-  }
   // Read elevation from CSS variable first (for real-time updates), then fallback to theme JSON
   const elevationCssVar = `--recursica_brand_layer_${layerId}_properties_elevation`
   const [elevationFromCssVar, setElevationFromCssVar] = useState<string | null>(() => {

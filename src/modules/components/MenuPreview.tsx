@@ -7,11 +7,7 @@ interface MenuPreviewProps {
   componentElevation?: string
 }
 
-export default function MenuPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: MenuPreviewProps) {
+export default function MenuPreview({ selectedLayer, componentElevation }: MenuPreviewProps) {
   // No outer cssVarsUpdated listener/force-remount needed here — Menu and MenuItem
   // (Mantine reacts via native CSS) already
   // pick up toolbar edits on their own. See the Menu bug thread for how this was confirmed.

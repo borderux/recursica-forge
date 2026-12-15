@@ -15,7 +15,7 @@ import { Badge } from '../dispatch/Badge'
 import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { useCssVar, useRawCssVar } from '../../../hooks/useCssVar'
+import { useRawCssVar } from '../../../hooks/useCssVar'
 import type { TransferListItem, TransferListData } from '../dispatch/TransferList'
 import type { ComponentLayer } from '../../../registry/types'
 import './TransferList.css'
@@ -133,7 +133,6 @@ function renderItems(
 
 export default function TransferList({
   data,
-  onChange,
   sourceLabel,
   targetLabel,
   state,

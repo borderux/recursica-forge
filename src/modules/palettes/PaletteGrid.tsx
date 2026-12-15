@@ -8,22 +8,16 @@ import {
   PaletteScaleHeader,
   PaletteScaleHighEmphasis,
   PaletteScaleLowEmphasis,
-  PaletteScalePrimaryIndicator,
 } from './PaletteScale'
 import PaletteColorSelector from './PaletteColorSelector'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { readCssVar } from '../../core/css/readCssVar'
 import { readOverrides } from '../theme/tokenOverrides'
 import {
   parseTokenReference,
-  resolveTokenReferenceToCssVar,
-  resolveTokenReferenceToValue,
   type TokenReferenceContext,
 } from '../../core/utils/tokenReferenceParser'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { getVarsStore } from '../../core/store/varsStore'
-import { updateBrandValue } from '../../core/css/updateBrandValue'
 
 import { Label } from '../../components/adapters/Label'
 import { Button } from '../../components/adapters/Button'
@@ -34,7 +28,6 @@ import {
   genericLayerProperty,
   genericLayerText,
   palette,
-  paletteCore,
   layerText,
   textEmphasis,
 } from '../../core/css/cssVarBuilder'
@@ -178,72 +171,6 @@ export default function PaletteGrid({
       window.removeEventListener('paletteVarsChanged', onVarsChanged as any)
     }
   }, [])
-  // Use shared AA util for on-tone selection
-  const getTokenValueByName = (name: string): string | undefined => {
-    const overrides = readOverrides() as Record<string, any>
-    if (overrides && Object.prototype.hasOwnProperty.call(overrides, name)) {
-      const ov = overrides[name]
-      if (ov != null) return String(ov)
-    }
-    const parts = (name || '').split('/')
-    if (parts[0] === 'colors' && parts.length >= 3)
-      return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
-    if (parts[0] === 'color' && parts.length >= 3)
-      return (tokensJson as any)?.tokens?.colors?.[parts[1]]?.[parts[2]]?.$value
-    if (parts[0] === 'opacity' && parts[1])
-      return String((tokensJson as any)?.tokens?.opacity?.[parts[1]]?.$value)
-    return undefined
-  }
-  const resolveThemeRef = (ref: any, modeLabel: 'Light' | 'Dark'): string | number | undefined => {
-    if (ref == null) return undefined
-    if (typeof ref === 'number') return ref
-    if (typeof ref === 'string') {
-      const s = ref.trim()
-      if (!s.startsWith('{')) return s
-
-      // Use centralized parser
-      const context: TokenReferenceContext = {
-        currentMode: modeLabel.toLowerCase() === 'dark' ? 'dark' : 'light',
-        tokenIndex: buildTokenIndex(tokensJson),
-        theme: themeJson,
-      }
-      const parsed = parseTokenReference(s, context)
-
-      if (parsed && parsed.type === 'token') {
-        // Token reference: resolve to value
-        const path = parsed.path.join('/')
-        return getTokenValueByName(path)
-      }
-
-      if (parsed && parsed.type === 'brand') {
-        // Brand/theme reference: resolve using theme index
-        const mode = parsed.mode === 'dark' ? 'Dark' : 'Light'
-        const path = parsed.path.join('/')
-        let entry = (themeIndex as any)[`${mode}::${path}`]
-        if (!entry && /\/high-emphasis$/.test(path)) {
-          const alt = path.replace(/\/high-emphasis$/, '/text/high-emphasis')
-          entry = (themeIndex as any)[`${mode}::${alt}`]
-        }
-        if (!entry && /\/low-emphasis$/.test(path)) {
-          const alt = path.replace(/\/low-emphasis$/, '/text/low-emphasis')
-          entry = (themeIndex as any)[`${mode}::${alt}`]
-        }
-        return resolveThemeRef(entry?.value, mode)
-      }
-
-      return s
-    }
-    if (typeof ref === 'object') {
-      const coll = (ref as any).collection
-      const name = (ref as any).name
-      if (coll === 'Tokens' && typeof name === 'string') return getTokenValueByName(name)
-      if (coll === 'Theme' && typeof name === 'string') {
-        const entry = (themeIndex as any)[`${modeLabel}::${name}`]
-        return resolveThemeRef(entry?.value, modeLabel)
-      }
-    }
-    return undefined
-  }
   const resolveDefaultLevelForPalette = useMemo(() => {
     // Read the user-chosen default level from the brand JSON (via themeIndex).
     // updateBrandValue() writes the chosen level into state.theme when the user sets a default,
@@ -330,7 +257,7 @@ export default function PaletteGrid({
     return () => window.removeEventListener('themeReset', handleThemeReset)
   }, [])
 
-  const [hoverLevelStr, setHoverLevelStr] = useState<string | null>(null)
+  const [, setHoverLevelStr] = useState<string | null>(null)
 
   const isResettingRef = useRef(false)
   useEffect(() => {

@@ -69,4 +69,4 @@ type _Wiring = AssertWired<
   'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'fallback' | 'colorVariant',
   { sizeVariant: 'size' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -57,4 +57,4 @@ type _Wiring = AssertWired<
   typeof MantineChip,
   'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant' | 'size' | 'deletable'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

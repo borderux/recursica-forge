@@ -3,18 +3,15 @@ import { CheckboxGroup } from '../../components/adapters/CheckboxGroup'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { h2Style } from './typographyStyles'
 
 interface CheckboxGroupPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: string
-  componentElevation?: string
 }
 
 export default function CheckboxGroupPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: CheckboxGroupPreviewProps) {
   const { mode } = useThemeMode()
 
@@ -42,7 +39,6 @@ export default function CheckboxGroupPreview({
           layout={layoutVariant}
           selectedLayer={selectedLayer}
           formVerticalGutterVar={formVerticalGutterVar}
-          h2Style={h2Style}
         />
       ))}
     </div>
@@ -53,12 +49,10 @@ function CheckboxGroupSection({
   layout,
   selectedLayer,
   formVerticalGutterVar,
-  h2Style,
 }: {
   layout: string // accepts custom layout variant names
   selectedLayer: string
   formVerticalGutterVar: string
-  h2Style: React.CSSProperties
 }) {
   const [values, setValues] = useState<string[]>(['runic-tongs'])
 

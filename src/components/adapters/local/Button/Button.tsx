@@ -10,7 +10,7 @@ import type { ButtonProps as AdapterButtonProps } from '../dispatch/Button'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
+import { readCssVarResolved } from '../../../../core/css/readCssVar'
 import { useCssVar } from '../../../hooks/useCssVar'
 import './Button.css'
 
@@ -146,18 +146,6 @@ export default function Button({
     : variant === 'outline'
       ? undefined
       : buttonColorRef
-
-  // For solid and outline buttons, set the border color using the border CSS var
-  // Mantine uses --button-bd for border, which has format: calc(0.0625rem * var(--mantine-scale)) solid <color>
-  // For outline buttons, ALWAYS use border-color property (never text color fallback)
-  // For solid buttons, use border-color if available, otherwise fallback to text color
-  // Resolve the border color value for outline buttons to ensure it's always valid
-  const buttonBorderColor =
-    variant === 'outline' && buttonBorderColorVar
-      ? readCssVarResolved(buttonBorderColorVar) || `var(${buttonBorderColorVar})`
-      : variant === 'solid'
-        ? buttonBorderColorRef
-        : undefined
 
   // Get icon size and gap CSS variables — use full path matching JSON structure
   const iconSizeVar = buildComponentCssVarPath(
@@ -439,7 +427,6 @@ export default function Button({
 
     const handleCssVarUpdate = (e: Event) => {
       const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
       const shouldUpdateText =
         !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
 

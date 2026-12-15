@@ -7,18 +7,9 @@
  * Features a time input with a leading clock icon and an AM/PM period selector dropdown.
  */
 
-import { Suspense, useState, useEffect, useMemo } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-  getFormCssVar,
-} from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
-import { Label } from './Label'
-import { AssistiveElement } from './AssistiveElement'
-import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type TimePickerProps = {
@@ -86,7 +77,6 @@ export function TimePicker({
   mantine,
 }: TimePickerProps) {
   const Component = useComponent('TimePicker')
-  const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
   const [inputId] = useState(() => id || `time-picker-${Math.random().toString(36).substr(2, 9)}`)
@@ -96,9 +86,6 @@ export function TimePicker({
 
   // Determine effective state
   const effectiveState = state === 'disabled' ? 'disabled' : errorText ? 'error' : state
-
-  // Get component-level properties
-  const widthVar = getComponentLevelCssVar('TimePicker', 'width')
 
   // Get top-bottom-margin from layout variant
   const topBottomMarginVar = buildComponentCssVarPath(
@@ -161,6 +148,7 @@ export function TimePicker({
           autoFocus={autoFocus}
           readOnly={readOnly}
           editIcon={editIcon}
+          editIconGap={editIconGap}
           period={period}
           onPeriodChange={onPeriodChange}
           className={className}

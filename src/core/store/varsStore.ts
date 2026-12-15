@@ -1,13 +1,11 @@
 import type { JsonLike } from '../resolvers/tokens'
 import {
   tokenColors,
-  tokenColor,
   tokenColorFamilyName,
   tokenOpacity,
   tokenFont,
   tokenSize,
   token,
-  unwrapVar,
 } from '../css/cssVarBuilder'
 import { buildTokenIndex } from '../resolvers/tokens'
 import { buildPaletteVars } from '../resolvers/palettes'
@@ -17,10 +15,10 @@ import { reconcileUikitFontRefs } from '../import/migrateImportedJson'
 import { buildUIKitVars } from '../resolvers/uikit'
 import { expandLayers } from '../uikit/expandLayers'
 import { buildDimensionVars } from '../resolvers/dimensions'
-import { applyCssVars, type CssVarMap, clearAllCssVars } from '../css/apply'
+import { applyCssVars, clearAllCssVars } from '../css/apply'
 import { updateScopedCss, setThemeAttribute } from '../css/scopedCssEngine'
-import { findTokenByHex, tokenToCssVar } from '../css/tokenRefs'
-import { suppressCssVarEvents, clearPendingCssVars, updateCssVars } from '../css/updateCssVar'
+import { tokenToCssVar } from '../css/tokenRefs'
+import { suppressCssVarEvents, updateCssVars } from '../css/updateCssVar'
 import { computeBundleVersion } from './versioning'
 import { readCssVar, readCssVarResolved } from '../css/readCssVar'
 import {
@@ -116,13 +114,6 @@ function isLocalStorageAvailable(): boolean {
   } catch {
     return false
   }
-}
-
-function toTitleCase(label: string): string {
-  return (label || '')
-    .replace(/[-_/]+/g, ' ')
-    .replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase())
-    .trim()
 }
 
 function defaultPaletteStore(): PaletteStore {
@@ -311,21 +302,6 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
   }
 
   return sorted
-}
-
-/** Returns true if the uikit JSON contains any custom variants (tagged with com.recursica.custom). */
-function hasCustomVariants(uikit: any): boolean {
-  const components = uikit?.['ui-kit']?.components ?? uikit?.components ?? {}
-  for (const comp of Object.values(components) as any[]) {
-    const variantsRoot = comp?.variants ?? {}
-    for (const axisObj of Object.values(variantsRoot) as any[]) {
-      if (!axisObj || typeof axisObj !== 'object') continue
-      for (const variant of Object.values(axisObj) as any[]) {
-        if (variant?.$extensions?.['com.recursica.custom'] === true) return true
-      }
-    }
-  }
-  return false
 }
 
 // Utility to deep copy
@@ -540,7 +516,7 @@ class VarsStore {
         }
         const urlMap = (window as any).__fontUrlMap as Map<string, string>
 
-        Object.entries(typefaces).forEach(([key, rec]: [string, any]) => {
+        Object.entries(typefaces).forEach(([, rec]: [string, any]) => {
           try {
             let val = ''
             const rawValue = rec?.$value
@@ -563,12 +539,12 @@ class VarsStore {
                 }
               }
             }
-          } catch (err) {
+          } catch {
             // Skip individual font if there's an error
           }
         })
       }
-    } catch (err) {
+    } catch {
       // If font URL map population fails, fonts will still load with default URLs
     }
 
@@ -698,9 +674,6 @@ class VarsStore {
     const inversePatch = this.undoStack.pop()!
     const currentState = this.getCommitableState()
 
-    // Compute forward patch for redo BEFORE applying inverse
-    const forwardPatch = compare(currentState, JSON.parse(this.lastCommittedState))
-
     const nextState = cloneJSON(currentState)
     applyPatch(nextState, inversePatch)
 
@@ -814,9 +787,7 @@ class VarsStore {
   }
 
   public deleteScale(scaleKeyToDelete: string) {
-    const deletedNumStr = scaleKeyToDelete.match(/^scale-(\d+)$/)?.[1]
-    if (!deletedNumStr) return
-    const deletedNum = parseInt(deletedNumStr, 10)
+    if (!/^scale-\d+$/.test(scaleKeyToDelete)) return
 
     const stateStr = JSON.stringify(this.state)
     const stateObj = JSON.parse(stateStr)
@@ -884,9 +855,7 @@ class VarsStore {
   }
 
   public deletePalette(paletteKeyToDelete: string, fallbackPaletteKey: string) {
-    const deletedNumStr = paletteKeyToDelete.match(/^palette-(\d+)$/)?.[1]
-    if (!deletedNumStr) return
-    const deletedNum = parseInt(deletedNumStr, 10)
+    if (!/^palette-\d+$/.test(paletteKeyToDelete)) return
 
     // 1. Replace all references to the deleted palette with the fallback palette
     let stateStr = JSON.stringify(this.state)
@@ -2459,7 +2428,6 @@ class VarsStore {
 
     // Build complete CSS variable map from current state
     // Note: Tokens are now the single source of truth - no overrides needed
-    const currentMode = this.getCurrentMode()
     const allVars: Record<string, string> = {}
     // Declare uikitVars outside try block so it's accessible in finally block
     let uikitVars: Record<string, string>
@@ -3229,30 +3197,6 @@ class VarsStore {
       }
 
       for (const mode of ['light', 'dark'] as const) {
-        const tokenIndex = {
-          get: (path: string): any => {
-            const parts = path.split('/')
-            const root: any = this.getTokensRoot()
-            if ((parts[0] === 'size' || parts[0] === 'sizes') && parts[1]) {
-              return root?.sizes?.[parts[1]]?.$value || root?.size?.[parts[1]]?.$value
-            }
-            if ((parts[0] === 'opacity' || parts[0] === 'opacities') && parts[1]) {
-              return root?.opacities?.[parts[1]]?.$value || root?.opacity?.[parts[1]]?.$value
-            }
-            if ((parts[0] === 'color' || parts[0] === 'colors') && parts[1] && parts[2]) {
-              if (parts[0] === 'colors' && parts[1]?.startsWith('scale-')) {
-                return root?.colors?.[parts[1]]?.[parts[2]]?.$value
-              }
-              return root?.colors?.[parts[1]]?.[parts[2]]?.$value
-            }
-            return undefined
-          },
-        }
-        const toNumber = (v: any): number => {
-          if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value'))
-            return Number((v as any).value)
-          return Number(v)
-        }
         const toNumeric = (ref?: any): number => {
           if (ref && typeof ref === 'object' && '$value' in ref) {
             const val = ref.$value
@@ -3445,7 +3389,7 @@ class VarsStore {
                 detail: { cssVars: mergedChangedVars },
               }),
             )
-          } catch (e) {
+          } catch {
             // Ignore errors if window is not available (SSR)
           }
         })

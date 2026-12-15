@@ -8,7 +8,7 @@
 
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
-import { updateCssVar, removeCssVar } from '../../../core/css/updateCssVar'
+import { updateCssVar } from '../../../core/css/updateCssVar'
 import { useVars } from '../../vars/VarsContext'
 import { useThemeMode } from '../../theme/ThemeModeContext'
 import TokenSlider from '../../forms/TokenSlider'
@@ -24,7 +24,7 @@ export default function BrandSpacerSlider({
   targetCssVars = [],
   label,
 }: BrandSpacerSliderProps) {
-  const { theme, tokens: tokensFromVars } = useVars()
+  const { theme } = useVars()
   const { mode } = useThemeMode()
 
   // Build tokens list from spacer brand tokens

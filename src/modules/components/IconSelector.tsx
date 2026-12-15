@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { getAvailableIconNames, getIcon } from './iconLibrary'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { readCssVar } from '../../core/css/readCssVar'
 import { useCssVar } from '../../components/hooks/useCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'

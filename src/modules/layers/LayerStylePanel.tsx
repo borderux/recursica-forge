@@ -4,7 +4,6 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import { Button } from '../../components/adapters/Button'
 import { Panel } from '../../components/adapters/Panel'
 import { readCssVar } from '../../core/css/readCssVar'
 import {
@@ -12,12 +11,6 @@ import {
   modeIndependentLayerCounterpart,
 } from '../../core/css/updateCssVar'
 import brandDefault from '../../../recursica_brand.json'
-import { iconNameToReactComponent } from '../components/iconUtils'
-import {
-  parseTokenReference,
-  type TokenReferenceContext,
-} from '../../core/utils/tokenReferenceParser'
-import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
@@ -64,7 +57,6 @@ function BrandDimensionSliderInline({
   initialKey?: string
 }) {
   const { theme } = useVars()
-  const { mode } = useThemeMode()
 
   // Stabilize: only recompute when dimension keys change, not on every theme render
   const dimensionKeys = useMemo(() => {
@@ -116,7 +108,7 @@ function BrandDimensionSliderInline({
         if (b.key === 'none') return 1
         return (a.value ?? 0) - (b.value ?? 0)
       })
-    } catch (error) {
+    } catch {
       return []
     }
   }, [dimensionKeys, dimensionCategory])
@@ -311,12 +303,6 @@ function BrandDimensionSliderInline({
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-  const currentToken = tokens[safeSelectedIndex]
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-  const minLabel = minToken?.label || 'None'
-  const maxLabel = maxToken?.label || 'Xl'
 
   return (
     <Slider
@@ -521,17 +507,6 @@ function ElevationSliderInline({
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
 
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-
-  // Min label: "None" for elevation-0, otherwise the number
-  const minElevationNum = getElevationNumber(minToken)
-  const minLabel = minElevationNum === 0 ? 'None' : String(minElevationNum)
-
-  // Max label: just the number
-  const maxElevationNum = getElevationNumber(maxToken)
-  const maxLabel = String(maxElevationNum)
-
   return (
     <Slider
       value={safeSelectedIndex}
@@ -623,12 +598,6 @@ function BorderSizeSlider({
 }
 
 type Json = any
-
-function toTitleCase(str: string): string {
-  return str
-    .replace(/[-_/]+/g, ' ')
-    .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase())
-}
 
 export default function LayerStylePanel({
   open,

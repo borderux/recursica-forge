@@ -7,11 +7,7 @@ interface LinkPreviewProps {
   componentElevation?: string
 }
 
-export default function LinkPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: LinkPreviewProps) {
+export default function LinkPreview({ selectedVariants, selectedLayer }: LinkPreviewProps) {
   const state = selectedVariants.states || 'default'
   const ArrowUpRightIcon = iconNameToReactComponent('arrow-top-right-on-square')
 

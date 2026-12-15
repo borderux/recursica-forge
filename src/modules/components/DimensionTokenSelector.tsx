@@ -3,11 +3,10 @@ import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { tokenFont, token, parseBrandCssVar } from '../../core/css/cssVarBuilder'
+import { tokenFont, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { toSentenceCase } from '../toolbar/utils/componentToolbarUtils'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import { useGlobalRefControl } from '../../core/css/globalRefInterceptor'
 
 interface DimensionTokenSelectorProps {
   targetCssVar: string
@@ -16,7 +15,6 @@ interface DimensionTokenSelectorProps {
   propName: string // e.g., "border-radius", "font-size", "height"
   minPixelValue?: number // Optional minimum value for pixel slider
   maxPixelValue?: number // Optional maximum value for pixel slider
-  layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }
 
 export default function DimensionTokenSelector({
@@ -26,12 +24,9 @@ export default function DimensionTokenSelector({
   propName,
   minPixelValue: minPixelValueProp,
   maxPixelValue: maxPixelValueProp,
-  layer = 'layer-1',
 }: DimensionTokenSelectorProps) {
-  const { theme, tokens: tokensFromVars, uikit } = useVars()
+  const { theme, tokens: tokensFromVars } = useVars()
   const { mode } = useThemeMode()
-
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
 
   // Helper to extract dimension category from CSS var value
   const getDimensionCategory = useCallback(
@@ -191,7 +186,6 @@ export default function DimensionTokenSelector({
         const root: any = (theme as any)?.brand ? (theme as any).brand : theme
         const dimensions = root?.dimensions || {}
         const icons = dimensions?.icons || dimensions?.icon || {}
-        const general = dimensions?.general || {}
 
         // Collect icon dimensions (xs, sm, default, lg) - ONLY icon tokens for icon-size
         Object.keys(icons).forEach((iconKey) => {

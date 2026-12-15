@@ -15,8 +15,7 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar, readCssVarNumber } from '../../../../core/css/readCssVar'
+import { readCssVarNumber } from '../../../../core/css/readCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { Popover } from '../dispatch/Popover'
@@ -62,7 +61,6 @@ export default function TimePicker({
   mantine,
   ...restProps
 }: AdapterTimePickerProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
   const { optional, labelAlign, labelSize, editIcon, editIconGap, ...domProps } = restProps
   const generatedId = useId()
   const uniqueId = id || `time-picker-${generatedId}`

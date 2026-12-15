@@ -10,7 +10,6 @@ import { readCssVar, readRawCssVar } from '../../core/css/readCssVar'
 import type { ComponentLayer } from '../../components/registry/types'
 
 interface CardPreviewProps {
-  selectedVariants: Record<string, string>
   selectedLayer: string
 }
 
@@ -28,7 +27,7 @@ const shopDescription =
 const potionDescription =
   'Brewed from deepwell moonstone and crystallized wyrm breath. Grants the drinker darkvision for twelve hours and an unsettling ability to taste colours.'
 
-export default function CardPreview({ selectedVariants, selectedLayer }: CardPreviewProps) {
+export default function CardPreview({ selectedLayer }: CardPreviewProps) {
   const { mode } = useThemeMode()
   const [updateKey, setUpdateKey] = useState(0)
 

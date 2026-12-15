@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
 
@@ -10,7 +9,6 @@ type FontSizeTokensProps = {
 
 export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProps) {
   const { tokens: tokensJson, updateToken } = useVars()
-  const { mode } = useThemeMode()
   const [updateKey, setUpdateKey] = useState(0)
 
   // Listen for CSS variable updates to force re-render of type samples
@@ -133,7 +131,6 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
         const isSmall = keyName === 'sm'
         const disabled = scaleByDefault && !(isDefault || isSmall)
         const fontSizeVar = tokenFont('sizes', keyName)
-        const isLast = index === items.length - 1
 
         return (
           <div

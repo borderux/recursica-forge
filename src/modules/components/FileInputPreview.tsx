@@ -1,9 +1,7 @@
 import { useMemo } from 'react'
 import { FileInput } from '../../components/adapters/FileInput'
-import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface FileInputPreviewProps {
   selectedVariants: Record<string, string>
@@ -14,7 +12,6 @@ interface FileInputPreviewProps {
 export default function FileInputPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: FileInputPreviewProps) {
   const { mode } = useThemeMode()
 

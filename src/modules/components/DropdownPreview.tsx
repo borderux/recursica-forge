@@ -1,9 +1,7 @@
-import { useMemo } from 'react'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface DropdownPreviewProps {
   selectedVariants: Record<string, string>
@@ -11,11 +9,7 @@ interface DropdownPreviewProps {
   componentElevation?: string
 }
 
-export default function DropdownPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: DropdownPreviewProps) {
+export default function DropdownPreview({ selectedVariants, selectedLayer }: DropdownPreviewProps) {
   const { mode } = useThemeMode()
 
   const state = selectedVariants.states || 'default'
@@ -23,8 +17,6 @@ export default function DropdownPreview({
 
   const formVerticalGutterVar = getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)
 
-  const ChevronDownIcon = iconNameToReactComponent('chevron-down')
-  const WarningIcon = iconNameToReactComponent('warning')
   const StarIcon = iconNameToReactComponent('star')
   const ChevronRightIcon = iconNameToReactComponent('chevron-right')
 

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
 import { tokenOpacity } from '../../core/css/cssVarBuilder'
 import {
@@ -211,7 +210,7 @@ export default function OpacityPicker() {
         updateCssVar(targetCssVar, `var(${opacityCssVar})`)
         // Persist theme JSON silently (no recompute — CSS var already set)
         getVarsStore().setThemeSilent(themeCopy)
-      } catch (err) {
+      } catch {
         // Fallback: update CSS var directly if theme update fails
         updateCssVar(targetCssVar, `var(${opacityCssVar})`)
       }
@@ -241,7 +240,6 @@ export default function OpacityPicker() {
     }, 100)
   }
 
-  const { mode } = useThemeMode()
   if (!anchor || !targetCssVar) return null
 
   return createPortal(

@@ -58,4 +58,4 @@ type _Wiring = AssertWired<
   typeof MantineStepper,
   'steps' | 'children' | 'layer' | 'className' | 'style' | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -13,7 +13,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
@@ -37,7 +36,6 @@ export function AssistiveElement({
   mantine,
 }: AssistiveElementProps) {
   const Component = useComponent('AssistiveElement')
-  const { mode } = useThemeMode()
 
   // Get text CSS variables for reactive updates
   const textFontSizeVar = getComponentTextCssVar('AssistiveElement', 'text', 'font-size')

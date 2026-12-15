@@ -9,18 +9,9 @@ type SwitchProps = {
   onChange: (checked: boolean) => void
   disabled?: boolean
   layer?: string // e.g., "layer-0"
-  colorVariant?: string // e.g., "default"
-  sizeVariant?: string // e.g., "default"
 }
 
-export function Switch({
-  checked,
-  onChange,
-  disabled = false,
-  layer = 'layer-0',
-  colorVariant = 'default',
-  sizeVariant = 'default',
-}: SwitchProps) {
+export function Switch({ checked, onChange, disabled = false, layer = 'layer-0' }: SwitchProps) {
   // Build UIKit CSS var names using buildComponentCssVarPath (automatically includes mode)
   // Switch structure: components.switch.properties.colors.layer-0.thumb-selected
   const thumbSelectedVar = useMemo(() => {
@@ -41,10 +32,6 @@ export function Switch({
 
   const borderRadiusVar = useMemo(() => {
     return getComponentLevelCssVar('Switch', 'track-border-radius')
-  }, [])
-
-  const thumbSizeVar = useMemo(() => {
-    return buildComponentCssVarPath('Switch', 'properties', 'thumb-width')
   }, [])
 
   // CSS variables already include the layer in the path

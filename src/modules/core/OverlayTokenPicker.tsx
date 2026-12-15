@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
@@ -279,7 +279,7 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
     try {
       // Update CSS var directly (same as palette colors)
       const cssVarValue = `var(${coreColorCssVar})`
-      const success = updateCssVar(overlayColorVar, cssVarValue, tokensJson)
+      updateCssVar(overlayColorVar, cssVarValue, tokensJson)
 
       // Update theme JSON
       if (themeJson) {

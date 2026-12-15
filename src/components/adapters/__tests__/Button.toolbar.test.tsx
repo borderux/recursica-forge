@@ -6,7 +6,7 @@
  * verifying that components respond correctly.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, waitFor, act } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
@@ -14,7 +14,6 @@ import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Button } from '../Button'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../utils/cssVarNames'
-import { readCssVar } from '../../../core/css/readCssVar'
 
 // TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
 // assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,

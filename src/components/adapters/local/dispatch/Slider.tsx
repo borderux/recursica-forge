@@ -138,7 +138,7 @@ export function Slider({
   )
 
   // State to force re-render when text CSS variables change
-  const [textVarsUpdate, setTextVarsUpdate] = useState(0)
+  const [, setTextVarsUpdate] = useState(0)
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
@@ -215,9 +215,6 @@ export function Slider({
       : singleValue !== undefined && singleValue !== null
         ? String(singleValue)
         : '—'
-
-  // Calculate the width of the max value display to align value label above it
-  const maxValueWidth = 30 // Approximate width for max value display
 
   // When showValueLabel is true, we handle the label row ourselves to avoid duplicates
   // and to position the value label correctly

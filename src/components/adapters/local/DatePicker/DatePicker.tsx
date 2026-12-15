@@ -16,8 +16,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
@@ -43,21 +41,6 @@ const MONTH_NAMES = [
   'October',
   'November',
   'December',
-]
-
-const MONTH_NAMES_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
 ]
 
 /**
@@ -141,14 +124,11 @@ export default function DatePicker({
   name,
   className,
   style,
-  mantine,
-  ...restProps
+  optional,
+  labelAlign,
+  labelSize,
+  readOnly,
 }: AdapterDatePickerProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
-
-  // Extract props that shouldn't be passed to DOM elements
-  const { optional, labelAlign, labelSize, dateFormat, readOnly, ...domProps } = restProps
-
   // Generate unique ID if not provided
   const generatedId = useId()
   const uniqueId = id || `date-picker-${generatedId}`

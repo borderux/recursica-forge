@@ -1,9 +1,6 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from './iconUtils'
-import { useThemeMode } from '../theme/ThemeModeContext'
-import { readCssVar } from '../../core/css/readCssVar'
-import { getComponentLevelCssVar } from '../../components/utils/cssVarNames'
 
 interface SegmentedControlPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", size: "default" }
@@ -16,8 +13,6 @@ export default function SegmentedControlPreview({
   selectedLayer,
   componentElevation,
 }: SegmentedControlPreviewProps) {
-  const { mode } = useThemeMode()
-
   // Extract variants from selectedVariants
   const orientationVariant = (selectedVariants.orientation || 'horizontal') as
     'horizontal' | 'vertical'

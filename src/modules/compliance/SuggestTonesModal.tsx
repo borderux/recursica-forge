@@ -6,7 +6,7 @@
  * levels and allows the user to pick one that passes AA contrast.
  */
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal } from '../../components/adapters/Modal'
 import { Badge } from '../../components/adapters/Badge'
@@ -23,7 +23,6 @@ import {
 import { getVarsStore } from '../../core/store/varsStore'
 import { readCssVarNumber } from '../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import './SuggestTonesModal.css'
 import { genericLayerText } from '../../core/css/cssVarBuilder'
 
@@ -45,7 +44,6 @@ export interface SuggestTonesModalProps {
 
 export function SuggestTonesModal({ issue, isOpen, onClose, onApply }: SuggestTonesModalProps) {
   const [selectedHex, setSelectedHex] = useState<string | null>(null)
-  const { mode } = useThemeMode()
   const navigate = useNavigate()
 
   const WarningIcon = iconNameToReactComponent('warning')

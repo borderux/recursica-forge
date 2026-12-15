@@ -7,15 +7,9 @@
  * The input portion is cloned from the TextField adapter.
  */
 
-import { Suspense, useState, useEffect, useMemo } from 'react'
+import { Suspense, useState, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-  getFormCssVar,
-} from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
+import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -48,7 +42,7 @@ export type DatePickerProps = {
 /**
  * Format a Date to "MM / DD / YY"
  */
-function formatDate(date: Date | null | undefined, format?: string): string {
+function formatDate(date: Date | null | undefined): string {
   if (!date) return ''
   const mm = String(date.getMonth() + 1).padStart(2, '0')
   const dd = String(date.getDate()).padStart(2, '0')
@@ -81,7 +75,6 @@ export function DatePicker({
   mantine,
 }: DatePickerProps) {
   const Component = useComponent('DatePicker')
-  const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
   const [inputId] = useState(() => id || `date-picker-${Math.random().toString(36).substr(2, 9)}`)
@@ -132,26 +125,6 @@ export function DatePicker({
     'colors',
     layer,
     'leading-icon',
-  )
-
-  // Get CSS variables for focus state border
-  const focusBorderVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'colors',
-    layer,
-    'border-color',
-  )
-  const focusBorderSizeVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'border-size',
   )
 
   // Get variant-specific border size
@@ -242,9 +215,9 @@ export function DatePicker({
   // Format the display value
   const displayValue =
     value !== undefined
-      ? formatDate(value, dateFormat)
+      ? formatDate(value)
       : defaultValue !== undefined
-        ? formatDate(defaultValue, dateFormat)
+        ? formatDate(defaultValue)
         : ''
 
   // If no library component is available, render fallback

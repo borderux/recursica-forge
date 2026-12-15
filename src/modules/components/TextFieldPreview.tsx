@@ -1,9 +1,7 @@
-import { useMemo } from 'react'
 import { TextField } from '../../components/adapters/TextField'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface TextFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
@@ -14,7 +12,6 @@ interface TextFieldPreviewProps {
 export default function TextFieldPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: TextFieldPreviewProps) {
   const { mode } = useThemeMode()
 

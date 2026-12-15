@@ -12,8 +12,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -47,8 +45,6 @@ export default function NumberInput({
   mantine,
   ...restProps
 }: AdapterNumberInputProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
-
   // Extract props that shouldn't be passed to DOM elements
   const { optional, labelAlign, labelSize, ...domProps } = restProps
 

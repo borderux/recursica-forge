@@ -23,8 +23,6 @@ export default function CheckboxGroup({
   layer = 'layer-0',
   labelAlign = 'left',
   labelSize,
-  itemGap,
-  padding,
   orientation,
   groupId,
   labelId,
@@ -32,7 +30,6 @@ export default function CheckboxGroup({
   errorId,
   className,
   style,
-  ...props
 }: AdapterCheckboxGroupProps & {
   groupId?: string
   labelId?: string

@@ -1,11 +1,5 @@
 import { JsonLike } from '../../resolvers/tokens'
-import {
-  shiftValue,
-  shiftNumber,
-  randomizeTokenReference,
-  randomizeStringValue,
-  randomizeNullValue,
-} from './randomizerFactories'
+import { shiftNumber, randomizeTokenReference } from './randomizerFactories'
 
 export function randomizeTokens(initialTokens: JsonLike, options: any, diffs: any[]): JsonLike {
   const modifiedTokens = JSON.parse(JSON.stringify(initialTokens)) as any

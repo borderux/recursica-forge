@@ -184,11 +184,6 @@ function addMissingIcons() {
 
     // Insert new entries after the last entry
     if (lastEntryIndex >= 0) {
-      const beforeMap = updatedContent.substring(0, updatedContent.indexOf(mapMatch[0]))
-      const mapStart = mapMatch[1]
-      const mapBody = mapContent
-      const mapEnd = mapMatch[3]
-
       // Find the position in the original content
       const mapStartPos = updatedContent.indexOf(mapMatch[0])
       const mapBodyStart = mapStartPos + mapMatch[1].length

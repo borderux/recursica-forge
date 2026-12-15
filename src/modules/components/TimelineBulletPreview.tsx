@@ -325,7 +325,6 @@ function useBullets(bulletType: string) {
 export default function TimelineBulletPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: TimelineBulletPreviewProps) {
   const [updateKey, setUpdateKey] = useState(0)
 

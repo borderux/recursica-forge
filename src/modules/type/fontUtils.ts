@@ -16,50 +16,6 @@ const fontFamilyNameCache = new Map<string, string>()
 const fontUrlMap = new Map<string, string>()
 
 /**
- * Common serif fonts from Google Fonts
- * Most Google Fonts are sans-serif, so we only list serif ones
- */
-const SERIF_FONTS = new Set([
-  'merriweather',
-  'lora',
-  'playfair display',
-  'crimson text',
-  'crimson pro',
-  'libre baskerville',
-  'eb garamond',
-  'source serif pro',
-  'pt serif',
-  'cormorant garamond',
-  'vollkorn',
-  'bree serif',
-  'droid serif',
-  'arvo',
-  'bitter',
-  'cinzel',
-  'della respira',
-  'gentium book basic',
-  'libre caslon text',
-  'linden hill',
-  'neuton',
-  'old standard tt',
-  'rokkitt',
-  'sanchez',
-  'taviraj',
-  'trirong',
-  'vollkorn sc',
-])
-
-/**
- * Determines if a font is serif or sans-serif
- * @param fontName - The font name
- * @returns 'serif' or 'sans-serif'
- */
-function getFontFallback(fontName: string): 'serif' | 'sans-serif' {
-  const normalized = fontName.toLowerCase().trim()
-  return SERIF_FONTS.has(normalized) ? 'serif' : 'sans-serif'
-}
-
-/**
  * Cleans up a Google Fonts URL pasted by a user who copied more than the bare URL — most
  * commonly the whole `@import url('...');` declaration from Google Fonts' "Embed" panel, or
  * just the trailing `');` left over after selecting from `https:` to the end of that line.
@@ -185,7 +141,7 @@ function extractFontFamilyFromCSS(fontName: string): string {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets may throw errors, skip them
         continue
       }
@@ -303,7 +259,7 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
           // Wait a bit for CSS rules to be parsed (reduced delay for faster response)
           await new Promise((resolve) => setTimeout(resolve, 100))
           // Extract and cache the actual font-family name
-          const actualName = await getActualFontFamilyName(fontName)
+          await getActualFontFamilyName(fontName)
           resolve()
         }
         existingLink.onerror = () => {
@@ -320,7 +276,7 @@ export async function loadFontFromNpm(fontName: string, npmPackage: string): Pro
       existingLink.href = cssUrl
       // If already loaded, extract font-family name
       await new Promise((resolve) => setTimeout(resolve, 100))
-      const actualName = await getActualFontFamilyName(fontName)
+      await getActualFontFamilyName(fontName)
     }
 
     return fontName
@@ -380,7 +336,7 @@ export async function loadFontFromGit(
           // Wait a bit for CSS rules to be parsed (reduced delay for faster response)
           await new Promise((resolve) => setTimeout(resolve, 100))
           // Extract and cache the actual font-family name
-          const actualName = await getActualFontFamilyName(fontName)
+          await getActualFontFamilyName(fontName)
           resolve()
         }
         existingLink.onerror = () => {
@@ -399,7 +355,7 @@ export async function loadFontFromGit(
       existingLink.href = cssUrl
       // If already loaded, extract font-family name
       await new Promise((resolve) => setTimeout(resolve, 100))
-      const actualName = await getActualFontFamilyName(fontName)
+      await getActualFontFamilyName(fontName)
     }
 
     return fontName
@@ -680,7 +636,7 @@ export function populateFontUrlMapFromTokens(tokens: any): void {
     const fontRoot = tokens?.tokens?.font || tokens?.font || {}
     const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
 
-    Object.entries(typefaces).forEach(([key, rec]: [string, any]) => {
+    Object.entries(typefaces).forEach(([, rec]: [string, any]) => {
       // Handle array values (e.g., ["Lexend", "sans-serif"]) - take first element
       let val = ''
       const rawValue = rec?.$value

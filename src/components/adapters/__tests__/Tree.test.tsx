@@ -6,7 +6,6 @@ import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { Tree } from '../Tree'
 import { preloadComponent } from '../../registry'
 import '../../../components/registry/mantine'
-import { itDom } from '../../../test-utils/conditionalTests'
 import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/cssVarNames'
 
 // TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale

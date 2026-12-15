@@ -84,4 +84,4 @@ type _Wiring = AssertWired<
   'children' | 'content' | 'zIndex' | 'layer' | 'elevation' | 'className' | 'style' | 'mantine',
   { isOpen: 'opened' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

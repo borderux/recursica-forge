@@ -6,12 +6,10 @@
 
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/adapters/Button'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerText } from '../../core/css/cssVarBuilder'
 
 export function NotFoundPage() {
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
 
   return (
     <div

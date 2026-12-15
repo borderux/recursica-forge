@@ -15,484 +15,17 @@ import { Dropdown } from '../../components/adapters/Dropdown'
 import type { DropdownItem } from '../../components/adapters/Dropdown'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { getAllFamilyNames } from '../../core/utils/familyNames'
-import { hexToRgb, contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
-import { readCssVar, readCssVarResolved, readCssVarNumber } from '../../core/css/readCssVar'
+import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import {
   genericLayerProperty,
   genericLayerText,
   tokenColors,
   palette,
-  extractColorToken,
 } from '../../core/css/cssVarBuilder'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
-import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 
-import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
-
 type PaletteEntry = { key: string; title: string; defaultLevel: number; initialFamily?: string }
-
-// Component for core on-tone cell with AA compliance checking
-function CoreOnToneCell({
-  toneCssVar,
-  onToneCssVar,
-  emphasisCssVar,
-  pickerCssVar,
-}: {
-  toneCssVar: string
-  onToneCssVar: string
-  emphasisCssVar: string
-  pickerCssVar: string
-}) {
-  const { tokens: tokensJson } = useVars()
-  const { mode } = useThemeMode()
-  const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
-  const [isHovered, setIsHovered] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const AA = 4.5
-
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    window.addEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    window.addEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-      window.removeEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-      window.removeEventListener('recheckAllPaletteOnTones', handleVarsChanged)
-    }
-  }, [])
-
-  // Check AA compliance with opacity consideration
-  const aaStatus = useMemo(() => {
-    if (!tokensJson) return null
-
-    const toneValue = readCssVar(toneCssVar)
-    const onToneValue = readCssVar(onToneCssVar)
-    const emphasisValue = readCssVar(emphasisCssVar)
-
-    if (!toneValue || !onToneValue) return null
-
-    const tokenIndex = buildTokenIndex(tokensJson)
-    const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
-    const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
-
-    if (!toneHex || !onToneHex) return null
-
-    // Get emphasis opacity using readCssVarNumber (resolves var() references via computed style)
-    const opacity = readCssVarNumber(emphasisCssVar, 1)
-
-    // Blend on-tone color over tone color with opacity
-    const onToneBlended = blendHexWithOpacity(onToneHex, toneHex, opacity) ?? onToneHex
-    const currentRatio = contrastRatio(toneHex, onToneBlended)
-    const passesAA = currentRatio >= AA
-
-    // Check if black and white pass AA with opacity
-    const black = '#000000'
-    const white = '#ffffff'
-    const blackBlended = blendHexWithOpacity(black, toneHex, opacity) ?? black
-    const whiteBlended = blendHexWithOpacity(white, toneHex, opacity) ?? white
-    const blackContrast = contrastRatio(toneHex, blackBlended)
-    const whiteContrast = contrastRatio(toneHex, whiteBlended)
-    const blackPasses = blackContrast >= AA
-    const whitePasses = whiteContrast >= AA
-
-    return {
-      passesAA,
-      blackPasses,
-      whitePasses,
-      currentRatio,
-      toneHex,
-      onToneHex,
-      opacity,
-    }
-  }, [toneCssVar, onToneCssVar, emphasisCssVar, tokensJson, refreshKey, mode])
-
-  // Show "x" whenever the on-tone doesn't pass AA compliance with the underlying tone
-  const showAAWarning = aaStatus ? !aaStatus.passesAA : false
-
-  return (
-    <td>
-      <div
-        className="palette-box"
-        style={{
-          backgroundColor: `var(${toneCssVar})`,
-          cursor: 'pointer',
-          position: 'relative',
-        }}
-        onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {showAAWarning ? (
-          <div
-            className="palette-x"
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              color: `var(${onToneCssVar})`,
-              fontSize: '14px',
-              fontWeight: 'bold',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: `var(${emphasisCssVar})`,
-            }}
-          >
-            ✕
-          </div>
-        ) : (
-          <div
-            className="palette-dot"
-            style={{
-              backgroundColor: `var(${onToneCssVar})`,
-              opacity: `var(${emphasisCssVar})`,
-            }}
-          />
-        )}{' '}
-        {showAAWarning && isHovered && (
-          <div
-            data-recursica-layer="1"
-            style={{
-              position: 'absolute',
-              top: '100%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              marginTop: '4px',
-              padding: '8px 12px',
-              backgroundColor: `var(${genericLayerProperty(1, 'surface')})`,
-              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-              borderRadius: '6px',
-              boxShadow: layer1Elevation || '0 2px 8px rgba(0,0,0,0.15)',
-              zIndex: 1000,
-              minWidth: '200px',
-              fontSize: '12px',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-          >
-            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
-            <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
-              Both black and white don't pass contrast (≥4.5:1)
-            </div>
-            <div
-              style={{
-                marginBottom: '8px',
-                fontSize: '11px',
-                color: `var(${genericLayerText(1, 'color')})`,
-                opacity: 0.8,
-              }}
-            >
-              Current: {aaStatus?.currentRatio.toFixed(2)}:1
-            </div>
-          </div>
-        )}
-      </div>
-    </td>
-  )
-}
-
-// Component for interactive row cell with AA compliance checking
-function CoreInteractiveCell({
-  toneCssVar,
-  interactiveCssVar,
-  pickerCssVar,
-}: {
-  toneCssVar: string
-  interactiveCssVar: string
-  pickerCssVar: string
-}) {
-  const { tokens: tokensJson } = useVars()
-  const { mode } = useThemeMode()
-  const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
-  const [isHovered, setIsHovered] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const AA = 4.5
-
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    window.addEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-      window.removeEventListener('recheckCoreColorInteractiveOnTones', handleVarsChanged)
-    }
-  }, [])
-
-  // Check AA compliance
-  const aaStatus = useMemo(() => {
-    if (!tokensJson) return null
-
-    const toneValue = readCssVar(toneCssVar)
-    const interactiveValue = readCssVar(interactiveCssVar)
-
-    if (!toneValue || !interactiveValue) return null
-
-    const tokenIndex = buildTokenIndex(tokensJson)
-    const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
-    const interactiveHex = resolveCssVarToHex(interactiveValue, tokenIndex)
-
-    if (!toneHex || !interactiveHex) return null
-
-    const currentRatio = contrastRatio(toneHex, interactiveHex)
-    const passesAA = currentRatio >= AA
-
-    return {
-      passesAA,
-      currentRatio,
-      toneHex,
-      interactiveHex,
-    }
-  }, [toneCssVar, interactiveCssVar, tokensJson, refreshKey])
-
-  const showAAWarning = aaStatus ? !aaStatus.passesAA : false
-
-  return (
-    <td>
-      <div
-        className="palette-box"
-        style={{
-          backgroundColor: `var(${toneCssVar})`,
-          cursor: 'pointer',
-          position: 'relative',
-        }}
-        onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {showAAWarning ? (
-          <div
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              fontSize: '14px',
-              fontWeight: 'bold',
-              color: `var(${interactiveCssVar})`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            ✕
-          </div>
-        ) : (
-          <div
-            className="palette-dot"
-            style={{
-              backgroundColor: `var(${interactiveCssVar})`,
-            }}
-          />
-        )}
-
-        {showAAWarning && isHovered && (
-          <div
-            data-recursica-layer="1"
-            style={{
-              position: 'absolute',
-              top: '100%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              marginTop: '4px',
-              padding: '8px 12px',
-              backgroundColor: `var(${genericLayerProperty(1, 'surface')})`,
-              border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-              borderRadius: '6px',
-              boxShadow: layer1Elevation || '0 2px 8px rgba(0,0,0,0.15)',
-              zIndex: 1000,
-              minWidth: '200px',
-              fontSize: '12px',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-          >
-            <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
-            <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
-              Interactive color contrast ratio {aaStatus?.currentRatio.toFixed(2)}:1 {'<'} 4.5:1
-            </div>
-          </div>
-        )}
-      </div>
-    </td>
-  )
-}
-
-// Component for core interactive swatch with AA compliance checking
-function CoreInteractiveSwatch({
-  toneCssVar,
-  onToneCssVar,
-  fallbackToneCssVar,
-  pickerCssVar,
-}: {
-  toneCssVar: string
-  onToneCssVar: string
-  fallbackToneCssVar?: string
-  pickerCssVar: string
-}) {
-  const { tokens: tokensJson } = useVars()
-  const { mode } = useThemeMode()
-  const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
-  const [isHovered, setIsHovered] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const AA = 4.5
-
-  // Listen for CSS var changes to trigger re-render
-  useEffect(() => {
-    const handleVarsChanged = () => {
-      setRefreshKey((k) => k + 1)
-    }
-
-    window.addEventListener('paletteVarsChanged', handleVarsChanged)
-    return () => {
-      window.removeEventListener('paletteVarsChanged', handleVarsChanged)
-    }
-  }, [])
-
-  // Check AA compliance (without opacity for core colors - they're fully opaque)
-  const aaStatus = useMemo(() => {
-    if (!tokensJson) return null
-
-    const toneValue =
-      readCssVar(toneCssVar) || (fallbackToneCssVar ? readCssVar(fallbackToneCssVar) : null)
-    const onToneValue = readCssVar(onToneCssVar)
-
-    if (!toneValue || !onToneValue) return null
-
-    const tokenIndex = buildTokenIndex(tokensJson)
-    const toneHex =
-      resolveCssVarToHex(toneValue, tokenIndex) ||
-      (fallbackToneCssVar
-        ? resolveCssVarToHex(readCssVar(fallbackToneCssVar) || '', tokenIndex)
-        : null)
-    const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
-
-    if (!toneHex || !onToneHex) return null
-
-    // Core colors are fully opaque, so no opacity blending needed
-    const currentRatio = contrastRatio(toneHex, onToneHex)
-    const passesAA = currentRatio >= AA
-
-    // Check if black and white pass AA
-    const black = '#000000'
-    const white = '#ffffff'
-    const blackContrast = contrastRatio(toneHex, black)
-    const whiteContrast = contrastRatio(toneHex, white)
-    const blackPasses = blackContrast >= AA
-    const whitePasses = whiteContrast >= AA
-
-    return {
-      passesAA,
-      blackPasses,
-      whitePasses,
-      currentRatio,
-      toneHex,
-      onToneHex,
-    }
-  }, [toneCssVar, fallbackToneCssVar, onToneCssVar, tokensJson, refreshKey])
-
-  const showAAWarning = aaStatus
-    ? !aaStatus.passesAA && !aaStatus.blackPasses && !aaStatus.whitePasses
-    : false
-
-  return (
-    <td
-      className="swatch-box"
-      style={{
-        position: 'relative',
-        backgroundColor: `var(${toneCssVar}${fallbackToneCssVar ? `, var(${fallbackToneCssVar})` : ''})`,
-        cursor: 'pointer',
-      }}
-      onClick={(e) => (window as any).openPicker?.(e.currentTarget, pickerCssVar)}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {showAAWarning ? (
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontSize: '14px',
-            fontWeight: 'bold',
-            color: `var(${onToneCssVar})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          ✕
-        </div>
-      ) : (
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: '12px',
-            height: '12px',
-            borderRadius: '50%',
-            backgroundColor: `var(${onToneCssVar})`,
-            // No border as requested
-          }}
-        />
-      )}
-
-      {showAAWarning && isHovered && (
-        <div
-          data-recursica-layer="1"
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            marginTop: '4px',
-            padding: '8px 12px',
-            backgroundColor: `var(${genericLayerProperty(1, 'surface')})`,
-            border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-            borderRadius: '6px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            zIndex: 1000,
-            minWidth: '200px',
-            fontSize: '12px',
-            whiteSpace: 'nowrap',
-          }}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>AA Compliance Issue</div>
-          <div style={{ marginBottom: '8px', color: `var(${genericLayerText(1, 'color')})` }}>
-            Both black and white don't pass contrast (≥4.5:1)
-          </div>
-          <div
-            style={{
-              marginBottom: '8px',
-              fontSize: '11px',
-              color: `var(${genericLayerText(1, 'color')})`,
-              opacity: 0.8,
-            }}
-          >
-            Current: {aaStatus?.currentRatio.toFixed(2)}:1
-          </div>
-        </div>
-      )}
-    </td>
-  )
-}
 
 export default function PalettesPage() {
   const {
@@ -503,7 +36,6 @@ export default function PalettesPage() {
     setTheme,
   } = useVars()
   const { mode } = useThemeMode()
-  const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
 
   // Migrate legacy palette data: move brand.[mode].palettes → brand.modes.[mode].palettes
   // This handles palettes that were incorrectly saved at the wrong path before the fix
@@ -752,31 +284,6 @@ export default function PalettesPage() {
       ]
       const tokensRoot: any = (tokensJson as any)?.tokens || {}
       const colorsRoot: any = tokensRoot?.colors || {}
-
-      // Determine the correct token reference format based on family type
-      let tokenRef: string = `{tokens.color.${family}.${headerLevels[0]}}` // Default fallback
-
-      if (family.startsWith('scale-')) {
-        // Direct scale reference: use colors format
-        tokenRef = `{tokens.colors.${family}.${headerLevels[0]}}`
-      } else {
-        // Check if it's an alias that maps to a scale
-        let isScaleAlias = false
-        for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-          if (!scaleKey.startsWith('scale-')) continue
-          const scaleObj = scale as any
-          if (scaleObj?.alias === family) {
-            // Use the scale key for the reference
-            tokenRef = `{tokens.colors.${scaleKey}.${headerLevels[0]}}`
-            isScaleAlias = true
-            break
-          }
-        }
-        if (!isScaleAlias) {
-          // Fallback to old color format
-          tokenRef = `{tokens.color.${family}.${headerLevels[0]}}`
-        }
-      }
 
       // Initialize for BOTH modes — dark mode needs reversed level mapping
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
@@ -1055,7 +562,7 @@ export default function PalettesPage() {
     }
   }, [])
 
-  const getPaletteAliasName = (pk: string, defaultLevel?: number | string) => {
+  const getPaletteAliasName = (pk: string) => {
     return pk === 'neutral'
       ? 'Neutral'
       : pk.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
@@ -1131,7 +638,7 @@ export default function PalettesPage() {
           }}
         >
           {palettes.map((p, index) => {
-            const displayTitle = getPaletteAliasName(p.key, p.defaultLevel)
+            const displayTitle = getPaletteAliasName(p.key)
             return (
               <PaletteGrid
                 key={p.key}
@@ -1215,14 +722,14 @@ export default function PalettesPage() {
         const deletedPaletteIndex = palettes.findIndex((p) => p.key === deleteConfirmPalette)
         const deletedPaletteObj = palettes[deletedPaletteIndex]
         const deletedPaletteName = deletedPaletteObj
-          ? getPaletteAliasName(deletedPaletteObj.key, deletedPaletteObj.defaultLevel)
+          ? getPaletteAliasName(deletedPaletteObj.key)
           : getPaletteAliasName(deleteConfirmPalette)
 
         // Show remaining palettes as fallback options
         const fallbackOptions = palettes
           .filter((p) => p.key !== deleteConfirmPalette)
-          .map((p, i) => {
-            const labelName = getPaletteAliasName(p.key, p.defaultLevel)
+          .map((p) => {
+            const labelName = getPaletteAliasName(p.key)
             const toneVar = palette(
               mode.toLowerCase(),
               p.key,

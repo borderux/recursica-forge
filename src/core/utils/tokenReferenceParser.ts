@@ -21,8 +21,6 @@ import {
   brandTypography,
   brandDimensions,
   layerProperty,
-  layerText,
-  layerInteractive,
   layerElement,
   paletteCore,
   palette as paletteVar,
@@ -208,12 +206,10 @@ export function resolveTokenReferenceToCssVar(
     // Determine if there's a mode number after "ui-kit"
     // If second part is a number (0 or 3), skip it; otherwise keep all parts after "ui-kit"
     let uikitPath: string
-    let hasModeNumber = false
     if (parts.length >= 2 && /^[03]$/.test(parts[1])) {
       // Has mode number: {ui-kit.0.globals.form.*}
       // Skip "ui-kit" and mode number, use the rest
       uikitPath = parts.slice(2).join('.')
-      hasModeNumber = true
     } else {
       // No mode number: {ui-kit.components.chip.*}
       // Skip only "ui-kit", keep the rest (including "components")

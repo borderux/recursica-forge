@@ -1,6 +1,5 @@
 import React from 'react'
 import { Button } from '../../components/adapters/Button'
-import { Switch } from '../../components/adapters/Switch'
 import { SwitchGroup } from '../../components/adapters/SwitchGroup'
 import { SwitchItem } from '../../components/adapters/SwitchItem'
 import { Avatar } from '../../components/adapters/Avatar'
@@ -42,10 +41,7 @@ import { TableThead } from '../../components/adapters/TableThead'
 import { TableTbody } from '../../components/adapters/TableTbody'
 import { TableTfoot } from '../../components/adapters/TableTfoot'
 import { TableTr } from '../../components/adapters/TableTr'
-import { getComponentCssVar, getComponentTextCssVar } from '../../components/utils/cssVarNames'
 import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
-import { readCssVar } from '../../core/css/readCssVar'
-import type { ComponentLayer } from '../../components/registry/types'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 
 type LayerOption = 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
@@ -72,8 +68,6 @@ export function sortLayers(layers: LayerOption[]): LayerOption[] {
 }
 
 export function getComponentSections(mode: 'light' | 'dark'): Section[] {
-  // Define SwitchExamples inside getComponentSections to have access to mode
-
   function SwitchItemExamples({ layer }: { layer: string }) {
     const [checked1, setChecked1] = React.useState(true)
     const [checked2, setChecked2] = React.useState(false)
@@ -112,234 +106,6 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           <SwitchItem value="goblin-mode" label="Enable goblin mode" layer={layer as any} />
           <SwitchItem value="bite-ankles" label="Bite ankles" layer={layer as any} />
         </SwitchGroup>
-      </div>
-    )
-  }
-
-  function SwitchExamples({ layer }: { layer: string }) {
-    const [checked1, setChecked1] = React.useState(true)
-    const [checked2, setChecked2] = React.useState(false)
-    const [checked3, setChecked3] = React.useState(false)
-
-    // Get the label-switch-gap CSS var - it's at the component level, not under size/variant
-    // Use getComponentCssVar with any category since it will detect component-level properties
-    const labelSwitchGapVar = React.useMemo(() => {
-      return getComponentCssVar('Switch', 'size', 'label-switch-gap', undefined)
-    }, [])
-
-    // Get label text styling CSS variables using getComponentTextCssVar (for text style toolbar)
-    const labelTextFontFamilyVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'font-family'),
-      [],
-    )
-    const labelTextFontSizeVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'font-size'),
-      [],
-    )
-    const labelTextFontWeightVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'font-weight'),
-      [],
-    )
-    const labelTextLetterSpacingVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'letter-spacing'),
-      [],
-    )
-    const labelTextLineHeightVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'line-height'),
-      [],
-    )
-    const labelTextTextDecorationVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'text-decoration'),
-      [],
-    )
-    const labelTextTextTransformVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'text-transform'),
-      [],
-    )
-    const labelTextFontStyleVar = React.useMemo(
-      () => getComponentTextCssVar('Switch', 'label-text', 'font-style'),
-      [],
-    )
-
-    // State to force re-render when text CSS variables change
-    const [textVarsUpdate, setTextVarsUpdate] = React.useState(0)
-
-    // Listen for CSS variable updates from the toolbar
-    React.useEffect(() => {
-      const textCssVars = [
-        labelTextFontFamilyVar,
-        labelTextFontSizeVar,
-        labelTextFontWeightVar,
-        labelTextLetterSpacingVar,
-        labelTextLineHeightVar,
-        labelTextTextDecorationVar,
-        labelTextTextTransformVar,
-        labelTextFontStyleVar,
-      ]
-
-      const handleCssVarUpdate = (e: Event) => {
-        const detail = (e as CustomEvent).detail
-        const updatedVars = detail?.cssVars || []
-        // Update if any text CSS var was updated, or if no specific vars were mentioned (global update)
-        const shouldUpdate =
-          updatedVars.length === 0 ||
-          updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
-        if (shouldUpdate) {
-          // Force re-render by updating state
-          setTextVarsUpdate((prev) => prev + 1)
-        }
-      }
-
-      window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-      // Also watch for direct style changes using MutationObserver
-      const observer = new MutationObserver(() => {
-        // Force re-render for text vars
-        setTextVarsUpdate((prev) => prev + 1)
-      })
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['style'],
-      })
-
-      return () => {
-        window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-        observer.disconnect()
-      }
-    }, [
-      labelTextFontFamilyVar,
-      labelTextFontSizeVar,
-      labelTextFontWeightVar,
-      labelTextLetterSpacingVar,
-      labelTextLineHeightVar,
-      labelTextTextDecorationVar,
-      labelTextTextTransformVar,
-      labelTextFontStyleVar,
-    ])
-
-    // Build layer text color CSS variables
-    const layerTextColorVars = React.useMemo(() => {
-      const layerNum = layer.replace('layer-', '')
-
-      return {
-        textColor: genericLayerText(layerNum, 'color'),
-        highEmphasis: genericLayerText(layerNum, 'high-emphasis'),
-        lowEmphasis: genericLayerText(layerNum, 'low-emphasis'),
-      }
-    }, [layer, mode])
-
-    return (
-      <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-        <label
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: `var(${labelSwitchGapVar}, 8px)`,
-          }}
-        >
-          <Switch checked={checked1} onChange={setChecked1} layer={layer as ComponentLayer} />
-          <span
-            style={
-              {
-                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-                letterSpacing: labelTextLetterSpacingVar
-                  ? `var(${labelTextLetterSpacingVar})`
-                  : undefined,
-                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-                textDecoration: labelTextTextDecorationVar
-                  ? readCssVar(labelTextTextDecorationVar) || 'none'
-                  : 'none',
-                textTransform: labelTextTextTransformVar
-                  ? readCssVar(labelTextTextTransformVar) || 'none'
-                  : 'none',
-                fontStyle: labelTextFontStyleVar
-                  ? readCssVar(labelTextFontStyleVar) || 'normal'
-                  : 'normal',
-                color: `var(${layerTextColorVars.textColor})`,
-                opacity: `var(${layerTextColorVars.highEmphasis})`,
-              } as React.CSSProperties
-            }
-          >
-            On
-          </span>
-        </label>
-        <label
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: `var(${labelSwitchGapVar}, 8px)`,
-          }}
-        >
-          <Switch checked={checked2} onChange={setChecked2} layer={layer as ComponentLayer} />
-          <span
-            style={
-              {
-                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-                letterSpacing: labelTextLetterSpacingVar
-                  ? `var(${labelTextLetterSpacingVar})`
-                  : undefined,
-                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-                textDecoration: labelTextTextDecorationVar
-                  ? readCssVar(labelTextTextDecorationVar) || 'none'
-                  : 'none',
-                textTransform: labelTextTextTransformVar
-                  ? readCssVar(labelTextTextTransformVar) || 'none'
-                  : 'none',
-                fontStyle: labelTextFontStyleVar
-                  ? readCssVar(labelTextFontStyleVar) || 'normal'
-                  : 'normal',
-                color: `var(${layerTextColorVars.textColor})`,
-                opacity: `var(${layerTextColorVars.highEmphasis})`,
-              } as React.CSSProperties
-            }
-          >
-            Off
-          </span>
-        </label>
-        <label
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: `var(${labelSwitchGapVar}, 8px)`,
-          }}
-        >
-          <Switch
-            checked={checked3}
-            onChange={setChecked3}
-            disabled
-            layer={layer as ComponentLayer}
-          />
-          <span
-            style={
-              {
-                fontFamily: labelTextFontFamilyVar ? `var(${labelTextFontFamilyVar})` : undefined,
-                fontSize: labelTextFontSizeVar ? `var(${labelTextFontSizeVar})` : undefined,
-                fontWeight: labelTextFontWeightVar ? `var(${labelTextFontWeightVar})` : undefined,
-                letterSpacing: labelTextLetterSpacingVar
-                  ? `var(${labelTextLetterSpacingVar})`
-                  : undefined,
-                lineHeight: labelTextLineHeightVar ? `var(${labelTextLineHeightVar})` : undefined,
-                textDecoration: labelTextTextDecorationVar
-                  ? readCssVar(labelTextTextDecorationVar) || 'none'
-                  : 'none',
-                textTransform: labelTextTextTransformVar
-                  ? readCssVar(labelTextTextTransformVar) || 'none'
-                  : 'none',
-                fontStyle: labelTextFontStyleVar
-                  ? readCssVar(labelTextFontStyleVar) || 'normal'
-                  : 'normal',
-                color: `var(${layerTextColorVars.textColor})`,
-                opacity: `var(${layerTextColorVars.lowEmphasis})`,
-              } as React.CSSProperties
-            }
-          >
-            Disabled
-          </span>
-        </label>
       </div>
     )
   }
@@ -1865,8 +1631,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     {
       name: 'Stepper',
       url: `${base}/stepper`,
-      render: (selectedLayers: Set<LayerOption>) => {
-        const layer = Array.from(selectedLayers)[0] || 'layer-0'
+      render: () => {
         return (
           <div
             style={{

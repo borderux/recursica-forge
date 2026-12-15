@@ -28,4 +28,4 @@ export default React.forwardRef<any, TabsPanelProps>(function TabsPanel(
 // Compile-time only — fails the build the moment TabsPanelProps declares a prop with no real,
 // type-compatible home on the real Tabs.Panel.
 type _Wiring = AssertWired<TabsPanelProps, typeof MantineTabs.Panel>
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

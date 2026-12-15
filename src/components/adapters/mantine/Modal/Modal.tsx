@@ -188,4 +188,4 @@ type _Wiring = AssertWired<
   | 'showCloseButton',
   { isOpen: 'opened' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

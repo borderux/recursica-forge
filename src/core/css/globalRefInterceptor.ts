@@ -343,8 +343,6 @@ export function checkForGlobalRef(cssVarName: string, newValue: string, immediat
   }, DEBOUNCE_MS)
 }
 
-let activeConflict: GlobalRefConflict | null = null
-
 export function initGlobalRefInterceptor(
   showModal: (
     conflict: GlobalRefConflict,
@@ -357,9 +355,6 @@ export function initGlobalRefInterceptor(
 
   window.addEventListener('globalRefConflict', (e: Event) => {
     const detail = (e as CustomEvent<GlobalRefConflict>).detail
-
-    // IMPORTANT: Always set the active conflict so the modal can resolve it later!
-    activeConflict = detail
 
     if (detail.isDetached) {
       // It's already detached, so clicking the icon means we want to reattach.

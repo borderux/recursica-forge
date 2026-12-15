@@ -5,16 +5,12 @@
  */
 
 import { Breadcrumbs as MantineBreadcrumbs } from '@mantine/core'
-import type {
-  BreadcrumbProps as AdapterBreadcrumbProps,
-  BreadcrumbItem,
-} from '../dispatch/Breadcrumb'
+import type { BreadcrumbProps as AdapterBreadcrumbProps } from '../dispatch/Breadcrumb'
 import { getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { Link } from '../dispatch/Link'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import './Breadcrumb.css'
 
 export default function Breadcrumb({
@@ -27,8 +23,6 @@ export default function Breadcrumb({
   mantine,
   ...props
 }: AdapterBreadcrumbProps) {
-  const { mode } = useThemeMode()
-
   const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
   const itemGapVar = getComponentLevelCssVar('Breadcrumb', 'item-gap')
 

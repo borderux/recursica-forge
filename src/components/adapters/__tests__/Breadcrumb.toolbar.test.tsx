@@ -325,7 +325,6 @@ describe.skip('Breadcrumb Toolbar Props Integration', () => {
       // Component should use layer-1 CSS variables
       await waitFor(
         () => {
-          const layer1ColorVar = getComponentLevelCssVar('Breadcrumb', 'colors.layer-1.interactive')
           const styles = window.getComputedStyle(breadcrumb!)
           // Component should reference layer-1 variables
           expect(styles).toBeTruthy()
@@ -342,15 +341,6 @@ describe.skip('Breadcrumb Toolbar Props Integration', () => {
       )
       const breadcrumb = await waitForBreadcrumb(container)
       expect(breadcrumb).toBeInTheDocument()
-
-      const interactiveColorVar = getComponentLevelCssVar(
-        'Breadcrumb',
-        'colors.layer-0.interactive',
-      )
-      const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
-      const iconLabelGapVar = getComponentLevelCssVar('Breadcrumb', 'icon-label-gap')
-      const itemGapVar = getComponentLevelCssVar('Breadcrumb', 'item-gap')
-      const iconSizeVar = getComponentLevelCssVar('Breadcrumb', 'icon-size')
 
       // Verify all CSS variables are accessible
       const styles = window.getComputedStyle(breadcrumb!)

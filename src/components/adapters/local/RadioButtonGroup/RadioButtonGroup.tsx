@@ -23,8 +23,6 @@ export default function RadioButtonGroup({
   layer = 'layer-0',
   labelAlign = 'left',
   labelSize,
-  itemGap,
-  padding,
   orientation,
   groupId,
   labelId,
@@ -32,7 +30,6 @@ export default function RadioButtonGroup({
   errorId,
   className,
   style,
-  ...props
 }: AdapterRadioButtonGroupProps & {
   groupId?: string
   labelId?: string

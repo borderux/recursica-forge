@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { readCssVar, readCssVarResolved, readCssVarNumber } from '../../core/css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { readCssVar, readCssVarNumber } from '../../core/css/readCssVar'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import brandDefault from '../../../recursica_brand.json'
-import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
 import { Tooltip } from '../../components/adapters/Tooltip'
 import {
@@ -22,32 +21,15 @@ import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { SuggestTonesModal } from '../compliance/SuggestTonesModal'
 import { applySuggestTone } from '../../core/compliance/applySuggestTone'
 
-// Helper to get border color for swatches based on color type
-function getSwatchBorderColor(colorName: string, modeLower: string): string {
-  if (colorName === 'high-contrast') {
-    return `var(${paletteCore(modeLower, 'high-contrast')})`
-  }
-  if (colorName === 'low-contrast') {
-    return `var(${layerProperty(modeLower, 1, 'border-color')})`
-  }
-  return `var(${layerProperty(modeLower, 1, 'border-color')})`
-}
-
 // Component for High/Low emphasis cells
 function EmphasisCell({
   toneCssVar,
   onToneCssVar,
   emphasisCssVar,
-  pickerCssVar,
-  colorName,
-  modeLower,
 }: {
   toneCssVar: string
   onToneCssVar: string
   emphasisCssVar: string
-  pickerCssVar: string
-  colorName: string
-  modeLower: string
 }) {
   const { tokens: tokensJson } = useVars()
   const { mode } = useThemeMode()
@@ -235,18 +217,11 @@ function EmphasisCell({
 function InteractiveCell({
   toneCssVar,
   interactiveCssVar,
-  pickerCssVar,
-  colorName,
-  modeLower,
 }: {
   toneCssVar: string
   interactiveCssVar: string
-  pickerCssVar: string
-  colorName: string
-  modeLower: string
 }) {
   const { tokens: tokensJson } = useVars()
-  const { mode: themeMode } = useThemeMode()
   const [refreshKey, setRefreshKey] = useState(0)
   const cellRef = useRef<HTMLDivElement>(null)
   const AA = 4.5
@@ -687,17 +662,11 @@ export default function BaseColorsGrid() {
                         <InteractiveCell
                           toneCssVar={paletteCore(modeLower, color, 'tone')}
                           interactiveCssVar={paletteCore(modeLower, color, 'on-tone')}
-                          pickerCssVar={paletteCore(modeLower, color, 'tone')}
-                          colorName={color}
-                          modeLower={modeLower}
                         />
                       ) : (
                         <InteractiveCell
                           toneCssVar={paletteCore(modeLower, color, 'tone')}
                           interactiveCssVar={paletteCore(modeLower, color, 'interactive')}
-                          pickerCssVar={paletteCore(modeLower, color, 'tone')}
-                          colorName={color}
-                          modeLower={modeLower}
                         />
                       )}
                     </div>
@@ -713,10 +682,6 @@ export default function BaseColorsGrid() {
                   color === 'interactive'
                     ? paletteCore(modeLower, 'interactive', 'on-tone')
                     : paletteCore(modeLower, color, 'on-tone')
-                const pickerCssVar =
-                  color === 'interactive'
-                    ? paletteCore(modeLower, 'interactive', 'tone')
-                    : paletteCore(modeLower, color, 'tone')
 
                 return (
                   <div key={`${row.key}-${color}`}>
@@ -724,9 +689,6 @@ export default function BaseColorsGrid() {
                       toneCssVar={toneCssVar}
                       onToneCssVar={onToneCssVar}
                       emphasisCssVar={row.emphasisVar!}
-                      pickerCssVar={pickerCssVar}
-                      colorName={color}
-                      modeLower={modeLower}
                     />
                   </div>
                 )

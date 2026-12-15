@@ -6,14 +6,12 @@
  */
 
 import { Link } from '../../components/adapters/Link'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerText } from '../../core/css/cssVarBuilder'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import packageJson from '../../../package.json'
 import { getMantineAdapter } from '../../components/registry/activeAdapter'
 
 export function SidebarFooter() {
-  const { mode } = useThemeMode()
   const layer0TextColor = genericLayerText(0, 'color')
   const layer0TextLow = genericLayerText(0, 'low-emphasis')
 

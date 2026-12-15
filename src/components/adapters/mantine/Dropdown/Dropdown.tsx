@@ -150,4 +150,4 @@ type _Wiring = AssertWired<
     maxHeight: 'maxDropdownHeight'
   }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

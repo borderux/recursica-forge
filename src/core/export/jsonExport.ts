@@ -7,13 +7,9 @@
 
 import { collapseLayers } from '../uikit/expandLayers'
 import { readCssVar } from '../css/readCssVar'
-import { resolveCssVarToHex } from '../compliance/layerColorStepping'
-import { buildTokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
-import { cssVarToRef, TOKEN_PREFIX, unwrapVar, BRAND_PREFIX } from '../css/cssVarBuilder'
+import { TOKEN_PREFIX } from '../css/cssVarBuilder'
 import tokensJson from '../../../recursica_tokens.json'
-import brandJson from '../../../recursica_brand.json'
-import uikitJson from '../../../recursica_ui-kit.json'
 import packageJson from '../../../package.json'
 import { getVarsStore } from '../store/varsStore'
 import {
@@ -54,7 +50,6 @@ function getAllCssVars(): Record<string, string> {
   }
 
   // Also check computed styles for any we might have missed
-  const computed = getComputedStyle(root)
   const allComputed = Array.from(document.styleSheets)
     .flatMap((sheet) => {
       try {
@@ -85,117 +80,11 @@ function getAllCssVars(): Record<string, string> {
 }
 
 /**
- * Converts a CSS variable reference to a token reference string.
- * With underscore-delimited names, splitting on '_' gives correct path segments directly.
- */
-function cssVarToTokenRef(cssVar: string): string | null {
-  const varName = unwrapVar(cssVar)
-  if (!varName || !varName.startsWith(TOKEN_PREFIX)) return null
-
-  // Remove prefix and split on '_' to get path segments (compound keys like 'scale-02' stay intact)
-  const rest = varName.substring(TOKEN_PREFIX.length)
-  const parts = rest.split('_')
-  return `{tokens.${parts.join('.')}}`
-}
-
-/**
- * Converts a CSS variable reference to a brand reference string.
- * With underscore-delimited names, splitting on '_' gives correct path segments directly.
- */
-function cssVarToBrandRef(cssVar: string): string | null {
-  const varName = unwrapVar(cssVar)
-  if (!varName || !varName.startsWith(BRAND_PREFIX)) return null
-
-  // Remove prefix and split on '_' to get path segments (compound keys like 'palette-1', 'on-tone' stay intact)
-  const rest = varName.substring(BRAND_PREFIX.length)
-  const parts = rest.split('_')
-  return `{brand.${parts.join('.')}}`
-}
-
-/**
- * Converts a CSS value to JSON value format
- */
-function cssValueToJsonValue(
-  cssValue: string,
-  type: string,
-  tokenIndex: ReturnType<typeof buildTokenIndex>,
-): any {
-  if (!cssValue) return undefined
-
-  // Check if it's a token reference
-  const tokenRef = cssVarToTokenRef(cssValue)
-  if (tokenRef) return tokenRef
-
-  // Check if it's a brand reference
-  const brandRef = cssVarToBrandRef(cssValue)
-  if (brandRef) return brandRef
-
-  // Handle different types
-  switch (type) {
-    case 'color': {
-      // Try to resolve to hex
-      const hex = resolveCssVarToHex(cssValue, tokenIndex as any)
-      if (hex) return hex
-      // If it's already a hex, return it
-      if (/^#?[0-9a-f]{6}$/i.test(cssValue.trim())) {
-        const h = cssValue.trim().toLowerCase()
-        return h.startsWith('#') ? h : `#${h}`
-      }
-      return cssValue
-    }
-
-    case 'dimension': {
-      // Extract value and unit from CSS value like "16px"
-      const match = cssValue.match(/^(-?\d+(?:\.\d+)?)(px|rem|em|%)?$/)
-      if (match) {
-        const value = parseFloat(match[1])
-        const unit = match[2] || 'px'
-        return { value, unit }
-      }
-      return cssValue
-    }
-
-    case 'number': {
-      // Handle opacity values that might be normalized (0-1) or percentage (0-100)
-      const num = parseFloat(cssValue)
-      if (Number.isFinite(num)) {
-        // If it's a normalized opacity value (0-1), keep it as-is for tokens
-        // But for brand.json exports, we might need percentage format
-        return num
-      }
-      return cssValue
-    }
-
-    default:
-      return cssValue
-  }
-}
-
-/**
- * Sets a nested value in an object using a path string
- */
-function setNestedValue(obj: any, path: string, value: any): void {
-  const parts = path.split('.')
-  let current = obj
-
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i]
-    if (!current[part]) {
-      current[part] = {}
-    }
-    current = current[part]
-  }
-
-  current[parts[parts.length - 1]] = value
-}
-
-/**
  * Exports tokens.json from current CSS variables ONLY
  * Only includes tokens that exist in the store AND have corresponding CSS variables
  */
 export function exportTokensJson(): object {
   const vars = getAllCssVars()
-  const tokenIndex = buildTokenIndex(tokensJson as JsonLike)
   const store = getVarsStore()
 
   const storeState = store.getState()
@@ -1251,47 +1140,6 @@ export function exportBrandJson(): object {
 }
 
 /**
- * Extracts numeric value from CSS value, handling var() references and calc()
- */
-function extractNumericValue(cssValue: string, tokenIndex: any): number | null {
-  // If it's a direct pixel value like "10px", extract the number
-  const pxMatch = cssValue.match(/(\d+(?:\.\d+)?)\s*px/)
-  if (pxMatch) {
-    return Number(pxMatch[1])
-  }
-
-  // If it's a calc() with var(), try to resolve the var
-  const calcVarMatch = cssValue.match(/calc\s*\(\s*(-?\d+)\s*\*\s*var\(([^)]+)\)\s*\)/)
-  if (calcVarMatch) {
-    const multiplier = Number(calcVarMatch[1])
-    const varName = calcVarMatch[2]
-    // Try to read the CSS variable value
-    const varValue = readCssVar(varName)
-    if (varValue) {
-      const pxMatch2 = varValue.match(/(\d+(?:\.\d+)?)\s*px/)
-      if (pxMatch2) {
-        return Number(pxMatch2[1]) * multiplier
-      }
-    }
-  }
-
-  // If it's a var() reference, try to resolve it
-  const varMatch = cssValue.match(/var\(([^)]+)\)/)
-  if (varMatch) {
-    const varName = varMatch[1]
-    const varValue = readCssVar(varName)
-    if (varValue) {
-      const pxMatch2 = varValue.match(/(\d+(?:\.\d+)?)\s*px/)
-      if (pxMatch2) {
-        return Number(pxMatch2[1])
-      }
-    }
-  }
-
-  return null
-}
-
-/**
  * Exports uikit.json from store state
  * Reads from the VarsStore to ensure all data is exported correctly
  * Similar to tokens and brand export - reads directly from store state
@@ -1809,7 +1657,6 @@ export function exportCssStylesheet(
   // Group vars by theme and layer for scoped export
   const brandGrouped = groupVarsByThemeAndLayer(brandVars)
   const uikitGrouped = groupVarsByThemeAndLayer(uikitVars)
-  const tokensGrouped = groupVarsByThemeAndLayer(tokensVars)
 
   // Collect all scoped variable names to avoid duplicating them in :root
   const scopedVarNames = new Set<string>()

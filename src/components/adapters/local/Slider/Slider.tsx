@@ -10,12 +10,10 @@ import type { SliderProps as AdapterSliderProps } from '../dispatch/Slider'
 import {
   getComponentLevelCssVar,
   buildComponentCssVarPath,
-  getFormCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
-import { getTypographyCssVar, extractTypographyStyleName } from '../../../utils/typographyUtils'
 import {
   getElevationBoxShadow,
   parseElevationValue,
@@ -154,7 +152,6 @@ export default function Slider({
   const inputHeightVar = getComponentLevelCssVar('Slider', 'input-height')
   const inputPaddingVerticalVar = getComponentLevelCssVar('Slider', 'input-padding-vertical')
   const inputPaddingLeftVar = getComponentLevelCssVar('Slider', 'input-padding-left')
-  const inputPaddingRightVar = getComponentLevelCssVar('Slider', 'input-padding-right')
   const stepIndicatorBorderRadiusVar = getComponentLevelCssVar(
     'Slider',
     'step-indicator-border-radius',
@@ -281,7 +278,7 @@ export default function Slider({
     } else {
       displayValue = singleValue
     }
-  } catch (error) {
+  } catch {
     displayValue = singleValue
   }
   const displayValueStr =
@@ -357,7 +354,7 @@ export default function Slider({
   const layerTextEmphasisVar = genericLayerText(layerNum, 'high-emphasis')
 
   // State to force re-render when text CSS variables change
-  const [textVarsUpdate, setTextVarsUpdate] = useState(0)
+  const [, setTextVarsUpdate] = useState(0)
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {

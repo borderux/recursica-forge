@@ -108,4 +108,4 @@ type _Wiring = AssertWired<
   | 'onEditIconClick',
   { size: 'labelSize'; align: 'labelAlignment' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

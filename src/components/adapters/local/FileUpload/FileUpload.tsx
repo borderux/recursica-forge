@@ -39,13 +39,11 @@ export default function FileUpload({
   errorId,
   className,
   style,
-  mantine,
-  ...restProps
+  optional,
+  labelAlign,
+  labelSize,
 }: AdapterFileUploadProps & { labelId?: string; helpId?: string; errorId?: string }) {
   const { mode } = useThemeMode()
-
-  // Extract props that shouldn't be passed to DOM elements
-  const { optional, labelAlign, labelSize, disableTopBottomMargin, ...domProps } = restProps
 
   const generatedId = useId()
 
@@ -145,7 +143,6 @@ export default function FileUpload({
 
   // Get icons
   const UploadIcon = useMemo(() => iconNameToReactComponent('upload'), [])
-  const XIcon = useMemo(() => iconNameToReactComponent('x'), [])
   const HelpIcon = useMemo(() => iconNameToReactComponent('info'), [])
   const ErrorIcon = useMemo(() => iconNameToReactComponent('warning'), [])
 

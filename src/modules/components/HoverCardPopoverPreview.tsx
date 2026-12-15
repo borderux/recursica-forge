@@ -9,13 +9,12 @@ import { useState, useEffect } from 'react'
 import { HoverCard } from '../../components/adapters/HoverCard'
 import { Popover } from '../../components/adapters/Popover'
 import { Button } from '../../components/adapters/Button'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../components/utils/cssVarNames'
-import { getElevationBoxShadow, parseElevationValue } from '../../components/utils/brandCssVars'
+import { parseElevationValue } from '../../components/utils/brandCssVars'
 import { readCssVar } from '../../core/css/readCssVar'
 import type { ComponentLayer } from '../../components/registry/types'
 import { genericLayerText, genericElevation } from '../../core/css/cssVarBuilder'
@@ -27,11 +26,9 @@ interface HoverCardPopoverPreviewProps {
 }
 
 export default function HoverCardPopoverPreview({
-  selectedVariants,
   selectedLayer,
   componentElevation,
 }: HoverCardPopoverPreviewProps) {
-  const { mode } = useThemeMode()
   const layer = selectedLayer as ComponentLayer
   const [, setUpdateKey] = useState(0)
   const [popoverOpen, setPopoverOpen] = useState(false)
@@ -129,9 +126,6 @@ export default function HoverCardPopoverPreview({
 
   const beakSize = parseInt(readCssVar(beakSizeVar) || '16')
   const borderSize = parseInt(readCssVar(borderSizeVar) || '0')
-
-  // The diagonal of the rotated beak square that protrudes above the card
-  const beakProtrusion = Math.ceil(beakSize / Math.SQRT2 / 2)
 
   // Common styling for static previews
   const cardStyle: React.CSSProperties = {

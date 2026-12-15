@@ -308,7 +308,6 @@ describe('Panel Toolbar Props Integration', () => {
       // Component should use layer-1 CSS variables
       await waitFor(
         () => {
-          const layer1ColorVar = getComponentLevelCssVar('Panel', 'colors.layer-1.background')
           const styles = window.getComputedStyle(panel!)
           // Component should reference layer-1 variables
           expect(styles).toBeTruthy()

@@ -5,7 +5,7 @@
  * Composes Label and AssistiveElement internally.
  */
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { Label } from './Label'

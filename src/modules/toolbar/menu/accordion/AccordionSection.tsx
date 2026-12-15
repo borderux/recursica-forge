@@ -1,6 +1,5 @@
 import { useState, ReactNode } from 'react'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
-import { useThemeMode } from '../../../theme/ThemeModeContext'
 import './AccordionSection.css'
 import { genericLayerProperty } from '../../../../core/css/cssVarBuilder'
 
@@ -25,7 +24,6 @@ export default function AccordionSection({
   className = '',
   selectedValue,
 }: AccordionSectionProps) {
-  const { mode } = useThemeMode()
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen

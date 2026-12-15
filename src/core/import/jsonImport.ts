@@ -136,7 +136,6 @@ export function importJsonFiles(files: { tokens?: object; brand?: object; uikit?
   clearCssVarsForImport(files)
 
   const store = getVarsStore()
-  const fileCount = (files.tokens ? 1 : 0) + (files.brand ? 1 : 0) + (files.uikit ? 1 : 0)
 
   const normalizedTokens = files.tokens
     ? (files.tokens as any)?.tokens

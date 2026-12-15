@@ -12,7 +12,6 @@ import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../util
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type DropdownItem = {

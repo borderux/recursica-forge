@@ -7,11 +7,7 @@
 
 import { Suspense, useState, useEffect, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  getComponentLevelCssVar,
-  getComponentTextCssVar,
-  buildComponentCssVarPath,
-} from '../../../utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { parseElevationValue, getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'

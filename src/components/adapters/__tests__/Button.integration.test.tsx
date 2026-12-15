@@ -6,7 +6,7 @@ import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { useUiKit } from '../../../modules/uikit/UiKitContext'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Button } from '../Button'
-import { itDom, describeDom } from '../../../test-utils/conditionalTests'
+import { itDom } from '../../../test-utils/conditionalTests'
 
 // Helper component to switch kits
 function KitSwitcher({ kit }: { kit: 'mantine' }) {

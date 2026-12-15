@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
 
@@ -10,28 +9,6 @@ type FontLineHeightTokensProps = {
 
 export default function FontLineHeightTokens({ autoScale = false }: FontLineHeightTokensProps) {
   const { tokens: tokensJson, updateToken } = useVars()
-  const flattened = useMemo(() => {
-    const list: Array<{ name: string; value: number }> = []
-    const extractNum = (v: any): number => {
-      if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value'))
-        return Number((v as any).value)
-      return typeof v === 'number' ? v : Number(v)
-    }
-    // Support both plural (line-heights) and singular (line-height) for backwards compatibility
-    const src: any =
-      (tokensJson as any)?.tokens?.font?.['line-heights'] ||
-      (tokensJson as any)?.tokens?.font?.['line-height'] ||
-      {}
-    Object.keys(src)
-      .filter((k) => !k.startsWith('$'))
-      .forEach((k) => {
-        const v = src[k]?.$value
-        const num = extractNum(v)
-        if (Number.isFinite(num)) list.push({ name: `font/line-height/${k}`, value: num })
-      })
-    return list
-  }, [tokensJson])
-
   const toTitle = (s: string) =>
     (s || '')
       .replace(/[-_/]+/g, ' ')
@@ -95,13 +72,12 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
   }
 
   const scaleByST = autoScale
-  const { mode } = useThemeMode()
   const exampleText =
     'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal. As the creature soared through the air with remarkable agility, it noticed a shimmering portal opening beneath the ancient oak tree. Without hesitation, the goblin adjusted its trajectory mid-flight, tumbling gracefully through the mystical gateway into a realm where time flowed backwards and colors sang in harmony. The dwarf, momentarily stunned by this unexpected display of acrobatic prowess, slowly rose from his comfortable position and began to chase after the vanishing figure, determined to understand the secrets of this magical transformation that had unfolded before his very eyes.'
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
-      {order.map((k, index) => {
+      {order.map((k) => {
         const name = `font/line-height/${k}`
         const label = toTitle(k)
         const current = getVal(name)
@@ -110,7 +86,6 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
         const isTall = k === 'tall'
         const disabled = scaleByST && !(isDefault || isShort || isTall)
         const lineHeightVar = tokenFont('line-heights', k)
-        const isLast = index === order.length - 1
 
         return (
           <div

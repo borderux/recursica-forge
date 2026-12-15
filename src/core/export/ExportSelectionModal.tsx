@@ -8,17 +8,9 @@
 import { useState } from 'react'
 
 import { Modal } from '../../components/adapters/Modal'
-import { Button } from '../../components/adapters/Button'
 import { CheckboxItem as Checkbox } from '../../components/adapters/CheckboxItem'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { Dropdown } from '../../components/adapters/Dropdown'
-import {
-  EXPORT_FILENAME_TOKENS,
-  EXPORT_FILENAME_BRAND,
-  EXPORT_FILENAME_UIKIT,
-  EXPORT_FILENAME_CSS_SPECIFIC,
-  EXPORT_FILENAME_CSS_SCOPED,
-} from './EXPORT_FILENAMES'
 import { exportUIKitJson } from './jsonExport'
 
 interface ExportSelectionModalProps {

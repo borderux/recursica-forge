@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Box, Title, Text, Group, Paper, Table, Code } from '@mantine/core'
+import { Box, Title, Text, Group, Paper, Table } from '@mantine/core'
 import { Accordion } from '../../components/adapters/Accordion'
 import type { AccordionItem } from '../../components/adapters/Accordion'
 import { Badge } from '../../components/adapters/Badge'
@@ -83,7 +83,7 @@ export function RandomizerResults() {
     try {
       const stored = sessionStorage.getItem('randomizer_diffs')
       return stored ? JSON.parse(stored) : []
-    } catch (e) {
+    } catch {
       return []
     }
   }, [])

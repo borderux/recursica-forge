@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react'
 import { Autocomplete } from '../../components/adapters/Autocomplete'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface AutocompletePreviewProps {
   selectedVariants: Record<string, string>
@@ -14,7 +12,6 @@ interface AutocompletePreviewProps {
 export default function AutocompletePreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: AutocompletePreviewProps) {
   const { mode } = useThemeMode()
 

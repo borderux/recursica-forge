@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { getTokenLevelForMode, pickOnToneWithOpacity } from './paletteLevels'
 import { readOverrides } from '../theme/tokenOverrides'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
 
-import { readCssVar, readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
+import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import {
   parseTokenReference,
@@ -27,7 +27,6 @@ type PaletteColorSelectorProps = {
 export default function PaletteColorSelector({
   paletteKey,
   mode,
-  primaryLevel,
   headerLevels,
   onFamilyChange,
 }: PaletteColorSelectorProps) {
@@ -366,7 +365,6 @@ export default function PaletteColorSelector({
       const familyToUse = family || selectedFamily
       if (!familyToUse) return
 
-      const rootEl = document.documentElement
       const modeLower = mode.toLowerCase()
 
       // Store verified on-tone values for theme JSON update
@@ -572,7 +570,6 @@ export default function PaletteColorSelector({
     // (Don't rely on selectedFamily which might still be from the previous mode)
     let familyForMode = selectedFamily
     const modeLower = mode.toLowerCase()
-    const modeLabel = mode
     const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
     const modes = root?.modes || root
     const tokensRoot: any = (tokensJson as any)?.tokens || {}
@@ -833,7 +830,6 @@ export default function PaletteColorSelector({
 
   return (
     <FamilyDropdown
-      paletteKey={paletteKey}
       families={families}
       selectedFamily={selectedFamily}
       onSelect={handleFamilySelect}
@@ -866,13 +862,11 @@ async function getNtcName(hex: string): Promise<string | null> {
 
 // FamilyDropdown component
 function FamilyDropdown({
-  paletteKey,
   families,
   selectedFamily,
   onSelect,
   getFamilyInfo,
 }: {
-  paletteKey: string
   families: string[]
   selectedFamily: string
   onSelect: (fam: string) => void
@@ -933,9 +927,6 @@ function FamilyDropdown({
     return titleCase(alias)
   }
 
-  const selectedInfo = getFamilyInfo(selectedFamily)
-  const currentHex = selectedInfo.primaryHex
-
   return (
     <div
       style={{ display: 'flex', alignItems: 'center', gap: 8 }}
@@ -943,7 +934,7 @@ function FamilyDropdown({
     >
       <Dropdown
         items={families.map((fam) => {
-          const { alias, primaryHex } = getFamilyInfo(fam)
+          const { primaryHex } = getFamilyInfo(fam)
           return {
             value: fam,
             label: getFriendlyName(fam),

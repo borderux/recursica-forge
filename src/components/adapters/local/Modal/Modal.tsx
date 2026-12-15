@@ -8,11 +8,7 @@ import { Modal as MantineModal, Box, Group } from '@mantine/core'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { useState, useEffect, useRef } from 'react'
 import type { ModalProps as AdapterModalProps } from '../dispatch/Modal'
-import {
-  getComponentLevelCssVar,
-  getComponentTextCssVar,
-  buildComponentCssVarPath,
-} from '../../../utils/cssVarNames'
+import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar, readRawCssVar } from '../../../../core/css/readCssVar'
@@ -28,7 +24,7 @@ export default function Modal({
   showHeader = true,
   showCloseButton = true,
   showFooter = true,
-  scrollable = false,
+  scrollable,
   padding = true,
   showSecondaryButton = true,
   primaryActionLabel = 'Save',

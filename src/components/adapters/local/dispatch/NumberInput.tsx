@@ -6,15 +6,9 @@
  * Composes Label and AssistiveElement internally.
  */
 
-import { Suspense, useState, useEffect, useMemo } from 'react'
+import { Suspense, useState, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-  getFormCssVar,
-} from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
+import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -87,7 +81,6 @@ export function NumberInput({
   mantine,
 }: NumberInputProps) {
   const Component = useComponent('NumberInput')
-  const { mode } = useThemeMode()
 
   // Generate unique ID if not provided
   const [inputId] = useState(() => id || `number-input-${Math.random().toString(36).substr(2, 9)}`)
@@ -149,26 +142,6 @@ export function NumberInput({
     'colors',
     layer,
     'trailing-icon',
-  )
-
-  // Get CSS variables for focus state border (when focused)
-  const focusBorderVar = buildComponentCssVarPath(
-    'NumberInput',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'colors',
-    layer,
-    'border-color',
-  )
-  const focusBorderSizeVar = buildComponentCssVarPath(
-    'NumberInput',
-    'variants',
-    'states',
-    'focus',
-    'properties',
-    'border-size',
   )
 
   // Get variant-specific border size

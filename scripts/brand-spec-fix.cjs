@@ -56,7 +56,7 @@ function transformBrand(brand) {
     if (!theme || !theme.palettes) continue
     const palettes = theme.palettes
 
-    for (const [pname, pobj] of Object.entries(palettes)) {
+    for (const pobj of Object.values(palettes)) {
       // Skip simple color tokens like black/white/alert/success/warning
       if (pobj && typeof pobj === 'object' && !('$type' in pobj)) {
         // Normalize default: remove non-standard $type if present

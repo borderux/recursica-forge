@@ -44,4 +44,4 @@ type _Wiring = AssertWired<
   typeof Table.Td,
   'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

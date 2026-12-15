@@ -195,7 +195,6 @@ export default function OpacitySlider({
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, opacityTokens.length - 1))
-  const currentToken = opacityTokens[safeSelectedIndex]
   const minToken = opacityTokens[0]
   const maxToken = opacityTokens[opacityTokens.length - 1]
 

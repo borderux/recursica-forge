@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
-import { join } from 'path'
 import config from '../Breadcrumb.toolbar.json'
 import uikitRaw from '../../../../../recursica_ui-kit.json'
 import { expandLayers } from '../../../../core/uikit/expandLayers'

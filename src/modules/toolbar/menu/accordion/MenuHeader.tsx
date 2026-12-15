@@ -1,4 +1,3 @@
-import { iconNameToReactComponent } from '../../../components/iconUtils'
 import './MenuHeader.css'
 
 export interface MenuHeaderProps {

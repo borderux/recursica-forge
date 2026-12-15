@@ -8,10 +8,7 @@ import { Anchor as MantineAnchor } from '@mantine/core'
 import { useState, useEffect } from 'react'
 import type { LinkProps as AdapterLinkProps } from '../dispatch/Link'
 import { getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { getBrandStateCssVar } from '../../../utils/brandCssVars'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
-import { useCssVar } from '../../../hooks/useCssVar'
+import { readCssVar } from '../../../../core/css/readCssVar'
 import './Link.css'
 
 export default function Link({
@@ -20,7 +17,7 @@ export default function Link({
   target,
   rel,
   variant = 'default',
-  size = 'default',
+  size,
   layer = 'layer-0',
   underline,
   onClick,
@@ -34,8 +31,6 @@ export default function Link({
   iconPosition,
   ...props
 }: AdapterLinkProps) {
-  const { mode } = useThemeMode()
-
   // Use recursica_ui-kit.json link colors - state-variant colors
   const textVar = buildComponentCssVarPath(
     'Link',

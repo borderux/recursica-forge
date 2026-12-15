@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { updateBrandValue } from './updateBrandValue'
-import { getVarsStore } from '../store/varsStore'
 
 // Mock varsStore
 const mockTheme = {

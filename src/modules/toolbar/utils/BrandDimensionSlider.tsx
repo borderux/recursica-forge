@@ -3,7 +3,7 @@
  *
  * This component provides a consistent slider interface for properties that use
  * brand dimension tokens (general, border-radii, icons, gutters, text-size, etc.).
- * It sorts tokens by relative name rather than pixel value, and displays the value as a read-only label.
+ * It sorts tokens by pixel value (with "none" first), and displays the value as a read-only label.
  */
 
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
@@ -22,22 +22,6 @@ interface BrandDimensionSliderProps {
   label: string
   dimensionCategory: DimensionCategory
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
-}
-
-// Define sort orders for different dimension categories by relative name (not pixel value)
-const DIMENSION_ORDERS: Record<DimensionCategory, string[]> = {
-  'border-radii': ['none', 'sm', 'default', 'lg', 'xl', '2xl'],
-  icons: ['xs', 'sm', 'default', 'lg'],
-  gutters: ['horizontal', 'vertical'],
-  general: ['none', 'sm', 'md', 'default', 'lg', 'xl', '2xl'],
-  'text-size': ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'],
-}
-
-// Helper to get sort order for a dimension key
-const getDimensionOrder = (key: string, category: DimensionCategory): number => {
-  const order = DIMENSION_ORDERS[category] || []
-  const index = order.indexOf(key)
-  return index >= 0 ? index : 999 // Unknown keys go to the end
 }
 
 // Helper to format label from key

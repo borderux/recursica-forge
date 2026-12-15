@@ -81,4 +81,4 @@ type _Wiring = AssertWired<
   | 'layout'
   | 'state'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

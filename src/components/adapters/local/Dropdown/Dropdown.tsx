@@ -6,24 +6,17 @@
  */
 
 import React, { useState, useEffect, useMemo, useId } from 'react'
-import { Menu, UnstyledButton, Group, Text } from '@mantine/core'
+import { Menu, UnstyledButton, Text } from '@mantine/core'
 import type { DropdownProps as AdapterDropdownProps } from '../dispatch/Dropdown'
 import {
   buildComponentCssVarPath,
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
-import {
-  getComponentLevelCssVar as getMenuItemLevelCssVar,
-  buildComponentCssVarPath as buildMenuItemCssVarPath,
-} from '../../../utils/cssVarNames'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { Menu as MenuAdapter } from '../dispatch/Menu'
 import { MenuItem as MenuItemAdapter } from '../dispatch/MenuItem'
-import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Dropdown.css'
 
@@ -55,7 +48,6 @@ export default function Dropdown({
   zIndex,
   mantine,
 }: AdapterDropdownProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
   const [opened, setOpened] = useState(false)
 
   // Generate unique ID if not provided

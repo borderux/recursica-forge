@@ -5,7 +5,6 @@
  */
 
 const PREFIX = '--recursica_'
-const INTERNAL_PREFIX = '--recursica_'
 
 /**
  * Converts a path array to the exported CSS variable name.

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 
@@ -115,13 +114,12 @@ export default function FontLetterSpacingTokens({
     Object.entries(updates).forEach(([n, v]) => updateToken(n, v))
   }
 
-  const { mode } = useThemeMode()
   const exampleText =
     'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
-      {items.map((it, index) => {
+      {items.map((it) => {
         const keyName = it.name.replace('font/letter-spacing/', '')
         const label = keyName === 'tighest' ? 'Tightest' : toTitle(keyName)
         const current = Number(it.value)
@@ -130,7 +128,6 @@ export default function FontLetterSpacingTokens({
         const isWide = keyName === 'wide'
         const disabled = scaleByTW && !(isDefault || isTight || isWide)
         const letterSpacingVar = `--recursica_tokens_font_letter-spacings_${keyName === 'tighest' ? 'tightest' : keyName}`
-        const isLast = index === items.length - 1
 
         return (
           <div

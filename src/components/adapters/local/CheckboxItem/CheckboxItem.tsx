@@ -7,7 +7,6 @@
 import Checkbox from '../Checkbox/Checkbox'
 import type { CheckboxItemProps as AdapterCheckboxItemProps } from '../dispatch/CheckboxItem'
 import { buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
-import { useCssVar } from '../../../hooks/useCssVar'
 import './CheckboxItem.css'
 
 export default function CheckboxItem({

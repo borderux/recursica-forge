@@ -1,20 +1,16 @@
-import { useMemo } from 'react'
 import { NumberInput } from '../../components/adapters/NumberInput'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style, pStyle } from './typographyStyles'
 
 interface NumberInputPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
   selectedLayer: string // e.g., "layer-0"
-  componentElevation?: string // Not used for NumberInput, but kept for consistency
 }
 
 export default function NumberInputPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: NumberInputPreviewProps) {
   const { mode } = useThemeMode()
 

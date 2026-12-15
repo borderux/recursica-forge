@@ -15,11 +15,7 @@ interface PaginationPreviewProps {
   componentElevation?: string
 }
 
-export default function PaginationPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: PaginationPreviewProps) {
+export default function PaginationPreview({ selectedLayer }: PaginationPreviewProps) {
   return (
     <div
       style={{

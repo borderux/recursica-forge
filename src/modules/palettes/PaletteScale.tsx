@@ -1,7 +1,7 @@
 import { PaletteEmphasisCell, PalettePrimaryIndicatorCell } from './PaletteGridCell'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { readCssVar } from '../../core/css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
@@ -10,7 +10,6 @@ import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
 import { useVars } from '../vars/VarsContext'
 import { readOverrides } from '../theme/tokenOverrides'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
@@ -41,7 +40,6 @@ export type PaletteScaleProps = {
 export function PaletteScaleHeader({
   level,
   isPrimary,
-  headerLevels,
   onMouseEnter,
   onMouseLeave,
   onSetPrimary,
@@ -63,8 +61,6 @@ export function PaletteScaleHeader({
     tokenName: string
     anchorElement: HTMLElement
   } | null>(null)
-  const { mode: themeMode } = useThemeMode()
-  // layer bases removed — use builder functions directly
 
   // Close picker when mode changes
   useEffect(() => {

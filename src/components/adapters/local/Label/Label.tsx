@@ -14,8 +14,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
 import './Label.css'
 
 function isButtonOrHasClick(node: React.ReactNode): boolean {
@@ -65,8 +63,6 @@ export default function Label({
   mantine,
   ...props
 }: AdapterLabelProps) {
-  const { mode } = useThemeMode()
-
   // Get CSS variables for colors
   // Text color is at component level, not variant-specific
   const textColorVar = buildComponentCssVarPath(

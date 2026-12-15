@@ -12,7 +12,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { Chip } from '../dispatch/Chip'
@@ -22,7 +21,6 @@ import './FileInput.css'
 
 export default function FileInput({
   value,
-  defaultValue,
   onChange,
   placeholder = 'Choose file...',
   label,
@@ -40,15 +38,15 @@ export default function FileInput({
   labelId,
   helpId,
   errorId,
-  readOnly,
-  disableTopBottomMargin = false,
   verticalPadding,
   iconSize,
   name,
   className,
   style,
   mantine,
-  ...restProps
+  optional,
+  labelAlign,
+  labelSize,
 }: AdapterFileInputProps & {
   labelId?: string
   helpId?: string
@@ -56,11 +54,6 @@ export default function FileInput({
   verticalPadding?: string | number
   iconSize?: string | number
 }) {
-  const { mode } = useThemeMode()
-
-  // Extract props that shouldn't be passed to DOM elements
-  const { optional, labelAlign, labelSize, ...domProps } = restProps
-
   // Generate unique ID if not provided
   const generatedId = useId()
   const uniqueId = id || `file-input-${generatedId}`
@@ -185,7 +178,6 @@ export default function FileInput({
   const valueFontFamilyVar = getComponentTextCssVar('FileInput', 'text', 'font-family')
   const valueFontWeightVar = getComponentTextCssVar('FileInput', 'text', 'font-weight')
   const valueLetterSpacingVar = getComponentTextCssVar('FileInput', 'text', 'letter-spacing')
-  const valueLineHeightVar = getComponentTextCssVar('FileInput', 'text', 'line-height')
   const valueTextDecorationVar = getComponentTextCssVar('FileInput', 'text', 'text-decoration')
   const valueTextTransformVar = getComponentTextCssVar('FileInput', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('FileInput', 'text', 'font-style')

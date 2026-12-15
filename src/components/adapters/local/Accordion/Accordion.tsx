@@ -645,7 +645,7 @@ export default function Accordion({
       {...mantine}
       {...props}
     >
-      {items.map((item, index) => {
+      {items.map((item) => {
         const isOpen = openItems.includes(item.id)
         const ItemIcon = item.icon
         const titleWithIcon = ItemIcon ? (

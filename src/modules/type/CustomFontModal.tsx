@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import {
@@ -45,7 +44,6 @@ export function CustomFontModal({
   const [sourceError, setSourceError] = useState<string>('')
   const defaultSequence = currentSequence || availableSequences[0]
   const [selectedSequence, setSelectedSequence] = useState<string>(defaultSequence)
-  const { mode } = useThemeMode()
 
   // Sync selectedSequence when modal opens or the default sequence changes
   const [prevOpen, setPrevOpen] = useState(open)

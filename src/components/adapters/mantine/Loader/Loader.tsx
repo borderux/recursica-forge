@@ -19,4 +19,4 @@ export default React.forwardRef<any, LoaderProps>(function Loader({ size, mantin
 // Compile-time only — fails the build the moment LoaderProps declares a prop with no real,
 // type-compatible home on the real Loader.
 type _Wiring = AssertWired<LoaderProps, typeof MantineLoader, 'mantine' | 'className' | 'style'>
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

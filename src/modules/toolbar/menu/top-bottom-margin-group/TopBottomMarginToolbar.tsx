@@ -1,5 +1,4 @@
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { getVarsStore } from '../../../../core/store/varsStore'
 /**
  * TopBottomMarginToolbar Component
  *
@@ -9,28 +8,19 @@ import { getVarsStore } from '../../../../core/store/varsStore'
  */
 
 import { useMemo } from 'react'
-import { ComponentProp, parseComponentStructure } from '../../utils/componentToolbarUtils'
+import { parseComponentStructure } from '../../utils/componentToolbarUtils'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
-import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './TopBottomMarginToolbar.css'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
 
 interface TopBottomMarginToolbarProps {
   componentName: string
-  prop: ComponentProp // The parent prop (e.g., "gaps")
-  selectedVariants: Record<string, string>
   selectedLayer: string
-  groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
-  onClose?: () => void
 }
 
 export default function TopBottomMarginToolbar({
   componentName,
-  prop,
-  selectedVariants,
   selectedLayer,
-  groupedPropsConfig,
-  onClose,
 }: TopBottomMarginToolbarProps) {
   // Find ALL top-bottom-margin props (both stacked and side-by-side)
   const { mode } = useThemeMode()

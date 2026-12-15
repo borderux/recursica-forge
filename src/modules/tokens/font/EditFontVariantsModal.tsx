@@ -1,11 +1,8 @@
 import { useState, useMemo } from 'react'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
-import { Button } from '../../../components/adapters/Button'
 import { Checkbox } from '../../../components/adapters/Checkbox'
 import { Dropdown } from '../../../components/adapters/Dropdown'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import { Modal } from '../../../components/adapters/Modal'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { sanitizeGoogleFontsUrl } from '../../type/fontUtils'
@@ -23,92 +20,6 @@ export type EditFontVariantsModalProps = {
   currentVariants?: Array<{ weight: string; style: string }>
   currentSequence?: string
   availableSequences?: string[]
-}
-
-// Parse weights and styles from a Google Fonts URL
-// Handles both combined axis format (ital,wght@0,100;0,200;1,100) and separate axis format (wght@100;200 + ital@0;1)
-const parseWeightsAndStylesFromUrl = (url: string): { weights: number[]; styles: string[] } => {
-  const weights: number[] = []
-  const styles: string[] = []
-
-  const urlObj = new URL(url)
-  const familyParams = urlObj.searchParams.getAll('family')
-
-  if (familyParams.length > 0) {
-    const param = familyParams[0]
-
-    // First try combined axis format: ital,wght@0,100;0,200;...;1,100;1,200;...
-    const combinedMatch = param.match(/ital,wght@([^:&]+)/)
-    if (combinedMatch) {
-      const tuples = combinedMatch[1].split(';')
-      let hasNormal = false
-      let hasItalic = false
-      tuples.forEach((tuple) => {
-        const parts = tuple.split(',')
-        if (parts.length === 2) {
-          const ital = parseInt(parts[0].trim(), 10)
-          const weight = parseInt(parts[1].trim(), 10)
-          if (!isNaN(weight) && weight >= 100 && weight <= 900 && !weights.includes(weight)) {
-            weights.push(weight)
-          }
-          if (ital === 0) hasNormal = true
-          if (ital === 1) hasItalic = true
-        }
-      })
-      if (hasNormal) styles.push('normal')
-      if (hasItalic) styles.push('italic')
-    } else {
-      // Fallback: Parse separate axis format
-      // Parse weights: wght@100..900 or wght@100;200;300
-      const wghtMatch = param.match(/wght@([^:&]+)/)
-      if (wghtMatch) {
-        const wghtValue = wghtMatch[1]
-        // Check if it's a range like 100..900
-        const rangeMatch = wghtValue.match(/^(\d+)\.\.(\d+)$/)
-        if (rangeMatch) {
-          const start = parseInt(rangeMatch[1], 10)
-          const end = parseInt(rangeMatch[2], 10)
-          // Add common weights in range (100, 200, 300, 400, 500, 600, 700, 800, 900)
-          for (let w = start; w <= end; w += 100) {
-            if (w >= 100 && w <= 900) weights.push(w)
-          }
-        } else {
-          // Parse individual weights like 100;200;300 or 400
-          const weightList = wghtValue.split(';')
-          weightList.forEach((w) => {
-            const weight = parseInt(w.trim(), 10)
-            if (!isNaN(weight) && weight >= 100 && weight <= 900) {
-              weights.push(weight)
-            }
-          })
-        }
-      }
-
-      // Parse styles: ital@0;1 or ital@1
-      const italMatch = param.match(/ital@([^:&]+)/)
-      if (italMatch) {
-        const italValue = italMatch[1]
-        if (italValue.includes('0') || italValue.includes('1')) {
-          styles.push('normal')
-          if (italValue.includes('1')) {
-            styles.push('italic')
-          }
-        }
-      }
-    }
-  }
-
-  // If no weights found, assume regular (400)
-  if (weights.length === 0) {
-    weights.push(400)
-  }
-
-  // If no styles found, assume normal
-  if (styles.length === 0) {
-    styles.push('normal')
-  }
-
-  return { weights, styles }
 }
 
 // Build Google Fonts URL with selected weights and styles
@@ -194,7 +105,6 @@ export function EditFontVariantsModal({
     'octonary',
   ],
 }: EditFontVariantsModalProps) {
-  const { mode } = useThemeMode()
   const { tokens: tokensJson } = useVars()
   const [selectedSequence, setSelectedSequence] = useState<string>(
     currentSequence || availableSequences[0],
@@ -225,7 +135,6 @@ export function EditFontVariantsModal({
     if (selectedCount === totalCount) return { checked: true, indeterminate: false }
     return { checked: false, indeterminate: true }
   }, [selectedCombos.size, allWeightStyleCombos.length])
-  const layer2Base = `--recursica_brand_layer_2_properties`
 
   // Helper function to get variants for the current font by font name (not sequence)
   const getVariantsForFont = (): Array<{ weight: string; style: string }> | null => {
@@ -444,18 +353,6 @@ export function EditFontVariantsModal({
         finalUrl = buildFontUrl(currentUrl, fontName, weightsArray, stylesArray)
 
         // Build variants array for token extensions from selected combinations
-        const weightMap: Record<number, string> = {
-          100: 'thin',
-          200: 'extra-light',
-          300: 'light',
-          400: 'regular',
-          500: 'medium',
-          600: 'semi-bold',
-          700: 'bold',
-          800: 'extra-bold',
-          900: 'black',
-        }
-
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
           let weightKey: string // default

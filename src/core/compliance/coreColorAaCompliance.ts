@@ -1,9 +1,9 @@
-import { readCssVar, readCssVarResolved, readCssVarNumber } from '../css/readCssVar'
+import { readCssVar, readCssVarNumber } from '../css/readCssVar'
 import { tokenColors } from '../css/cssVarBuilder'
 import { updateCssVar } from '../css/updateCssVar'
 import { buildTokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import { resolveCssVarToHex, findColorFamilyAndLevel } from './layerColorStepping'
 import { parseTokenReference, type TokenReferenceContext } from '../utils/tokenReferenceParser'
 import { getVarsStore } from '../store/varsStore'
@@ -20,8 +20,6 @@ const AA = 4.5
  * @param coreToneRef - The core tone reference (black or white) with { family, level }
  * @param opacity - The opacity value (0-1) to apply
  * @param tokens - The tokens JSON
- * @param mode - The theme mode ('light' or 'dark')
- * @param coreColorName - The name of the core color ('high-contrast' or 'low-contrast') to determine which CSS var to return
  * @returns The CSS variable reference for an AA-compliant color, or null if none found
  */
 function findAaCompliantWithAlternatingPattern(
@@ -29,8 +27,6 @@ function findAaCompliantWithAlternatingPattern(
   coreToneRef: { family: string; level: string },
   opacity: number,
   tokens: JsonLike,
-  mode: 'light' | 'dark',
-  coreColorName: 'high-contrast' | 'low-contrast',
 ): string | null {
   const tokenIndex = buildTokenIndex(tokens)
   const normalizedStartLevel = coreToneRef.level === '000' ? '050' : coreToneRef.level
@@ -135,8 +131,6 @@ export function updateCoreColorOnTonesForCompliance(
   // Get emphasis opacity values
   const highEmphasisOpacity =
     readCssVarNumber(`--recursica_brand_modes_${modeLower}_text-emphasis_high`) || 1
-  const lowEmphasisOpacity =
-    readCssVarNumber(`--recursica_brand_modes_${modeLower}_text-emphasis_low`) || 0.6
 
   // Get black and white tone references from theme
   const blackToneRef = getCoreToneRef('high-contrast', tokens, theme, mode)
@@ -172,8 +166,6 @@ export function updateCoreColorOnTonesForCompliance(
         blackToneRef,
         highEmphasisOpacity,
         tokens,
-        mode,
-        'high-contrast',
       )
     }
 
@@ -184,8 +176,6 @@ export function updateCoreColorOnTonesForCompliance(
         whiteToneRef,
         highEmphasisOpacity,
         tokens,
-        mode,
-        'low-contrast',
       )
     }
 

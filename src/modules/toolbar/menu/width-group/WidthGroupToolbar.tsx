@@ -1,5 +1,4 @@
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { getVarsStore } from '../../../../core/store/varsStore'
 /**
  * WidthGroupToolbar Component
  *
@@ -39,12 +38,9 @@ interface WidthGroupToolbarProps {
 
 export default function WidthGroupToolbar({
   componentName,
-  prop,
   selectedVariants,
-  selectedLayer,
   groupedPropsConfig,
   config = {},
-  onClose,
 }: WidthGroupToolbarProps) {
   const { includeHeight = false, includeMaxHeight = false, propNameMapping = {} } = config
 

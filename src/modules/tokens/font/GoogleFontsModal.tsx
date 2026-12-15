@@ -1,16 +1,8 @@
 import { useState, useMemo } from 'react'
-import { useThemeMode } from '../../theme/ThemeModeContext'
-import { Button } from '../../../components/adapters/Button'
 import { Checkbox } from '../../../components/adapters/Checkbox'
 import { TextField } from '../../../components/adapters/TextField'
 import { Dropdown } from '../../../components/adapters/Dropdown'
-import { iconNameToReactComponent } from '../../components/iconUtils'
-import {
-  ensureFontLoaded,
-  getActualFontFamilyName,
-  getCachedFontFamilyName,
-  sanitizeGoogleFontsUrl,
-} from '../../type/fontUtils'
+import { sanitizeGoogleFontsUrl } from '../../type/fontUtils'
 import { Modal } from '../../../components/adapters/Modal'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 
@@ -48,7 +40,6 @@ export function GoogleFontsModal({
   ],
   currentSequence,
 }: GoogleFontsModalProps) {
-  const { mode } = useThemeMode()
   const [activeTab, setActiveTab] = useState<Tab>('google')
   const [googleFontsUrl, setGoogleFontsUrl] = useState('')
   const [customFontName, setCustomFontName] = useState('')
@@ -95,8 +86,6 @@ export function GoogleFontsModal({
     if (selectedCount === totalCount) return { checked: true, indeterminate: false }
     return { checked: false, indeterminate: true }
   }, [selectedCombos.size, allWeightStyleCombos.length])
-  const layer2Base = `--recursica_brand_layer_2_properties`
-  const layer3Base = `--recursica_brand_layer_3_properties`
 
   // Initialize selectedCombos when modal opens or tab changes
   const [prevCombosOpen, setPrevCombosOpen] = useState(open)
@@ -133,51 +122,6 @@ export function GoogleFontsModal({
     } catch {
       return []
     }
-  }
-
-  // Parse weights and styles from Google Fonts URL for a specific font
-  const parseWeightsAndStyles = (
-    url: string,
-    fontName: string,
-  ): { weights: number[]; styles: string[] } => {
-    try {
-      const urlObj = new URL(url)
-      const familyParams = urlObj.searchParams.getAll('family')
-
-      // Find the family param that matches this font
-      const fontParam = familyParams.find((param) => {
-        const name = param.split(':')[0].split('&')[0]
-        const decoded = decodeURIComponent(name).replace(/\+/g, ' ')
-        return decoded.toLowerCase() === fontName.toLowerCase()
-      })
-
-      if (!fontParam) {
-        // If no specific param found, try to parse from first param
-        if (familyParams.length > 0) {
-          return parseWeightsAndStylesFromParam(familyParams[0])
-        }
-        return { weights: [], styles: [] }
-      }
-
-      return parseWeightsAndStylesFromParam(fontParam)
-    } catch {
-      return { weights: [], styles: [] }
-    }
-  }
-
-  // Parse weights and styles from a family parameter string
-  // Always return all standard weights (100-900) and both styles (normal, italic)
-  // This gives users all 18 options to choose from
-  const parseWeightsAndStylesFromParam = (
-    param: string,
-  ): { weights: number[]; styles: string[] } => {
-    // Always return all standard weights
-    const weights = [100, 200, 300, 400, 500, 600, 700, 800, 900]
-
-    // Always return both styles
-    const styles = ['normal', 'italic']
-
-    return { weights, styles }
   }
 
   // Build Google Fonts URL with selected weights and styles
@@ -242,91 +186,6 @@ export function GoogleFontsModal({
     } catch {
       return baseUrl
     }
-  }
-
-  // Load font from Google Fonts URL
-  const loadGoogleFontFromUrl = async (url: string, selectedFontName?: string): Promise<string> => {
-    const extractedNames = extractFontNamesFromGoogleUrl(url)
-    if (extractedNames.length === 0) {
-      throw new Error('Could not extract font family name from URL')
-    }
-
-    // Use selected font name if provided, otherwise use the first one
-    const fontNameToLoad = selectedFontName || extractedNames[0]
-
-    // Use the same ID format that ensureFontLoaded expects so it recognizes the font as already loaded
-    // Format: gf-{font-name-lowercase-with-dashes}
-    const linkId = `gf-${fontNameToLoad.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-    let existingLink = document.getElementById(linkId) as HTMLLinkElement | null
-
-    if (!existingLink) {
-      existingLink = document.createElement('link')
-      existingLink.id = linkId
-      existingLink.rel = 'stylesheet'
-      existingLink.href = url
-      document.head.appendChild(existingLink)
-    } else {
-      // Remove old link and create new one to ensure fresh load
-      existingLink.remove()
-      existingLink = document.createElement('link')
-      existingLink.id = linkId
-      existingLink.rel = 'stylesheet'
-      existingLink.href = url
-      document.head.appendChild(existingLink)
-    }
-
-    // Wait for stylesheet to load
-    await new Promise<void>((resolve, reject) => {
-      // Check if already loaded
-      if (existingLink!.sheet) {
-        resolve()
-        return
-      }
-
-      // Set up load/error handlers
-      const timeout = setTimeout(() => {
-        // If sheet is available after timeout, consider it loaded
-        if (existingLink!.sheet) {
-          resolve()
-        } else {
-          reject(new Error('Timeout waiting for Google Fonts stylesheet to load'))
-        }
-      }, 5000) // 5 second timeout
-
-      existingLink!.onload = () => {
-        clearTimeout(timeout)
-        resolve()
-      }
-      existingLink!.onerror = () => {
-        clearTimeout(timeout)
-        reject(new Error('Failed to load Google Fonts stylesheet'))
-      }
-    })
-
-    // Wait a bit for CSS to parse and font to be available
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    // Cache the formatted name immediately so it's available when CSS variables are generated
-    // getCachedFontFamilyName will format it with quotes and fallback, and cache it
-    const { getCachedFontFamilyName } = await import('../../type/fontUtils')
-    const formattedName = getCachedFontFamilyName(fontNameToLoad)
-
-    // Also try getActualFontFamilyName which might detect the font from the link and update cache
-    try {
-      const actualName = await getActualFontFamilyName(fontNameToLoad)
-      // Extract just the font name (first part before comma) for storage
-      // The cache will have the full formatted version with fallback
-      const fontNameOnly = actualName
-        .replace(/^["']|["']$/g, '')
-        .split(',')[0]
-        .trim()
-      return fontNameOnly || fontNameToLoad
-    } catch (e) {
-      console.warn('Error getting actual font family name:', e)
-    }
-
-    // Return the font name (cache is already set by getCachedFontFamilyName above)
-    return fontNameToLoad
   }
 
   const handleAccept = async () => {
@@ -405,18 +264,6 @@ export function GoogleFontsModal({
 
         // Build variants array for token extensions from selected combinations
         const variants: Array<{ weight: string; style: string }> = []
-        const weightMap: Record<number, string> = {
-          100: 'thin',
-          200: 'extra-light',
-          300: 'light',
-          400: 'regular',
-          500: 'medium',
-          600: 'semi-bold',
-          700: 'bold',
-          800: 'extra-bold',
-          900: 'black',
-        }
-
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
           let weightKey: string // default
@@ -486,18 +333,6 @@ export function GoogleFontsModal({
 
         // Build variants array for token extensions from selected combinations
         const variants: Array<{ weight: string; style: string }> = []
-        const weightMap: Record<number, string> = {
-          100: 'thin',
-          200: 'extra-light',
-          300: 'light',
-          400: 'regular',
-          500: 'medium',
-          600: 'semi-bold',
-          700: 'bold',
-          800: 'extra-bold',
-          900: 'black',
-        }
-
         selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
           let weightKey: string // default

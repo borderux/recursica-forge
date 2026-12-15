@@ -173,11 +173,11 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed, skip
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors accessing stylesheets
   }
 
@@ -301,12 +301,12 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                       }
                     }
                     if (isUsedAsComponentFallback) break
-                  } catch (e) {
+                  } catch {
                     // Cross-origin stylesheets can't be accessed
                   }
                 }
                 if (isUsedAsComponentFallback) break
-              } catch (e) {
+              } catch {
                 // Ignore errors
               }
             }
@@ -357,7 +357,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               }
             }
           }
-        } catch (e) {
+        } catch {
           existsInDom = false
         }
 
@@ -519,7 +519,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               }
             }
           }
-        } catch (e) {
+        } catch {
           // If there's an error reading, assume it doesn't exist
           existsInDom = false
         }
@@ -696,12 +696,12 @@ export function auditRecursicaCssVars(): BrokenReference[] {
                       }
                     }
                     if (isUsedAsComponentFallback) break
-                  } catch (e) {
+                  } catch {
                     // Cross-origin stylesheets can't be accessed
                   }
                 }
                 if (isUsedAsComponentFallback) break
-              } catch (e) {
+              } catch {
                 // Ignore errors
               }
             }
@@ -737,7 +737,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
 
                 if (isUsedAsComponentFallback) break
               }
-            } catch (e) {
+            } catch {
               // Ignore errors
             }
           }
@@ -767,7 +767,7 @@ export function auditRecursicaCssVars(): BrokenReference[] {
               }
             }
           }
-        } catch (e) {
+        } catch {
           existsInDom = false
         }
 
@@ -907,14 +907,6 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   const varValues = new Map<string, string>()
   const checkedVars = new Set<string>() // Track which vars we've already checked to avoid duplicates
 
-  // Helper to normalize a key segment (hyphens/underscores -> underscores, lowercase)
-  const normalizeKeySegment = (key: string): string => {
-    return key
-      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-      .replace(/[^a-zA-Z0-9]/g, '_')
-      .toLowerCase()
-  }
-
   // Helper to get element path for identification
   const getElementPath = (el: Element): string => {
     if (el === root) return 'html'
@@ -984,7 +976,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   }
 
   // Helper to check if CSS variable is defined (including scoped variables)
-  const isCssVarDefined = (varName: string, element?: HTMLElement): boolean => {
+  const isCssVarDefined = (varName: string): boolean => {
     // First check if we already collected this variable in the first pass
     if (allDefinedVars.has(varName)) return true
 
@@ -1244,11 +1236,11 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors
   }
 
@@ -1276,7 +1268,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
           }
 
           // Check if variable is defined
-          const isDefined = isCssVarDefined(varRef, el as HTMLElement)
+          const isDefined = isCssVarDefined(varRef)
 
           if (!isDefined) {
             // Trace the variable to see if nested references fail
@@ -1362,7 +1354,7 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
                 continue
               }
 
-              if (!isCssVarDefined(failedVar, el as HTMLElement)) {
+              if (!isCssVarDefined(failedVar)) {
                 if (!checkedVars.has(`${cssProp}:${failedVar}`)) {
                   checkedVars.add(`${cssProp}:${failedVar}`)
 
@@ -1432,10 +1424,9 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
               continue
             }
 
-            const isDefined = isCssVarDefined(varRef, el as HTMLElement)
+            const isDefined = isCssVarDefined(varRef)
 
             if (!isDefined) {
-              const trace = traceCssVar(varRef)
               let issueType: DeepAuditIssue['issueType'] = 'undefined'
               const malformed = detectMalformedVar(varRef)
               if (malformed.isMalformed) {

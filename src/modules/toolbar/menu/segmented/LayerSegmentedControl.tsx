@@ -37,11 +37,6 @@ export default function LayerSegmentedControl({
 
   const LayerIcon = iconNameToReactComponent('square-3-stack-3d')
 
-  const getSelectedIndex = () => {
-    const index = layers.indexOf(selected)
-    return index >= 0 ? index : 0
-  }
-
   return (
     <div className={`layer-segmented-control ${className}`}>
       {LayerIcon && <LayerIcon className="layer-segmented-control-icon" />}

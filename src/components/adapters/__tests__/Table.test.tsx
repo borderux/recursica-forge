@@ -13,7 +13,6 @@ import { TableFooter } from '../TableFooter'
 import { TableHeader } from '../TableHeader'
 import { preloadComponent } from '../../registry'
 import '../../../components/registry/mantine'
-import { itDom } from '../../../test-utils/conditionalTests'
 
 describe('Table Component (Adapter)', () => {
   beforeAll(async () => {

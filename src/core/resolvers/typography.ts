@@ -10,11 +10,10 @@ import { brandTypography, tokenFont } from '../css/cssVarBuilder'
 
 // Dynamically import fontUtils to avoid circular dependencies
 let getCachedFontFamilyName: ((name: string) => string) | null = null
-let fontUtilsImportPromise: Promise<void> | null = null
 
 // Initialize the import promise once
 if (typeof window !== 'undefined') {
-  fontUtilsImportPromise = import('../../modules/type/fontUtils')
+  import('../../modules/type/fontUtils')
     .then((module) => {
       getCachedFontFamilyName = module.getCachedFontFamilyName
     })
@@ -240,23 +239,6 @@ export function buildTypographyVars(
     )
       return effectiveOverrides[name]
     return tokenIndex.get(`font/${parts[0]}/${parts[1]}`)
-  }
-
-  const toCssValue = (v: any, unitIfNumber?: string) => {
-    if (v == null) return undefined
-    if (v && typeof v === 'object') {
-      const anyV: any = v
-      if (Object.prototype.hasOwnProperty.call(anyV, 'value')) {
-        const val: any = anyV.value
-        const unit: any = anyV.unit
-        if (typeof val === 'number')
-          return unit ? `${val}${unit}` : unitIfNumber ? `${val}${unitIfNumber}` : String(val)
-        return unit ? `${val}${unit}` : String(val)
-      }
-      return String(anyV)
-    }
-    if (typeof v === 'number') return unitIfNumber ? `${v}${unitIfNumber}` : String(v)
-    return String(v)
   }
 
   const familyTokens: Record<string, string> = (() => {

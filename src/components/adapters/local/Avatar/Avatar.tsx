@@ -6,11 +6,7 @@
 
 import { Avatar as MantineAvatar } from '@mantine/core'
 import type { AvatarProps as AdapterAvatarProps } from '../dispatch/Avatar'
-import {
-  getComponentLevelCssVar,
-  getComponentTextCssVar,
-  buildComponentCssVarPath,
-} from '../../../utils/cssVarNames'
+import { getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { useCssVar } from '../../../hooks/useCssVar'

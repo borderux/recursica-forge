@@ -146,7 +146,7 @@ export default function ComponentDetailPage() {
     () => readUrlSelection(location.search, getInitialVariants, componentStructure).layer,
   )
   const [activeState, setActiveState] = useState<string>('base')
-  const [componentElevation, setComponentElevation] = useState<string | undefined>(undefined)
+  const [componentElevation] = useState<string | undefined>(undefined)
   const [openPropControl, setOpenPropControl] = useState<Set<string>>(new Set())
 
   const url = location.pathname + location.search
@@ -169,49 +169,6 @@ export default function ComponentDetailPage() {
       state === 'error' || state === 'disabled' || state === 'visited' ? state : 'default'
     setSelectedVariants((prev) => ({ ...prev, states: forced }))
   }, [])
-
-  // Get layer label for display
-  const layerLabel = useMemo(() => {
-    return selectedLayer.replace('layer-', 'Layer ').replace(/\b\w/g, (l) => l.toUpperCase())
-  }, [selectedLayer])
-
-  // Get size variant label
-  const sizeLabel = useMemo(() => {
-    const size = selectedVariants.size || 'default'
-    return size.charAt(0).toUpperCase() + size.slice(1)
-  }, [selectedVariants.size])
-
-  // Build caption text with variant and layer info
-  // Only show variants that are actually selectable (have more than one option)
-  const captionText = useMemo(() => {
-    const parts: string[] = []
-
-    if (componentStructure) {
-      // Only show variants that have more than one option (are selectable)
-      componentStructure.variants.forEach((variant) => {
-        if (variant.variants.length > 1) {
-          const variantValue = selectedVariants[variant.propName] || variant.variants[0]
-
-          // Format variant label based on prop name and value
-          let variantLabel: string
-          if (variant.propName === 'layout' && variantValue === 'side-by-side') {
-            variantLabel = 'Side By Side'
-          } else {
-            // Capitalize first letter
-            variantLabel = variantValue.charAt(0).toUpperCase() + variantValue.slice(1)
-          }
-
-          parts.push(variantLabel)
-        }
-      })
-    }
-
-    // Add layer (e.g., "Layer 0")
-    const layerNum = selectedLayer.replace('layer-', '')
-    parts.push(`Layer ${layerNum}`)
-
-    return parts.join(' / ')
-  }, [selectedVariants, selectedLayer, componentStructure])
 
   // Heading shown above the preview: every selected variant value plus the active interaction
   // state, joined by a middot (e.g. "Stacked · Base"). The interaction state is only appended
@@ -537,7 +494,6 @@ export default function ComponentDetailPage() {
                   <CheckboxGroupPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Radio button group item' ? (
                   <RadioButtonItemPreview
@@ -606,13 +562,11 @@ export default function ComponentDetailPage() {
                   <TextareaPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Number input' ? (
                   <NumberInputPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Dropdown' ? (
                   <DropdownPreview
@@ -648,7 +602,6 @@ export default function ComponentDetailPage() {
                   <SliderPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Segmented control' ? (
                   <div style={{ width: '100%', minWidth: 0, alignSelf: 'stretch', flex: '1 1 0%' }}>
@@ -700,7 +653,6 @@ export default function ComponentDetailPage() {
                   <FileUploadPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Panel' ? (
                   <PanelPreview
@@ -715,7 +667,7 @@ export default function ComponentDetailPage() {
                     componentElevation={componentElevation}
                   />
                 ) : component.name === 'Card' ? (
-                  <CardPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
+                  <CardPreview selectedLayer={selectedLayer} />
                 ) : component.name === 'Pagination' ? (
                   <PaginationPreview
                     selectedVariants={selectedVariants}
@@ -772,7 +724,6 @@ export default function ComponentDetailPage() {
                     selectedLayer={selectedLayer}
                     componentElevation={componentElevation}
                     singleRowMode={true}
-                    hideSearch={true}
                     showHeader={false}
                     showFooter={false}
                   />
@@ -782,7 +733,6 @@ export default function ComponentDetailPage() {
                     selectedLayer={selectedLayer}
                     componentElevation={componentElevation}
                     singleRowMode={true}
-                    hideSearch={true}
                     showHeader={true}
                     showFooter={false}
                   />
@@ -792,7 +742,6 @@ export default function ComponentDetailPage() {
                     selectedLayer={selectedLayer}
                     componentElevation={componentElevation}
                     singleRowMode={true}
-                    hideSearch={true}
                     showHeader={false}
                     showFooter={true}
                   />

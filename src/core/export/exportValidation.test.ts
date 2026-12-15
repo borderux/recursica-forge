@@ -5,7 +5,7 @@
  * that all exports (JSON and CSS) pass validation.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { getVarsStore } from '../store/varsStore'
 import {
   exportTokensJson,
@@ -20,9 +20,6 @@ import {
 } from '../utils/validateJsonSchemas'
 import { validateCssExport } from './validateCss'
 import type { JsonLike } from '../resolvers/tokens'
-import tokensJson from '../../../recursica_tokens.json'
-import brandJson from '../../../recursica_brand.json'
-import uikitJson from '../../../recursica_ui-kit.json'
 
 // Mock DOM environment
 beforeEach(() => {

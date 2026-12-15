@@ -8,14 +8,9 @@ import { SpeakerLow, SpeakerHigh } from '@phosphor-icons/react'
 interface SliderPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: string
-  componentElevation?: string
 }
 
-export default function SliderPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: SliderPreviewProps) {
+export default function SliderPreview({ selectedVariants, selectedLayer }: SliderPreviewProps) {
   const { mode } = useThemeMode()
 
   // Determine the actual layer to use

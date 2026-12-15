@@ -15,7 +15,6 @@ import {
   validateUIKitComponentExtensions,
   validateUIKitSinglePropOwner,
   validateUIKitStateNames,
-  validateUIKitJson,
   validateUIKitNestedVariantConsistency,
   UIKIT_STATE_PRIORITY,
   REF_WORKAROUND_IDS,
@@ -468,7 +467,7 @@ describe('JSON Schema Validation', () => {
       }
 
       const validate = ajv.compile(brandSchema)
-      const valid = validate(validBrand)
+      validate(validBrand)
 
       // Should pass basic structure validation (pattern matching may be lenient)
       expect(validate).toBeDefined()
@@ -510,7 +509,7 @@ describe('JSON Schema Validation', () => {
       }
 
       const validate = ajv.compile(brandSchema)
-      const valid = validate(brandWithElevation)
+      validate(brandWithElevation)
 
       // Should validate elevation structure
       expect(validate).toBeDefined()

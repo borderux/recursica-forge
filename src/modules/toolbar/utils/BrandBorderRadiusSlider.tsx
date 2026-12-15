@@ -35,7 +35,7 @@ export default function BrandBorderRadiusSlider({
   onEditIconClick,
   editIconTitle,
 }: BrandBorderRadiusSliderProps) {
-  const { theme, tokens: tokensFromVars } = useVars()
+  const { theme } = useVars()
   const { mode } = useThemeMode()
   const [refreshKey, setRefreshKey] = useState(0)
 

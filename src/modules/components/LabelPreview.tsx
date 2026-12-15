@@ -9,11 +9,7 @@ interface LabelPreviewProps {
   componentElevation?: string // Not used for Label, but kept for consistency
 }
 
-export default function LabelPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: LabelPreviewProps) {
+export default function LabelPreview({ selectedVariants, selectedLayer }: LabelPreviewProps) {
   const { mode } = useThemeMode()
 
   // Extract variants from selectedVariants

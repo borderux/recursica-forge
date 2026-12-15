@@ -6,7 +6,6 @@
  */
 
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { Tabs } from '../../components/adapters/Tabs'
 import { SidebarFooter } from './SidebarFooter'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
@@ -26,7 +25,6 @@ type ThemeNavItem =
 export function ThemeSidebar() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
   const { issueCount } = useCompliance()
 
   // Determine current sub-route for navigation highlighting

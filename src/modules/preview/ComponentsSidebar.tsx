@@ -6,14 +6,11 @@
  */
 
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
-import { useMemo, useEffect, useState, useCallback } from 'react'
+import { useMemo, useCallback } from 'react'
 import uikitJson from '../../../recursica_ui-kit.json'
 import { componentNameToSlug, slugToComponentName } from './componentUrlUtils'
-import { getBrandStateCssVar } from '../../components/utils/brandCssVars'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { SidebarFooter } from '../app/SidebarFooter'
-import { genericLayerProperty, genericLayerText, paletteCore } from '../../core/css/cssVarBuilder'
+import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 import { Tree } from '../../components/adapters/Tree'
 
 type ComponentItem = {
@@ -59,14 +56,12 @@ const FORM_INPUT_PARENTS = new Set<string>([
 
 export function ComponentsSidebar({
   debugMode,
-  onDebugModeChange,
 }: {
   debugMode: boolean
   onDebugModeChange: (show: boolean) => void
 }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
 
   // Get list of mapped components from recursica_ui-kit.json
   const mappedComponents = useMemo(() => {
@@ -286,14 +281,6 @@ export function ComponentsSidebar({
   }
 
   const currentComponent = getCurrentComponent()
-
-  const parentNodeName = useMemo(() => {
-    if (!currentComponent) return ''
-    const parentNode = componentTree.find((node) =>
-      node.children?.some((child) => child.name === currentComponent),
-    )
-    return parentNode ? parentNode.name : ''
-  }, [currentComponent, componentTree])
 
   const treeData = useMemo(() => {
     // Recursively map to Tree data. Child labels are shortened when they start

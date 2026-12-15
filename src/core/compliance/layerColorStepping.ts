@@ -286,62 +286,6 @@ export function stepUntilAACompliant(
 }
 
 /**
- * Calculates the color distance between two hex colors (Euclidean distance in RGB space)
- */
-function colorDistance(hex1: string, hex2: string): number {
-  try {
-    const toRgb = (h: string): [number, number, number] => {
-      const s = h.startsWith('#') ? h.slice(1) : h
-      return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]
-    }
-    const [r1, g1, b1] = toRgb(hex1)
-    const [r2, g2, b2] = toRgb(hex2)
-    return Math.sqrt(Math.pow(r1 - r2, 2) + Math.pow(g1 - g2, 2) + Math.pow(b1 - b2, 2))
-  } catch {
-    return Infinity
-  }
-}
-
-/**
- * Finds the closest matching color token for a given hex value
- * Returns scale keys (e.g., "scale-01") instead of aliases, since recursica_brand.json doesn't use aliases
- */
-function findClosestColorToken(
-  hex: string,
-  tokens: JsonLike,
-): { family: string; level: string } | null {
-  const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-  let closest: { family: string; level: string; distance: number } | null = null
-
-  // Search through new colors structure (colors.scale-XX.level)
-  const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-  for (const [scaleKey, scale] of Object.entries(jsonColors)) {
-    if (!scaleKey.startsWith('scale-')) continue
-    const scaleObj = scale as any
-
-    for (const [level, value] of Object.entries(scaleObj)) {
-      if (level === 'alias') continue
-      const tokenValue = (value as any)?.$value || value
-      if (typeof tokenValue === 'string') {
-        const tokenHex = tokenValue.startsWith('#')
-          ? tokenValue.toLowerCase()
-          : `#${tokenValue.toLowerCase()}`
-        const distance = colorDistance(normalizedHex, tokenHex)
-        if (!closest || distance < closest.distance) {
-          // Return scale key directly, not alias
-          closest = { family: scaleKey, level, distance }
-        }
-      }
-    }
-  }
-
-  return closest ? { family: closest.family, level: closest.level } : null
-}
-
-/**
- * Converts a hex color to a CSS variable reference if possible, otherwise finds the closest match
- */
-/**
  * Converts a hex color to a CSS variable reference.
  * Only returns exact token matches. Returns null if no exact match found.
  */

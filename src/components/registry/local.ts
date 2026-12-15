@@ -5,7 +5,6 @@
  */
 
 import { registerComponent } from './index'
-import type { ComponentName } from './types'
 
 // Button
 registerComponent('local', 'Button', () => import('../adapters/local/Button/Button'))

@@ -26,8 +26,6 @@ const PREVIEW_COPY: Array<{ style: string; text: string }> = [
   },
 ]
 
-const PREVIEW_ROWS = PREVIEW_COPY.length
-
 type Props = {
   grid: Grid
   styles: Style[]

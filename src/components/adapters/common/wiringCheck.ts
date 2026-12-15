@@ -20,7 +20,7 @@
  *     'layer' | 'elevation' | 'mantine',        // Forge-internal / documented drops
  *     { helpText: 'assistiveText'; errorText: 'error' }                  // declared renames
  *   >
- *   const _wiringCheck: _Wiring = true
+ *   void (true satisfies _Wiring)
  *
  * - A prop passed straight through UNCHANGED (same name, no translation in code): list
  *   nothing extra, let the check compare it directly against the real prop of the same name.
@@ -73,7 +73,7 @@ type UnwiredKeys<ForgeProps, RealProps, R extends RenameMap<ForgeProps>> = {
 /**
  * Resolves to `true` if every prop in `ForgeProps` (other than those in `Ignore`) has a real,
  * type-compatible home on `RealComponent` — directly, or via `Rename`. Otherwise resolves to
- * the union of offending prop names, which fails the `const _wiringCheck: _Wiring = true`
+ * the union of offending prop names, which fails the `void (true satisfies _Wiring)`
  * assignment with those names spelled out in the compiler error.
  */
 export type AssertWired<

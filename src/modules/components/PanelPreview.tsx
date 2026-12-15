@@ -26,11 +26,7 @@ const goblinParagraph2 =
 const goblinParagraph3 =
   'With each step down the narrow ledge, Zog felt the weight of a thousand years of stories pressing against his back. He was no longer just a swift creature in a dark world; he was the next chapter in a legend that refused to end.'
 
-export default function PanelPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: PanelPreviewProps) {
+export default function PanelPreview({ selectedLayer, componentElevation }: PanelPreviewProps) {
   const { mode } = useThemeMode()
   const [updateKey, setUpdateKey] = useState(0)
   const [activePanel, setActivePanel] = useState<PanelPosition | null>(null)

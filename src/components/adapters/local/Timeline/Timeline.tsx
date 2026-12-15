@@ -22,7 +22,6 @@ export default function Timeline({
   className,
   style,
   mantine,
-  ...props
 }: AdapterTimelineProps & { layer?: string }) {
   // --- Timeline (parent) CSS variables ---
   // Colours + connector-size now live under variants.selection-states.<active|inactive>.

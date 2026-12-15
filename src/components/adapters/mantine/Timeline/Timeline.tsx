@@ -63,4 +63,4 @@ type _Wiring = AssertWired<
   typeof MantineTimeline,
   'items' | 'children' | 'layer' | 'className' | 'style' | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -11,7 +11,6 @@
 import { useState, useEffect } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
-import { TextField } from '../../components/adapters/TextField'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import type { DropdownItem } from '../../components/adapters/Dropdown'
 import {
@@ -19,7 +18,6 @@ import {
   clearAuth,
   getAuthenticatedUser,
   getUserRepositories,
-  getRepository,
   createBranch,
   createOrUpdateFile,
   createPullRequest,

@@ -5,7 +5,7 @@
  * layer selection, and prop controls.
  */
 
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
 import {
   parseComponentStructure,
@@ -24,15 +24,9 @@ import { Tooltip } from '../../components/adapters/Tooltip'
 import { Accordion } from '../../components/adapters/Accordion'
 import PropControlContent from './menu/floating-palette/PropControlContent'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import {
-  getPropIcon,
-  getPropLabel,
-  loadToolbarConfig,
-  getVariantFixedOptions,
-} from './utils/loadToolbarConfig'
+import { loadToolbarConfig, getVariantFixedOptions } from './utils/loadToolbarConfig'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
-import { updateCssVar } from '../../core/css/updateCssVar'
 import { Switch } from '../../components/adapters/Switch'
 import { Button } from '../../components/adapters/Button'
 import { useDebugMode } from '../preview/DebugModeContext'

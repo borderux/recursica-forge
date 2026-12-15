@@ -56,4 +56,4 @@ type _Wiring = AssertWired<
   typeof MantineButton,
   'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'onClick' | 'type' | 'title'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -1,9 +1,6 @@
-import { useMemo } from 'react'
 import { TimePicker } from '../../components/adapters/TimePicker'
-import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
 
 interface TimePickerPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
@@ -14,7 +11,6 @@ interface TimePickerPreviewProps {
 export default function TimePickerPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: TimePickerPreviewProps) {
   const { mode } = useThemeMode()
 

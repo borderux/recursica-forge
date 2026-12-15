@@ -1,9 +1,7 @@
-import { getVarsStore } from '../../../../core/store/varsStore'
 // Extract the rendering logic from PropControl for use in accordions
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import {
   parseComponentStructure,
-  getComponentCssVarsForVariants,
   getDimensionPropertyType,
   getDimensionCategoryFromValue,
   type ComponentProp,
@@ -22,9 +20,7 @@ import PaletteColorControl from '../../../forms/PaletteColorControl'
 import DimensionTokenSelector from '../../../components/DimensionTokenSelector'
 import { useVars } from '../../../vars/VarsContext'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { buildComponentCssVarPath, getGlobalCssVar } from '../../../../components/utils/cssVarNames'
 import type { ComponentName } from '../../../../components/registry/types'
-import OpacitySelector from './OpacitySelector'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import OpacitySlider from '../../utils/OpacitySlider'
@@ -38,9 +34,8 @@ import IconGroupToolbar from '../icon-group/IconGroupToolbar'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import { SegmentedControl } from '../../../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
-import { useCssVar, useRawCssVar } from '../../../../components/hooks/useCssVar'
+import { useRawCssVar } from '../../../../components/hooks/useCssVar'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
-import type { ComponentLayer } from '../../../../components/registry/types'
 import uikitJson from '../../../../../recursica_ui-kit.json'
 import { parseBrandCssVar } from '../../../../core/css/cssVarBuilder'
 import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
@@ -64,26 +59,6 @@ const GROUPED_PROP_PATH_SEGMENTS: readonly string[] = [
 ]
 const pathIsGroupedProp = (path: string[]): boolean =>
   path.some((seg) => GROUPED_PROP_PATH_SEGMENTS.includes(seg))
-
-// Helper to format dimension label from key
-const formatDimensionLabel = (key: string): string => {
-  if (key === 'default') return 'Default'
-  if (key === 'none') return 'None'
-  if (key === '2xl') return '2Xl'
-  if (key === 'horizontal') return 'Horizontal'
-  if (key === 'vertical') return 'Vertical'
-
-  const sizeMap: Record<string, string> = {
-    xs: 'Xs',
-    sm: 'Sm',
-    md: 'Md',
-    lg: 'Lg',
-    xl: 'Xl',
-  }
-  if (sizeMap[key]) return sizeMap[key]
-
-  return key.charAt(0).toUpperCase() + key.slice(1)
-}
 
 /** Segmented control that reads/writes a CSS var - re-renders when the var changes */
 function SegmentedControlFromCssVar({
@@ -837,10 +812,6 @@ export default function PropControlContent({
   const { theme: themeJson } = useVars()
   const { mode } = useThemeMode()
 
-  // Variant-specific variables
-  const sizeVariant = selectedVariants.size || 'default'
-  const layoutVariant = selectedVariants.layout || 'stacked'
-
   const elevationOptions = useMemo(() => {
     try {
       const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
@@ -1001,40 +972,6 @@ export default function PropControlContent({
     return matchingProp ? [matchingProp.cssVar] : [propToCheck.cssVar]
   }
 
-  const baseCssVars = getCssVarsForProp(prop)
-  let primaryCssVar = baseCssVars[0] || prop.cssVar
-  let cssVarsForControl = baseCssVars
-
-  // Special handling for MenuItem background: update all three background CSS variables
-  // Component name can be "Menu item" (display name) or "MenuItem" (component name)
-  const isMenuItem =
-    componentName.toLowerCase().replace(/\s+/g, '-') === 'menu-item' ||
-    componentName.toLowerCase().replace(/\s+/g, '') === 'menuitem' ||
-    componentName === 'MenuItem'
-
-  if (prop.name.toLowerCase() === 'height' && componentName.toLowerCase() === 'badge') {
-    const minHeightVar = `--recursica_ui-kit_components_badge_size_variants_${sizeVariant}-min-height`
-    primaryCssVar = minHeightVar
-    cssVarsForControl = [minHeightVar]
-  }
-
-  if (prop.name.toLowerCase() === 'label-width' && componentName.toLowerCase() === 'label') {
-    // Build CSS var path using buildComponentCssVarPath to include theme prefix
-    const widthVar = buildComponentCssVarPath(
-      'Label',
-      'variants',
-      'layouts',
-      layoutVariant,
-      'variants',
-      'sizes',
-      sizeVariant,
-      'properties',
-      'width',
-    )
-    primaryCssVar = widthVar
-    cssVarsForControl = [widthVar]
-  }
-
   const getContrastColorVar = (propToRender: ComponentProp): string | undefined => {
     const propName = propToRender.name.toLowerCase()
     const structure = parseComponentStructure(componentName)
@@ -1137,8 +1074,6 @@ export default function PropControlContent({
     label: string,
     config?: ToolbarPropConfig,
   ) => {
-    // Normalize component name for comparison (same as loadToolbarConfig) - must be defined at top of function
-    const normalizedComponentName = componentName.toLowerCase().replace(/\s+/g, '-')
     // Use config to hydrate propToRender with custom settings
     if (config) {
       if (config.propertyType) propToRender.propertyType = config.propertyType
@@ -1200,18 +1135,10 @@ export default function PropControlContent({
 
     // Generic Slider implementation for propertyType: 'slider'
     if (propToRender.propertyType === 'slider' || propToRender.type === 'slider') {
-      // Determine if this is a unitless (number) property or a dimension (px) property
-      const isUnitless = propToRender.type === 'number'
-      const unit = isUnitless ? '' : 'px'
-
       const minValue = propToRender.range ? propToRender.range[0] : 0
       const maxValue = propToRender.range ? propToRender.range[1] : 500
       const step = propToRender.step || 1
 
-      const isTokenBacked = (varName: string): boolean => {
-        const raw = readCssVar(varName)
-        return !!raw && /var\s*\(\s*--recursica_(tokens|brand)_/.test(raw)
-      }
       return (
         <PixelValueSlider
           key={`${primaryVar}-${selectedVariants.size || ''}`}
@@ -1225,8 +1152,6 @@ export default function PropControlContent({
         />
       )
     }
-
-    const propNameLower = propToRender.name.toLowerCase()
 
     if (propToRender.type === 'color') {
       const contrastColorVar = getContrastColorVar(propToRender)
@@ -1444,14 +1369,6 @@ export default function PropControlContent({
     )
   }
 
-  const baseLabel =
-    componentName.toLowerCase() === 'toast' &&
-    (prop.name.toLowerCase() === 'background-color' || prop.name.toLowerCase() === 'text')
-      ? 'Color'
-      : componentName.toLowerCase() === 'toast' && prop.name.toLowerCase() === 'icon'
-        ? 'Size'
-        : toSentenceCase(prop.name)
-
   // Check if this is a text property group (text, header-text, content-text, label-text, optional-text)
   // Text property groups have nested properties like font-family, font-size, etc.
   // This check MUST happen before grouped props check to ensure text groups are handled correctly
@@ -1541,7 +1458,7 @@ export default function PropControlContent({
 
             return hasTextProps
           }
-        } catch (error) {
+        } catch {
           // Error checking text property group
         }
         return false
@@ -1724,7 +1641,6 @@ export default function PropControlContent({
         prop={prop}
         selectedVariants={selectedVariants}
         selectedLayer={selectedLayer}
-        groupedPropsConfig={groupedPropsConfig || undefined}
         config={{
           includeSelected: !!hasSelectedBackground,
           includeTextColor: !!hasTextColor,

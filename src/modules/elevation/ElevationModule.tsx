@@ -1,5 +1,4 @@
 import React from 'react'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { Checkbox } from '../../components/adapters/Checkbox'
 
 export type ElevationExampleProps = {
@@ -17,7 +16,6 @@ export type ElevationExampleProps = {
   isSelected?: boolean
   onToggle?: () => void
   selectable?: boolean
-  zIndex?: number
 }
 
 export default function ElevationModule({
@@ -32,10 +30,8 @@ export default function ElevationModule({
   isSelected = false,
   onToggle,
   selectable = true,
-  zIndex,
 }: ElevationExampleProps) {
   const canToggle = selectable && !!onToggle
-  const { mode } = useThemeMode()
   const toRgba = (hex: string, aIn: number): string => {
     try {
       let h = hex.trim()

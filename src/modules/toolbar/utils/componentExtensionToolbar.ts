@@ -12,8 +12,6 @@
  */
 
 import type { ToolbarPropConfig } from './loadToolbarConfig'
-import { buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
-import type { ComponentName } from '../../../components/registry/types'
 import { getVarsStore } from '../../../core/store/varsStore'
 import uikitJson from '../../../../recursica_ui-kit.json'
 
@@ -54,15 +52,6 @@ function iconForDimension(dimKey: string): string {
     types: 'list-bullets',
   }
   return map[dimKey] ?? 'squares-four'
-}
-
-/**
- * Converts a dimension category key ("styles", "sizes") to the singular toolbar
- * form used as the selected-variants key ("style", "size").
- */
-function dimKeyToVariantKey(dimKey: string): string {
-  if (dimKey.endsWith('s')) return dimKey.slice(0, -1)
-  return dimKey
 }
 
 // ---------------------------------------------------------------------------
@@ -161,14 +150,6 @@ export function buildComponentExtensionGroups(
         : []
 
       const childKey = `${propName}-${dimKey}`
-      const cssVar = buildComponentCssVarPath(
-        // ComponentName cast — the factory is generic, the caller passes the actual key
-        componentKey as ComponentName,
-        'properties',
-        propName,
-        dimKey,
-      )
-
       children[childKey] = {
         icon: iconForDimension(dimKey),
         label: dimKey.charAt(0).toUpperCase() + dimKey.slice(1),

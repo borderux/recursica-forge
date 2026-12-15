@@ -428,11 +428,7 @@ function useBullets() {
   return { leftBullets, rightBullets }
 }
 
-export default function TimelinePreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: TimelinePreviewProps) {
+export default function TimelinePreview({ selectedVariants, selectedLayer }: TimelinePreviewProps) {
   const [updateKey, setUpdateKey] = useState(0)
 
   useEffect(() => {

@@ -13,17 +13,16 @@ interface TabsPreviewProps {
   componentElevation?: string
 }
 
-const contentPanelStyle = (mode: string) =>
-  ({
-    backgroundColor: `var(--recursica_brand_palettes_neutral_100_color_tone)`,
-    color: `var(--recursica_brand_palettes_neutral_100_color_on-tone)`,
-    padding: 'var(--recursica_brand_dimensions_general_default)',
-    fontFamily: 'var(--recursica_brand_typography_body-font-family)',
-    fontSize: 'var(--recursica_brand_typography_body-font-size)',
-    fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-    letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
-    lineHeight: 'var(--recursica_brand_typography_body-line-height)',
-  }) as React.CSSProperties
+const contentPanelStyle: React.CSSProperties = {
+  backgroundColor: `var(--recursica_brand_palettes_neutral_100_color_tone)`,
+  color: `var(--recursica_brand_palettes_neutral_100_color_on-tone)`,
+  padding: 'var(--recursica_brand_dimensions_general_default)',
+  fontFamily: 'var(--recursica_brand_typography_body-font-family)',
+  fontSize: 'var(--recursica_brand_typography_body-font-size)',
+  fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+  letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
+  lineHeight: 'var(--recursica_brand_typography_body-line-height)',
+}
 
 function TabSet({
   value,
@@ -128,13 +127,12 @@ export default function TabsPreview({ selectedVariants, selectedLayer }: TabsPre
     'left') as 'left' | 'center' | 'right'
 
   const isHorizontal = orientation === 'horizontal'
-  const panelStyle = contentPanelStyle(modeLower)
   const tabSetProps = {
     variant,
     orientation,
     tabContentAlignment,
     layer: selectedLayer,
-    contentPanel: panelStyle,
+    contentPanel: contentPanelStyle,
   }
 
   const vertGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'

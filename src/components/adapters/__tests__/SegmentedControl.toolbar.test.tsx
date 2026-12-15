@@ -354,7 +354,6 @@ describe.skip('SegmentedControl Toolbar Props Integration', { timeout: 60000 }, 
             '.recursica-segmented-control, .mantine-SegmentedControl-root, .recursica-segmented-control-fallback',
           )
           expect(newElement).toBeInTheDocument()
-          const styles = window.getComputedStyle(newElement!)
           // Should have vertical orientation styling
           expect(newElement?.getAttribute('data-orientation') || newElement?.className).toContain(
             'vertical',

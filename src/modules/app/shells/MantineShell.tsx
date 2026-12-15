@@ -5,17 +5,8 @@
  * and import/export of CSS variables.
  */
 import { ReactNode, useEffect, useState, useMemo, useRef } from 'react'
-import type { CSSProperties } from 'react'
-import {
-  AppShell,
-  Group,
-  MantineProvider,
-  Modal as MantineModal,
-  Tabs as MantineTabs,
-  Radio,
-} from '@mantine/core'
+import { Group, MantineProvider } from '@mantine/core'
 import { Tabs } from '../../../components/adapters/Tabs'
-import { Dropdown } from '../../../components/adapters/Dropdown'
 import { Modal } from '../../../components/adapters/Modal'
 import '@mantine/core/styles.css'
 import './MantineShell.css'
@@ -48,14 +39,9 @@ import type { SegmentedControlItem } from '../../../components/adapters/Segmente
 import { ImportModal } from '../../../core/import/ImportModal'
 import { Sidebar } from '../Sidebar'
 import { ThemeSidebar } from '../ThemeSidebar'
-import { ComponentsSidebar } from '../../preview/ComponentsSidebar'
 import { getComponentCssVar, buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
 import { useRawCssVar } from '../../../components/hooks/useCssVar'
-import {
-  genericLayerProperty,
-  genericLayerText,
-  paletteCore,
-} from '../../../core/css/cssVarBuilder'
+import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { createBugReport } from '../utils/bugReport'
 import { useCompliance } from '../../../core/compliance/ComplianceContext'
 import { randomizeAllVariables } from '../../../core/utils/randomizeVariables'
@@ -95,8 +81,6 @@ function LogoIcon() {
 
 export default function MantineShell({
   children,
-  kit,
-  onKitChange,
 }: {
   children: ReactNode
   kit: UiKit
@@ -112,7 +96,6 @@ export default function MantineShell({
   const [resetTarget, setResetTarget] = useState<'imported' | 'original'>('imported')
   const [hasImportedFiles, setHasImportedFiles] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
-  const [isValidating, setIsValidating] = useState(false)
   const [cssAuditAutoRun, setCssAuditAutoRunState] = useState(() => getCssAuditAutoRun())
   const {
     handleExport,
@@ -140,7 +123,6 @@ export default function MantineShell({
   } = useSaveReminder(handleExport)
   const { updateAvailable, checkNow, dismissUpdate, simulateUpdate } = useVersionCheck()
   const {
-    selectedFiles,
     setSelectedFiles,
     handleImport,
     showDirtyModal,
@@ -262,9 +244,6 @@ export default function MantineShell({
   const layer0TextColor = genericLayerText(0, 'color')
   const layer0TextHigh = genericLayerText(0, 'high-emphasis')
   const layer0TextLow = genericLayerText(0, 'low-emphasis')
-  const layer1Surface = genericLayerProperty(1, 'surface')
-  const layer1TextColor = genericLayerText(1, 'color')
-  const layer1Border = genericLayerProperty(1, 'border')
   const showSidebar = location.pathname.startsWith('/tokens')
   const showThemeSidebar = location.pathname.startsWith('/theme')
   const headerRef = useRef<HTMLElement>(null)

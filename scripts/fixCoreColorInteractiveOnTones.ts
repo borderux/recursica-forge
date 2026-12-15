@@ -239,7 +239,7 @@ function main() {
         if (interactiveTonePath) {
           interactiveToneHex = resolveRefToHex(interactiveTonePath, tokensJson, brandJson, mode)
         }
-      } catch (e) {
+      } catch {
         // Fallback to reference resolution
       }
 

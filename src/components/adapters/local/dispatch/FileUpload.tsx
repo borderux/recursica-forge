@@ -5,23 +5,16 @@
  * Based on ReadOnlyField for the container look, but includes upload actions.
  */
 
-import { Suspense, useState, useMemo, useId } from 'react'
+import { Suspense, useMemo, useId } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import {
-  buildComponentCssVarPath,
-  getComponentLevelCssVar,
-  getComponentTextCssVar,
-} from '../../../utils/cssVarNames'
+import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { getBrandStateCssVar } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { Label } from './Label'
 import { AssistiveElement } from './AssistiveElement'
 import { Button } from './Button'
 import { Chip } from './Chip'
-import {
-  iconNameToReactComponent,
-  iconNameToReactComponent as getIcon,
-} from '../../../../modules/components/iconUtils'
+import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type FileUploadItem = {
@@ -184,7 +177,6 @@ export function FileUpload({
 
   // Get icon components
   const UploadIcon = useMemo(() => iconNameToReactComponent('arrow-up-tray'), [])
-  const XIcon = useMemo(() => iconNameToReactComponent('x'), [])
   const HelpIcon = useMemo(() => iconNameToReactComponent('info'), [])
   const ErrorIcon = useMemo(() => iconNameToReactComponent('warning'), [])
 

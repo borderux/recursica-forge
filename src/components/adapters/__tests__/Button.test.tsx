@@ -5,7 +5,6 @@ import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { Button } from '../Button'
 import { preloadComponent } from '../../registry'
-import { describeDom, itDom } from '../../../test-utils/conditionalTests'
 
 // Mock icon component for testing
 const TestIcon = () => (

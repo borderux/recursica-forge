@@ -5,7 +5,6 @@ import { Switch } from '../../components/adapters/Switch'
 import { Panel } from '../../components/adapters/Panel'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { applyElevationShadow } from './elevationShadowFactory'
 import { ResetButton } from '../../components/shared/ResetButton'
@@ -50,12 +49,8 @@ export type ElevationControl = {
 export default function ElevationStylePanel({
   selectedLevels,
   elevationControls,
-  availableSizeTokens,
-  shadowColorControl,
   updateElevationControlsBatch,
   getDirectionForLevel,
-  setXDirectionForSelected,
-  setYDirectionForSelected,
   revertSelected,
   onShadowColorSelect,
   colorMirrorEnabled,

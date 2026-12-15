@@ -44,4 +44,4 @@ type _Wiring = AssertWired<
   typeof MantineRadio,
   'layer' | 'mantine' | 'className' | 'style' | 'onChange'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -44,4 +44,4 @@ type _Wiring = AssertWired<
   typeof MantinePagination,
   'layer' | 'mantine' | 'className' | 'style' | 'withPages'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

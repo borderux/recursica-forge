@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { findAaCompliantColor } from './colorSteppingForAa'
 import type { JsonLike } from './tokens'
-import * as readCssVarModule from '../css/readCssVar'
 
 // Mock readCssVar
 vi.mock('../css/readCssVar', () => ({

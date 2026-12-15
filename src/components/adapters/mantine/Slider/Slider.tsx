@@ -189,4 +189,4 @@ type _Wiring = AssertWired<
     maxIcon: 'trailingIcon'
   }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

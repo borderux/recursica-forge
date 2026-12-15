@@ -115,7 +115,7 @@ export default function Toast({
   const textFontStyleVar = getComponentTextCssVar('Toast', 'text', 'font-style')
 
   // Reactivity for text style CSS variables
-  const [textVarsUpdate, setTextVarsUpdate] = useState(0)
+  const [, setTextVarsUpdate] = useState(0)
   useEffect(() => {
     const textCssVars = [
       textFontFamilyVar,

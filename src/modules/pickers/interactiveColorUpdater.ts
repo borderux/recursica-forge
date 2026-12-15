@@ -1,13 +1,12 @@
 import { readCssVar, readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { pickAAOnTone, contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
 import {
   resolveTokenReferenceToValue,
   resolveTokenReferenceToCssVar,
-  extractBraceContent,
   type TokenReferenceContext,
 } from '../../core/utils/tokenReferenceParser'
 import {

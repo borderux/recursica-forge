@@ -30,7 +30,6 @@ export function ComponentCompliance({ issues, runScan }: ComponentComplianceProp
   const WrenchIcon = iconNameToReactComponent('wrench')
   const SunIcon = iconNameToReactComponent('sun')
   const MoonIcon = iconNameToReactComponent('moon')
-  const ArrowRightIcon = iconNameToReactComponent('arrow-right')
 
   // Group by component name
   const groupedIssues = useMemo(() => {

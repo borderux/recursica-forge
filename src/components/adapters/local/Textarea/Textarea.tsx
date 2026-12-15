@@ -13,7 +13,6 @@ import {
   getComponentLevelCssVar,
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
@@ -42,8 +41,6 @@ export default function Textarea({
   mantine,
   ...restProps
 }: AdapterTextareaProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
-
   // Extract props that shouldn't be passed to DOM elements
   const {
     optional,

@@ -1,13 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { readOverrides, setOverride, writeOverrides } from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import OpacityPickerOverlay from '../../pickers/OpacityPickerOverlay'
 import { Slider } from '../../../components/adapters/Slider'
-import { Button } from '../../../components/adapters/Button'
 import { ResetButton } from '../../../components/shared/ResetButton'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 
 function toTitleCase(label: string): string {
@@ -18,8 +15,7 @@ function toTitleCase(label: string): string {
 }
 
 export default function OpacityTokens() {
-  const { tokens: tokensJson, resetAll, updateToken } = useVars()
-  const { mode } = useThemeMode()
+  const { tokens: tokensJson, updateToken } = useVars()
   // Store original values from JSON import
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
@@ -125,7 +121,6 @@ export default function OpacityTokens() {
       new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
     )
   }
-  const interactiveColor = `--recursica_brand_palettes_core_interactive`
 
   return (
     <>
@@ -159,7 +154,7 @@ export default function OpacityTokens() {
 
         {/* Rows */}
         <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-          {items.map((it, index) => {
+          {items.map((it) => {
             const rawName = it.name.replace('opacities/', '')
             const label = toTitleCase(rawName)
             // Read current value from store (tokensJson) first, then fall back to overrides, then original value
@@ -175,7 +170,6 @@ export default function OpacityTokens() {
             // Use local slider value if dragging, otherwise use store/override value
             const current = sliderValues[it.name] ?? toPctNumber(currentRaw)
             const isDisabled = rawName === 'invisible' || rawName === 'solid'
-            const isLast = index === items.length - 1
 
             return (
               <div

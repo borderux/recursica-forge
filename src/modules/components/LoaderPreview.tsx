@@ -16,11 +16,7 @@ interface LoaderPreviewProps {
   componentElevation?: string
 }
 
-export default function LoaderPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: LoaderPreviewProps) {
+export default function LoaderPreview({ selectedVariants }: LoaderPreviewProps) {
   // Read the currently-selected size variant so custom variants mount and
   // reflect prop edits (falls back to the built-in default).
   const sizeVariant = selectedVariants.size || 'default'
