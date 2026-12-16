@@ -48,11 +48,23 @@ import { readCssVar } from '../../core/css/readCssVar'
 import type { ComponentLayer } from '../../components/registry/types'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 
+const STORYBOOK_URL = 'https://borderux.github.io/recursica-adapter-mantine-v8/'
+
+/**
+ * A component's docs page in the Mantine adapter's published Storybook.
+ * `storyId` is the Storybook title slug after `ui-kit-` (for example `button`, `checkboxgroup`);
+ * sub-components pass their parent's id, since Storybook documents them on the parent's page.
+ */
+function storybookDocsUrl(storyId: string): string {
+  return `${STORYBOOK_URL}?path=/docs/ui-kit-${storyId}--docs`
+}
+
 type LayerOption = 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 
 export type Section = {
   name: string
-  url: string
+  /** Docs page for the "Read docs" button; omitted when the component has none. */
+  docsUrl?: string
   render?: (selectedLayers: Set<LayerOption>, activeState?: string, selectedVariants?: Record<string, string>) => JSX.Element
 }
 
@@ -361,11 +373,10 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     )
   }
 
-  const base = 'https://www.recursica.com/docs/components'
   return [
     {
       name: 'Accordion',
-      url: `${base}/accordion`,
+      docsUrl: storybookDocsUrl('accordion'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const items = [
@@ -381,7 +392,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Accordion item',
-      url: `${base}/accordion-item`,
+      docsUrl: storybookDocsUrl('accordion'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
 
@@ -407,7 +418,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Accordion header',
-      url: `${base}/accordion-header`,
+      docsUrl: storybookDocsUrl('accordion'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const CircleIcon = iconNameToReactComponent('circle')
@@ -442,7 +453,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Accordion content',
-      url: `${base}/accordion-content`,
+      docsUrl: storybookDocsUrl('accordion'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const CircleIcon = iconNameToReactComponent('circle')
@@ -477,7 +488,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Assistive element',
-      url: `${base}/assistive-element`,
+      docsUrl: storybookDocsUrl('assistiveelement'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -493,7 +504,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Text field',
-      url: `${base}/text-field`,
+      docsUrl: storybookDocsUrl('textfield'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -518,7 +529,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Avatar',
-      url: `${base}/avatar`,
+      docsUrl: storybookDocsUrl('avatar'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -535,7 +546,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Badge',
-      url: `${base}/badge`,
+      docsUrl: storybookDocsUrl('badge'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 8 }}>
           <span style={{ background: `var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_white)`, borderRadius: 999, padding: '2px 8px', fontSize: 12 }}>New</span>
@@ -546,7 +557,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Breadcrumb',
-      url: `${base}/breadcrumb`,
+      docsUrl: storybookDocsUrl('breadcrumb'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -567,7 +578,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Button',
-      url: `${base}/button`,
+      docsUrl: storybookDocsUrl('button'),
       render: (selectedLayers: Set<LayerOption>) => {
         const variants: Array<'solid' | 'outline' | 'text'> = ['solid', 'outline', 'text']
         const sizes: Array<'default' | 'small'> = ['default', 'small']
@@ -644,7 +655,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Date picker',
-      url: `${base}/date-picker`,
+      docsUrl: storybookDocsUrl('datepicker'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -661,7 +672,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Dropdown',
-      url: `${base}/dropdown`,
+      docsUrl: storybookDocsUrl('dropdown'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const items = [
@@ -683,7 +694,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'File input',
-      url: `${base}/file-input`,
+      docsUrl: storybookDocsUrl('fileinput'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -714,7 +725,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'File upload',
-      url: `${base}/file-upload`,
+      docsUrl: storybookDocsUrl('fileupload'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -737,7 +748,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Hover card / Popover',
-      url: `${base}/hover-card`,
+      docsUrl: storybookDocsUrl('hovercard'),
       render: (_selectedLayers: Set<LayerOption>) => {
         const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
         return (
@@ -756,7 +767,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Label',
-      url: `${base}/label`,
+      docsUrl: storybookDocsUrl('label'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -776,7 +787,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Link',
-      url: `${base}/link`,
+      docsUrl: storybookDocsUrl('link'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const ArrowUpRightIcon = iconNameToReactComponent('arrow-top-right-on-square')
@@ -792,7 +803,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Loader',
-      url: `${base}/loader`,
+      docsUrl: storybookDocsUrl('loader'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Loader size="default" />
@@ -801,7 +812,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Menu',
-      url: `${base}/menu`,
+      docsUrl: storybookDocsUrl('menu'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <ul style={{ listStyle: 'none', padding: 8, margin: 0, width: 200, border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 8 }}>
           <li style={{ padding: 8 }}>Profile</li>
@@ -812,7 +823,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Menu',
-      url: `${base}/menu`,
+      docsUrl: storybookDocsUrl('menu'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const ChevronRightIcon = iconNameToReactComponent('arrow-right')
@@ -854,7 +865,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Menu item',
-      url: `${base}/menu-item`,
+      docsUrl: storybookDocsUrl('menu'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const ChevronRightIcon = iconNameToReactComponent('arrow-right')
@@ -904,7 +915,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Modal',
-      url: `${base}/modal`,
+      docsUrl: storybookDocsUrl('modal'),
       render: (_selectedLayers: Set<LayerOption>) => {
         const layer1Elevation = getLayerElevationBoxShadow(mode, 'layer-1')
         return (
@@ -923,7 +934,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Card',
-      url: `${base}/card`,
+      docsUrl: storybookDocsUrl('card'),
       render: (_selectedLayers: Set<LayerOption>) => {
         return (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
@@ -934,7 +945,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Checkbox',
-      url: `${base}/checkbox`,
+      docsUrl: storybookDocsUrl('checkbox'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <label><input type="checkbox" defaultChecked /> Checked</label>
@@ -948,7 +959,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Checkbox group item',
-      url: `${base}/checkbox-group-item`,
+      docsUrl: storybookDocsUrl('checkboxgroup'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return <CheckboxItemExamples layer={layer} />
@@ -956,7 +967,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Checkbox group',
-      url: `${base}/checkbox-group`,
+      docsUrl: storybookDocsUrl('checkboxgroup'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return <CheckboxGroupExample layer={layer} />
@@ -964,7 +975,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Radio button group item',
-      url: `${base}/radio-button-group-item`,
+      docsUrl: storybookDocsUrl('radiogroup'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return <RadioButtonItemExamples layer={layer} />
@@ -972,7 +983,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Radio button group',
-      url: `${base}/radio-button-group`,
+      docsUrl: storybookDocsUrl('radiogroup'),
       render: (selectedLayers: Set<LayerOption>, _activeState?: string, selectedVariants?: Record<string, string>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return <RadioButtonGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
@@ -980,7 +991,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Chip',
-      url: `${base}/chip`,
+      docsUrl: storybookDocsUrl('chip'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 999, padding: '2px 10px' }}>Default Chip</span>
@@ -993,7 +1004,6 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Divider',
-      url: `${base}`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <div>
           <div style={{ padding: 8 }}>Text above divider.</div>
@@ -1004,7 +1014,6 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'List',
-      url: `${base}`,
       render: (_selectedLayers: Set<LayerOption>) => (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, width: 300 }}>
           <li style={{ padding: 10, border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 8, marginBottom: 6 }}>
@@ -1023,7 +1032,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Number input',
-      url: `${base}/number-input`,
+      docsUrl: storybookDocsUrl('numberinput'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1045,7 +1054,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Pagination',
-      url: `${base}/pagination`,
+      docsUrl: storybookDocsUrl('pagination'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1062,7 +1071,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Panel',
-      url: `${base}/panel`,
+      docsUrl: storybookDocsUrl('panel'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', height: 80, border: `1px solid var(${genericLayerProperty(1, 'border-color')})`, borderRadius: 8, overflow: 'hidden' }}>
           <div style={{ flex: 1, background: `var(${genericLayerProperty(0, 'surface')})`, padding: 8, fontSize: 10, opacity: 0.5 }}>Main</div>
@@ -1076,7 +1085,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
 
     {
       name: 'Radio',
-      url: `${base}/radio`,
+      docsUrl: storybookDocsUrl('radio'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <label><input type="radio" name="r1" defaultChecked /> First</label>
@@ -1087,7 +1096,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Read only field',
-      url: `${base}/read-only-field`,
+      docsUrl: storybookDocsUrl('readonlyfield'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'grid', gap: 8, width: 320 }}>
           <input value="Read-only value" readOnly style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
@@ -1096,7 +1105,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Autocomplete',
-      url: `${base}/autocomplete`,
+      docsUrl: storybookDocsUrl('autocomplete'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const items = [
@@ -1118,7 +1127,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Segmented control',
-      url: `${base}/segmented-control`,
+      docsUrl: storybookDocsUrl('segmentedcontrol'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'inline-flex', border: '1px solid var(--layers-layer-1-properties-border-color)', borderRadius: 999, overflow: 'hidden' }}>
           <button style={{ padding: '6px 10px', background: `var(--recursica_brand_palettes_core_interactive_tone)`, color: `var(--recursica_brand_palettes_core_white)`, border: 0 }}>First</button>
@@ -1129,7 +1138,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Segmented control item',
-      url: `${base}/segmented-control-item`,
+      docsUrl: storybookDocsUrl('segmentedcontrol'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const HouseIcon = iconNameToReactComponent('house')
@@ -1156,7 +1165,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Slider',
-      url: `${base}/slider`,
+      docsUrl: storybookDocsUrl('slider'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = selectedLayers.size > 0
           ? Array.from(selectedLayers)[0] as string
@@ -1179,7 +1188,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Stepper',
-      url: `${base}/stepper`,
+      docsUrl: storybookDocsUrl('stepper'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <ol style={{ display: 'flex', gap: 12, listStyle: 'none', padding: 0 }}>
           {['One', 'Two', 'Three'].map((s, i) => (
@@ -1193,7 +1202,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Switch group item',
-      url: `${base}/switch-group-item`,
+      docsUrl: storybookDocsUrl('switchgroup'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] as string : 'layer-0'
         return <SwitchItemExamples layer={layer} />
@@ -1201,7 +1210,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Switch group',
-      url: `${base}/switch-group`,
+      docsUrl: storybookDocsUrl('switchgroup'),
       render: (selectedLayers: Set<LayerOption>, _activeState?: string, selectedVariants?: Record<string, string>) => {
         const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] as string : 'layer-0'
         return <SwitchGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
@@ -1209,15 +1218,15 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Tabs',
-      url: `${base}/tabs`,
+      docsUrl: storybookDocsUrl('tabs'),
     },
     {
       name: 'Tabs item',
-      url: `${base}/tabs-item`,
+      docsUrl: storybookDocsUrl('tabs'),
     },
     {
       name: 'Text field',
-      url: `${base}/text-field`,
+      docsUrl: storybookDocsUrl('textfield'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'grid', gap: 8, width: 320 }}>
           <input placeholder="Default" style={{ padding: 8, borderRadius: 6, border: '1px solid var(--layers-layer-1-properties-border-color)' }} />
@@ -1228,7 +1237,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Textarea',
-      url: `${base}/textarea`,
+      docsUrl: storybookDocsUrl('textarea'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1247,7 +1256,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Time picker',
-      url: `${base}/time-picker`,
+      docsUrl: storybookDocsUrl('timepicker'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', gap: 8 }}>
           <input type="time" />
@@ -1257,7 +1266,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Timeline',
-      url: `${base}/timeline`,
+      docsUrl: storybookDocsUrl('timeline'),
       render: (_selectedLayers: Set<LayerOption>) => (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
           <span>Timeline preview</span>
@@ -1266,7 +1275,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Timeline bullet',
-      url: `${base}/timeline-bullet`,
+      docsUrl: storybookDocsUrl('timeline'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1286,7 +1295,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Toast',
-      url: `${base}/toast`,
+      docsUrl: storybookDocsUrl('toast'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layers = sortLayers(Array.from(selectedLayers))
         const layer = layers[0] || 'layer-0'
@@ -1308,7 +1317,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Tooltip',
-      url: `${base}/tooltip`,
+      docsUrl: storybookDocsUrl('tooltip'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = sortLayers(Array.from(selectedLayers))[0] || 'layer-0'
         return (
@@ -1348,7 +1357,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Transfer list',
-      url: `${base}/transfer-list`,
+      docsUrl: storybookDocsUrl('transferlist'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1376,7 +1385,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Time picker',
-      url: `${base}/time-picker`,
+      docsUrl: storybookDocsUrl('timepicker'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1401,7 +1410,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Stepper',
-      url: `${base}/stepper`,
+      docsUrl: storybookDocsUrl('stepper'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1413,7 +1422,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Table',
-      url: `${base}/table`,
+      docsUrl: storybookDocsUrl('table'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1472,7 +1481,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Table cell',
-      url: `${base}/table-cell`,
+      docsUrl: storybookDocsUrl('table'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1490,7 +1499,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Table header',
-      url: `${base}/table-header`,
+      docsUrl: storybookDocsUrl('table'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1508,7 +1517,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Table footer',
-      url: `${base}/table-footer`,
+      docsUrl: storybookDocsUrl('table'),
       render: (selectedLayers: Set<LayerOption>) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
@@ -1526,7 +1535,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     },
     {
       name: 'Tree',
-      url: `${base}/tree`,
+      docsUrl: storybookDocsUrl('tree'),
       render: (selectedLayers: Set<LayerOption>, activeState?: string) => {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         const data = [
