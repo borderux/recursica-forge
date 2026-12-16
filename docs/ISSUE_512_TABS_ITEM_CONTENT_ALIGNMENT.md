@@ -50,21 +50,25 @@ Without the #89 fix, the label stays centered in every row above (see #509's mea
 2. **Forge: update the adapter.** On this branch, bump `@recursica/adapter-mantine-v8` in
    `package.json` and `package-lock.json` to the new version. The bump also brings in 1.9.0's
    Text/Heading changes, so check Forge pages afterwards. This also closes #509.
-3. **Forge: give the preview a row with room to align.** In
-   `src/modules/components/TabsItemPreview.tsx`, add a fourth group whose tabs are wider than
-   their content. Use a token-driven width, not a hard-coded px value:
-   - Horizontal: give the group's tabs equal, wider widths (for example `flex: 1` on each
-     `Tabs.Tab` inside a full-width list, through the existing `style` prop), so all three
-     options are visibly different.
-   - Vertical: give the list a fixed width from a brand dimension token, so each tab is wider
-     than its label.
-   - Label the group (for example "Fixed width") so it's clear this row demonstrates alignment.
-4. **Forge: tell users when the setting has no effect.** Add a short hint under **Content
-   alignment** in the Tabs item toolbar: it applies when a tab is wider than its content, such as
-   when **Min width** is larger than the label.
-5. **Verify.** On `/components/tabs-item`, switch left / center / right in both orientations and
-   confirm the new row moves each time. Then run `npx tsc -b`, `npx vitest run` and
-   `npm run build`, and add a changeset.
+3. **Forge: give the preview a row with room to align.** Done on this branch.
+   `src/modules/components/TabsItemPreview.tsx` adds a fourth, full-width group: each tab grows
+   (`flex: 1`) in horizontal orientation, and the list spans the preview in vertical
+   orientation. Each tab is then as wide as **Max width** allows. No hard-coded sizes.
+4. **Forge: tell users when the setting has no effect.** Not done. The toolbar config
+   (`TabsItem.toolbar.json`) has no hint or description field, so this needs a small toolbar
+   feature first. Optional now that the preview shows alignment.
+5. **Verify.** Done on this branch, with the #89 adapter fix applied locally to
+   `node_modules`. In the full-width row, each 200px tab's label text measured (gap left / gap
+   right):
+
+   | Orientation | Left | Center | Right |
+   | --- | --- | --- | --- |
+   | Horizontal ("Active tab") | 0 / 96 | 48 / 48 | 96 / 0 |
+   | Vertical ("Active tab") | 0 / 94 | 47 / 47 | 94 / 0 |
+
+   `npx tsc -b`, `npx vitest run` (645 passed, 6 skipped) and `npm run build` pass. Without the
+   adapter fix (step 1) the new row still shows every option centered, so this branch shouldn't
+   ship before the adapter bump in step 2.
 
 ## Related observation (not part of this fix)
 
