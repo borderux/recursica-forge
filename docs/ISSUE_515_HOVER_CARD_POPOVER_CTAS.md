@@ -84,3 +84,44 @@ Forge. This most likely started with the switch to the real adapter in #505.
    - Changing **Elevation** in the toolbar updates them live.
    - Spot-check shadows on Menu, Modal, Toast and Tooltip.
    - Run `npx tsc -b`, `npx vitest run` and `npm run build`, and add a changeset.
+
+## What was done
+
+All nine steps are done on this branch. These notes cover where the work differed from the plan
+above, and what was checked.
+
+- **Button** (`src/components/adapters/mantine/Button/Button.tsx`): the remaining props are spread
+  onto the real `Button`. The fix also makes the header tooltips work ("Reset all changes",
+  "Import theme" and the others), since they wrap the same `Button`.
+- **Other wrappers (step 2):** no other Forge wrapper is used as a hover, popover or tooltip
+  target. `BaseColorsGrid` wraps a plain `div`. The other wrappers were left alone.
+- **Shadow variables (step 4):** `varsStore.ts` writes
+  `--recursica_brand_modes_{mode}_elevations_elevation-{N}` from the five part variables, using
+  `elevationShadow()` in `cssVarBuilder.ts`. The theme-scoped
+  `--recursica_brand_elevations_elevation-{N}` needed no new code: `scopedCssEngine` creates it
+  automatically.
+- **Resolver (step 5):** `uikit.ts` writes `var(--recursica_brand_modes_{mode}_elevations_elevation-{N})`,
+  the mode-specific name, because each mode's component variable is built separately. A bare
+  `elevation-N` value gets the same treatment. `null` stays `none`. The new test
+  `uikit.elevation.test.ts` covers all of this.
+- **Readers (step 6):** no code needed changing. Every reader finds the level with
+  `/elevations?[._](elevation-\d+)/`, and every variable name is built from a number. The
+  `=== 'elevation-0'` checks are in the local adapters, which read their own values.
+- **Toolbar (step 7):** `PropControlContent`, `ElevationToolbar` and `ElevationControl` used to
+  write a raw `{brand.modes.<mode>.elevations.elevation-N}` string into the CSS variable, which is
+  not a valid `box-shadow`. They now write `var(--recursica_brand_elevations_elevation-N)` using
+  `genericElevationShadow()`. That value follows the active theme. `cssVarToRef` saves it in the
+  UI kit JSON as `{brand.elevations.elevation-N}`, the same form the shipped
+  `recursica_ui-kit.json` uses.
+- **Export (step 8):** nothing in `src/core/export/` changed, and the export tests pass.
+
+**Verified on localhost:**
+
+- "Hover me" opens the hover card.
+- The popover and hover card shadows match the static previews (elevation 1, `0 2px 4px`).
+- Moving the toolbar Elevation slider updates the live popover (elevation 4, `0 12px 24px`).
+- Dark mode uses the dark brand shadow.
+- Menu, Modal, Panel, Toast and Tooltip elevations all resolve to real shadows.
+
+**Not part of this issue:** clicking the toolbar's **Reset** on this page makes the static
+previews lose their card styling until the page is reloaded. The same happens on `main`.

@@ -9,6 +9,7 @@ import type { JsonLike } from './tokens'
 import { buildTokenIndex } from './tokens'
 import { resolveTokenReferenceToCssVar, type TokenReferenceContext } from '../utils/tokenReferenceParser'
 import { typographySubVars } from '../css/typographySubVars'
+import { elevationShadow } from '../css/cssVarBuilder'
 
 /**
  * Converts a recursica_ui-kit.json path to a CSS variable name
@@ -233,9 +234,10 @@ function traverseUIKit(
           vars[cssVarName] = trimmed
         }
       } else if (type === 'elevation') {
-        // Handle elevation type: extract elevation name from reference
-        // e.g., {brand.elevations.elevation-0} -> elevation-0
-        // e.g., {brand.modes.light.elevations.elevation-0} -> elevation-0
+        // Elevation references resolve to the brand's whole-shadow variable, so the value is a
+        // usable box-shadow (as in the exported CSS):
+        // {brand.elevations.elevation-1} -> var(--recursica_brand_modes_{mode}_elevations_elevation-1)
+        // parseElevationValue() still reads the level back out of this form.
 
         // Handle null values for elevations — means no elevation
         if (val === null || val === undefined) {
@@ -257,9 +259,9 @@ function traverseUIKit(
             // Extract elevation name from both themed and non-themed patterns:
             // brand.elevations.elevation-0
             // brand.modes.light.elevations.elevation-0
-            const elevationMatch = /elevations?\.(elevation-\d+)$/i.exec(normalized)
+            const elevationMatch = /elevations?\.elevation-(\d+)$/i.exec(normalized)
             if (elevationMatch) {
-              vars[cssVarName] = elevationMatch[1] // Just the elevation name like "elevation-0"
+              vars[cssVarName] = `var(${elevationShadow(mode, elevationMatch[1])})`
             } else {
               // Try to resolve as a regular token reference
               const resolved = resolveTokenRef(val, tokenIndex, theme, uikit, 0, vars, mode)
@@ -270,8 +272,10 @@ function traverseUIKit(
               }
             }
           } else {
-            // Not a brace reference, use as-is (e.g. already "elevation-0" or "none")
-            vars[cssVarName] = trimmed
+            // Not a brace reference: a bare level name ("elevation-2") becomes the shadow
+            // variable; anything else ("none") is already a valid box-shadow.
+            const levelMatch = /^elevation-(\d+)$/.exec(trimmed)
+            vars[cssVarName] = levelMatch ? `var(${elevationShadow(mode, levelMatch[1])})` : trimmed
           }
         } else {
           // Non-string, non-null value — convert to string

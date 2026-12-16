@@ -19,6 +19,13 @@
  * never gets included. `variant`/`size`/`icon`/`disabled`/`children` still get checked for
  * real because those are declared directly on the adapter/Mantine `ButtonProps` interfaces,
  * not merged in through that generic-element mechanism.
+ *
+ * Every other prop is forwarded as-is (`...rest`). A Button used as the child of
+ * `HoverCard.Target`, `Popover.Target`, `Tooltip` or `Menu.Target` receives event handlers
+ * (`onMouseEnter`, `onMouseLeave`, `onFocus`, `onBlur`), `aria-*` and `data-*` attributes through
+ * `cloneElement`. Those aren't part of `ButtonProps`, but the real Button needs them for the
+ * target to work. `layer`/`elevation` are applied by `useComponent`, and `className`/`style`
+ * stay behind the `mantine` escape hatch, so all four are kept out of `rest`.
  */
 
 import React from 'react'
@@ -36,9 +43,15 @@ export default React.forwardRef<any, ButtonProps>(function Button({
     icon,
     title,
     mantine,
+    layer: _layer,
+    elevation: _elevation,
+    className: _className,
+    style: _style,
+    ...rest
 }, ref) {
     return (
         <MantineButton
+            {...rest}
             variant={variant}
             size={size}
             disabled={disabled}
