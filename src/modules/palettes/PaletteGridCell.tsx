@@ -521,9 +521,11 @@ export function PaletteEmphasisCell({
         )}
 
       {/* Stop-propagation wrapper prevents portal click events from bubbling
-          back to the <td> onClick and immediately reopening the modal. */}
-      <div onClick={e => e.stopPropagation()}>
-        {matchingIssue && suggestOpen && (
+          back to the <td> onClick and immediately reopening the modal. Rendered only
+          while the modal is open: the cell is a flex column with a gap, so an empty
+          wrapper would take a gap's worth of height from the Default chip. */}
+      {matchingIssue && suggestOpen && (
+        <div onClick={e => e.stopPropagation()}>
           <SuggestTonesModal
             issue={matchingIssue}
             isOpen
@@ -533,8 +535,8 @@ export function PaletteEmphasisCell({
               setSuggestOpen(false)
             }}
           />
-        )}
-      </div>
+        </div>
+      )}
     </td>
   )
 }
