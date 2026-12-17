@@ -21,6 +21,7 @@ import {
 } from '../utils/validateJsonSchemas'
 import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 import JSZip from 'jszip'
+import { EXPORT_FILENAME_MANIFEST } from '../export/EXPORT_FILENAMES'
 
 export function useJsonImport() {
   const [showDirtyModal, setShowDirtyModal] = useState(false)
@@ -133,6 +134,10 @@ export function useJsonImport() {
   }
 }
 
+/** The manifest ships with every export but is never imported: it repeats paths from the other
+ *  three files, so detecting its type would replace the real brand or ui-kit file with it. */
+const isManifest = (fileName: string) => fileName.split('/').pop() === EXPORT_FILENAME_MANIFEST
+
 /**
  * Processes uploaded files and detects their types.
  * Supports individual .json files and .zip archives containing json files.
@@ -156,7 +161,7 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
         // Extract JSON files from the zip archive
         const zip = await JSZip.loadAsync(file)
         const jsonPromises = Object.values(zip.files)
-          .filter((entry) => !entry.dir && entry.name.endsWith('.json'))
+          .filter((entry) => !entry.dir && entry.name.endsWith('.json') && !isManifest(entry.name))
           .map(async (entry) => {
             try {
               const text = await entry.async('text')
@@ -166,7 +171,7 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
             }
           })
         await Promise.all(jsonPromises)
-      } else {
+      } else if (!isManifest(file.name)) {
         const text = await file.text()
         processJson(JSON.parse(text))
       }

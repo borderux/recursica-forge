@@ -37,6 +37,9 @@ These are where a regression is most likely. Test them first.
 - **Panel** (Mantine) now applies its `zIndex`.
 - **Avatar** (Mantine) passes custom styles through; non-ghost styles used to render as solid.
 - **Button and Avatar** accept custom style names, matching `@recursica/adapter-common`.
+- **Import skips the manifest:** importing a whole export folder or zip used to fail, because
+  `recursica_manifest.json` was mistaken for the brand file. It is now skipped by name. The
+  bug predated the branch; it was introduced in #493.
 - **Sizes are fixed:** the toolbar no longer offers to create a custom size for Avatar, Button,
   Label, Loader or Stepper.
 
@@ -70,6 +73,11 @@ are not type-checked.
 
 ## Known problems that predate this branch
 
+- **Removing one file in the Import dialog clears all of them.** `onRemove` in `ImportModal.tsx`
+  calls `onClearFiles()`, so the Import button disables while the other file chips stay on
+  screen. The user has to start the selection again.
+- **A fresh session reports unexported changes.** On a new origin with no edits, importing still
+  asked to discard unsaved changes. Check `detectDirtyData`.
 - **Typography dropdown crashes on Card, Modal, Panel and Transfer list.** The toolbar configs
   give three options the same value: "Subtitle", "Subtitle (small)" and "Body" all point to
   `{brand.typography.body}`. Mantine rejects duplicate option values and throws. This was
@@ -173,7 +181,8 @@ fixing it, because line numbers drift.
   - `readOverrides()` always returns `{}`.
   - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
 - **Duplicated code:**
-  - `getComponentCssVars` in `ComponentCssVarsPanel.tsx` and `ComponentDebugTable.tsx`.
+  - The helper that lists a component's CSS variables, copied in `ComponentCssVarsPanel.tsx` and
+    `ComponentDebugTable.tsx`.
   - Two ntc colour-name loaders: `PaletteColorSelector.tsx` and `colorNaming.ts`.
   - `DimensionTokenSelector.tsx` repeats one block four times.
 - **Casts and types:**
