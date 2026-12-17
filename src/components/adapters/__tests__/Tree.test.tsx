@@ -1,22 +1,19 @@
 import { describe, expect, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
-import { ThemeModeProvider } from '../../../modules/theme/ThemeModeContext'
-import { UiKitProvider } from '../../../modules/uikit/UiKitContext'
+import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
+import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { Tree } from '../Tree'
 import { preloadComponent } from '../../registry'
 import '../../../components/registry/mantine'
-import { itDom } from '../../../test-utils/conditionalTests'
 import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/cssVarNames'
 
 // TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-  // assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-  // or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-  describe.skip('Tree Component (Adapter)', () => {
+// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
+// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
+describe.skip('Tree Component (Adapter)', () => {
   beforeAll(async () => {
-    await Promise.all([
-      import('@mantine/core'),
-    ])
+    await Promise.all([import('@mantine/core')])
     await preloadComponent('mantine', 'Tree')
   })
 
@@ -28,20 +25,21 @@ import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/css
     return render(
       <UiKitProvider>
         <ThemeModeProvider>
-          <UnifiedThemeProvider>
-            {ui}
-          </UnifiedThemeProvider>
+          <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </ThemeModeProvider>
-      </UiKitProvider>
+      </UiKitProvider>,
     )
   }
 
   const waitForTree = async (container: HTMLElement) => {
-    return await waitFor(() => {
-      const el = container.querySelector('.recursica-tree') as HTMLElement | null
-      if (!el) throw new Error('Tree not found')
-      return el
-    }, { timeout: 90000 })
+    return await waitFor(
+      () => {
+        const el = container.querySelector('.recursica-tree') as HTMLElement | null
+        if (!el) throw new Error('Tree not found')
+        return el
+      },
+      { timeout: 90000 },
+    )
   }
 
   it('renders tree nodes', async () => {
@@ -49,10 +47,8 @@ import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/css
       {
         value: 'root',
         label: 'Root Node',
-        children: [
-          { value: 'child', label: 'Child Node' }
-        ]
-      }
+        children: [{ value: 'child', label: 'Child Node' }],
+      },
     ]
     const { container } = renderWithProviders(<Tree data={data} />)
     await waitForTree(container)
@@ -64,7 +60,7 @@ import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/css
       {
         value: 'root',
         label: 'Root Node',
-      }
+      },
     ]
     const { container } = renderWithProviders(<Tree data={data} selected={['root']} />)
     const root = await waitForTree(container)
@@ -77,9 +73,10 @@ import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/css
 
     const styles = window.getComputedStyle(root)
     expect(styles.getPropertyValue('--tree-selected-font-family')).toContain(selectedFontFamilyVar)
-    expect(styles.getPropertyValue('--tree-unselected-font-family')).toContain(unselectedFontFamilyVar)
+    expect(styles.getPropertyValue('--tree-unselected-font-family')).toContain(
+      unselectedFontFamilyVar,
+    )
     expect(styles.getPropertyValue('--tree-indent')).toContain(indentVar)
     expect(styles.getPropertyValue('--tree-button-node-gap')).toContain(buttonNodeGapVar)
   }, 120000)
 })
-

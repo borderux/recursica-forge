@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildTokenIndex, resolveBraceRef, type TokenIndex } from './tokens'
+import { buildTokenIndex, resolveBraceRef } from './tokens'
 import type { JsonLike } from './tokens'
 
 describe('buildTokenIndex', () => {
@@ -13,48 +13,48 @@ describe('buildTokenIndex', () => {
           '100': { $value: '#e0e0e0' },
           '500': { $value: '#808080' },
           '900': { $value: '#000000' },
-          '1000': { $value: '#000000' }
+          '1000': { $value: '#000000' },
         },
         'scale-05': {
           alias: 'salmon',
-          '500': { $value: '#ff6b6b' }
-        }
+          '500': { $value: '#ff6b6b' },
+        },
       },
       opacity: {
         solid: { $value: 1 },
-        smoky: { $value: 0.5 }
+        smoky: { $value: 0.5 },
       },
       size: {
         sm: { $value: 8 },
         md: { $value: 16 },
-        lg: { $value: 24 }
+        lg: { $value: 24 },
       },
       font: {
         weight: {
           regular: { $value: 400 },
-          bold: { $value: 700 }
+          bold: { $value: 700 },
         },
         size: {
           sm: { $value: 12 },
           md: { $value: 16 },
-          lg: { $value: 24 }
+          lg: { $value: 24 },
         },
         'letter-spacing': {
           default: { $value: 0 },
-          tight: { $value: -0.5 }
+          tight: { $value: -0.5 },
         },
         'line-height': {
           default: { $value: 1.5 },
-          tight: { $value: 1.2 }
+          tight: { $value: 1.2 },
         },
         family: {
-          primary: { $value: 'Arial, sans-serif' }
+          primary: { $value: 'Arial, sans-serif' },
         },
         typeface: {
-          primary: { $value: 'Arial' }
-        }
-      }
-    }
+          primary: { $value: 'Arial' },
+        },
+      },
+    },
   }
 
   it('should build token index from tokens object', () => {
@@ -129,9 +129,9 @@ describe('buildTokenIndex', () => {
     const tokensWithoutWrapper: JsonLike = {
       colors: {
         'scale-02': {
-          '500': { $value: '#808080' }
-        }
-      }
+          '500': { $value: '#808080' },
+        },
+      },
     }
     const index = buildTokenIndex(tokensWithoutWrapper)
     expect(index.get('colors/scale-02/500')).toBe('#808080')
@@ -155,13 +155,13 @@ describe('resolveBraceRef', () => {
     tokens: {
       colors: {
         'scale-02': {
-          '500': { $value: '#808080' }
-        }
+          '500': { $value: '#808080' },
+        },
       },
       opacity: {
-        solid: { $value: 1 }
-      }
-    }
+        solid: { $value: 1 },
+      },
+    },
   }
 
   const tokenIndex = buildTokenIndex(mockTokens)
@@ -264,4 +264,3 @@ describe('resolveBraceRef', () => {
     expect(result).toBeUndefined()
   })
 })
-

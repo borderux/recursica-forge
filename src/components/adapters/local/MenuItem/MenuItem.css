@@ -27,7 +27,7 @@
    (the menu item is a <button>, so the themed color-mix overlay — color AT the hover
    opacity — applies directly). No per-component ::before overlay. */
 
-.mantine-menu-item[data-disabled="true"] {
+.mantine-menu-item[data-disabled='true'] {
   cursor: not-allowed;
 }
 
@@ -55,7 +55,7 @@
   flex-shrink: 0;
 }
 
-.mantine-menu-item-leading-icon[data-icon-type="radio"] .mantine-menu-item-radio-icon {
+.mantine-menu-item-leading-icon[data-icon-type='radio'] .mantine-menu-item-radio-icon {
   width: 16px;
   height: 16px;
   border: 1.5px solid var(--menu-item-leading-icon-color, var(--menu-item-text));
@@ -63,7 +63,7 @@
   background: transparent;
 }
 
-.mantine-menu-item-leading-icon[data-icon-type="checkbox"] .mantine-menu-item-checkbox-icon {
+.mantine-menu-item-leading-icon[data-icon-type='checkbox'] .mantine-menu-item-checkbox-icon {
   width: 16px;
   height: 16px;
   border: 1.5px solid var(--menu-item-leading-icon-color, var(--menu-item-text));

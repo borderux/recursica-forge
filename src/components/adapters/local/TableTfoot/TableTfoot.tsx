@@ -17,10 +17,7 @@ export default function TableTfoot({
   ...props
 }: TableTfootProps) {
   return (
-    <MantineTable.Tfoot
-      {...mantine}
-      {...props}
-    >
+    <MantineTable.Tfoot {...mantine} {...props}>
       {children}
     </MantineTable.Tfoot>
   )

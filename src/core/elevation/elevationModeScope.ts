@@ -13,7 +13,9 @@ const KEY = 'recursica_elevation_color_mirror'
 export function getElevationColorMirror(): boolean {
   try {
     return localStorage.getItem(KEY) === 'true'
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   return false
 }
 
@@ -24,9 +26,15 @@ export function setElevationColorMirror(mirrored: boolean): void {
     } else {
       localStorage.removeItem(KEY)
     }
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 }
 
 export function clearElevationColorMirror(): void {
-  try { localStorage.removeItem(KEY) } catch { /* noop */ }
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* noop */
+  }
 }

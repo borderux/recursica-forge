@@ -1,21 +1,20 @@
 import { PaletteEmphasisCell, PalettePrimaryIndicatorCell } from './PaletteGridCell'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { readCssVar } from '../../core/css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
+import { ensureObject, getJsonPath, isJsonObject, objectAt } from '../../core/types/json'
 import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
 import { useVars } from '../vars/VarsContext'
 import { readOverrides } from '../theme/tokenOverrides'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
-
-
 
 // Helper to extract token name from CSS variable value
 function extractTokenNameFromCssVar(cssVarValue: string | undefined): string | null {
@@ -33,8 +32,6 @@ export type PaletteScaleProps = {
   isPrimary: boolean
   isHovered: boolean
   headerLevels: string[]
-  onMouseEnter: () => void
-  onMouseLeave: () => void
   onSetPrimary: () => void
   paletteKey?: string
   tokens?: JsonLike
@@ -43,17 +40,18 @@ export type PaletteScaleProps = {
 export function PaletteScaleHeader({
   level,
   isPrimary,
-  headerLevels,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   tokens,
-}: Pick<PaletteScaleProps, 'level' | 'isPrimary' | 'headerLevels' | 'onMouseEnter' | 'onMouseLeave' | 'onSetPrimary' | 'paletteKey' | 'tokens'>) {
+}: Pick<
+  PaletteScaleProps,
+  'level' | 'isPrimary' | 'headerLevels' | 'onSetPrimary' | 'paletteKey' | 'tokens'
+>) {
   // No fixed width - cells will size naturally with padding
-  const [openPicker, setOpenPicker] = useState<{ tokenName: string; anchorElement: HTMLElement } | null>(null)
-  const { mode: themeMode } = useThemeMode()
-  // layer bases removed — use builder functions directly
+  const [openPicker, setOpenPicker] = useState<{
+    tokenName: string
+    anchorElement: HTMLElement
+  } | null>(null)
 
   // Close picker when mode changes
   useEffect(() => {
@@ -63,21 +61,25 @@ export function PaletteScaleHeader({
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>({})
+  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const headerRef = useRef<HTMLTableCellElement>(null)
   const { updateToken, theme } = useVars()
+  // Compliance below reads tone and emphasis CSS vars during render.
+  useCssVarsRevision()
 
   // Load family names from CSS vars
   useEffect(() => {
-    try {
-      const names = getAllFamilyNames()
-      if (Object.keys(names).length > 0) setFamilyNames(names)
-    } catch { }
     const onNames = (ev: Event) => {
       try {
-        const detail: any = (ev as CustomEvent).detail
-        if (detail && typeof detail === 'object') {
-          setFamilyNames(detail)
+        const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+        if (isJsonObject(detail)) {
+          setFamilyNames(
+            Object.fromEntries(
+              Object.entries(detail).filter(
+                (entry): entry is [string, string] => typeof entry[1] === 'string',
+              ),
+            ),
+          )
           return
         }
         setFamilyNames(getAllFamilyNames())
@@ -85,8 +87,8 @@ export function PaletteScaleHeader({
         setFamilyNames({})
       }
     }
-    window.addEventListener('familyNamesChanged', onNames as any)
-    return () => window.removeEventListener('familyNamesChanged', onNames as any)
+    window.addEventListener('familyNamesChanged', onNames)
+    return () => window.removeEventListener('familyNamesChanged', onNames)
   }, [])
 
   // Check AA compliance for this level - check both high and low emphasis
@@ -98,7 +100,7 @@ export function PaletteScaleHeader({
     const darkToneCssVar = `--recursica_brand_palettes_${paletteKey}_${level}_color_tone`
     const lightToneValue = readCssVar(lightToneCssVar)
     const darkToneValue = readCssVar(darkToneCssVar)
-    mode = lightToneValue ? 'light' : (darkToneValue ? 'dark' : 'light')
+    mode = lightToneValue ? 'light' : darkToneValue ? 'dark' : 'light'
 
     const toneCssVar = `--recursica_brand_palettes_${paletteKey}_${level}_color_tone`
     const onToneCssVar = `--recursica_brand_palettes_${paletteKey}_${level}_color_on-tone`
@@ -138,7 +140,8 @@ export function PaletteScaleHeader({
         const whiteLowPasses = whiteLowContrast >= 4.5
 
         // Tone fails AA if both black and white fail for EITHER emphasis level
-        isNonCompliant = (!blackHighPasses && !whiteHighPasses) || (!blackLowPasses && !whiteLowPasses)
+        isNonCompliant =
+          (!blackHighPasses && !whiteHighPasses) || (!blackLowPasses && !whiteLowPasses)
       }
     }
   }
@@ -148,8 +151,6 @@ export function PaletteScaleHeader({
       <th
         ref={headerRef}
         className={isPrimary ? 'default' : undefined}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
         onClick={(e) => {
           if (isNonCompliant) {
             e.preventDefault()
@@ -168,7 +169,13 @@ export function PaletteScaleHeader({
           }
           onSetPrimary()
         }}
-        title={isNonCompliant ? 'On-tone color fails contrast' : (isPrimary ? undefined : `Set ${level} as default`)}
+        title={
+          isNonCompliant
+            ? 'On-tone color fails contrast'
+            : isPrimary
+              ? undefined
+              : `Set ${level} as default`
+        }
         style={{
           cursor: 'pointer',
           padding: `0 var(--recursica_brand_dimensions_general_md)`,
@@ -190,104 +197,118 @@ export function PaletteScaleHeader({
       </th>
 
       {/* ColorPickerOverlay for updating token color */}
-      {openPicker && openPicker.tokenName && tokens && (() => {
-        const tokenName = openPicker.tokenName
-        const parts = tokenName.split('/')
-        const family = parts[1]
-        const overrideMap = readOverrides()
-        const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-        const overrideValue = (overrideMap as any)[tokenName]
-        const tokenValue = overrideValue ?? jsonColors?.[family]?.[parts[2]]?.$value ?? jsonColors?.[family]?.[parts[2]]
-        const currentHex = typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)
-          ? (tokenValue.startsWith('#') ? tokenValue : `#${tokenValue}`).toLowerCase()
-          : '#000000'
-        const displayFamilyName = familyNames[family] || family
+      {openPicker &&
+        openPicker.tokenName &&
+        tokens &&
+        (() => {
+          const tokenName = openPicker.tokenName
+          const parts = tokenName.split('/')
+          const family = parts[1]
+          const overrideMap = readOverrides()
+          const jsonColors = objectAt(tokens, 'tokens', 'colors')
+          const overrideValue = overrideMap[tokenName]
+          const tokenValue =
+            overrideValue ??
+            getJsonPath(jsonColors, [family, parts[2], '$value']) ??
+            getJsonPath(jsonColors, [family, parts[2]])
+          const currentHex =
+            typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)
+              ? (tokenValue.startsWith('#') ? tokenValue : `#${tokenValue}`).toLowerCase()
+              : '#000000'
+          const displayFamilyName = familyNames[family] || family
 
-        return (
-          <ColorPickerOverlay
-            tokenName={tokenName}
-            currentHex={currentHex}
-            anchorElement={openPicker.anchorElement}
-            onClose={() => setOpenPicker(null)}
-            onNameFromHex={async (fam: string, hex: string) => {
-              try {
-                const { getFriendlyNamePreferNtc } = await import('../utils/colorNaming')
-                const label = await getFriendlyNamePreferNtc(hex)
-                if (label) {
-                  setFamilyNameByAlias(fam, label)
-                }
-              } catch { }
-            }}
-            displayFamilyName={displayFamilyName}
-            onChange={(hex: string, cascadeDown: boolean, cascadeUp: boolean) => {
-              updateToken(tokenName, hex)
-
-              if (cascadeDown || cascadeUp) {
-                import('../tokens/colors/colorCascade').then(({ cascadeColor }) => {
-                  cascadeColor(tokenName, hex, cascadeDown, cascadeUp, (name: string, h: string) => {
-                    updateToken(name, h)
+          return (
+            <ColorPickerOverlay
+              tokenName={tokenName}
+              currentHex={currentHex}
+              anchorElement={openPicker.anchorElement}
+              onClose={() => setOpenPicker(null)}
+              onNameFromHex={(fam: string, hex: string) => {
+                void import('../utils/colorNaming')
+                  .then(({ getFriendlyNamePreferNtc }) => getFriendlyNamePreferNtc(hex))
+                  .then((label) => {
+                    if (label) {
+                      setFamilyNameByAlias(fam, label)
+                    }
                   })
-                }).catch((err) => {
-                  console.warn('Failed to cascade color:', err)
-                })
-              }
+              }}
+              displayFamilyName={displayFamilyName}
+              onChange={(hex: string, cascadeDown: boolean, cascadeUp: boolean) => {
+                updateToken(tokenName, hex)
 
-              // Update on-tone value in theme JSON for AA compliance
-              if (paletteKey && level && theme) {
-                try {
-                  const themeCopy = getVarsStore().getLatestThemeCopy()
-                  const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                  const modes = root?.modes || root
-                  const modeKey = mode.toLowerCase()
-
-                  if (modes?.[modeKey]?.palettes?.[paletteKey]?.[level]) {
-                    // Read actual core colors from CSS vars
-                    const hcHex = (readCssVarResolved(paletteCore(modeKey, 'high-contrast')) || (modeKey === 'dark' ? '#fcfcfc' : '#131313')).toLowerCase()
-                    const lcHex = (readCssVarResolved(paletteCore(modeKey, 'low-contrast')) || (modeKey === 'dark' ? '#131313' : '#fcfcfc')).toLowerCase()
-                    const cHC = contrastRatio(hex, hcHex)
-                    const cLC = contrastRatio(hex, lcHex)
-                    const AA = 4.5
-
-                    let chosen: 'high-contrast' | 'low-contrast'
-                    if (cHC >= AA && cLC >= AA) {
-                      chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
-                    } else if (cHC >= AA) {
-                      chosen = 'high-contrast'
-                    } else if (cLC >= AA) {
-                      chosen = 'low-contrast'
-                    } else {
-                      chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
-                    }
-
-                    // Update the on-tone value in theme JSON - use short alias format (no theme path)
-                    if (!modes[modeKey].palettes[paletteKey][level]) {
-                      modes[modeKey].palettes[paletteKey][level] = {}
-                    }
-                    if (!modes[modeKey].palettes[paletteKey][level].color) {
-                      modes[modeKey].palettes[paletteKey][level].color = {}
-                    }
-                    modes[modeKey].palettes[paletteKey][level].color['on-tone'] = {
-                      $type: 'color',
-                      $value: `{brand.palettes.core-colors.${chosen}.tone}`
-                    }
-
-                    // Set the CSS var directly for immediate visual feedback
-                    const onToneCssVar = `--recursica_brand_modes_${modeKey}_palettes_${paletteKey}_${level}_color_on-tone`
-                    updateCssVar(onToneCssVar, `var(${paletteCore(modeKey, chosen)})`)
-                    getVarsStore().setThemeSilent(themeCopy)
-                  }
-                } catch (err) {
-                  console.error('Failed to update on-tone in theme JSON:', err)
+                if (cascadeDown || cascadeUp) {
+                  import('../tokens/colors/colorCascade')
+                    .then(({ cascadeColor }) => {
+                      cascadeColor(
+                        tokenName,
+                        hex,
+                        cascadeDown,
+                        cascadeUp,
+                        (name: string, h: string) => {
+                          updateToken(name, h)
+                        },
+                      )
+                    })
+                    .catch((err) => {
+                      console.warn('Failed to cascade color:', err)
+                    })
                 }
-              }
 
-              try {
+                // Update on-tone value in theme JSON for AA compliance
+                if (paletteKey && level && theme) {
+                  try {
+                    const themeCopy = getVarsStore().getLatestThemeCopy()
+                    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+                    const modes = objectAt(root, 'modes') ?? root
+                    const modeKey = mode.toLowerCase()
+                    const levelNode = objectAt(modes, modeKey, 'palettes', paletteKey, level)
+
+                    if (levelNode) {
+                      // Read actual core colors from CSS vars
+                      const hcHex = (
+                        readCssVarResolved(paletteCore(modeKey, 'high-contrast')) ||
+                        (modeKey === 'dark' ? '#fcfcfc' : '#131313')
+                      ).toLowerCase()
+                      const lcHex = (
+                        readCssVarResolved(paletteCore(modeKey, 'low-contrast')) ||
+                        (modeKey === 'dark' ? '#131313' : '#fcfcfc')
+                      ).toLowerCase()
+                      const cHC = contrastRatio(hex, hcHex)
+                      const cLC = contrastRatio(hex, lcHex)
+                      const AA = 4.5
+
+                      let chosen: 'high-contrast' | 'low-contrast'
+                      if (cHC >= AA && cLC >= AA) {
+                        chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
+                      } else if (cHC >= AA) {
+                        chosen = 'high-contrast'
+                      } else if (cLC >= AA) {
+                        chosen = 'low-contrast'
+                      } else {
+                        chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
+                      }
+
+                      // Update the on-tone value in theme JSON - use short alias format (no theme path)
+                      ensureObject(levelNode, 'color')['on-tone'] = {
+                        $type: 'color',
+                        $value: `{brand.palettes.core-colors.${chosen}.tone}`,
+                      }
+
+                      // Set the CSS var directly for immediate visual feedback
+                      const onToneCssVar = `--recursica_brand_modes_${modeKey}_palettes_${paletteKey}_${level}_color_on-tone`
+                      updateCssVar(onToneCssVar, `var(${paletteCore(modeKey, chosen)})`)
+                      getVarsStore().setThemeSilent(themeCopy)
+                    }
+                  } catch (err) {
+                    console.error('Failed to update on-tone in theme JSON:', err)
+                  }
+                }
+
                 window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-              } catch { }
-            }}
-          />
-        )
-      })()}
+              }}
+            />
+          )
+        })()}
     </>
   )
 }
@@ -298,8 +319,6 @@ export function PaletteScaleHighEmphasis({
   emphasisCssVar,
   isPrimary,
   headerLevels,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   level,
@@ -307,7 +326,18 @@ export function PaletteScaleHighEmphasis({
   emphasisType,
   isFirst,
   isLast,
-}: Pick<PaletteScaleProps, 'toneCssVar' | 'onToneCssVar' | 'emphasisCssVar' | 'isPrimary' | 'headerLevels' | 'onMouseEnter' | 'onMouseLeave' | 'onSetPrimary' | 'paletteKey' | 'level' | 'tokens'> & { emphasisType?: 'high' | 'low'; isFirst?: boolean; isLast?: boolean }) {
+}: Pick<
+  PaletteScaleProps,
+  | 'toneCssVar'
+  | 'onToneCssVar'
+  | 'emphasisCssVar'
+  | 'isPrimary'
+  | 'headerLevels'
+  | 'onSetPrimary'
+  | 'paletteKey'
+  | 'level'
+  | 'tokens'
+> & { emphasisType?: 'high' | 'low'; isFirst?: boolean; isLast?: boolean }) {
   return (
     <PaletteEmphasisCell
       toneCssVar={toneCssVar}
@@ -315,8 +345,6 @@ export function PaletteScaleHighEmphasis({
       emphasisCssVar={emphasisCssVar}
       isPrimary={isPrimary}
       headerLevels={headerLevels}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
       onClick={onSetPrimary}
       paletteKey={paletteKey}
       level={level}
@@ -334,8 +362,6 @@ export function PaletteScaleLowEmphasis({
   emphasisCssVar,
   isPrimary,
   headerLevels,
-  onMouseEnter,
-  onMouseLeave,
   onSetPrimary,
   paletteKey,
   level,
@@ -343,7 +369,18 @@ export function PaletteScaleLowEmphasis({
   emphasisType,
   isFirst,
   isLast,
-}: Pick<PaletteScaleProps, 'toneCssVar' | 'onToneCssVar' | 'emphasisCssVar' | 'isPrimary' | 'headerLevels' | 'onMouseEnter' | 'onMouseLeave' | 'onSetPrimary' | 'paletteKey' | 'level' | 'tokens'> & { emphasisType?: 'high' | 'low'; isFirst?: boolean; isLast?: boolean }) {
+}: Pick<
+  PaletteScaleProps,
+  | 'toneCssVar'
+  | 'onToneCssVar'
+  | 'emphasisCssVar'
+  | 'isPrimary'
+  | 'headerLevels'
+  | 'onSetPrimary'
+  | 'paletteKey'
+  | 'level'
+  | 'tokens'
+> & { emphasisType?: 'high' | 'low'; isFirst?: boolean; isLast?: boolean }) {
   return (
     <PaletteEmphasisCell
       toneCssVar={toneCssVar}
@@ -351,8 +388,6 @@ export function PaletteScaleLowEmphasis({
       emphasisCssVar={emphasisCssVar}
       isPrimary={isPrimary}
       headerLevels={headerLevels}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
       onClick={onSetPrimary}
       paletteKey={paletteKey}
       level={level}
@@ -377,4 +412,3 @@ export function PaletteScalePrimaryIndicator({
     />
   )
 }
-

@@ -9,7 +9,7 @@ const APP_ID = 'forge'
 function getBaseUrl(): string {
   if (!API_BASE) {
     throw new Error(
-      'VITE_RECURSICA_API_URL environment variable is not set. Please configure this in your environment or .env file.'
+      'VITE_RECURSICA_API_URL environment variable is not set. Please configure this in your environment or .env file.',
     )
   }
   return API_BASE

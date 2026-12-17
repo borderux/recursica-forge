@@ -1,11 +1,11 @@
 /**
  * Checkbox Component Adapter
- * 
+ *
  * Unified Checkbox component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
 
-import { Suspense, useRef, useEffect } from 'react'
+import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
@@ -32,43 +32,7 @@ export function Checkbox({
   mantine,
 }: CheckboxProps) {
   const Component = useComponent('Checkbox')
-  
-  if (!Component) {
-    // Fallback to native checkbox if component not available
-    const checkboxRef = useRef<HTMLInputElement>(null)
-    
-    useEffect(() => {
-      if (checkboxRef.current) {
-        checkboxRef.current.indeterminate = indeterminate
-      }
-    }, [indeterminate])
-    
-    return (
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          ...style,
-        }}
-        className={className}
-      >
-        <input
-          ref={checkboxRef}
-          type="checkbox"
-          checked={checked && !indeterminate}
-          onChange={(e) => onChange(e.target.checked)}
-          disabled={disabled}
-          style={{
-            cursor: disabled ? 'not-allowed' : 'pointer',
-          }}
-        />
-        {label && <span style={{ opacity: disabled ? 0.6 : 1 }}>{label}</span>}
-      </label>
-    )
-  }
-  
+
   return (
     <Suspense fallback={<span />}>
       <Component

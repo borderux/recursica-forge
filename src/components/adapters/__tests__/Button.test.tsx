@@ -1,14 +1,17 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
-import { ThemeModeProvider } from '../../../modules/theme/ThemeModeContext'
-import { UiKitProvider } from '../../../modules/uikit/UiKitContext'
+import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
+import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { Button } from '../Button'
 import { preloadComponent } from '../../registry'
-import { describeDom, itDom } from '../../../test-utils/conditionalTests'
 
 // Mock icon component for testing
-const TestIcon = () => <svg data-testid="test-icon"><circle /></svg>
+const TestIcon = () => (
+  <svg data-testid="test-icon">
+    <circle />
+  </svg>
+)
 
 describe('Button Component (Adapter)', () => {
   beforeAll(async () => {
@@ -19,33 +22,35 @@ describe('Button Component (Adapter)', () => {
     // Clear any CSS variables set in previous tests
     document.documentElement.style.cssText = ''
     // Wait for providers to be ready before each test - they're lazy loaded
-    await new Promise(resolve => setTimeout(resolve, 200))
+    await new Promise((resolve) => setTimeout(resolve, 200))
   })
 
   const renderWithProviders = (ui: React.ReactElement) => {
     return render(
       <UiKitProvider>
         <ThemeModeProvider>
-          <UnifiedThemeProvider>
-            {ui}
-          </UnifiedThemeProvider>
+          <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </ThemeModeProvider>
-      </UiKitProvider>
+      </UiKitProvider>,
     )
   }
 
   // Helper to wait for button component to load (not Suspense fallback)
   const waitForButton = async (container: HTMLElement, expectedText?: string) => {
-    return await waitFor(() => {
-      const btn = container.querySelector('button')
-      if (!btn) throw new Error('Button not found')
-      if (expectedText && !btn.textContent?.includes(expectedText)) {
-        throw new Error(`Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`)
-      }
-      return btn
-    }, { timeout: 15000 })
+    return await waitFor(
+      () => {
+        const btn = container.querySelector('button')
+        if (!btn) throw new Error('Button not found')
+        if (expectedText && !btn.textContent?.includes(expectedText)) {
+          throw new Error(
+            `Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`,
+          )
+        }
+        return btn
+      },
+      { timeout: 15000 },
+    )
   }
-
 
   describe('Basic Rendering', () => {
     it.skip('renders with children', async () => {
@@ -62,9 +67,7 @@ describe('Button Component (Adapter)', () => {
     })
 
     it('renders with icon', async () => {
-      const { container } = renderWithProviders(
-        <Button icon={<TestIcon />}>With Icon</Button>
-      )
+      const { container } = renderWithProviders(<Button icon={<TestIcon />}>With Icon</Button>)
       await waitForButton(container, 'With Icon')
       expect(screen.getByText('With Icon')).toBeInTheDocument()
       expect(screen.getByTestId('test-icon')).toBeInTheDocument()
@@ -83,7 +86,7 @@ describe('Button Component (Adapter)', () => {
       const { container } = renderWithProviders(<Button onClick={handleClick}>Click</Button>)
       const button = await waitForButton(container, 'Click')
       // Add small delay to ensure button is fully interactive
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await new Promise((resolve) => setTimeout(resolve, 100))
       button.click()
       expect(handleClick).toHaveBeenCalledTimes(1)
     })
@@ -111,7 +114,7 @@ describe('Button Component (Adapter)', () => {
 
     it('applies className when over-styled', async () => {
       const { container } = renderWithProviders(
-        <Button mantine={{ overStyled: true, className: 'custom-class' }}>Test</Button>
+        <Button mantine={{ overStyled: true, className: 'custom-class' }}>Test</Button>,
       )
       const button = await waitForButton(container, 'Test')
       expect(button).toHaveClass('custom-class')
@@ -119,7 +122,7 @@ describe('Button Component (Adapter)', () => {
 
     it('applies custom style when over-styled', async () => {
       const { container } = renderWithProviders(
-        <Button mantine={{ overStyled: true, style: { marginTop: '10px' } }}>Test</Button>
+        <Button mantine={{ overStyled: true, style: { marginTop: '10px' } }}>Test</Button>,
       )
       const button = await waitForButton(container, 'Test')
       expect(button).toHaveStyle({ marginTop: '10px' })
@@ -187,7 +190,6 @@ describe('Button Component (Adapter)', () => {
       const button = await waitForButton(container, 'Layer 3')
       expect(button).toBeInTheDocument()
     })
-
   })
 
   describe('Rendered output', () => {
@@ -202,11 +204,10 @@ describe('Button Component (Adapter)', () => {
   describe('Library-Specific Props', () => {
     it('passes mantine-specific props', async () => {
       const { container } = renderWithProviders(
-        <Button mantine={{ 'data-testid': 'mantine-button' }}>Mantine</Button>
+        <Button mantine={{ 'data-testid': 'mantine-button' }}>Mantine</Button>,
       )
       await waitForButton(container, 'Mantine')
       expect(screen.getByTestId('mantine-button')).toBeInTheDocument()
     })
   })
 })
-

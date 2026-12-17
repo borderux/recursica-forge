@@ -12,6 +12,7 @@ import type { TabsProps as AdapterTabsProps } from '../dispatch/Tabs'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { useCssVar } from '../../../hooks/useCssVar'
 import './Tabs.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 export default function Tabs({
   value,
@@ -27,8 +28,6 @@ export default function Tabs({
   mantine,
   ...props
 }: AdapterTabsProps & { layer?: string }) {
-
-
   // Determine the variant style (default to 'default' if not specified)
   const variantStyle = variant || 'default'
 
@@ -36,11 +35,44 @@ export default function Tabs({
   // is a selection-state variant nested under the style (variants/styles/<style>/variants/
   // selection-states/<active|inactive>/properties/{colors,border-size,text}).
   const itemColor = (state: 'active' | 'inactive', prop: string) =>
-    buildComponentCssVarPath('TabsItem', 'variants', 'styles', variantStyle, 'variants', 'selection-states', state, 'properties', 'colors', layer, prop)
+    buildComponentCssVarPath(
+      'TabsItem',
+      'variants',
+      'styles',
+      variantStyle,
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
   const itemProp = (state: 'active' | 'inactive', prop: string) =>
-    buildComponentCssVarPath('TabsItem', 'variants', 'styles', variantStyle, 'variants', 'selection-states', state, 'properties', prop)
+    buildComponentCssVarPath(
+      'TabsItem',
+      'variants',
+      'styles',
+      variantStyle,
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      prop,
+    )
   const itemText = (state: 'active' | 'inactive', prop: string) =>
-    buildComponentCssVarPath('TabsItem', 'variants', 'styles', variantStyle, 'variants', 'selection-states', state, 'properties', 'text', prop)
+    buildComponentCssVarPath(
+      'TabsItem',
+      'variants',
+      'styles',
+      variantStyle,
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      'text',
+      prop,
+    )
 
   // Get active state colors
   const activeBackgroundVar = itemColor('active', 'background-color')
@@ -51,7 +83,8 @@ export default function Tabs({
 
   // Read computed active background color to check if it's transparent
   const activeBgColor = useCssVar(activeBackgroundVar || '')
-  const isBgTransparent = !activeBgColor || activeBgColor === 'transparent' || activeBgColor === 'rgba(0, 0, 0, 0)'
+  const isBgTransparent =
+    !activeBgColor || activeBgColor === 'transparent' || activeBgColor === 'rgba(0, 0, 0, 0)'
   const activeBorderTrackColor = isBgTransparent
     ? `var(--recursica_tabs_surface_color)`
     : `var(--recursica_tabs_active_background)`
@@ -64,7 +97,14 @@ export default function Tabs({
   const inactiveBorderSizeVar = itemProp('inactive', 'border-size')
 
   // Per-style tab corner radius now lives on TabsItem
-  const borderRadiusVar = buildComponentCssVarPath('TabsItem', 'variants', 'styles', variantStyle, 'properties', 'border-radius')
+  const borderRadiusVar = buildComponentCssVarPath(
+    'TabsItem',
+    'variants',
+    'styles',
+    variantStyle,
+    'properties',
+    'border-radius',
+  )
 
   // Get active text properties (per-style, per-state text on TabsItem)
   const activeFontFamilyVar = itemText('active', 'font-family')
@@ -98,17 +138,60 @@ export default function Tabs({
   const maxWidthVar = itemSize('max-width')
 
   // Group-layout properties stay on Tabs, per style × orientation.
-  const spaceBetweenTabsVar = buildComponentCssVarPath('Tabs', 'variants', 'styles', variantStyle, 'variants', 'orientation', orientation, 'properties', 'space-between-tabs')
-  const gapBetweenTabsAndContentVar = buildComponentCssVarPath('Tabs', 'variants', 'styles', variantStyle, 'variants', 'orientation', orientation, 'properties', 'tabs-content-gap')
+  const spaceBetweenTabsVar = buildComponentCssVarPath(
+    'Tabs',
+    'variants',
+    'styles',
+    variantStyle,
+    'variants',
+    'orientation',
+    orientation,
+    'properties',
+    'space-between-tabs',
+  )
+  const gapBetweenTabsAndContentVar = buildComponentCssVarPath(
+    'Tabs',
+    'variants',
+    'styles',
+    variantStyle,
+    'variants',
+    'orientation',
+    orientation,
+    'properties',
+    'tabs-content-gap',
+  )
   // Content alignment is a per-tab concern (TabsItem), varying by style and orientation.
-  const tabContentAlignmentVar = buildComponentCssVarPath('TabsItem', 'variants', 'styles', variantStyle, 'variants', 'orientation', orientation, 'properties', 'tab-content-alignment')
+  const tabContentAlignmentVar = buildComponentCssVarPath(
+    'TabsItem',
+    'variants',
+    'styles',
+    variantStyle,
+    'variants',
+    'orientation',
+    orientation,
+    'properties',
+    'tab-content-alignment',
+  )
 
   // Get hover color and opacity from style-variant-specific UIKit tokens
-  const hoverColorVar = buildComponentCssVarPath('Tabs', 'variants', 'styles', variantStyle, 'properties', 'hover-color')
-  const hoverOpacityVar = buildComponentCssVarPath('Tabs', 'variants', 'styles', variantStyle, 'properties', 'hover-opacity')
+  const hoverColorVar = buildComponentCssVarPath(
+    'Tabs',
+    'variants',
+    'styles',
+    variantStyle,
+    'properties',
+    'hover-color',
+  )
+  const hoverOpacityVar = buildComponentCssVarPath(
+    'Tabs',
+    'variants',
+    'styles',
+    variantStyle,
+    'properties',
+    'hover-opacity',
+  )
 
   const rootRef = useRef<HTMLDivElement>(null)
-
 
   // Note: Track gap visual effect removed - CSS variables should not be calculated at runtime
   // The outline variant track line will be continuous without gaps
@@ -126,44 +209,104 @@ export default function Tabs({
     style: {
       // Set all CSS variables for the Tabs component
       // Active state
-      '--recursica_tabs_active_background': activeBackgroundVar ? `var(${activeBackgroundVar}, var(--recursica_tabs_surface_color, white))` : undefined,
+      '--recursica_tabs_active_background': activeBackgroundVar
+        ? `var(${activeBackgroundVar}, var(--recursica_tabs_surface_color, white))`
+        : undefined,
       '--recursica_tabs_active_border_track_color': activeBorderTrackColor,
-      '--recursica_tabs_active_border-color': activeBorderColorVar ? `var(${activeBorderColorVar})` : undefined,
-      '--recursica_tabs_active_text-color': activeTextColorVar ? `var(${activeTextColorVar})` : undefined,
-      '--recursica_tabs_active_icon_color': activeIconColorVar ? `var(${activeIconColorVar})` : undefined,
-      '--recursica_tabs_active_border-size': activeBorderSizeVar ? `var(${activeBorderSizeVar})` : undefined,
+      '--recursica_tabs_active_border-color': activeBorderColorVar
+        ? `var(${activeBorderColorVar})`
+        : undefined,
+      '--recursica_tabs_active_text-color': activeTextColorVar
+        ? `var(${activeTextColorVar})`
+        : undefined,
+      '--recursica_tabs_active_icon_color': activeIconColorVar
+        ? `var(${activeIconColorVar})`
+        : undefined,
+      '--recursica_tabs_active_border-size': activeBorderSizeVar
+        ? `var(${activeBorderSizeVar})`
+        : undefined,
       // Inactive state
-      '--recursica_tabs_inactive_background': inactiveBackgroundVar ? `var(${inactiveBackgroundVar})` : undefined,
-      '--recursica_tabs_inactive_border-color': inactiveBorderColorVar ? `var(${inactiveBorderColorVar})` : undefined,
-      '--recursica_tabs_inactive_text-color': inactiveTextColorVar ? `var(${inactiveTextColorVar})` : undefined,
-      '--recursica_tabs_inactive_icon_color': inactiveIconColorVar ? `var(${inactiveIconColorVar})` : undefined,
-      '--recursica_tabs_inactive_border-size': inactiveBorderSizeVar ? `var(${inactiveBorderSizeVar})` : undefined,
+      '--recursica_tabs_inactive_background': inactiveBackgroundVar
+        ? `var(${inactiveBackgroundVar})`
+        : undefined,
+      '--recursica_tabs_inactive_border-color': inactiveBorderColorVar
+        ? `var(${inactiveBorderColorVar})`
+        : undefined,
+      '--recursica_tabs_inactive_text-color': inactiveTextColorVar
+        ? `var(${inactiveTextColorVar})`
+        : undefined,
+      '--recursica_tabs_inactive_icon_color': inactiveIconColorVar
+        ? `var(${inactiveIconColorVar})`
+        : undefined,
+      '--recursica_tabs_inactive_border-size': inactiveBorderSizeVar
+        ? `var(${inactiveBorderSizeVar})`
+        : undefined,
       // Variant-specific
       '--recursica_tabs_border-radius': borderRadiusVar ? `var(${borderRadiusVar})` : undefined,
       // Active text typography
-      '--recursica_tabs_active_font_family': activeFontFamilyVar ? `var(${activeFontFamilyVar})` : undefined,
-      '--recursica_tabs_active_font_size': activeFontSizeVar ? `var(${activeFontSizeVar})` : undefined,
-      '--recursica_tabs_active_font_weight': activeFontWeightVar ? `var(${activeFontWeightVar})` : undefined,
-      '--recursica_tabs_active_letter-spacing': activeLetterSpacingVar ? `var(${activeLetterSpacingVar})` : undefined,
-      '--recursica_tabs_active_line-height': activeLineHeightVar ? `var(${activeLineHeightVar})` : undefined,
-      '--recursica_tabs_active_text_decoration': activeTextDecorationVar ? `var(${activeTextDecorationVar})` : undefined,
-      '--recursica_tabs_active_text_transform': activeTextTransformVar ? `var(${activeTextTransformVar})` : undefined,
-      '--recursica_tabs_active_font_style': activeFontStyleVar ? `var(${activeFontStyleVar})` : undefined,
+      '--recursica_tabs_active_font_family': activeFontFamilyVar
+        ? `var(${activeFontFamilyVar})`
+        : undefined,
+      '--recursica_tabs_active_font_size': activeFontSizeVar
+        ? `var(${activeFontSizeVar})`
+        : undefined,
+      '--recursica_tabs_active_font_weight': activeFontWeightVar
+        ? `var(${activeFontWeightVar})`
+        : undefined,
+      '--recursica_tabs_active_letter-spacing': activeLetterSpacingVar
+        ? `var(${activeLetterSpacingVar})`
+        : undefined,
+      '--recursica_tabs_active_line-height': activeLineHeightVar
+        ? `var(${activeLineHeightVar})`
+        : undefined,
+      '--recursica_tabs_active_text_decoration': activeTextDecorationVar
+        ? `var(${activeTextDecorationVar})`
+        : undefined,
+      '--recursica_tabs_active_text_transform': activeTextTransformVar
+        ? `var(${activeTextTransformVar})`
+        : undefined,
+      '--recursica_tabs_active_font_style': activeFontStyleVar
+        ? `var(${activeFontStyleVar})`
+        : undefined,
       // Inactive text typography
-      '--recursica_tabs_inactive_font_family': inactiveFontFamilyVar ? `var(${inactiveFontFamilyVar})` : undefined,
-      '--recursica_tabs_inactive_font_size': inactiveFontSizeVar ? `var(${inactiveFontSizeVar})` : undefined,
-      '--recursica_tabs_inactive_font_weight': inactiveFontWeightVar ? `var(${inactiveFontWeightVar})` : undefined,
-      '--recursica_tabs_inactive_letter-spacing': inactiveLetterSpacingVar ? `var(${inactiveLetterSpacingVar})` : undefined,
-      '--recursica_tabs_inactive_line-height': inactiveLineHeightVar ? `var(${inactiveLineHeightVar})` : undefined,
-      '--recursica_tabs_inactive_text_decoration': inactiveTextDecorationVar ? `var(${inactiveTextDecorationVar})` : undefined,
-      '--recursica_tabs_inactive_text_transform': inactiveTextTransformVar ? `var(${inactiveTextTransformVar})` : undefined,
-      '--recursica_tabs_inactive_font_style': inactiveFontStyleVar ? `var(${inactiveFontStyleVar})` : undefined,
+      '--recursica_tabs_inactive_font_family': inactiveFontFamilyVar
+        ? `var(${inactiveFontFamilyVar})`
+        : undefined,
+      '--recursica_tabs_inactive_font_size': inactiveFontSizeVar
+        ? `var(${inactiveFontSizeVar})`
+        : undefined,
+      '--recursica_tabs_inactive_font_weight': inactiveFontWeightVar
+        ? `var(${inactiveFontWeightVar})`
+        : undefined,
+      '--recursica_tabs_inactive_letter-spacing': inactiveLetterSpacingVar
+        ? `var(${inactiveLetterSpacingVar})`
+        : undefined,
+      '--recursica_tabs_inactive_line-height': inactiveLineHeightVar
+        ? `var(${inactiveLineHeightVar})`
+        : undefined,
+      '--recursica_tabs_inactive_text_decoration': inactiveTextDecorationVar
+        ? `var(${inactiveTextDecorationVar})`
+        : undefined,
+      '--recursica_tabs_inactive_text_transform': inactiveTextTransformVar
+        ? `var(${inactiveTextTransformVar})`
+        : undefined,
+      '--recursica_tabs_inactive_font_style': inactiveFontStyleVar
+        ? `var(${inactiveFontStyleVar})`
+        : undefined,
       // Spacing
-      '--recursica_tabs_horizontal_padding': horizontalPaddingVar ? `var(${horizontalPaddingVar})` : undefined,
-      '--recursica_tabs_vertical_padding': verticalPaddingVar ? `var(${verticalPaddingVar})` : undefined,
+      '--recursica_tabs_horizontal_padding': horizontalPaddingVar
+        ? `var(${horizontalPaddingVar})`
+        : undefined,
+      '--recursica_tabs_vertical_padding': verticalPaddingVar
+        ? `var(${verticalPaddingVar})`
+        : undefined,
       '--recursica_tabs_element_gap': elementGapVar ? `var(${elementGapVar})` : undefined,
-      '--recursica_tabs_space_between_tabs': spaceBetweenTabsVar ? `var(${spaceBetweenTabsVar})` : undefined,
-      '--recursica_tabs_content_gap': gapBetweenTabsAndContentVar ? `var(${gapBetweenTabsAndContentVar})` : undefined,
+      '--recursica_tabs_space_between_tabs': spaceBetweenTabsVar
+        ? `var(${spaceBetweenTabsVar})`
+        : undefined,
+      '--recursica_tabs_content_gap': gapBetweenTabsAndContentVar
+        ? `var(${gapBetweenTabsAndContentVar})`
+        : undefined,
       gap: gapBetweenTabsAndContentVar ? `var(${gapBetweenTabsAndContentVar})` : undefined,
       // Icon
       '--recursica_tabs_icon_size': iconSizeVar ? `var(${iconSizeVar})` : undefined,
@@ -171,22 +314,19 @@ export default function Tabs({
       '--recursica_tabs_min_width': minWidthVar ? `var(${minWidthVar})` : undefined,
       '--recursica_tabs_max_width': maxWidthVar ? `var(${maxWidthVar})` : undefined,
       // Tab content alignment (orientation-specific: horizontal and vertical can differ)
-      '--recursica_tabs_content_align': tabContentAlignmentVar ? `var(${tabContentAlignmentVar}, ${tabContentAlignment})` : tabContentAlignment,
+      '--recursica_tabs_content_align': tabContentAlignmentVar
+        ? `var(${tabContentAlignmentVar}, ${tabContentAlignment})`
+        : tabContentAlignment,
       // Hover state (inactive tabs only)
       '--recursica_tabs_hover_opacity': `var(${hoverOpacityVar})`,
       '--recursica_tabs_hover_color': `var(${hoverColorVar})`,
       '--recursica_tabs_surface_color': `var(--recursica_brand_${layer.replace('-', '_')}_properties_surface, white)`,
       ...style,
-      ...mantine?.style,
+      ...passThroughStyle(mantine?.style),
     },
     ...mantine,
     ...props,
   }
 
-  return (
-    <MantineTabs {...mantineProps}>
-      {children}
-    </MantineTabs>
-  )
+  return <MantineTabs {...mantineProps}>{children}</MantineTabs>
 }
-

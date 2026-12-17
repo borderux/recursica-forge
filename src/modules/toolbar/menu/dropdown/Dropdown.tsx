@@ -29,14 +29,17 @@ export default function Dropdown({
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
-  
-  const setOpen = useCallback((isOpen: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(isOpen)
-    } else {
-      setInternalOpen(isOpen)
-    }
-  }, [onOpenChange])
+
+  const setOpen = useCallback(
+    (isOpen: boolean) => {
+      if (onOpenChange) {
+        onOpenChange(isOpen)
+      } else {
+        setInternalOpen(isOpen)
+      }
+    },
+    [onOpenChange],
+  )
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -50,13 +53,6 @@ export default function Dropdown({
       return () => document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [open, setOpen])
-  
-  // Sync internal state with controlled prop
-  useEffect(() => {
-    if (controlledOpen !== undefined) {
-      setInternalOpen(controlledOpen)
-    }
-  }, [controlledOpen])
 
   // Calculate menu position to prevent it from going off-screen
   useEffect(() => {
@@ -98,18 +94,20 @@ export default function Dropdown({
     }
 
     // Calculate position after menu is rendered
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
     const rafId = requestAnimationFrame(() => {
       calculatePosition()
       // Also calculate after a small delay to ensure dimensions are stable
-      setTimeout(calculatePosition, 0)
+      timeoutId = setTimeout(calculatePosition, 0)
     })
-    
+
     // Recalculate on scroll and resize
     window.addEventListener('scroll', calculatePosition, true)
     window.addEventListener('resize', calculatePosition)
 
     return () => {
       cancelAnimationFrame(rafId)
+      clearTimeout(timeoutId)
       window.removeEventListener('scroll', calculatePosition, true)
       window.removeEventListener('resize', calculatePosition)
     }
@@ -122,12 +120,10 @@ export default function Dropdown({
 
   return (
     <div className={`dropdown-container ${className}`} ref={ref}>
-      <div onClick={() => setOpen(!open)}>
-        {trigger}
-      </div>
+      <div onClick={() => setOpen(!open)}>{trigger}</div>
       {open && (
         <div className="dropdown-menu" ref={menuRef} style={menuStyle}>
-          {items.map(item => (
+          {items.map((item) => (
             <button
               key={item.key}
               className={`dropdown-item ${item.selected ? 'selected' : ''}`}
@@ -142,4 +138,3 @@ export default function Dropdown({
     </div>
   )
 }
-

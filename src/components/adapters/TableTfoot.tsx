@@ -23,4 +23,6 @@ function SharedTableTfoot(props: TableTfootProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TableTfoot = (isLocalAdapter ? LocalTableTfoot : SharedTableTfoot) as typeof SharedTableTfoot
+export const TableTfoot = (
+  isLocalAdapter ? LocalTableTfoot : SharedTableTfoot
+) as typeof SharedTableTfoot

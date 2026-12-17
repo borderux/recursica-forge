@@ -44,20 +44,34 @@ export function ColorCell({
   const lvlNum = Number(level)
   const isDark = lvlNum >= 500
   const isLight = lvlNum <= 400
-  const hoverShadow = isHovered ? (isDark ? 'inset 0 0 0 2px rgba(255,255,255,0.5)' : isLight ? 'inset 0 0 0 2px rgba(0,0,0,0.5)' : undefined) : undefined
-  const activeShadow = isActive ? (isDark ? 'inset 0 0 0 2px rgba(255,255,255,0.8)' : isLight ? 'inset 0 0 0 2px rgba(0,0,0,0.8)' : undefined) : undefined
+  const hoverShadow = isHovered
+    ? isDark
+      ? 'inset 0 0 0 2px rgba(255,255,255,0.5)'
+      : isLight
+        ? 'inset 0 0 0 2px rgba(0,0,0,0.5)'
+        : undefined
+    : undefined
+  const activeShadow = isActive
+    ? isDark
+      ? 'inset 0 0 0 2px rgba(255,255,255,0.8)'
+      : isLight
+        ? 'inset 0 0 0 2px rgba(0,0,0,0.8)'
+        : undefined
+    : undefined
   const boxShadow = activeShadow || hoverShadow || undefined
 
   // Convert token name (e.g., "color/gray/100" or "colors/cornflower/100") to CSS variable
   // Use tokenToCssVar to handle both old and new formats properly
   // Must pass tokens parameter to resolve aliases to scale keys
-  const cssVar = tokenName ? (() => {
-    const cssVarRef = tokenToCssVar(tokenName, tokens)
-    if (cssVarRef) {
-      return cssVarRef.replace(/^var\s*\(\s*|\)\s*$/g, '')
-    }
-    return null
-  })() : null
+  const cssVar = tokenName
+    ? (() => {
+        const cssVarRef = tokenToCssVar(tokenName, tokens)
+        if (cssVarRef) {
+          return cssVarRef.replace(/^var\s*\(\s*|\)\s*$/g, '')
+        }
+        return null
+      })()
+    : null
 
   return (
     <div data-scale-family={_family} data-scale-level={level}>
@@ -92,4 +106,3 @@ export function ColorCell({
     </div>
   )
 }
-

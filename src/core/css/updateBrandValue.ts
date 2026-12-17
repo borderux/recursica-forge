@@ -11,6 +11,7 @@
 
 import { getVarsStore } from '../store/varsStore'
 import { cssVarToRef } from './cssVarBuilder'
+import { isDtcgToken, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 /**
  * Extracts the mode (`light` or `dark`) directly from a brand CSS var name.
@@ -57,19 +58,29 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
   if (!path) return false
 
   const themeCopy = store.getLatestThemeCopy()
-  if (!themeCopy || typeof themeCopy !== 'object') return false
+  if (!isJsonObject(themeCopy)) return false
 
   // Resolve the incoming value to a DTCG JSON reference string.
-  let jsonValue: any = value
+  let jsonValue = value
   const resolvedRef = cssVarToRef(value)
 
   if (resolvedRef) {
     jsonValue = resolvedRef
     // cssVarToRef strips `modes.{mode}.` from brand refs. Re-inject it so the stored
     // $value correctly points to the mode-specific path in the JSON (unless it is a global reference like dimensions or typography).
-    if (path.length > 2 && path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark')) {
+    if (
+      path.length > 2 &&
+      path[0] === 'brand' &&
+      path[1] === 'modes' &&
+      (path[2] === 'light' || path[2] === 'dark')
+    ) {
       const mode = path[2]
-      if (typeof jsonValue === 'string' && jsonValue.startsWith('{brand.') && !jsonValue.startsWith('{brand.modes.') && !jsonValue.startsWith('{brand.dimensions.') && !jsonValue.startsWith('{brand.typography.')) {
+      if (
+        jsonValue.startsWith('{brand.') &&
+        !jsonValue.startsWith('{brand.modes.') &&
+        !jsonValue.startsWith('{brand.dimensions.') &&
+        !jsonValue.startsWith('{brand.typography.')
+      ) {
         jsonValue = jsonValue.replace('{brand.', `{brand.modes.${mode}.`)
       }
     }
@@ -83,9 +94,10 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
     // onUpdate handler, with the correct `{brand.modes.<mode>.elevations.<name>}`, and that
     // happened to land after this one. Any caller without that second write — or a change in
     // ordering — would persist the malformed value.
-    const mode = (path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark'))
-      ? path[2]
-      : null
+    const mode =
+      path[0] === 'brand' && path[1] === 'modes' && (path[2] === 'light' || path[2] === 'dark')
+        ? path[2]
+        : null
     if (!mode) return false
     jsonValue = `{brand.modes.${mode}.elevations.${value.trim()}}`
   } else if (value.includes('var(')) {
@@ -94,73 +106,57 @@ export function updateBrandValue(cssVar: string, value: string): boolean {
   }
 
   // Navigate the theme JSON to the parent of the target key.
-  let current: any = themeCopy
+  let current: JsonObject = themeCopy
   for (let i = 0; i < path.length - 1; i++) {
     const segment = path[i]
-    if (!current[segment] || typeof current[segment] !== 'object') {
-      if (segment === 'interactive' || segment === 'default' || segment === 'hover') {
-        current[segment] = {}
-        if (segment === 'default') {
-          // Clean flat structure properties to avoid pollution
-          delete current.tone
-          delete current['on-tone']
-        }
-      } else {
-        // Path segment missing: the JSON structure doesn't match what the CSS var implies.
-        // Abort rather than auto-creating nodes in the wrong location.
-        return false
-      }
+    const child = current[segment]
+    if (isJsonObject(child)) {
+      current = child
+      continue
     }
-    current = current[segment]
+    if (segment === 'interactive' || segment === 'default' || segment === 'hover') {
+      const created: JsonObject = {}
+      current[segment] = created
+      if (segment === 'default') {
+        // Clean flat structure properties to avoid pollution
+        delete current.tone
+        delete current['on-tone']
+      }
+      current = created
+    } else {
+      // Path segment missing: the JSON structure doesn't match what the CSS var implies.
+      // Abort rather than auto-creating nodes in the wrong location.
+      return false
+    }
   }
 
   const finalKey = path[path.length - 1]
 
   // If current is a composite token (e.g., typography or shadow), its sub-properties are stored inside its $value object.
-  const isCompositeToken = current && typeof current === 'object' &&
-                           (current.$type === 'typography' || current.$type === 'shadow') &&
-                           current.$value && typeof current.$value === 'object'
+  const compositeValue =
+    current.$type === 'typography' || current.$type === 'shadow' ? current.$value : undefined
 
-  if (isCompositeToken) {
-    const targetParent = current.$value
-    
-    if (targetParent[finalKey] && typeof targetParent[finalKey] === 'object' && '$value' in targetParent[finalKey]) {
-      const hasUnitObject =
-        targetParent[finalKey].$value &&
-        typeof targetParent[finalKey].$value === 'object' &&
-        'unit' in targetParent[finalKey].$value
-      if (hasUnitObject && typeof jsonValue === 'string') {
-        const match = jsonValue.trim().match(/^(-?\d+(?:\.\d+)?)(px|rem|em|%)?$/)
-        if (match) {
-          targetParent[finalKey].$value = { value: parseFloat(match[1]), unit: match[2] || 'px' }
-        } else {
-          targetParent[finalKey].$value = jsonValue
-        }
-      } else {
-        targetParent[finalKey].$value = jsonValue
-      }
-    } else {
-      targetParent[finalKey] = jsonValue
+  if (isJsonObject(compositeValue)) {
+    if (!writeTokenValue(compositeValue[finalKey], jsonValue)) {
+      compositeValue[finalKey] = jsonValue
     }
-  } else if (current[finalKey] && typeof current[finalKey] === 'object' && '$value' in current[finalKey]) {
-    const hasUnitObject =
-      current[finalKey].$value &&
-      typeof current[finalKey].$value === 'object' &&
-      'unit' in current[finalKey].$value
-    if (hasUnitObject && typeof jsonValue === 'string') {
-      const match = jsonValue.trim().match(/^(-?\d+(?:\.\d+)?)(px|rem|em|%)?$/)
-      if (match) {
-        current[finalKey].$value = { value: parseFloat(match[1]), unit: match[2] || 'px' }
-      } else {
-        current[finalKey].$value = jsonValue
-      }
-    } else {
-      current[finalKey].$value = jsonValue
-    }
-  } else {
+  } else if (!writeTokenValue(current[finalKey], jsonValue)) {
     current[finalKey] = { $type: 'color', $value: jsonValue }
   }
 
   store.setThemeSilent(themeCopy)
+  return true
+}
+
+/**
+ * Writes `jsonValue` into the `$value` of `token` when it is a token. A dimension token
+ * (`$value: { value, unit }`) keeps that shape when the incoming value is a plain length.
+ * Returns false when `token` is not a token, leaving the caller to create one.
+ */
+function writeTokenValue(token: JsonValue | undefined, jsonValue: string): boolean {
+  if (!isDtcgToken(token)) return false
+  const hasUnitObject = isJsonObject(token.$value) && 'unit' in token.$value
+  const match = hasUnitObject ? jsonValue.trim().match(/^(-?\d+(?:\.\d+)?)(px|rem|em|%)?$/) : null
+  token.$value = match ? { value: parseFloat(match[1]), unit: match[2] || 'px' } : jsonValue
   return true
 }

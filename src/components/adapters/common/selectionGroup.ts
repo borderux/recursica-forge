@@ -24,7 +24,9 @@ export type SelectionGroupContextValue =
   | { group: MultiSelectionGroupName; value: string[]; onChange: (value: string[]) => void }
   | { group: 'RadioButtonGroup'; value: string | null; onChange: (value: string) => void }
 
-export const SelectionGroupContext = createContext<SelectionGroupContextValue | undefined>(undefined)
+export const SelectionGroupContext = createContext<SelectionGroupContextValue | undefined>(
+  undefined,
+)
 
 /** The item's selection props: `value` inside a group, `checked` + `onChange` standalone. */
 export type SelectionItemState =
@@ -55,7 +57,9 @@ export function useSelectionItem(
 
   if (!group) {
     if (state.value !== undefined || state.checked === undefined || !state.onChange) {
-      throw new Error(`${itemName} outside a ${groupName} needs \`checked\` and \`onChange\` (and no \`value\`).`)
+      throw new Error(
+        `${itemName} outside a ${groupName} needs \`checked\` and \`onChange\` (and no \`value\`).`,
+      )
     }
     return { inGroup: false, checked: state.checked, onChange: state.onChange }
   }
@@ -64,7 +68,9 @@ export function useSelectionItem(
     throw new Error(`${itemName} can't be placed inside a ${group.group}.`)
   }
   if (state.value === undefined || state.checked !== undefined || state.onChange) {
-    throw new Error(`${itemName} inside a ${groupName} needs a \`value\`; the group owns \`checked\` and \`onChange\`.`)
+    throw new Error(
+      `${itemName} inside a ${groupName} needs a \`value\`; the group owns \`checked\` and \`onChange\`.`,
+    )
   }
 
   const itemValue = state.value
@@ -73,15 +79,18 @@ export function useSelectionItem(
       inGroup: true,
       value: itemValue,
       checked: group.value === itemValue,
-      onChange: (checked) => { if (checked) group.onChange(itemValue) },
+      onChange: (checked) => {
+        if (checked) group.onChange(itemValue)
+      },
     }
   }
   return {
     inGroup: true,
     value: itemValue,
     checked: group.value.includes(itemValue),
-    onChange: (checked) => group.onChange(
-      checked ? [...group.value, itemValue] : group.value.filter((v) => v !== itemValue),
-    ),
+    onChange: (checked) =>
+      group.onChange(
+        checked ? [...group.value, itemValue] : group.value.filter((v) => v !== itemValue),
+      ),
   }
 }

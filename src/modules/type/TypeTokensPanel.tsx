@@ -31,6 +31,6 @@ export default function TypeTokensPanel({ open, onClose }: { open: boolean; onCl
         <FontLineHeightTokens />
       </div>
     </Panel>,
-    document.body
+    document.body,
   )
 }

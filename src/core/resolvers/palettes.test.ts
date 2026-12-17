@@ -11,14 +11,14 @@ describe('buildPaletteVars', () => {
           '050': { $value: '#f5f5f5' },
           '100': { $value: '#e0e0e0' },
           '500': { $value: '#808080' },
-          '900': { $value: '#000000' }
-        }
+          '900': { $value: '#000000' },
+        },
       },
       opacity: {
         solid: { $value: 1 },
-        smoky: { $value: 0.5 }
-      }
-    }
+        smoky: { $value: 0.5 },
+      },
+    },
   }
 
   const mockTheme: JsonLike = {
@@ -37,41 +37,41 @@ describe('buildPaletteVars', () => {
                 interactive: {
                   default: {
                     tone: { $value: '{tokens.colors.scale-02.500}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.000}' }
+                    'on-tone': { $value: '{tokens.colors.scale-02.000}' },
                   },
                   hover: {
                     tone: { $value: '{tokens.colors.scale-02.600}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                  }
-                }
-              }
+                    'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                  },
+                },
+              },
             },
             neutral: {
               '500': {
                 color: {
                   tone: { $value: '{tokens.colors.scale-02.500}' },
-                  'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                }
+                  'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                },
               },
               '900': {
                 color: {
                   tone: { $value: '{tokens.colors.scale-02.900}' },
-                  'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                }
-              }
-            }
+                  'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                },
+              },
+            },
           },
           'text-emphasis': {
             high: { $value: '{tokens.opacities.solid}' },
-            low: { $value: '{tokens.opacities.smoky}' }
+            low: { $value: '{tokens.opacities.smoky}' },
           },
           state: {
             disabled: { $value: '{tokens.opacities.smoky}' },
             overlay: {
               color: { $value: '{tokens.colors.scale-02.900}' },
-              opacity: { $value: '{tokens.opacities.smoky}' }
-            }
-          }
+              opacity: { $value: '{tokens.opacities.smoky}' },
+            },
+          },
         },
         dark: {
           palettes: {
@@ -86,27 +86,27 @@ describe('buildPaletteVars', () => {
                 interactive: {
                   default: {
                     tone: { $value: '{tokens.colors.scale-02.500}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.900}' }
+                    'on-tone': { $value: '{tokens.colors.scale-02.900}' },
                   },
                   hover: {
                     tone: { $value: '{tokens.colors.scale-02.400}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.900}' }
-                  }
-                }
-              }
+                    'on-tone': { $value: '{tokens.colors.scale-02.900}' },
+                  },
+                },
+              },
             },
             neutral: {
               '500': {
                 color: {
                   tone: { $value: '{tokens.colors.scale-02.500}' },
-                  'on-tone': { $value: '{tokens.colors.scale-02.900}' }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+                  'on-tone': { $value: '{tokens.colors.scale-02.900}' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   }
 
   beforeEach(() => {
@@ -125,10 +125,10 @@ describe('buildPaletteVars', () => {
 
   it('should generate palette CSS variables for light mode', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Light')
-    
+
     // Note: core-colors are not directly converted to CSS vars in buildPaletteVars
     // They are referenced when needed but not generated as standalone vars
-    
+
     // Check neutral palette (using modes segment in path)
     expect(vars['--recursica_brand_modes_light_palettes_neutral_500_color_tone']).toBeDefined()
     expect(vars['--recursica_brand_modes_light_palettes_neutral_500_color_on-tone']).toBeDefined()
@@ -138,9 +138,9 @@ describe('buildPaletteVars', () => {
 
   it('should generate palette CSS variables for dark mode', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Dark')
-    
+
     // Note: core-colors are not directly converted to CSS vars in buildPaletteVars
-    
+
     // Check neutral palette (using modes segment in path)
     expect(vars['--recursica_brand_modes_dark_palettes_neutral_500_color_tone']).toBeDefined()
     expect(vars['--recursica_brand_modes_dark_palettes_neutral_500_color_on-tone']).toBeDefined()
@@ -148,14 +148,14 @@ describe('buildPaletteVars', () => {
 
   it('should generate text emphasis variables', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Light')
-    
+
     expect(vars['--recursica_brand_modes_light_text-emphasis_high']).toBeDefined()
     expect(vars['--recursica_brand_modes_light_text-emphasis_low']).toBeDefined()
   })
 
   it('should generate state variables', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Light')
-    
+
     expect(vars['--recursica_brand_modes_light_states_disabled']).toBeDefined()
     expect(vars['--recursica_brand_modes_light_states_hover_color']).toBeDefined()
     expect(vars['--recursica_brand_modes_light_states_hover_opacity']).toBeDefined()
@@ -169,7 +169,7 @@ describe('buildPaletteVars', () => {
 
   it('should handle interactive core colors structure', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Light')
-    
+
     // Note: core-colors including interactive are not directly converted to CSS vars
     // They are referenced when needed. The function should still process without errors.
     expect(vars).toBeDefined()
@@ -188,21 +188,23 @@ describe('buildPaletteVars', () => {
                 default: {
                   color: {
                     tone: { $value: '{tokens.colors.scale-02.500}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                    'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     }
-    
+
     const vars = buildPaletteVars(mockTokens, themeWithDefault, 'Light')
-    
+
     // Should create primary-tone from default
     expect(vars['--recursica_brand_modes_light_palettes_neutral_primary_color_tone']).toBeDefined()
-    expect(vars['--recursica_brand_modes_light_palettes_neutral_primary_color_on-tone']).toBeDefined()
+    expect(
+      vars['--recursica_brand_modes_light_palettes_neutral_primary_color_on-tone'],
+    ).toBeDefined()
   })
 
   it('should handle empty palettes gracefully', () => {
@@ -210,12 +212,12 @@ describe('buildPaletteVars', () => {
       brand: {
         modes: {
           light: {
-            palettes: {}
-          }
-        }
-      }
+            palettes: {},
+          },
+        },
+      },
     }
-    
+
     const vars = buildPaletteVars(mockTokens, emptyTheme, 'Light')
     expect(vars).toBeDefined()
     expect(typeof vars).toBe('object')
@@ -230,15 +232,15 @@ describe('buildPaletteVars', () => {
               '500': {
                 color: {
                   tone: { $value: '{tokens.colors.scale-02.500}' },
-                  'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                }
-              }
-            }
-          }
-        }
-      }
+                  'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                },
+              },
+            },
+          },
+        },
+      },
     }
-    
+
     const vars = buildPaletteVars(mockTokens, themeWithoutBrand, 'Light')
     expect(vars['--recursica_brand_modes_light_palettes_neutral_500_color_tone']).toBeDefined()
   })
@@ -253,16 +255,16 @@ describe('buildPaletteVars', () => {
                 '500': {
                   color: {
                     tone: { $value: '{tokens.colors.scale-02.500}' },
-                    'on-tone': { $value: '{tokens.colors.scale-02.000}' }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                    'on-tone': { $value: '{tokens.colors.scale-02.000}' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     }
-    
+
     const vars = buildPaletteVars(mockTokens, themeWithoutEmphasis, 'Light')
     // Should not throw, but may or may not have text-emphasis vars
     expect(vars).toBeDefined()
@@ -270,14 +272,15 @@ describe('buildPaletteVars', () => {
 
   it('should use token references in CSS variables', () => {
     const vars = buildPaletteVars(mockTokens, mockTheme, 'Light')
-    
+
     // Variables should reference tokens via CSS vars
     const toneVar = vars['--recursica_brand_modes_light_palettes_neutral_500_color_tone']
     expect(toneVar).toBeDefined()
     // The variable should either be a CSS var reference or contain a token reference
     if (typeof toneVar === 'string') {
-      expect(toneVar).toMatch(/var\(--recursica_(tokens_colors_scale-02_|brand_modes_light_palettes_core_)/)
+      expect(toneVar).toMatch(
+        /var\(--recursica_(tokens_colors_scale-02_|brand_modes_light_palettes_core_)/,
+      )
     }
   })
 })
-

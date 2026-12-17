@@ -25,4 +25,6 @@ function SharedCheckboxGroup(props: CheckboxGroupProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const CheckboxGroup = (isLocalAdapter ? LocalCheckboxGroup : SharedCheckboxGroup) as typeof SharedCheckboxGroup
+export const CheckboxGroup = (
+  isLocalAdapter ? LocalCheckboxGroup : SharedCheckboxGroup
+) as typeof SharedCheckboxGroup

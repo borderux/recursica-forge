@@ -24,7 +24,8 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TextareaProps } from '../../common/Textarea'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TextareaProps>(function Textarea({
+export default React.forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
+  {
     value,
     defaultValue,
     onChange,
@@ -49,40 +50,46 @@ export default React.forwardRef<any, TextareaProps>(function Textarea({
     trailingIcon,
     editIcon,
     mantine,
-}, ref) {
-    const { labelActionArea, labelWithEditIcon, onLabelEditClick } =
-        resolveLabelActionArea(editIcon, undefined, undefined, layer)
+  },
+  ref,
+) {
+  const { labelActionArea, labelWithEditIcon, onLabelEditClick } = resolveLabelActionArea(
+    editIcon,
+    undefined,
+    undefined,
+    layer,
+  )
 
-    return (
-        <MantineTextarea
-            ref={ref}
-            value={value}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            onKeyDown={onKeyDown}
-            onBlur={onBlur}
-            onClick={onClick}
-            placeholder={placeholder}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            required={required}
-            labelOptionalText={optional}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            id={id}
-            name={name}
-            autoFocus={autoFocus}
-            readOnly={readOnly}
-            leftSection={leadingIcon}
-            rightSection={trailingIcon}
-            labelActionArea={labelActionArea}
-            labelWithEditIcon={labelWithEditIcon}
-            onLabelEditClick={onLabelEditClick}
-            {...mantine}
-        />
-    )
+  return (
+    <MantineTextarea
+      ref={ref}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      onClick={onClick}
+      placeholder={placeholder}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      required={required}
+      labelOptionalText={optional}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      id={id}
+      name={name}
+      autoFocus={autoFocus}
+      readOnly={readOnly}
+      leftSection={leadingIcon}
+      rightSection={trailingIcon}
+      labelActionArea={labelActionArea}
+      labelWithEditIcon={labelWithEditIcon}
+      onLabelEditClick={onLabelEditClick}
+      {...mantine}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment TextareaProps declares a prop with no real,
@@ -93,17 +100,24 @@ export default React.forwardRef<any, TextareaProps>(function Textarea({
 // `state`/`editIconGap` are excluded with no rename and no adaptation: confirmed no real
 // equivalent exists for either.
 type _Wiring = AssertWired<
-    TextareaProps,
-    typeof MantineTextarea,
-    | 'layer'
-    | 'disableTopBottomMargin'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'layout'
-    | 'state'
-    | 'editIcon'
-    | 'editIconGap',
-    { helpText: 'assistiveText'; errorText: 'error'; optional: 'labelOptionalText'; labelAlign: 'labelAlignment'; leadingIcon: 'leftSection'; trailingIcon: 'rightSection' }
+  TextareaProps,
+  typeof MantineTextarea,
+  | 'layer'
+  | 'disableTopBottomMargin'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'layout'
+  | 'state'
+  | 'editIcon'
+  | 'editIconGap',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+    leadingIcon: 'leftSection'
+    trailingIcon: 'rightSection'
+  }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

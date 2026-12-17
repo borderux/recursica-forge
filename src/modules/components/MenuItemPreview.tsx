@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useEffect } from 'react'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
@@ -5,7 +6,7 @@ import { iconNameToReactComponent } from './iconUtils'
 
 interface MenuItemPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for MenuItem, but kept for consistency
 }
 
@@ -19,7 +20,7 @@ export default function MenuItemPreview({
   // Listen for CSS variable updates to force re-render
   useEffect(() => {
     const handleCssVarUpdate = () => {
-      setUpdateKey(prev => prev + 1)
+      setUpdateKey((prev) => prev + 1)
     }
 
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
@@ -51,23 +52,21 @@ export default function MenuItemPreview({
   const isBuiltInState = selectionState === 'unselected' || selectionState === 'selected'
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      width: '100%',
-    }}>
-      <Menu
-        key={`menu-${updateKey}`}
-        layer={selectedLayer as any}
-        elevation={componentElevation}
-      >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <Menu key={`menu-${updateKey}`} layer={selectedLayer} elevation={componentElevation}>
         {isBuiltInState ? (
           <>
             {/* First item: Default state */}
             <MenuItem
               key={`default-${updateKey}`}
               variant="default"
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               leadingIcon={HammerIcon ? <HammerIcon /> : undefined}
               leadingIconType="icon"
               trailingIcon={ChevronRightIcon ? <ChevronRightIcon /> : undefined}
@@ -83,7 +82,7 @@ export default function MenuItemPreview({
             <MenuItem
               key={`selected-${updateKey}`}
               variant="selected"
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               leadingIcon={FileIcon ? <FileIcon /> : undefined}
               leadingIconType="icon"
               supportingText="Used for enchanting armor"
@@ -98,7 +97,7 @@ export default function MenuItemPreview({
             <MenuItem
               key={`disabled-${updateKey}`}
               variant="disabled"
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               leadingIcon={SnowflakeIcon ? <SnowflakeIcon /> : undefined}
               leadingIconType="icon"
               trailingIcon={ChevronRightIcon ? <ChevronRightIcon /> : undefined}
@@ -114,7 +113,7 @@ export default function MenuItemPreview({
             <MenuItem
               key={`selected-disabled-${updateKey}`}
               variant="selected"
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               leadingIcon={FileIcon ? <FileIcon /> : undefined}
               leadingIconType="icon"
               supportingText="Locked while enchanting"
@@ -129,7 +128,7 @@ export default function MenuItemPreview({
           /* Custom selection-state: render an item using that state name so its prop edits reflect. */
           <MenuItem
             key={`custom-${selectionState}-${updateKey}`}
-            layer={selectedLayer as any}
+            layer={selectedLayer}
             selectionState={selectionState}
             leadingIcon={FileIcon ? <FileIcon /> : undefined}
             leadingIconType="icon"
@@ -145,4 +144,3 @@ export default function MenuItemPreview({
     </div>
   )
 }
-

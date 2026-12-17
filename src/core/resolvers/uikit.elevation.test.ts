@@ -13,36 +13,55 @@ describe('buildUIKitVars elevation properties', () => {
   })
 
   const build = (mode: 'light' | 'dark') =>
-    buildUIKitVars({} as JsonLike, {} as JsonLike, {
-      'ui-kit': {
-        components: {
-          'hover-card-popover': { properties: { elevation: elevationProp('{brand.elevations.elevation-1}') } },
-          menu: { properties: { elevation: elevationProp('{brand.modes.light.elevations.elevation-3}') } },
-          toast: { properties: { elevation: elevationProp('elevation-2') } },
-          tooltip: { properties: { elevation: elevationProp(null) } },
+    buildUIKitVars(
+      {} as JsonLike,
+      {} as JsonLike,
+      {
+        'ui-kit': {
+          components: {
+            'hover-card-popover': {
+              properties: { elevation: elevationProp('{brand.elevations.elevation-1}') },
+            },
+            menu: {
+              properties: {
+                elevation: elevationProp('{brand.modes.light.elevations.elevation-3}'),
+              },
+            },
+            toast: { properties: { elevation: elevationProp('elevation-2') } },
+            tooltip: { properties: { elevation: elevationProp(null) } },
+          },
         },
-      },
-    } as JsonLike, mode)
+      } as JsonLike,
+      mode,
+    )
 
   it('resolves references to the mode-specific shadow variable', () => {
     const vars = build('light')
-    expect(vars['--recursica_ui-kit_modes_light_components_hover-card-popover_properties_elevation'])
-      .toBe('var(--recursica_brand_modes_light_elevations_elevation-1)')
-    expect(vars['--recursica_ui-kit_modes_light_components_menu_properties_elevation'])
-      .toBe('var(--recursica_brand_modes_light_elevations_elevation-3)')
+    expect(
+      vars['--recursica_ui-kit_modes_light_components_hover-card-popover_properties_elevation'],
+    ).toBe('var(--recursica_brand_modes_light_elevations_elevation-1)')
+    expect(vars['--recursica_ui-kit_modes_light_components_menu_properties_elevation']).toBe(
+      'var(--recursica_brand_modes_light_elevations_elevation-3)',
+    )
   })
 
   it('uses the mode being built', () => {
-    expect(build('dark')['--recursica_ui-kit_modes_dark_components_hover-card-popover_properties_elevation'])
-      .toBe('var(--recursica_brand_modes_dark_elevations_elevation-1)')
+    expect(
+      build('dark')[
+        '--recursica_ui-kit_modes_dark_components_hover-card-popover_properties_elevation'
+      ],
+    ).toBe('var(--recursica_brand_modes_dark_elevations_elevation-1)')
   })
 
   it('turns a bare level name into the shadow variable', () => {
-    expect(build('light')['--recursica_ui-kit_modes_light_components_toast_properties_elevation'])
-      .toBe('var(--recursica_brand_modes_light_elevations_elevation-2)')
+    expect(
+      build('light')['--recursica_ui-kit_modes_light_components_toast_properties_elevation'],
+    ).toBe('var(--recursica_brand_modes_light_elevations_elevation-2)')
   })
 
   it('maps a null elevation to none', () => {
-    expect(build('light')['--recursica_ui-kit_modes_light_components_tooltip_properties_elevation']).toBe('none')
+    expect(
+      build('light')['--recursica_ui-kit_modes_light_components_tooltip_properties_elevation'],
+    ).toBe('none')
   })
 })

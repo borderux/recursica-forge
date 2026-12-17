@@ -37,5 +37,5 @@ export type LinkProps = {
   /** Library-specific size */
   size?: string
   /** Force a specific visual state for preview (bypasses CSS pseudo-states) */
-  forceState?: string  // accepts custom state variant names
+  forceState?: string // accepts custom state variant names
 } & LibrarySpecificProps

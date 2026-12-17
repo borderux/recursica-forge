@@ -9,14 +9,18 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } | nul
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
     if (!m) return null
     return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) }
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 export function relativeLuminance(hex: string): number {
   const rgb = hexToRgb(hex)
   if (!rgb) return 0
   const srgb = [rgb.r, rgb.g, rgb.b].map((c) => c / 255)
-  const lin = srgb.map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))) as number[]
+  const lin = srgb.map((c) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4),
+  ) as number[]
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 }
 
@@ -48,11 +52,13 @@ export function pickAAOnTone(toneHex?: string): string {
 export function pickAAColorStepInFamily(
   bgHex: string,
   steps: Array<PaletteStep>,
-  preferredLevel?: string
+  preferredLevel?: string,
 ): PaletteStep {
   const AA = 4.5
   const byLevel: Record<string, PaletteStep> = {}
-  steps.forEach((s) => { byLevel[s.level] = s })
+  steps.forEach((s) => {
+    byLevel[s.level] = s
+  })
   if (preferredLevel && byLevel[preferredLevel]) {
     const s = byLevel[preferredLevel]
     if (contrastRatio(bgHex, s.hex) >= AA) return s
@@ -64,7 +70,10 @@ export function pickAAColorStepInFamily(
   let bestC = -1
   steps.forEach((s) => {
     const c = contrastRatio(bgHex, s.hex)
-    if (c > bestC) { best = s; bestC = c }
+    if (c > bestC) {
+      best = s
+      bestC = c
+    }
   })
   return best
 }
@@ -72,13 +81,17 @@ export function pickAAColorStepInFamily(
 /**
  * Blend a foreground hex color over a background hex color at a given opacity.
  * Uses standard alpha compositing: result = fg * opacity + bg * (1 - opacity)
- * 
+ *
  * @param fgHex - Foreground color (e.g., text color)
  * @param bgHex - Background color (e.g., surface/tone color)
  * @param opacity - Opacity value between 0 and 1
  * @returns Blended hex color string, or null if inputs are invalid
  */
-export function blendHexWithOpacity(fgHex: string, bgHex: string, opacity: number): string | undefined {
+export function blendHexWithOpacity(
+  fgHex: string,
+  bgHex: string,
+  opacity: number,
+): string | undefined {
   const fg = hexToRgb(fgHex)
   const bg = hexToRgb(bgHex)
   if (!fg || !bg) return undefined

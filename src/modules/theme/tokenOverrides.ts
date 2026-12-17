@@ -25,34 +25,41 @@ export function writeOverrides(_next: TokenOverrides) {
 
 /** @deprecated — use updateToken() which tracks in the CSS delta automatically. Dispatches event only. */
 export function setOverride(name: string, value: number | string) {
-  try {
-    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { name, value, all: {} } }))
-  } catch {}
+  window.dispatchEvent(
+    new CustomEvent('tokenOverridesChanged', { detail: { name, value, all: {} } }),
+  )
 }
 
-export function clearOverrides(initialAll?: any) {
-  try {
-    // Clear custom fonts and their @font-face rules
-    try {
-      clearCustomFonts()
-    } catch {}
+export function clearOverrides(initialAll?: unknown) {
+  // Clear custom fonts and their @font-face rules
+  clearCustomFonts()
 
-    // Clear other ephemeral client-side state
-    try { localStorage.removeItem('recursica_type_token_choices') } catch {}
+  // Clear other ephemeral client-side state
+  localStorage.removeItem('recursica_type_token_choices')
 
-    let payload: Record<string, any> = {}
-    if (initialAll && typeof initialAll === 'object') {
-      const maybeEntries = Object.values(initialAll as Record<string, any>)
-      if (maybeEntries.length && typeof maybeEntries[0] === 'object' && 'name' in (maybeEntries[0] as any) && 'value' in (maybeEntries[0] as any)) {
-        const map: Record<string, any> = {}
-        for (const e of maybeEntries as any[]) {
-          if (e && typeof e.name === 'string') map[e.name] = e.value
+  let payload: object = {}
+  if (initialAll && typeof initialAll === 'object') {
+    const maybeEntries: unknown[] = Object.values(initialAll)
+    const first = maybeEntries[0]
+    if (
+      maybeEntries.length &&
+      typeof first === 'object' &&
+      first !== null &&
+      'name' in first &&
+      'value' in first
+    ) {
+      const map: Record<string, unknown> = {}
+      for (const e of maybeEntries) {
+        if (e && typeof e === 'object' && 'name' in e && typeof e.name === 'string') {
+          map[e.name] = 'value' in e ? e.value : undefined
         }
-        payload = map
-      } else {
-        payload = initialAll as any
       }
+      payload = map
+    } else {
+      payload = initialAll
     }
-    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: payload, reset: true } }))
-  } catch {}
+  }
+  window.dispatchEvent(
+    new CustomEvent('tokenOverridesChanged', { detail: { all: payload, reset: true } }),
+  )
 }

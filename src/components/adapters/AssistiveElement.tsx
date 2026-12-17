@@ -25,4 +25,6 @@ function SharedAssistiveElement(props: AssistiveElementProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const AssistiveElement = (isLocalAdapter ? LocalAssistiveElement : SharedAssistiveElement) as typeof SharedAssistiveElement
+export const AssistiveElement = (
+  isLocalAdapter ? LocalAssistiveElement : SharedAssistiveElement
+) as typeof SharedAssistiveElement

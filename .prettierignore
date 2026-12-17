@@ -1,0 +1,18 @@
+# Generated output
+/dist
+/coverage
+/export
+/public
+**/__screenshots__
+package-lock.json
+CHANGELOG.md
+
+# Design-token files and fixtures written by Forge's own export pipeline
+recursica_brand.json
+recursica_tokens.json
+recursica_ui-kit.json
+recursica_variables_scoped.css
+src/components/test-exports
+
+# Rewritten by scripts/watch-icon-mapping.mjs and scripts/watch-toolbar-icons.mjs
+src/modules/components/iconLibrary.ts

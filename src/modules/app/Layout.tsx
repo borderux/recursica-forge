@@ -4,7 +4,7 @@
  * Renders the Mantine shell and hosts the routed pages inside it.
  */
 import { Suspense, lazy } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { useUiKit } from '../uikit/UiKitContext'
 import ColorTokenPicker from '../pickers/ColorTokenPicker'
 import { GlobalRefModalProvider } from '../toolbar/modals/GlobalRefModalProvider'
@@ -33,5 +33,3 @@ export function Layout() {
     </Suspense>
   )
 }
-
-

@@ -33,5 +33,3 @@ To switch to a different icon library:
 ## Available Icons
 
 All icons used in the application are mapped in `iconLibrary.ts`. See that file for the complete list of available icon names.
-
-

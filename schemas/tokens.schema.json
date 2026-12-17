@@ -57,10 +57,7 @@
                   "required": ["value", "unit"],
                   "properties": {
                     "value": {
-                      "oneOf": [
-                        { "type": "number" },
-                        { "type": "string" }
-                      ]
+                      "oneOf": [{ "type": "number" }, { "type": "string" }]
                     },
                     "unit": {
                       "type": "string"
@@ -113,10 +110,7 @@
                       "required": ["value", "unit"],
                       "properties": {
                         "value": {
-                          "oneOf": [
-                            { "type": "number" },
-                            { "type": "string" }
-                          ]
+                          "oneOf": [{ "type": "number" }, { "type": "string" }]
                         },
                         "unit": {
                           "type": "string"
@@ -315,4 +309,3 @@
   },
   "additionalProperties": false
 }
-

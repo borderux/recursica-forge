@@ -1,18 +1,18 @@
 /**
  * Mantine Breadcrumb Implementation
- * 
+ *
  * Mantine-specific Breadcrumb component that uses CSS variables for theming.
  */
 
 import { Breadcrumbs as MantineBreadcrumbs } from '@mantine/core'
-import type { BreadcrumbProps as AdapterBreadcrumbProps, BreadcrumbItem } from '../dispatch/Breadcrumb'
+import type { BreadcrumbProps as AdapterBreadcrumbProps } from '../dispatch/Breadcrumb'
 import { getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { Link } from '../dispatch/Link'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import './Breadcrumb.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 export default function Breadcrumb({
   items,
@@ -24,8 +24,6 @@ export default function Breadcrumb({
   mantine,
   ...props
 }: AdapterBreadcrumbProps) {
-  const { mode } = useThemeMode()
-
   const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
   const itemGapVar = getComponentLevelCssVar('Breadcrumb', 'item-gap')
 
@@ -81,7 +79,7 @@ export default function Breadcrumb({
     // <a>), so styling the outer span here would be lost.
     if (!isInteractive) {
       return (
-        <span key={index} className="recursica-breadcrumb-item">
+        <span key={`${item.href ?? ''}|${item.label}`} className="recursica-breadcrumb-item">
           {homeIconEl}
           <span
             style={{
@@ -91,8 +89,8 @@ export default function Breadcrumb({
               fontWeight: `var(${fontWeightVar})`,
               letterSpacing: `var(${letterSpacingVar})`,
               lineHeight: `var(${lineHeightVar})`,
-              textTransform: (readCssVar(textTransformVar) || 'none') as any,
-              fontStyle: (readCssVar(fontStyleVar) || 'normal') as any,
+              textTransform: readCssVar(textTransformVar) || 'none',
+              fontStyle: readCssVar(fontStyleVar) || 'normal',
               textDecoration: 'none',
             }}
           >
@@ -105,7 +103,7 @@ export default function Breadcrumb({
     // We do not map native anchor tags. Instead we leverage our Link abstraction
     return (
       <Link
-        key={index}
+        key={`${item.href ?? ''}|${item.label}`}
         href={item.href}
         layer={layer}
         forceState="default"
@@ -144,17 +142,12 @@ export default function Breadcrumb({
       // Also apply padding directly to ensure it's used
       padding: `var(${paddingVar})`,
       ...style,
-      ...mantine?.style,
+      ...passThroughStyle(mantine?.style),
     },
     separator: separatorElement,
     ...mantine,
     ...props,
   }
 
-  return (
-    <MantineBreadcrumbs {...mantineProps}>
-      {breadcrumbItems}
-    </MantineBreadcrumbs>
-  )
+  return <MantineBreadcrumbs {...mantineProps}>{breadcrumbItems}</MantineBreadcrumbs>
 }
-

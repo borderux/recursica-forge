@@ -1,6 +1,6 @@
 /**
  * Vite plugin to copy index.html to 404.html during build
- * 
+ *
  * This ensures 404.html stays in sync with index.html for GitHub Pages SPA routing.
  */
 
@@ -16,7 +16,7 @@ export function copy404Html(): Plugin {
       const distPath = join(process.cwd(), 'dist')
       const indexPath = join(distPath, 'index.html')
       const notFoundPath = join(distPath, '404.html')
-      
+
       try {
         const indexContent = readFileSync(indexPath, 'utf-8')
         writeFileSync(notFoundPath, indexContent, 'utf-8')

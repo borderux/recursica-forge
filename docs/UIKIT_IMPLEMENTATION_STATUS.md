@@ -3,6 +3,7 @@
 ## ✅ Completed
 
 ### 1. Component Adapter Infrastructure
+
 - **Location**: `src/components/`
 - **Files Created**:
   - `registry/types.ts` - Type definitions for components, layers, and library-specific props
@@ -14,12 +15,14 @@
   - `utils/layerStyles.ts` - Layer-based styling utilities
 
 ### 2. Button Component Implementation
+
 - **Location**: `src/components/adapters/`
 - **Files Created**:
   - `Button.tsx` - Unified Button adapter component
   - `mantine/Button.tsx` - Mantine-specific implementation
 
 **Features**:
+
 - ✅ Supports `variant` prop (solid, outline, text)
 - ✅ Supports `size` prop (default, small)
 - ✅ Supports `layer` prop (layer-0, layer-1, layer-2, layer-3) with CSS cascading
@@ -27,6 +30,7 @@
 - ✅ Uses CSS variables for theming: `--recursica_ui-kit_components_button_*`
 
 ### 3. Unified Theme Provider
+
 - **Location**: `src/components/providers/UnifiedThemeProvider.tsx`
 - **Features**:
   - ✅ Wraps app with the Mantine provider (plus the published adapter's theme provider when that adapter is active)
@@ -34,6 +38,7 @@
   - ✅ Ensures components can render regardless of selected kit
 
 ### 4. CSS Variable System
+
 - **Naming Pattern**: `--recursica_ui-kit_components_{component}_variants_{category}_{variant}_properties_{property}`
 - **Examples**:
   - `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_background-color`
@@ -41,31 +46,38 @@
   - `--recursica_ui-kit_components_button_variants_sizes_small_properties_height`
 
 ### 5. PreviewPage Integration
+
 - **Location**: `src/modules/preview/PreviewPage.tsx`
 - **Status**: ✅ Button component now uses adapter
 - **Next**: Update remaining components to use adapters
 
 ### 6. Missing Props Tracking
+
 - **Location**: `src/vars/missing-props.txt`
 - **Format**: Organized by component, listing missing props per library
 
 ## 🔄 In Progress / Next Steps
 
 ### 1. CSS Variable Generation from recursica_ui-kit.json
+
 **Status**: Not yet implemented
-**Required**: 
+**Required**:
+
 - Create utility to read recursica_ui-kit.json
 - Generate CSS variables from recursica_ui-kit.json structure
 - Apply CSS variables to document root
 - Handle light/dark mode switching (currently handled at app level)
 
 **Files Needed**:
+
 - `src/components/utils/generateCssVars.ts` - Generate CSS vars from recursica_ui-kit.json
 - Integration with existing CSS variable system
 
 ### 2. Remaining Component Adapters
+
 **Status**: Button only implemented as an adapter. The CSS contract is exported for every component with variants.
 **Components to Implement** (35 total):
+
 - Card
 - TextField (uses `ui-kit.form.*` tokens)
 - Checkbox
@@ -105,6 +117,7 @@
 - HoverCard
 
 **Pattern to Follow**:
+
 1. Create adapter component in `src/components/adapters/{Component}.tsx`
 2. Create library implementations:
    - `src/components/adapters/mantine/{Component}.tsx`
@@ -112,8 +125,10 @@
 4. Update PreviewPage to use adapter
 
 ### 3. recursica_ui-kit.json Structure Expansion
+
 **Status**: Only Button has full structure
-**Required**: 
+**Required**:
+
 - Add component definitions to recursica_ui-kit.json for all 35 components
 - Follow the pattern established for Button:
   ```json
@@ -137,14 +152,17 @@
   ```
 
 ### 4. Form Components Special Handling
+
 **Status**: Not yet implemented
 **Note**: Form components (TextField, Checkbox, etc.) use `ui-kit.form.*` tokens as defaults
+
 - These should use form tokens from `ui-kit.form.field.*`, `ui-kit.form.label.*`, etc.
 - Component-specific overrides can be added under `components.*`
 
 ## 📋 Architecture Overview
 
 ### Component Flow
+
 ```
 User Code
   ↓
@@ -160,6 +178,7 @@ CSS Variables (--recursica_ui-kit_components_*)
 ```
 
 ### CSS Variable Flow
+
 ```
 recursica_ui-kit.json
   ↓
@@ -171,6 +190,7 @@ Component Styles (via useCssVar hook)
 ```
 
 ### Layer System
+
 - Components accept `layer` prop (default: "layer-0")
 - CSS variables include layer in name: `...-layer-0-background-solid`
 - CSS cascading handles layer overrides
@@ -194,15 +214,14 @@ function MyComponent() {
     <div>
       {/* Default layer-0 */}
       <Button variant="solid">Primary</Button>
-      
+
       {/* Different layer */}
-      <Button variant="solid" layer="layer-1">Secondary</Button>
-      
+      <Button variant="solid" layer="layer-1">
+        Secondary
+      </Button>
+
       {/* Library-specific props */}
-      <Button 
-        variant="outline" 
-        mantine={{ radius: 'xl' }}
-      >
+      <Button variant="outline" mantine={{ radius: 'xl' }}>
         Custom
       </Button>
     </div>
@@ -217,4 +236,3 @@ function MyComponent() {
 3. **TextField Component** - Uses form tokens, important for forms
 4. **Remaining Form Components** - Checkbox, Radio, Select, etc.
 5. **Remaining Components** - Complete the full set
-

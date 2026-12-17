@@ -31,20 +31,14 @@
           "icon": "rows",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
           "icon": "corners-out",
           "label": "Corner radius",
           "propertyType": "slider",
-          "range": [
-            0,
-            48
-          ],
+          "range": [0, 48],
           "step": 4
         }
       }
@@ -57,20 +51,14 @@
           "icon": "arrows-left-right",
           "label": "Horizontal",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         },
         "properties.vertical-padding": {
           "icon": "arrows-up-down",
           "label": "Vertical",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         }
       }
@@ -83,20 +71,14 @@
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
           "propertyType": "slider",
-          "range": [
-            100,
-            600
-          ],
+          "range": [100, 600],
           "step": 8
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
           "propertyType": "slider",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 8
         }
       }
@@ -109,10 +91,7 @@
           "icon": "resize",
           "label": "Beak size",
           "propertyType": "slider",
-          "range": [
-            0,
-            32
-          ],
+          "range": [0, 32],
           "step": 2
         }
       }

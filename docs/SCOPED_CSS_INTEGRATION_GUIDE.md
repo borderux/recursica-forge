@@ -32,20 +32,22 @@ For each component the export defines the stable root names `--recursica_ui-kit_
 
 The root names get their values from rules keyed on data attributes. You select the variant by setting attributes on the component's root element.
 
-| Attribute | Meaning |
-|---|---|
-| `data-recursica="<component>"` | Required. Names the component, so rules for one component never match another that has the same axis names. |
+| Attribute                         | Meaning                                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-recursica="<component>"`    | Required. Names the component, so rules for one component never match another that has the same axis names.                                                                                                              |
 | `data-recursica-<axis>="<value>"` | One per variant axis, named after the axis (for example `-styles`, `-sizes`, `-content`). Set it on every render. An axis nested under another (Button `sizes` under `content`) uses the same attribute, so set it once. |
-| `data-recursica-<state>` | Present (no value) while the state applies. Currently `disabled` is the one that is emitted for Button. |
+| `data-recursica-<state>`          | Present (no value) while the state applies. Currently `disabled` is the one that is emitted for Button.                                                                                                                  |
 
 Example for a button:
 
 ```html
-<button data-recursica="button"
-        data-recursica-styles="solid"
-        data-recursica-sizes="small"
-        data-recursica-content="icon-only"
-        data-recursica-disabled>
+<button
+  data-recursica="button"
+  data-recursica-styles="solid"
+  data-recursica-sizes="small"
+  data-recursica-content="icon-only"
+  data-recursica-disabled
+></button>
 ```
 
 ```css

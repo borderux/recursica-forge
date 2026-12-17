@@ -81,10 +81,7 @@
       },
       "patternProperties": {
         "^[^$]": {
-          "anyOf": [
-            { "$ref": "#/definitions/token" },
-            { "$ref": "#/definitions/tokenTree" }
-          ]
+          "anyOf": [{ "$ref": "#/definitions/token" }, { "$ref": "#/definitions/tokenTree" }]
         }
       }
     },

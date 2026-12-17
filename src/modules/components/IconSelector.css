@@ -4,7 +4,7 @@
 }
 
 /* Theme variables mapping */
-:root[data-theme-mode="dark"],
+:root[data-theme-mode='dark'],
 .theme-dark {
   --is-bg: rgba(255, 255, 255, 0.05);
   --is-bg-hover: rgba(255, 255, 255, 0.1);
@@ -17,7 +17,7 @@
   --is-primary: var(--recursica_tokens_colors_scale-06_400, #e91e63);
 }
 
-:root[data-theme-mode="light"],
+:root[data-theme-mode='light'],
 .theme-light {
   --is-bg: rgba(0, 0, 0, 0.04);
   --is-bg-hover: rgba(0, 0, 0, 0.08);

@@ -1,9 +1,12 @@
-import { readCssVar, readCssVarResolved, readCssVarNumber } from '../css/readCssVar'
+import { readCssVar, readCssVarNumber } from '../css/readCssVar'
 import { tokenColors } from '../css/cssVarBuilder'
 import { updateCssVar } from '../css/updateCssVar'
 import { buildTokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
+import { isJsonObject, type JsonObject } from '../types/json'
+import { objectAt, unwrapValue } from '../types/json'
+import { brandModes } from '../types/brand'
+import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import { resolveCssVarToHex, findColorFamilyAndLevel } from './layerColorStepping'
 import { parseTokenReference, type TokenReferenceContext } from '../utils/tokenReferenceParser'
 import { getVarsStore } from '../store/varsStore'
@@ -11,19 +14,15 @@ import { getVarsStore } from '../store/varsStore'
 const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
 const AA = 4.5
 
-
-
 /**
  * Finds AA-compliant on-tone color using alternating pattern:
  * Start at level → +100 → -100 → +200 → -200 → +300 → -300 → etc.
  * Pattern: 500 → 600 → 400 → 700 → 300 → 800 → 200 → 900 → 100 → 1000 → 050 → 000
- * 
+ *
  * @param toneHex - The base color tone hex value
  * @param coreToneRef - The core tone reference (black or white) with { family, level }
  * @param opacity - The opacity value (0-1) to apply
  * @param tokens - The tokens JSON
- * @param mode - The theme mode ('light' or 'dark')
- * @param coreColorName - The name of the core color ('high-contrast' or 'low-contrast') to determine which CSS var to return
  * @returns The CSS variable reference for an AA-compliant color, or null if none found
  */
 function findAaCompliantWithAlternatingPattern(
@@ -31,8 +30,6 @@ function findAaCompliantWithAlternatingPattern(
   coreToneRef: { family: string; level: string },
   opacity: number,
   tokens: JsonLike,
-  mode: 'light' | 'dark',
-  coreColorName: 'high-contrast' | 'low-contrast'
 ): string | null {
   const tokenIndex = buildTokenIndex(tokens)
   const normalizedStartLevel = coreToneRef.level === '000' ? '050' : coreToneRef.level
@@ -92,29 +89,27 @@ function getCoreToneRef(
   coreColor: 'high-contrast' | 'low-contrast',
   tokens: JsonLike,
   theme: JsonLike,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): { family: string; level: string } | null {
-  try {
-    const root: any = theme?.brand ? theme.brand : theme
-    const modes = root?.modes || root
-    const coreColors = modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
-    const colorDef = coreColors?.[coreColor]
-    if (!colorDef) return null
+  const coreColors = objectAt(
+    unwrapValue(objectAt(brandModes(theme), mode, 'palettes')?.['core-colors']),
+  )
+  const colorDef = objectAt(coreColors?.[coreColor])
+  if (!colorDef) return null
 
-    const toneRef = colorDef.tone?.$value || colorDef.tone
-    if (!toneRef || typeof toneRef !== 'string') return null
+  const toneRef = unwrapValue(colorDef.tone)
+  if (!toneRef || typeof toneRef !== 'string') return null
 
-    const context: TokenReferenceContext = {
-      currentMode: mode,
-      tokenIndex: buildTokenIndex(tokens),
-      theme
-    }
+  const context: TokenReferenceContext = {
+    currentMode: mode,
+    tokenIndex: buildTokenIndex(tokens),
+    theme,
+  }
 
-    const parsed = parseTokenReference(toneRef, context)
-    if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
-      return { family: parsed.path[1], level: parsed.path[2] }
-    }
-  } catch { }
+  const parsed = parseTokenReference(toneRef, context)
+  if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
+    return { family: parsed.path[1], level: parsed.path[2] }
+  }
   return null
 }
 
@@ -130,14 +125,14 @@ export function updateCoreColorOnTonesForCompliance(
   theme: JsonLike,
   setTheme: (theme: JsonLike) => void,
   mode: 'light' | 'dark',
-  forceUpdate: boolean = false
+  forceUpdate: boolean = false,
 ): void {
   const tokenIndex = buildTokenIndex(tokens)
   const modeLower = mode.toLowerCase()
 
   // Get emphasis opacity values
-  const highEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${modeLower}_text-emphasis_high`) || 1
-  const lowEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${modeLower}_text-emphasis_low`) || 0.6
+  const highEmphasisOpacity =
+    readCssVarNumber(`--recursica_brand_modes_${modeLower}_text-emphasis_high`) || 1
 
   // Get black and white tone references from theme
   const blackToneRef = getCoreToneRef('high-contrast', tokens, theme, mode)
@@ -168,12 +163,22 @@ export function updateCoreColorOnTonesForCompliance(
 
     // Try black tone first with alternating pattern
     if (blackToneRef) {
-      highOnToneCssVar = findAaCompliantWithAlternatingPattern(toneHex, blackToneRef, highEmphasisOpacity, tokens, mode, 'high-contrast')
+      highOnToneCssVar = findAaCompliantWithAlternatingPattern(
+        toneHex,
+        blackToneRef,
+        highEmphasisOpacity,
+        tokens,
+      )
     }
 
     // If black tone failed, try white tone
     if (!highOnToneCssVar && whiteToneRef) {
-      highOnToneCssVar = findAaCompliantWithAlternatingPattern(toneHex, whiteToneRef, highEmphasisOpacity, tokens, mode, 'low-contrast')
+      highOnToneCssVar = findAaCompliantWithAlternatingPattern(
+        toneHex,
+        whiteToneRef,
+        highEmphasisOpacity,
+        tokens,
+      )
     }
 
     // Update CSS var if found
@@ -198,7 +203,7 @@ export function updateCoreColorInteractiveOnToneForCompliance(
   tokens: JsonLike,
   theme: JsonLike,
   setTheme: (theme: JsonLike) => void,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): void {
   const tokenIndex = buildTokenIndex(tokens)
   const modeLower = mode.toLowerCase()
@@ -207,7 +212,7 @@ export function updateCoreColorInteractiveOnToneForCompliance(
   const interactiveToneVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_interactive_tone`
   const interactiveToneValue = readCssVar(interactiveToneVar)
   const interactiveToneHex = interactiveToneValue
-    ? (resolveCssVarToHex(interactiveToneValue, tokenIndex) || '#000000')
+    ? resolveCssVarToHex(interactiveToneValue, tokenIndex) || '#000000'
     : '#000000'
 
   // Find the family and level of the interactive tone
@@ -261,16 +266,19 @@ export function updateCoreColorInteractiveOnToneForCompliance(
         // Only user-initiated changes should update JSON
         if (setTheme && theme && setTheme.toString() !== '() => {}') {
           try {
-            const themeCopy = getVarsStore().getLatestThemeCopy()
-            const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-            const modes = root?.modes || root
-            const coreColors = modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors']
-            const colorDef = coreColors?.[coreColorName]
+            const themeCopy: JsonObject = getVarsStore().getLatestThemeCopy()
+            const coreColors = objectAt(
+              unwrapValue(objectAt(brandModes(themeCopy), mode, 'palettes')?.['core-colors']),
+            )
+            const colorDef = objectAt(coreColors?.[coreColorName])
             if (colorDef) {
               const tokenRef = `{tokens.colors.${interactiveToneRef.family}.${normalizedLevel}}`
               if (!colorDef.interactive) colorDef.interactive = {}
-              colorDef.interactive.$value = tokenRef
-              getVarsStore().setThemeSilent(themeCopy)
+              const interactive = colorDef.interactive
+              if (isJsonObject(interactive)) {
+                interactive.$value = tokenRef
+                getVarsStore().setThemeSilent(themeCopy)
+              }
             }
           } catch (err) {
             console.error('Failed to update interactive in theme JSON:', err)

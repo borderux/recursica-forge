@@ -7,6 +7,14 @@
 
 import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
+/** Table content as data instead of composed children (Mantine's `TableData` shape). */
+export type TableData = {
+  caption?: string
+  head?: React.ReactNode[]
+  body?: React.ReactNode[][]
+  foot?: React.ReactNode[]
+}
+
 /** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
 export type TableProps = {
   children?: React.ReactNode
@@ -15,5 +23,5 @@ export type TableProps = {
   elevation?: string
   className?: string
   style?: React.CSSProperties
-  data?: any
+  data?: TableData
 } & LibrarySpecificProps

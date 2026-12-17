@@ -19,10 +19,7 @@
       "group": {
         "properties.max-width": {
           "label": "Max width",
-          "range": [
-            40,
-            1000
-          ],
+          "range": [40, 1000],
           "step": 1
         }
       }

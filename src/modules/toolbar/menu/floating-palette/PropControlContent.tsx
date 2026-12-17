@@ -1,25 +1,26 @@
-import { getVarsStore } from '../../../../core/store/varsStore'
 // Extract the rendering logic from PropControl for use in accordions
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import React, { useMemo, useCallback } from 'react'
 import {
   parseComponentStructure,
-  getComponentCssVarsForVariants,
   getDimensionPropertyType,
   getDimensionCategoryFromValue,
   type ComponentProp,
   toSentenceCase,
-  pathMatchesVariant
+  pathMatchesVariant,
 } from '../../utils/componentToolbarUtils'
-import { getPropLabel, getGroupedProps, getPropConfig, type ToolbarPropConfig } from '../../utils/loadToolbarConfig'
+import {
+  getPropLabel,
+  getGroupedProps,
+  getPropConfig,
+  type ToolbarPropConfig,
+} from '../../utils/loadToolbarConfig'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
 import DimensionTokenSelector from '../../../components/DimensionTokenSelector'
 import { useVars } from '../../../vars/VarsContext'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import { buildComponentCssVarPath, getGlobalCssVar } from '../../../../components/utils/cssVarNames'
-import type { ComponentName } from '../../../../components/registry/types'
-import OpacitySelector from './OpacitySelector'
+import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import OpacitySlider from '../../utils/OpacitySlider'
@@ -33,44 +34,33 @@ import IconGroupToolbar from '../icon-group/IconGroupToolbar'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import { SegmentedControl } from '../../../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
-import { useCssVar, useRawCssVar } from '../../../../components/hooks/useCssVar'
+import { useCssVarsRevision, useRawCssVar } from '../../../../components/hooks/useCssVar'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
-import type { ComponentLayer } from '../../../../components/registry/types'
 import uikitJson from '../../../../../recursica_ui-kit.json'
 import { parseBrandCssVar, genericElevationShadow } from '../../../../core/css/cssVarBuilder'
-import { useGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { brandModes, brandRoot } from '../../../../core/types/brand'
+import { getJsonPath, isJsonObject, objectAt, type JsonValue } from '../../../../core/types/json'
 import './PropControl.css'
 
 // Path segments that mark a prop as belonging to a nested "group" (e.g. a switch's
 // track/thumb pair, a menu-item's selected/unselected states). Used to decide whether a
 // prop's CSS var must be matched by exact path rather than by name alone.
 const GROUPED_PROP_PATH_SEGMENTS: readonly string[] = [
-  'container', 'selected', 'unselected', 'active', 'inactive',
-  'selected-item', 'unselected-item',
-  'thumb-selected', 'thumb-unselected', 'track-selected', 'track-unselected',
+  'container',
+  'selected',
+  'unselected',
+  'active',
+  'inactive',
+  'selected-item',
+  'unselected-item',
+  'thumb-selected',
+  'thumb-unselected',
+  'track-selected',
+  'track-unselected',
 ]
 const pathIsGroupedProp = (path: string[]): boolean =>
-  path.some(seg => GROUPED_PROP_PATH_SEGMENTS.includes(seg))
-
-// Helper to format dimension label from key
-const formatDimensionLabel = (key: string): string => {
-  if (key === 'default') return 'Default'
-  if (key === 'none') return 'None'
-  if (key === '2xl') return '2Xl'
-  if (key === 'horizontal') return 'Horizontal'
-  if (key === 'vertical') return 'Vertical'
-
-  const sizeMap: Record<string, string> = {
-    'xs': 'Xs',
-    'sm': 'Sm',
-    'md': 'Md',
-    'lg': 'Lg',
-    'xl': 'Xl',
-  }
-  if (sizeMap[key]) return sizeMap[key]
-
-  return key.charAt(0).toUpperCase() + key.slice(1)
-}
+  path.some((seg) => GROUPED_PROP_PATH_SEGMENTS.includes(seg))
 
 /** Segmented control that reads/writes a CSS var - re-renders when the var changes */
 function SegmentedControlFromCssVar({
@@ -85,11 +75,14 @@ function SegmentedControlFromCssVar({
   options: Array<string | { value: string; icon?: string }>
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
-  const firstValue = typeof options[0] === 'string' ? options[0] : options[0]?.value ?? ''
+  const firstValue = typeof options[0] === 'string' ? options[0] : (options[0]?.value ?? '')
   const currentValue = useRawCssVar(primaryVar, firstValue)
-  const cleanValue = (typeof currentValue === 'string' ? currentValue : String(currentValue)).trim().replace(/^["']|["']$/g, '') || firstValue
+  const cleanValue =
+    (typeof currentValue === 'string' ? currentValue : String(currentValue))
+      .trim()
+      .replace(/^["']|["']$/g, '') || firstValue
   const items = options.map((opt) => {
     // Normalize: options can be plain strings or { value, icon } objects
     const optValue = typeof opt === 'string' ? opt : opt.value
@@ -104,7 +97,15 @@ function SegmentedControlFromCssVar({
   })
   return (
     <div>
-      <Label layer="layer-3" layout="stacked" editIcon={globalRef.editIcon} onEditIconClick={globalRef.handleGlobeClick} editIconTitle={globalRef.editIconTitle}>{label}</Label>
+      <Label
+        layer="layer-3"
+        layout="stacked"
+        editIcon={globalRef.editIcon}
+        onEditIconClick={globalRef.handleGlobeClick}
+        editIconTitle={globalRef.editIconTitle}
+      >
+        {label}
+      </Label>
       <SegmentedControl
         items={items}
         value={cleanValue}
@@ -137,53 +138,37 @@ function PixelValueSlider({
   step?: number
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
-  const [value, setValue] = useState(() => {
-    const currentValue = readCssVar(primaryVar)
-    const resolvedValue = readCssVarResolved(primaryVar)
-    const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-    const match = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
-    return match ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1]))) : minPixelValue
-  })
+  // Dragging writes the var to the root style, so the value is read back from it each render
+  useCssVarsRevision()
+  const valueStr = readCssVarResolved(primaryVar) || readCssVar(primaryVar) || `${minPixelValue}px`
+  const valueMatch = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
+  const value = valueMatch
+    ? Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(valueMatch[1])))
+    : minPixelValue
 
-  useEffect(() => {
-    const handleUpdate = () => {
-      const currentValue = readCssVar(primaryVar)
-      const resolvedValue = readCssVarResolved(primaryVar)
-      const valueStr = resolvedValue || currentValue || `${minPixelValue}px`
-      const match = valueStr.match(/^(-?\d+(?:\.\d+)?)(?:px)?$/i)
-      if (match) {
-        setValue(Math.max(minPixelValue, Math.min(maxPixelValue, parseFloat(match[1]))))
-      } else {
-        setValue(minPixelValue)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [primaryVar, minPixelValue, maxPixelValue])
+  const updateCssVars = useCallback(
+    (clampedValue: number) => {
+      const cssVarsToUpdate = cssVars.length > 0 ? cssVars : [primaryVar]
+      cssVarsToUpdate.forEach((cssVar) => {
+        updateCssVar(cssVar, `${clampedValue}px`)
+      })
 
-  const updateCssVars = useCallback((clampedValue: number) => {
-    const cssVarsToUpdate = cssVars.length > 0 ? cssVars : [primaryVar]
-    cssVarsToUpdate.forEach(cssVar => {
-      updateCssVar(cssVar, `${clampedValue}px`)
-    })
-
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-      detail: { cssVars: cssVarsToUpdate }
-    }))
-  }, [cssVars, primaryVar])
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: cssVarsToUpdate },
+        }),
+      )
+    },
+    [cssVars, primaryVar],
+  )
 
   const handleChange = (newValue: number | [number, number]) => {
     const numValue = typeof newValue === 'number' ? newValue : newValue[0]
     const clampedValue = Math.max(minPixelValue, Math.min(maxPixelValue, numValue))
-    setValue(clampedValue)
     const cssVarsToUpdate = cssVars.length > 0 ? cssVars : [primaryVar]
-    cssVarsToUpdate.forEach(cssVar => {
+    cssVarsToUpdate.forEach((cssVar) => {
       document.documentElement.style.setProperty(cssVar, `${clampedValue}px`)
     })
   }
@@ -192,7 +177,7 @@ function PixelValueSlider({
     const numValue = typeof newValue === 'number' ? newValue : newValue[0]
     const clampedValue = Math.max(minPixelValue, Math.min(maxPixelValue, numValue))
     const cssVarsToUpdate = cssVars.length > 0 ? cssVars : [primaryVar]
-    cssVarsToUpdate.forEach(cssVar => {
+    cssVarsToUpdate.forEach((cssVar) => {
       document.documentElement.style.setProperty(cssVar, `${clampedValue}px`)
     })
     updateCssVars(clampedValue)
@@ -221,7 +206,17 @@ function PixelValueSlider({
       showMinMaxLabels={false}
       // A value bound to a global (e.g. a form-field token) is edited via the globe icon, not locally.
       disabled={globalRef.isAttached}
-      label={<Label layer="layer-1" layout="stacked" editIcon={globalRef.editIcon} onEditIconClick={globalRef.handleGlobeClick} editIconTitle={globalRef.editIconTitle}>{label}</Label>}
+      label={
+        <Label
+          layer="layer-1"
+          layout="stacked"
+          editIcon={globalRef.editIcon}
+          onEditIconClick={globalRef.handleGlobeClick}
+          editIconTitle={globalRef.editIconTitle}
+        >
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -239,15 +234,19 @@ function DropdownFromCssVar({
   cssVars: string[]
   label: string
   options: Array<string | { label: string; value: string; icon?: string }>
-  layer?: any
+  layer?: ComponentLayer
   defaultValue?: string
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
 
   const currentValue = useRawCssVar(primaryVar, defaultValue ?? '')
-  const fallback = defaultValue ?? (typeof options[0] === 'string' ? options[0] : options[0]?.value ?? '')
-  let cleanValue = (typeof currentValue === 'string' ? currentValue : String(currentValue)).trim().replace(/^["']|["']$/g, '') || fallback
+  const fallback =
+    defaultValue ?? (typeof options[0] === 'string' ? options[0] : (options[0]?.value ?? ''))
+  let cleanValue =
+    (typeof currentValue === 'string' ? currentValue : String(currentValue))
+      .trim()
+      .replace(/^["']|["']$/g, '') || fallback
 
   // Reverse map typography CSS vars back to their token references so dropdown matches option value
   const typographyMatch = /var\(--recursica_brand_typography_([^)]+)/.exec(cleanValue)
@@ -276,12 +275,14 @@ function DropdownFromCssVar({
         onChange={(value) => {
           cssVars.forEach((v) => updateCssVar(v, value, undefined, false, true))
           // Dispatch event to notify components of CSS var updates
-          window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars }
-          }))
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars },
+            }),
+          )
         }}
         label={label}
-        layer={layer as any}
+        layer={layer}
         layout="stacked"
         disableTopBottomMargin={true}
         editIcon={globalRef.editIcon}
@@ -291,8 +292,6 @@ function DropdownFromCssVar({
     </div>
   )
 }
-
-
 
 // Inline typography slider component
 function TypographySliderInline({
@@ -307,81 +306,80 @@ function TypographySliderInline({
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const { theme, uikit } = useVars()
-  const { mode } = useThemeMode()
-  const globalRef = useGlobalRefControl(targetCssVar, uikit)
+  useCssVarsRevision()
+  const globalRef = getGlobalRefControl(targetCssVar, uikit)
 
-  // Build tokens list from text-size brand dimension tokens, sorted by font-size
-  const tokens = useMemo(() => {
+  // Build tokens list from text-size brand dimension tokens, sorted by font-size.
+  // Font sizes are read from CSS vars, so the list is built every render.
+  const buildTokens = () => {
     const options: Array<{ name: string; label: string; fontSize: number; sizeKey: string }> = []
 
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const textSizes = dimensions['text-size'] || {}
+    const textSizes = objectAt(brandRoot(theme), 'dimensions', 'text-size') ?? {}
 
-      // Collect all text-size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
-      Object.keys(textSizes).forEach(sizeKey => {
-        if (sizeKey.startsWith('$')) return
+    // Collect all text-size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
+    Object.keys(textSizes).forEach((sizeKey) => {
+      if (sizeKey.startsWith('$')) return
 
-        const sizeValue = textSizes[sizeKey]
-        if (sizeValue && typeof sizeValue === 'object' && '$type' in sizeValue) {
-          const cssVar = `--recursica_brand_dimensions_text-size_${sizeKey}`
-          const cssValue = readCssVar(cssVar)
+      const sizeValue = textSizes[sizeKey]
+      if (sizeValue && typeof sizeValue === 'object' && '$type' in sizeValue) {
+        const cssVar = `--recursica_brand_dimensions_text-size_${sizeKey}`
+        const cssValue = readCssVar(cssVar)
 
-          if (cssValue) {
-            const resolvedValue = readCssVarResolved(cssVar)
-            let fontSize = 0
+        if (cssValue) {
+          const resolvedValue = readCssVarResolved(cssVar)
+          let fontSize = 0
 
-            if (resolvedValue) {
-              const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
-              if (match) {
-                const value = parseFloat(match[1])
-                const unit = match[2]
+          if (resolvedValue) {
+            const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
+            if (match) {
+              const value = parseFloat(match[1])
+              const unit = match[2]
 
-                if (unit === 'px') {
-                  fontSize = value
-                } else if (unit === 'rem' || unit === 'em') {
-                  fontSize = value * 16
-                }
-              } else {
-                const numMatch = resolvedValue.match(/([\d.]+)/)
-                if (numMatch) {
-                  fontSize = parseFloat(numMatch[1])
-                }
+              if (unit === 'px') {
+                fontSize = value
+              } else if (unit === 'rem' || unit === 'em') {
+                fontSize = value * 16
+              }
+            } else {
+              const numMatch = resolvedValue.match(/([\d.]+)/)
+              if (numMatch) {
+                fontSize = parseFloat(numMatch[1])
               }
             }
-
-            // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
-            const formattedLabel = sizeKey === '2xs' ? '2Xs' :
-              sizeKey === '2xl' ? '2Xl' :
-                sizeKey === '3xl' ? '3Xl' :
-                  sizeKey === '4xl' ? '4Xl' :
-                    sizeKey === '5xl' ? '5Xl' :
-                      sizeKey === '6xl' ? '6Xl' :
-                        sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
-
-            options.push({
-              name: cssVar,
-              label: formattedLabel,
-              fontSize,
-              sizeKey,
-            })
           }
+
+          // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
+          const formattedLabel =
+            sizeKey === '2xs'
+              ? '2Xs'
+              : sizeKey === '2xl'
+                ? '2Xl'
+                : sizeKey === '3xl'
+                  ? '3Xl'
+                  : sizeKey === '4xl'
+                    ? '4Xl'
+                    : sizeKey === '5xl'
+                      ? '5Xl'
+                      : sizeKey === '6xl'
+                        ? '6Xl'
+                        : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
+
+          options.push({
+            name: cssVar,
+            label: formattedLabel,
+            fontSize,
+            sizeKey,
+          })
         }
-      })
-    } catch (error) {
-      console.error('Error loading text-size tokens:', error)
-      return []
-    }
+      }
+    })
 
     // Sort by font-size from smallest to largest
     return options.sort((a, b) => a.fontSize - b.fontSize)
-  }, [theme, mode])
+  }
+  const tokens = buildTokens()
 
-  const [selectedIndex, setSelectedIndex] = useState<number>(0)
-  const justSetValueRef = useRef<string | null>(null)
-
-  const extractTextSizeKey = useCallback((cssVarValue: string): string | null => {
+  const extractTextSizeKey = (cssVarValue: string): string | null => {
     if (!cssVarValue) return null
 
     // Check for text-size dimension reference: {brand.dimensions.text-size.2xs}
@@ -404,84 +402,49 @@ function TypographySliderInline({
         return resolvedBraceMatch[1].toLowerCase()
       }
       const resolvedParsed = parseBrandCssVar(resolved)
-      if (resolvedParsed && resolvedParsed.type === 'dimension' && resolvedParsed.category === 'text-size') {
+      if (
+        resolvedParsed &&
+        resolvedParsed.type === 'dimension' &&
+        resolvedParsed.category === 'text-size'
+      ) {
         return resolvedParsed.key.toLowerCase()
       }
     }
 
     return null
-  }, [targetCssVar])
+  }
 
-  const readInitialValue = useCallback(() => {
-    const inlineValue = typeof document !== 'undefined'
-      ? document.documentElement.style.getPropertyValue(targetCssVar).trim()
-      : ''
+  // The selected index is read from the target var: dragging writes the var to the root style,
+  // so the slider follows it without mirroring it into state.
+  const readCurrentIndex = (): number => {
+    const currentValue =
+      document.documentElement.style.getPropertyValue(targetCssVar).trim() ||
+      readCssVar(targetCssVar) ||
+      readCssVarResolved(targetCssVar)
+    if (!currentValue) return 0
 
-    if (justSetValueRef.current === inlineValue) {
-      return
-    }
-
-    const currentValue = inlineValue || readCssVar(targetCssVar)
-
-    if (!currentValue) {
-      const resolvedValue = readCssVarResolved(targetCssVar)
-      if (!resolvedValue) {
-        // Default to first token (usually smallest)
-        setSelectedIndex(0)
-        return
-      }
-    }
-
-    const sizeKey = extractTextSizeKey(currentValue || readCssVarResolved(targetCssVar) || '')
+    const sizeKey = extractTextSizeKey(currentValue)
     if (sizeKey) {
-      const matchingIndex = tokens.findIndex(t => t.sizeKey === sizeKey)
-
+      const matchingIndex = tokens.findIndex((t) => t.sizeKey === sizeKey)
       if (matchingIndex >= 0) {
-        setSelectedIndex(matchingIndex)
-        return
+        return matchingIndex
       }
     }
 
-    setSelectedIndex(0)
-  }, [targetCssVar, tokens, extractTextSizeKey])
-
-  useEffect(() => {
-    readInitialValue()
-  }, [readInitialValue])
-
-  useEffect(() => {
-    const handleReset = () => {
-      readInitialValue()
-    }
-
-    const handleCssVarUpdate = (event: CustomEvent) => {
-      const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      if (event.detail?.cssVars?.some((cv: string) => cssVars.includes(cv))) {
-        setTimeout(() => {
-          readInitialValue()
-        }, 0)
-      }
-    }
-
-    window.addEventListener('cssVarsReset', handleReset)
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    return () => {
-      window.removeEventListener('cssVarsReset', handleReset)
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate as EventListener)
-    }
-  }, [readInitialValue, targetCssVar, targetCssVars])
+    return 0
+  }
+  const selectedIndex = readCurrentIndex()
 
   const handleDrag = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
       const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
       const tokenValue = `var(${selectedToken.name})`
 
-      cssVars.forEach(cssVar => {
+      cssVars.forEach((cssVar) => {
         document.documentElement.style.setProperty(cssVar, tokenValue)
       })
     }
@@ -490,35 +453,38 @@ function TypographySliderInline({
   const handleCommit = (value: number | [number, number]) => {
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
-    setSelectedIndex(clampedIndex)
 
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
       const cssVars = targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
       const tokenValue = `var(${selectedToken.name})`
 
-      cssVars.forEach(cssVar => {
+      cssVars.forEach((cssVar) => {
         updateCssVar(cssVar, tokenValue, undefined, false, true)
-        justSetValueRef.current = tokenValue
-        setTimeout(() => {
-          justSetValueRef.current = null
-        }, 100)
       })
 
       requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars }
-        }))
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars },
+          }),
+        )
       })
     }
   }
 
+  // Create a function that calculates the value label from the current slider value
+  // This ensures it updates when the slider changes
+  const getValueLabel = (value: number) => {
+    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+    const token = tokens[index]
+    // Always return a non-empty string
+    const label = token?.label || ''
+    return label || String(index)
+  }
+
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
@@ -527,16 +493,6 @@ function TypographySliderInline({
   const maxToken = tokens[tokens.length - 1]
   const minLabel = minToken?.label || '2Xs'
   const maxLabel = maxToken?.label || '6Xl'
-
-  // Create a function that calculates the value label from the current slider value
-  // This ensures it updates when the slider changes
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    // Always return a non-empty string
-    const label = token?.label || ''
-    return label || String(index)
-  }, [tokens])
 
   return (
     <Slider
@@ -554,7 +510,17 @@ function TypographySliderInline({
       minLabel={minLabel}
       maxLabel={maxLabel}
       showMinMaxLabels={false}
-      label={<Label layer={layer} layout="stacked" editIcon={globalRef.editIcon} onEditIconClick={globalRef.handleGlobeClick} editIconTitle={globalRef.editIconTitle}>{label}</Label>}
+      label={
+        <Label
+          layer={layer}
+          layout="stacked"
+          editIcon={globalRef.editIcon}
+          onEditIconClick={globalRef.handleGlobeClick}
+          editIconTitle={globalRef.editIconTitle}
+        >
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -574,15 +540,17 @@ function ElevationSliderInline({
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const { uikit } = useVars()
-  const globalRef = useGlobalRefControl(primaryVar, uikit)
+  const globalRef = getGlobalRefControl(primaryVar, uikit)
+  useCssVarsRevision()
   // Get current elevation value from CSS var
   // IMPORTANT: Only read from the mode-specific CSS variable - never fall back to other modes
-  const getCurrentElevationName = useCallback((): string => {
+  const getCurrentElevationName = (): string => {
     // Only check inline style for the current mode-specific CSS variable
     // Don't fall back to computed styles as they might cascade from other modes
-    const inlineValue = typeof document !== 'undefined'
-      ? document.documentElement.style.getPropertyValue(primaryVar).trim()
-      : ''
+    const inlineValue =
+      typeof document !== 'undefined'
+        ? document.documentElement.style.getPropertyValue(primaryVar).trim()
+        : ''
 
     // If no inline value exists for this mode, return default (don't read computed as it might be from another mode)
     if (!inlineValue) {
@@ -616,30 +584,9 @@ function ElevationSliderInline({
     }
 
     return 'elevation-0'
-  }, [primaryVar, mode])
+  }
 
-  const [currentElevationName, setCurrentElevationName] = useState(() => getCurrentElevationName())
-
-  useEffect(() => {
-    const newElevationName = getCurrentElevationName()
-    setCurrentElevationName(newElevationName)
-  }, [primaryVar, mode, getCurrentElevationName])
-
-  useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(primaryVar)) {
-        const newElevationName = getCurrentElevationName()
-        setCurrentElevationName(newElevationName)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-    }
-  }, [primaryVar, getCurrentElevationName])
+  const currentElevationName = getCurrentElevationName()
 
   // Convert elevation options to tokens array
   const tokens = useMemo(() => {
@@ -651,23 +598,26 @@ function ElevationSliderInline({
   }, [elevationOptions])
 
   // Find current index
-  const currentIdx = tokens.findIndex(t => t.name === currentElevationName)
+  const currentIdx = tokens.findIndex((t) => t.name === currentElevationName)
   const safeCurrentIdx = currentIdx >= 0 ? currentIdx : 0
 
   // Extract elevation number from token name
-  const getElevationNumber = useCallback((token: typeof tokens[0] | undefined): number => {
+  const getElevationNumber = useCallback((token: (typeof tokens)[0] | undefined): number => {
     if (!token) return 0
     const match = token.name.match(/elevation-(\d+)/)
     return match ? parseInt(match[1], 10) : 0
   }, [])
 
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (!token) return 'None'
-    const elevationNum = getElevationNumber(token)
-    return elevationNum === 0 ? 'None' : String(elevationNum)
-  }, [tokens, getElevationNumber])
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (!token) return 'None'
+      const elevationNum = getElevationNumber(token)
+      return elevationNum === 0 ? 'None' : String(elevationNum)
+    },
+    [tokens, getElevationNumber],
+  )
 
   const minToken = tokens[0]
   const maxToken = tokens[tokens.length - 1]
@@ -676,32 +626,32 @@ function ElevationSliderInline({
   const maxElevationNum = getElevationNumber(maxToken)
   const maxLabel = String(maxElevationNum)
 
-  const handleSliderChange = useCallback((value: number | [number, number]) => {
-    const numValue = typeof value === 'number' ? value : value[0]
-    const clampedIndex = Math.max(0, Math.min(Math.round(numValue), tokens.length - 1))
-    const selectedToken = tokens[clampedIndex]
+  const handleSliderChange = useCallback(
+    (value: number | [number, number]) => {
+      const numValue = typeof value === 'number' ? value : value[0]
+      const clampedIndex = Math.max(0, Math.min(Math.round(numValue), tokens.length - 1))
+      const selectedToken = tokens[clampedIndex]
 
-    if (selectedToken) {
-      // A real CSS value, so adapters can use it as box-shadow; it maps back to
-      // {brand.elevations.elevation-N} in the UI kit JSON.
-      const level = selectedToken.name.slice('elevation-'.length)
-      updateCssVar(primaryVar, `var(${genericElevationShadow(level)})`)
-      setCurrentElevationName(selectedToken.name)
+      if (selectedToken) {
+        // A real CSS value, so adapters can use it as box-shadow; it maps back to
+        // {brand.elevations.elevation-N} in the UI kit JSON.
+        const level = selectedToken.name.slice('elevation-'.length)
+        updateCssVar(primaryVar, `var(${genericElevationShadow(level)})`)
 
-      requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [primaryVar] }
-        }))
-      })
-    }
-  }, [primaryVar, mode, tokens])
+        requestAnimationFrame(() => {
+          window.dispatchEvent(
+            new CustomEvent('cssVarsUpdated', {
+              detail: { cssVars: [primaryVar] },
+            }),
+          )
+        })
+      }
+    },
+    [primaryVar, tokens],
+  )
 
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   return (
@@ -720,7 +670,17 @@ function ElevationSliderInline({
       minLabel={minLabel}
       maxLabel={maxLabel}
       showMinMaxLabels={false}
-      label={<Label layer={layer} layout="stacked" editIcon={globalRef.editIcon} onEditIconClick={globalRef.handleGlobeClick} editIconTitle={globalRef.editIconTitle}>{label}</Label>}
+      label={
+        <Label
+          layer={layer}
+          layout="stacked"
+          editIcon={globalRef.editIcon}
+          onEditIconClick={globalRef.handleGlobeClick}
+          editIconTitle={globalRef.editIconTitle}
+        >
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -729,7 +689,7 @@ interface PropControlContentProps {
   prop: ComponentProp
   componentName: ComponentName
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   customCssVars?: string[]
 }
 
@@ -743,16 +703,16 @@ export default function PropControlContent({
   const { theme: themeJson } = useVars()
   const { mode } = useThemeMode()
 
-  // Variant-specific variables
-  const sizeVariant = selectedVariants.size || 'default'
-  const layoutVariant = selectedVariants.layout || 'stacked'
-
   const elevationOptions = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const modes = root?.modes || root
-      const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
-      const names = Object.keys(elev).filter((k) => /^elevation-\d+$/.test(k)).sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+      const root = brandRoot(themeJson)
+      const elev =
+        objectAt(brandModes(themeJson), mode, 'elevations') ??
+        objectAt(root, mode, 'elevations') ??
+        {}
+      const names = Object.keys(elev)
+        .filter((k) => /^elevation-\d+$/.test(k))
+        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
       return names.map((n) => {
         const idx = Number(n.split('-')[1])
         const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
@@ -783,14 +743,18 @@ export default function PropControlContent({
     const structure = parseComponentStructure(componentName)
 
     let targetPropName = propToCheck.name
-    if (componentName.toLowerCase() === 'avatar' && propToCheck.name.toLowerCase() === 'text-color' && selectedVariants.style === 'icon') {
+    if (
+      componentName.toLowerCase() === 'avatar' &&
+      propToCheck.name.toLowerCase() === 'text-color' &&
+      selectedVariants.style === 'icon'
+    ) {
       // For Avatar in icon mode, if the UI still exposes "text-color", forcibly map it to "icon-color" to prevent logic breaking
       targetPropName = 'icon-color'
     }
 
     // For state-specific props (like border-size in TextField), prioritize matching the selected state
     // First, try to find a prop that matches the selected state variant
-    let matchingProp = structure.props.find(p => {
+    let matchingProp = structure.props.find((p) => {
       if (p.name !== targetPropName || p.category !== propToCheck.category) {
         return false
       }
@@ -832,12 +796,14 @@ export default function PropControlContent({
       // Require path structure variants.styles.X.variants.orientation.Y (not variants.orientation which is component-level)
       const stylesIdx = p.path.indexOf('styles')
       const orientationIdx = p.path.indexOf('orientation')
-      const hasStyleAndOrientationInPath = stylesIdx >= 0 && orientationIdx >= 0 && stylesIdx < orientationIdx
+      const hasStyleAndOrientationInPath =
+        stylesIdx >= 0 && orientationIdx >= 0 && stylesIdx < orientationIdx
       if (hasStyleAndOrientationInPath) {
         if (selectedVariants.style && !p.path.includes(selectedVariants.style)) return false
-        if (selectedVariants.orientation && !p.path.includes(selectedVariants.orientation)) return false
+        if (selectedVariants.orientation && !p.path.includes(selectedVariants.orientation))
+          return false
       }
-      
+
       // CRITICAL FIX: Ensure deeply nested variants match their primary container variant.
       // For Avatar (or similar components), if evaluating a nested types prop (like solid),
       // we MUST also ensure the primary style (like icon or text) is present in the path.
@@ -847,7 +813,7 @@ export default function PropControlContent({
 
       // Filter by layer for ANY prop that has layer-X in its path (not just colors)
       // This ensures Card borders (size category under borders.layer-X) are also filtered
-      const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+      const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
       if (layerInPath) {
         if (layerInPath !== selectedLayer) return false
       }
@@ -859,19 +825,24 @@ export default function PropControlContent({
     // CRITICAL FIX: Also handle cases where propToCheck.name is wrong (e.g., "border" instead of "border-size")
     if (!matchingProp) {
       // Check if this is a TextField border-size lookup where propToCheck has wrong name
-      const isTextFieldBorderSize = componentName === 'TextField' &&
+      const isTextFieldBorderSize =
+        componentName === 'TextField' &&
         propToCheck.name === 'border' &&
         propToCheck.category === 'size' &&
-        propToCheck.path && propToCheck.path.includes('border')
+        propToCheck.path &&
+        propToCheck.path.includes('border')
 
       const targetPropName = isTextFieldBorderSize ? 'border-size' : propToCheck.name
-      const targetVariantProp = propToCheck.isVariantSpecific ? propToCheck.variantProp :
-        (componentName === 'TextField' && targetPropName === 'border-size' ? 'states' : undefined)
+      const targetVariantProp = propToCheck.isVariantSpecific
+        ? propToCheck.variantProp
+        : componentName === 'TextField' && targetPropName === 'border-size'
+          ? 'states'
+          : undefined
 
       if (targetVariantProp) {
         const selectedVariant = selectedVariants[targetVariantProp]
         if (selectedVariant) {
-          matchingProp = structure.props.find(p => {
+          matchingProp = structure.props.find((p) => {
             if (p.name !== targetPropName || p.category !== propToCheck.category) {
               return false
             }
@@ -879,11 +850,11 @@ export default function PropControlContent({
               return false
             }
             // Must have the selected variant in the path
-            const variantInPath = p.path.find(pathPart => pathPart === selectedVariant)
+            const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
             if (!variantInPath) return false
 
             // Filter by layer for ANY prop with layer in path
-            const layerInPath = p.path.find(pathPart => pathPart.startsWith('layer-'))
+            const layerInPath = p.path.find((pathPart) => pathPart.startsWith('layer-'))
             if (layerInPath && layerInPath !== selectedLayer) return false
             return true
           })
@@ -892,29 +863,6 @@ export default function PropControlContent({
     }
 
     return matchingProp ? [matchingProp.cssVar] : [propToCheck.cssVar]
-  }
-
-  const baseCssVars = getCssVarsForProp(prop)
-  let primaryCssVar = baseCssVars[0] || prop.cssVar
-  let cssVarsForControl = baseCssVars
-
-  // Special handling for MenuItem background: update all three background CSS variables
-  // Component name can be "Menu item" (display name) or "MenuItem" (component name)
-  const isMenuItem = componentName.toLowerCase().replace(/\s+/g, '-') === 'menu-item' ||
-    componentName.toLowerCase().replace(/\s+/g, '') === 'menuitem' ||
-    componentName === 'MenuItem'
-
-  if (prop.name.toLowerCase() === 'height' && componentName.toLowerCase() === 'badge') {
-    const minHeightVar = `--recursica_ui-kit_components_badge_size_variants_${sizeVariant}-min-height`
-    primaryCssVar = minHeightVar
-    cssVarsForControl = [minHeightVar]
-  }
-
-  if (prop.name.toLowerCase() === 'label-width' && componentName.toLowerCase() === 'label') {
-    // Build CSS var path using buildComponentCssVarPath to include theme prefix
-    const widthVar = buildComponentCssVarPath('Label', 'variants', 'layouts', layoutVariant, 'variants', 'sizes', sizeVariant, 'properties', 'width')
-    primaryCssVar = widthVar
-    cssVarsForControl = [widthVar]
   }
 
   const getContrastColorVar = (propToRender: ComponentProp): string | undefined => {
@@ -926,16 +874,19 @@ export default function PropControlContent({
     // Asking it for the *paired* prop therefore handed back this control's own var, so
     // every contrast badge compared a colour against itself and read exactly 1.00:1.
     // Read the paired prop's own cssVar instead.
-    const pairedVar = (p: ComponentProp): string | undefined =>
-      p.cssVar || getCssVarsForProp(p)[0]
+    const pairedVar = (p: ComponentProp): string | undefined => p.cssVar || getCssVarsForProp(p)[0]
 
     if (propName === 'text-color' || propName === 'text-hover') {
       const bgPropName = propName === 'text-hover' ? 'background-hover' : 'background-color'
-      const bgProp = structure.props.find(p =>
-        p.name.toLowerCase() === bgPropName &&
-        p.category === 'colors' &&
-        (!p.isVariantSpecific || (p.variantProp && selectedVariants[p.variantProp] && p.path.includes(selectedVariants[p.variantProp]))) &&
-        (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer))
+      const bgProp = structure.props.find(
+        (p) =>
+          p.name.toLowerCase() === bgPropName &&
+          p.category === 'colors' &&
+          (!p.isVariantSpecific ||
+            (p.variantProp &&
+              selectedVariants[p.variantProp] &&
+              p.path.includes(selectedVariants[p.variantProp]))) &&
+          (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer)),
       )
       if (bgProp) {
         return pairedVar(bgProp)
@@ -944,11 +895,15 @@ export default function PropControlContent({
 
     if (propName === 'background-color' || propName === 'background-hover') {
       const textPropName = propName === 'background-hover' ? 'text-hover' : 'text-color'
-      const textProp = structure.props.find(p =>
-        p.name.toLowerCase() === textPropName &&
-        p.category === 'colors' &&
-        (!p.isVariantSpecific || (p.variantProp && selectedVariants[p.variantProp] && p.path.includes(selectedVariants[p.variantProp]))) &&
-        (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer))
+      const textProp = structure.props.find(
+        (p) =>
+          p.name.toLowerCase() === textPropName &&
+          p.category === 'colors' &&
+          (!p.isVariantSpecific ||
+            (p.variantProp &&
+              selectedVariants[p.variantProp] &&
+              p.path.includes(selectedVariants[p.variantProp]))) &&
+          (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer)),
       )
       if (textProp) {
         return pairedVar(textProp)
@@ -956,11 +911,15 @@ export default function PropControlContent({
     }
 
     if (propName === 'track-selected' || propName === 'track-unselected') {
-      const thumbProp = structure.props.find(p =>
-        p.name.toLowerCase() === 'thumb' &&
-        p.category === 'colors' &&
-        (!p.isVariantSpecific || (p.variantProp && selectedVariants[p.variantProp] && p.path.includes(selectedVariants[p.variantProp]))) &&
-        (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer))
+      const thumbProp = structure.props.find(
+        (p) =>
+          p.name.toLowerCase() === 'thumb' &&
+          p.category === 'colors' &&
+          (!p.isVariantSpecific ||
+            (p.variantProp &&
+              selectedVariants[p.variantProp] &&
+              p.path.includes(selectedVariants[p.variantProp]))) &&
+          (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer)),
       )
       if (thumbProp) {
         return pairedVar(thumbProp)
@@ -968,11 +927,15 @@ export default function PropControlContent({
     }
 
     if (propName === 'thumb') {
-      const trackProp = structure.props.find(p =>
-        p.name.toLowerCase() === 'track-selected' &&
-        p.category === 'colors' &&
-        (!p.isVariantSpecific || (p.variantProp && selectedVariants[p.variantProp] && p.path.includes(selectedVariants[p.variantProp]))) &&
-        (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer))
+      const trackProp = structure.props.find(
+        (p) =>
+          p.name.toLowerCase() === 'track-selected' &&
+          p.category === 'colors' &&
+          (!p.isVariantSpecific ||
+            (p.variantProp &&
+              selectedVariants[p.variantProp] &&
+              p.path.includes(selectedVariants[p.variantProp]))) &&
+          (p.category !== 'colors' || !p.path.includes('layer-') || p.path.includes(selectedLayer)),
       )
       if (trackProp) {
         return pairedVar(trackProp)
@@ -989,16 +952,21 @@ export default function PropControlContent({
     // ComponentToolbar resolves each config key to a real structure prop and passes its
     // exact CSS var via customCssVars, so we render exactly that one control. Grouping now
     // happens in the accordion layout in ComponentToolbar — not via per-prop expansion here.
-    const cssVars = customCssVars && customCssVars.length > 0 ? customCssVars : getCssVarsForProp(prop)
+    const cssVars =
+      customCssVars && customCssVars.length > 0 ? customCssVars : getCssVarsForProp(prop)
     const primaryCssVar = cssVars[0] || prop.cssVar
     const label = getPropLabel(componentName, prop.name) || toSentenceCase(prop.name)
     const config = getPropConfig(componentName, prop.name) || undefined
     return renderControl(prop, cssVars, primaryCssVar, label, config)
   }
 
-  const renderControl = (propToRender: ComponentProp, cssVars: string[], primaryVar: string, label: string, config?: ToolbarPropConfig) => {
-    // Normalize component name for comparison (same as loadToolbarConfig) - must be defined at top of function
-    const normalizedComponentName = componentName.toLowerCase().replace(/\s+/g, '-')
+  const renderControl = (
+    propToRender: ComponentProp,
+    cssVars: string[],
+    primaryVar: string,
+    label: string,
+    config?: ToolbarPropConfig,
+  ) => {
     // Use config to hydrate propToRender with custom settings
     if (config) {
       if (config.propertyType) propToRender.propertyType = config.propertyType
@@ -1028,7 +996,12 @@ export default function PropControlContent({
 
     // Segmented control or Dropdown with options
     // Use a wrapper component with useCssVar so it re-renders when the value changes
-    const configWithControl = config as (ToolbarPropConfig & { control?: string; options?: Array<string | { label: string; value: string; icon?: string }> }) | undefined
+    const configWithControl = config as
+      | (ToolbarPropConfig & {
+          control?: string
+          options?: Array<string | { label: string; value: string; icon?: string }>
+        })
+      | undefined
     if (configWithControl?.options?.length) {
       if (configWithControl.control === 'segmented') {
         return (
@@ -1036,7 +1009,7 @@ export default function PropControlContent({
             primaryVar={primaryVar}
             cssVars={cssVars}
             label={label}
-            options={configWithControl.options as any}
+            options={configWithControl.options}
           />
         )
       } else {
@@ -1055,57 +1028,53 @@ export default function PropControlContent({
 
     // Generic Slider implementation for propertyType: 'slider'
     if (propToRender.propertyType === 'slider' || propToRender.type === 'slider') {
-      // Determine if this is a unitless (number) property or a dimension (px) property
-      const isUnitless = propToRender.type === 'number'
-      const unit = isUnitless ? '' : 'px'
+      const minValue = propToRender.range ? propToRender.range[0] : 0
+      const maxValue = propToRender.range ? propToRender.range[1] : 500
+      const step = propToRender.step || 1
 
-              const minValue = propToRender.range ? propToRender.range[0] : 0
-        const maxValue = propToRender.range ? propToRender.range[1] : 500
-        const step = propToRender.step || 1
-
-        const isTokenBacked = (varName: string): boolean => {
-          const raw = readCssVar(varName)
-          return !!raw && /var\s*\(\s*--recursica_(tokens|brand)_/.test(raw)
-        }
-        return (
-          <PixelValueSlider
-            key={`${primaryVar}-${selectedVariants.size || ''}`}
-            primaryVar={primaryVar}
-            cssVars={cssVars}
-            minPixelValue={minValue}
-            maxPixelValue={maxValue}
-            step={step}
-            type={config?.sliderType}
-            label={label}
-          />
-        )}
-
-    const propNameLower = propToRender.name.toLowerCase()
-
-
+      return (
+        <PixelValueSlider
+          key={`${primaryVar}-${selectedVariants.size || ''}`}
+          primaryVar={primaryVar}
+          cssVars={cssVars}
+          minPixelValue={minValue}
+          maxPixelValue={maxValue}
+          step={step}
+          type={config?.sliderType}
+          label={label}
+        />
+      )
+    }
 
     if (propToRender.type === 'color') {
       const contrastColorVar = getContrastColorVar(propToRender)
-      let validPrimaryVar = (primaryVar && primaryVar.trim()) || (cssVars.length > 0 && cssVars[0]?.trim()) || propToRender.cssVar
-      let validCssVars = cssVars.length > 0 ? cssVars.filter(v => v && v.trim()) : [propToRender.cssVar]
-
+      let validPrimaryVar =
+        (primaryVar && primaryVar.trim()) ||
+        (cssVars.length > 0 && cssVars[0]?.trim()) ||
+        propToRender.cssVar
+      let validCssVars =
+        cssVars.length > 0 ? cssVars.filter((v) => v && v.trim()) : [propToRender.cssVar]
 
       // Special validation for breadcrumb read-only color
-      if (componentName.toLowerCase() === 'breadcrumb' && label.toLowerCase().includes('read only')) {
+      if (
+        componentName.toLowerCase() === 'breadcrumb' &&
+        label.toLowerCase().includes('read only')
+      ) {
         // Ensure we're using the read-only CSS variable, not the interactive one
         if (validPrimaryVar.includes('interactive') && !validPrimaryVar.includes('read-only')) {
           // Try to find the correct CSS variable from the structure
           const structure = parseComponentStructure(componentName)
-          const correctProp = structure.props.find(p =>
-            p.name.toLowerCase() === 'color' &&
-            p.category === 'colors' &&
-            !p.isVariantSpecific &&
-            p.path.includes('colors') &&
-            p.path.includes('read-only') &&
-            !p.path.includes('interactive') &&
-            p.path.includes(selectedLayer) &&
-            p.cssVar.includes('read-only') &&
-            !p.cssVar.includes('interactive')
+          const correctProp = structure.props.find(
+            (p) =>
+              p.name.toLowerCase() === 'color' &&
+              p.category === 'colors' &&
+              !p.isVariantSpecific &&
+              p.path.includes('colors') &&
+              p.path.includes('read-only') &&
+              !p.path.includes('interactive') &&
+              p.path.includes(selectedLayer) &&
+              p.cssVar.includes('read-only') &&
+              !p.cssVar.includes('interactive'),
           )
           if (correctProp) {
             validPrimaryVar = correctProp.cssVar
@@ -1130,7 +1099,6 @@ export default function PropControlContent({
     }
 
     if (propToRender.type === 'typography') {
-
       return (
         <TypographySliderInline
           targetCssVar={primaryVar}
@@ -1146,7 +1114,12 @@ export default function PropControlContent({
 
       // FIRST: Check recursica_ui-kit.json to determine if this property uses tokens or px
       // This ensures we use the correct slider type based on what's actually in recursica_ui-kit.json
-      const dimensionType = getDimensionPropertyType(componentName, propToRender.path, selectedVariants, propToRender.sourceComponent)
+      const dimensionType = getDimensionPropertyType(
+        componentName,
+        propToRender.path,
+        selectedVariants,
+        propToRender.sourceComponent,
+      )
 
       // If recursica_ui-kit.json indicates this uses tokens, use BrandDimensionSliderInline (unless overridden below)
       const isSliderOverride = false
@@ -1154,15 +1127,23 @@ export default function PropControlContent({
       if (dimensionType === 'token' && !isSliderOverride) {
         // Determine dimension category based on the actual value in the JSON definition
         let dimensionCategory: 'border-radii' | 'icons' | 'general' | 'text-size' = 'general'
-        const categoryFromJSON = getDimensionCategoryFromValue(componentName, propToRender.path, selectedVariants, propToRender.sourceComponent)
-        
+        const categoryFromJSON = getDimensionCategoryFromValue(
+          componentName,
+          propToRender.path,
+          selectedVariants,
+          propToRender.sourceComponent,
+        )
+
         if (categoryFromJSON) {
           dimensionCategory = categoryFromJSON
         } else {
           // Fallback to name-based heuristic if not found
           if (propNameLower.includes('border-radius') || propNameLower.includes('corner-radius')) {
             dimensionCategory = 'border-radii'
-          } else if (propNameLower.includes('icon-size') || (propNameLower.includes('icon') && propNameLower.includes('size'))) {
+          } else if (
+            propNameLower.includes('icon-size') ||
+            (propNameLower.includes('icon') && propNameLower.includes('size'))
+          ) {
             dimensionCategory = 'icons'
           } else if (propNameLower.includes('text-size') || propNameLower.includes('font-size')) {
             dimensionCategory = 'text-size'
@@ -1179,7 +1160,7 @@ export default function PropControlContent({
             targetCssVars={cssVars.length > 0 ? cssVars : undefined}
             label={label}
             dimensionCategory={dimensionCategory}
-            layer={selectedLayer as any}
+            layer={selectedLayer}
           />
         )
       }
@@ -1196,7 +1177,7 @@ export default function PropControlContent({
             targetCssVars={cssVars.length > 0 ? cssVars : undefined}
             label={label}
             dimensionCategory="general"
-            layer={selectedLayer as any}
+            layer={selectedLayer}
           />
         )
       }
@@ -1240,7 +1221,7 @@ export default function PropControlContent({
           label={label}
           elevationOptions={elevationOptions}
           mode={mode}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
         />
       )
     }
@@ -1267,9 +1248,7 @@ export default function PropControlContent({
       return (
         <div className="prop-control-content">
           <label className="prop-control-label">{label}</label>
-          <div className="prop-control-readonly">
-            {resolvedValue || rawValue || 'Not set'}
-          </div>
+          <div className="prop-control-readonly">{resolvedValue || rawValue || 'Not set'}</div>
         </div>
       )
     }
@@ -1278,75 +1257,103 @@ export default function PropControlContent({
     return (
       <div className="prop-control-content">
         <label className="prop-control-label">{label}</label>
-        <div className="prop-control-readonly">
-          {currentValue || 'Not set'}
-        </div>
+        <div className="prop-control-readonly">{currentValue || 'Not set'}</div>
       </div>
     )
   }
-
-  const baseLabel = (componentName.toLowerCase() === 'toast' &&
-    (prop.name.toLowerCase() === 'background-color' || prop.name.toLowerCase() === 'text'))
-    ? 'Color'
-    : (componentName.toLowerCase() === 'toast' && prop.name.toLowerCase() === 'icon')
-      ? 'Size'
-      : toSentenceCase(prop.name)
 
   // Check if this is a text property group (text, header-text, content-text, label-text, optional-text)
   // Text property groups have nested properties like font-family, font-size, etc.
   // This check MUST happen before grouped props check to ensure text groups are handled correctly
   const propNameLower = prop.name.toLowerCase()
-  const textPropertyGroupNames = ['text', 'header-text', 'content-text', 'label-text', 'optional-text', 'supporting-text', 'min-max-label', 'read-only-value', 'placeholder', 'active-text', 'inactive-text', 'description-text', 'title-text', 'timestamp-text', 'selected-text', 'unselected-text', 'step-number-text', 'input-text', 'text-style', 'sorted-text-style', 'unsorted-text-style', 'currency-style']
+  const textPropertyGroupNames = [
+    'text',
+    'header-text',
+    'content-text',
+    'label-text',
+    'optional-text',
+    'supporting-text',
+    'min-max-label',
+    'read-only-value',
+    'placeholder',
+    'active-text',
+    'inactive-text',
+    'description-text',
+    'title-text',
+    'timestamp-text',
+    'selected-text',
+    'unselected-text',
+    'step-number-text',
+    'input-text',
+    'text-style',
+    'sorted-text-style',
+    'unsorted-text-style',
+    'currency-style',
+  ]
 
   // Always check recursica_ui-kit.json structure directly for text property groups, regardless of prop type
   // This ensures we catch text property groups even if they weren't parsed correctly.
   // A color prop is NEVER a text group, even if a same-named text-group element exists (e.g. Tree's
   // "selected-text" is both a text-STYLE group and a text COLOR leaf) — otherwise the color control
   // would be mis-rendered as a typography control.
-  const isTextPropertyGroup = prop.type !== 'color' && prop.category !== 'colors' &&
+  const isTextPropertyGroup =
+    prop.type !== 'color' &&
+    prop.category !== 'colors' &&
     textPropertyGroupNames.includes(propNameLower) &&
-    (prop.type === 'text-group' || (() => {
-      // Fallback: Check recursica_ui-kit.json structure directly
-      try {
-        const uikitRoot: any = uikitJson
-        const components = uikitRoot?.['ui-kit']?.components || {}
-        let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
-        if (componentKey === 'switchitem') componentKey = 'switch-item'
-        if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-        const component = components[componentKey]
+    (prop.type === 'text-group' ||
+      (() => {
+        // Fallback: Check recursica_ui-kit.json structure directly
+        try {
+          const uikitRoot: JsonValue = uikitJson
+          const components = objectAt(uikitRoot, 'ui-kit', 'components') ?? {}
+          let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
+          if (componentKey === 'switchitem') componentKey = 'switch-item'
+          if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
+          const component = objectAt(components, componentKey)
 
-        // Try multiple paths to find the text property group
-        // Path 1: component.properties.text (component-level)
-        let textPropertyGroup = component?.properties?.[propNameLower]
+          // Try multiple paths to find the text property group
+          // Path 1: component.properties.text (component-level)
+          let textPropertyGroup = getJsonPath(component, ['properties', propNameLower])
 
-        // Path 2: If not found, check if it's nested under variants (like Button has text under variants.sizes.default.properties.text)
-        if (!textPropertyGroup && component?.variants) {
-          // Check all size variants for text property groups
-          const sizes = component.variants.sizes
-          if (sizes) {
-            for (const sizeKey in sizes) {
-              if (sizes[sizeKey]?.properties?.[propNameLower]) {
-                textPropertyGroup = sizes[sizeKey].properties[propNameLower]
-                break
+          // Path 2: If not found, check if it's nested under variants (like Button has text under variants.sizes.default.properties.text)
+          if (!textPropertyGroup && component?.variants) {
+            // Check all size variants for text property groups
+            const sizes = objectAt(component, 'variants', 'sizes')
+            if (sizes) {
+              for (const sizeKey in sizes) {
+                const sizeGroup = getJsonPath(sizes, [sizeKey, 'properties', propNameLower])
+                if (sizeGroup) {
+                  textPropertyGroup = sizeGroup
+                  break
+                }
               }
             }
           }
-        }
 
-        if (textPropertyGroup && typeof textPropertyGroup === 'object' && !('$type' in textPropertyGroup)) {
-          // This is an object (not a value), check if it has text properties
-          const textPropertyNames = ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-decoration', 'text-transform', 'font-style']
-          const hasTextProps = textPropertyNames.some(textPropName =>
-            textPropertyGroup[textPropName] !== undefined
-          )
+          if (isJsonObject(textPropertyGroup) && !('$type' in textPropertyGroup)) {
+            // This is an object (not a value), check if it has text properties
+            const textPropertyNames = [
+              'font-family',
+              'font-size',
+              'font-weight',
+              'letter-spacing',
+              'line-height',
+              'text-decoration',
+              'text-transform',
+              'font-style',
+            ]
+            const group = textPropertyGroup
+            const hasTextProps = textPropertyNames.some(
+              (textPropName) => group[textPropName] !== undefined,
+            )
 
-          return hasTextProps
+            return hasTextProps
+          }
+        } catch {
+          // Error checking text property group
         }
-      } catch (error) {
-        // Error checking text property group
-      }
-      return false
-    })())
+        return false
+      })())
 
   // If this is a text property group, render TextStyleToolbar
   if (isTextPropertyGroup) {
@@ -1377,8 +1384,12 @@ export default function PropControlContent({
     const hasActiveBorderColor = 'active-border-color' in groupedPropsConfig
     const hasInactiveBorderColor = 'inactive-border-color' in groupedPropsConfig
     // Determine the actual color prop name from config (could be "border-color" or "border")
-    const borderColorPropName = 'border-color' in groupedPropsConfig ? 'border-color' :
-      'border' in groupedPropsConfig ? 'border' : 'border-color'
+    const borderColorPropName =
+      'border-color' in groupedPropsConfig
+        ? 'border-color'
+        : 'border' in groupedPropsConfig
+          ? 'border'
+          : 'border-color'
 
     // Only use BorderGroupToolbar for standard border-color pattern;
     // fall through to generic handler for active/inactive border colors
@@ -1405,19 +1416,24 @@ export default function PropControlContent({
   // Handle both single padding prop and grouped padding props
   if (propNameLower === 'padding') {
     const hasGroupedProps = groupedPropsConfig && Object.keys(groupedPropsConfig).length > 0
-    const hasHorizontal = groupedPropsConfig && ('horizontal-padding' in groupedPropsConfig || 'padding-horizontal' in groupedPropsConfig)
-    const hasVertical = groupedPropsConfig && ('vertical-padding' in groupedPropsConfig || 'padding-vertical' in groupedPropsConfig)
+    const hasHorizontal =
+      groupedPropsConfig &&
+      ('horizontal-padding' in groupedPropsConfig || 'padding-horizontal' in groupedPropsConfig)
+    const hasVertical =
+      groupedPropsConfig &&
+      ('vertical-padding' in groupedPropsConfig || 'padding-vertical' in groupedPropsConfig)
 
     // Check component structure for padding-horizontal/padding-vertical props
     // This handles cases like Avatar where recursica_ui-kit.json has separate props but toolbar.json doesn't group them
     const structure = parseComponentStructure(componentName)
-    const hasPaddingHorizontal = structure.props.some(p =>
-      (p.name === 'padding-horizontal' || p.name === 'horizontal-padding') &&
-      p.category === 'size'
+    const hasPaddingHorizontal = structure.props.some(
+      (p) =>
+        (p.name === 'padding-horizontal' || p.name === 'horizontal-padding') &&
+        p.category === 'size',
     )
-    const hasPaddingVertical = structure.props.some(p =>
-      (p.name === 'padding-vertical' || p.name === 'vertical-padding') &&
-      p.category === 'size'
+    const hasPaddingVertical = structure.props.some(
+      (p) =>
+        (p.name === 'padding-vertical' || p.name === 'vertical-padding') && p.category === 'size',
     )
 
     // Use PaddingGroupToolbar if:
@@ -1506,8 +1522,9 @@ export default function PropControlContent({
 
   // Background Module
   if (propNameLower === 'background-color' && prop.category === 'colors') {
-    const hasSelectedBackground = groupedPropsConfig && ('selected-background-color' in groupedPropsConfig)
-    const hasTextColor = groupedPropsConfig && ('text-color' in groupedPropsConfig)
+    const hasSelectedBackground =
+      groupedPropsConfig && 'selected-background-color' in groupedPropsConfig
+    const hasTextColor = groupedPropsConfig && 'text-color' in groupedPropsConfig
 
     return (
       <BackgroundToolbar
@@ -1515,7 +1532,6 @@ export default function PropControlContent({
         prop={prop}
         selectedVariants={selectedVariants}
         selectedLayer={selectedLayer}
-        groupedPropsConfig={groupedPropsConfig || undefined}
         config={{
           includeSelected: !!hasSelectedBackground,
           includeTextColor: !!hasTextColor,
@@ -1531,13 +1547,13 @@ export default function PropControlContent({
     const hasShowIcon = 'showIcon' in groupedPropsConfig
     const hasIconPosition = 'iconPosition' in groupedPropsConfig
     const hasIconName = 'iconName' in groupedPropsConfig
-    const hasColors = Object.keys(groupedPropsConfig).some(key =>
-      key.includes('color') || key.includes('icon-color')
+    const hasColors = Object.keys(groupedPropsConfig).some(
+      (key) => key.includes('color') || key.includes('icon-color'),
     )
     const colorProps = hasColors
-      ? Object.keys(groupedPropsConfig).filter(key =>
-        key.includes('color') || key.includes('icon-color')
-      )
+      ? Object.keys(groupedPropsConfig).filter(
+          (key) => key.includes('color') || key.includes('icon-color'),
+        )
       : []
 
     if (hasIconSize || hasIconGap || hasColors || hasShowIcon || hasIconPosition || hasIconName) {
@@ -1563,4 +1579,3 @@ export default function PropControlContent({
 
   return renderPropControl(prop)
 }
-

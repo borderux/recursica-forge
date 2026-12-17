@@ -63,7 +63,16 @@ export function ResetButton({
         layer={layer}
         onClick={handleClick}
         disabled={disabled}
-        icon={UndoIcon ? <UndoIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} /> : undefined}
+        icon={
+          UndoIcon ? (
+            <UndoIcon
+              style={{
+                width: 'var(--recursica_brand_dimensions_icons_default)',
+                height: 'var(--recursica_brand_dimensions_icons_default)',
+              }}
+            />
+          ) : undefined
+        }
       >
         {label}
       </Button>
@@ -91,14 +100,8 @@ export function ResetButton({
               value={resetTarget}
               onChange={(next) => setResetTarget(next as ResetTarget)}
             >
-              <RadioButtonItem
-                value="imported"
-                label="Reset to last imported version"
-              />
-              <RadioButtonItem
-                value="original"
-                label="Reset to Forge defaults"
-              />
+              <RadioButtonItem value="imported" label="Reset to last imported version" />
+              <RadioButtonItem value="original" label="Reset to Forge defaults" />
             </RadioButtonGroup>
           </div>
         }

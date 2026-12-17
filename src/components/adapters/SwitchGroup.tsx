@@ -26,4 +26,6 @@ function SharedSwitchGroup(props: SwitchGroupProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const SwitchGroup = (isLocalAdapter ? LocalSwitchGroup : SharedSwitchGroup) as typeof SharedSwitchGroup
+export const SwitchGroup = (
+  isLocalAdapter ? LocalSwitchGroup : SharedSwitchGroup
+) as typeof SharedSwitchGroup

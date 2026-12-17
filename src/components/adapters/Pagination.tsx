@@ -25,4 +25,6 @@ function SharedPagination(props: PaginationProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const Pagination = (isLocalAdapter ? LocalPagination : SharedPagination) as typeof SharedPagination
+export const Pagination = (
+  isLocalAdapter ? LocalPagination : SharedPagination
+) as typeof SharedPagination

@@ -12,47 +12,63 @@ import brandJson from '../../../recursica_brand.json'
 import { recursicaJsonTransform as scoped } from '../export/recursicaJsonTransformScoped'
 import { recursicaJsonTransform as specific } from '../export/recursicaJsonTransformSpecific'
 import { buildUIKitVars } from '../resolvers/uikit'
+import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
 
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
+
+/** The object at `path` in `root`; fails the test when there is none. */
+const objAt = (root: JsonObject, path: string[]): JsonObject => {
+  const node = getJsonPath(root, path)
+  if (!isJsonObject(node)) throw new Error(`No object at ${path.join('.')}`)
+  return node
+}
 
 describe('shiftLayerRefs', () => {
   it('moves a layer reference along by the distance', () => {
-    expect(shiftLayerRefs('{brand.layers.layer-0.elements.text.color}', 2))
-      .toBe('{brand.layers.layer-2.elements.text.color}')
+    expect(shiftLayerRefs('{brand.layers.layer-0.elements.text.color}', 2)).toBe(
+      '{brand.layers.layer-2.elements.text.color}',
+    )
   })
 
   it('keeps the gap when the reference already points above its own layer', () => {
     // A card reads the layer above it, so shifting it by one keeps it one ahead.
-    expect(shiftLayerRefs('{brand.layers.layer-1.properties.surface}', 1))
-      .toBe('{brand.layers.layer-2.properties.surface}')
+    expect(shiftLayerRefs('{brand.layers.layer-1.properties.surface}', 1)).toBe(
+      '{brand.layers.layer-2.properties.surface}',
+    )
   })
 
   it('stops at the top layer, because nothing sits above it', () => {
-    expect(shiftLayerRefs('{brand.layers.layer-1.properties.surface}', 3))
-      .toBe('{brand.layers.layer-3.properties.surface}')
+    expect(shiftLayerRefs('{brand.layers.layer-1.properties.surface}', 3)).toBe(
+      '{brand.layers.layer-3.properties.surface}',
+    )
   })
 
   it('leaves a value alone when there is nothing to shift', () => {
-    expect(shiftLayerRefs('{brand.palettes.neutral.100.color.tone}', 2))
-      .toBe('{brand.palettes.neutral.100.color.tone}')
-    expect(shiftLayerRefs('{brand.layers.layer-2.properties.surface}', 0))
-      .toBe('{brand.layers.layer-2.properties.surface}')
+    expect(shiftLayerRefs('{brand.palettes.neutral.100.color.tone}', 2)).toBe(
+      '{brand.palettes.neutral.100.color.tone}',
+    )
+    expect(shiftLayerRefs('{brand.layers.layer-2.properties.surface}', 0)).toBe(
+      '{brand.layers.layer-2.properties.surface}',
+    )
   })
 })
 
 describe('expandLayers', () => {
   it('gives every layer the shared value', () => {
-    const out: any = expandLayers({
+    const out = expandLayers({
       colors: { layers: { 'layer-0': { 'text-color': { $type: 'color', $value: '#fff' } } } },
     })
-    expect(Object.keys(out.colors)).toEqual([...LAYERS])
+    expect(Object.keys(objAt(out, ['colors']))).toEqual([...LAYERS])
     for (const layer of LAYERS) {
-      expect(out.colors[layer]['text-color']).toEqual({ $type: 'color', $value: '#fff' })
+      expect(getJsonPath(out, ['colors', layer, 'text-color'])).toEqual({
+        $type: 'color',
+        $value: '#fff',
+      })
     }
   })
 
   it('lets one layer override a single property without repeating the rest', () => {
-    const out: any = expandLayers({
+    const out = expandLayers({
       colors: {
         layers: {
           'layer-0': { 'text-color': { $value: 'a' }, 'border-color': { $value: null } },
@@ -60,10 +76,10 @@ describe('expandLayers', () => {
         },
       },
     })
-    expect(out.colors['layer-1']['border-color'].$value).toBeNull()
-    expect(out.colors['layer-3']['border-color'].$value).toBe('b')
+    expect(getJsonPath(out, 'colors.layer-1.border-color.$value')).toBeNull()
+    expect(getJsonPath(out, 'colors.layer-3.border-color.$value')).toBe('b')
     // the property it did not override still comes from layer-0
-    expect(out.colors['layer-3']['text-color'].$value).toBe('a')
+    expect(getJsonPath(out, 'colors.layer-3.text-color.$value')).toBe('a')
   })
 
   it('expands a group already written out per layer to exactly itself', () => {
@@ -79,9 +95,9 @@ describe('expandLayers', () => {
   })
 
   it('does not share one object between layers', () => {
-    const out: any = expandLayers({ colors: { layers: { 'layer-0': { c: { $value: 'x' } } } } })
-    out.colors['layer-1'].c.$value = 'changed'
-    expect(out.colors['layer-0'].c.$value).toBe('x')
+    const out = expandLayers({ colors: { layers: { 'layer-0': { c: { $value: 'x' } } } } })
+    objAt(out, ['colors', 'layer-1', 'c']).$value = 'changed'
+    expect(getJsonPath(out, 'colors.layer-0.c.$value')).toBe('x')
   })
 })
 
@@ -103,17 +119,19 @@ describe('round trip against the shipped ui-kit', () => {
 
 describe('the collapsed file produces the same CSS as a fully written-out one', () => {
   const stable = (css: string) => css.replace(/^ \* Generated: .*$/m, ' * Generated: <time>')
-  const render = (transform: any, uikit: unknown) =>
-    stable(transform({ tokens: clone(tokensJson), brand: clone(brandJson), uikit } as any)[0].contents)
+  const render = (transform: typeof scoped | typeof specific, uikit: JsonObject) =>
+    stable(transform({ tokens: clone(tokensJson), brand: clone(brandJson), uikit })[0].contents)
 
-  it.each([['scoped', scoped], ['specific', specific]] as const)(
-    '%s transform', (_name, transform) => {
-      // Expanding, collapsing and expanding again lands on the same tree, so the CSS built from a
-      // collapsed source matches the CSS built from a written-out one exactly.
-      const expanded = expandLayers(clone(uikitJson))
-      const viaCollapse = expandLayers(collapseLayers(clone(expanded)))
-      expect(render(transform, viaCollapse)).toBe(render(transform, expanded))
-    })
+  it.each([
+    ['scoped', scoped],
+    ['specific', specific],
+  ] as const)('%s transform', (_name, transform) => {
+    // Expanding, collapsing and expanding again lands on the same tree, so the CSS built from a
+    // collapsed source matches the CSS built from a written-out one exactly.
+    const expanded = expandLayers(clone(uikitJson))
+    const viaCollapse = expandLayers(collapseLayers(clone(expanded)))
+    expect(render(transform, viaCollapse)).toBe(render(transform, expanded))
+  })
 })
 
 describe('the runtime vars the adapters read are unchanged', () => {

@@ -1,9 +1,14 @@
-import { useMemo } from 'react'
+import type { ComponentLayer } from '../../components/registry/types'
 import { Avatar } from '../../components/adapters/Avatar'
+import type { AvatarColorVariant, AvatarContent } from '../../components/adapters/common/Avatar'
+
+function isAvatarContent(style: string): style is AvatarContent {
+  return style === 'text' || style === 'icon'
+}
 
 interface AvatarPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "ghost", size: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
@@ -19,16 +24,18 @@ export default function AvatarPreview({
   const appearanceType = selectedVariants.types || 'ghost'
 
   // Build combined variant string
-  let colorVariant: string
+  let colorVariant: AvatarColorVariant
   if (primaryStyle === 'image') {
     colorVariant = 'image'
-  } else {
+  } else if (isAvatarContent(primaryStyle)) {
     colorVariant = `${primaryStyle}-${appearanceType}`
+  } else {
+    throw new Error(`Unknown Avatar style "${primaryStyle}": expected text, icon or image`)
   }
   const sizeVariant = selectedVariants.size || 'default'
 
   // Use the selected layer
-  const actualLayer = selectedLayer as any
+  const actualLayer = selectedLayer
 
   // If variant is an icon variant and no fallback is provided, the Avatar component
   // will automatically use the "user" icon from Phosphor
@@ -36,14 +43,16 @@ export default function AvatarPreview({
   const fallback = colorVariant?.startsWith('icon') || colorVariant === 'image' ? undefined : 'ZG'
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+      }}
+    >
       <Avatar
-        colorVariant={colorVariant as any}
+        colorVariant={colorVariant}
         sizeVariant={sizeVariant as 'small' | 'default' | 'large'}
         layer={actualLayer}
         elevation={componentElevation}
@@ -53,4 +62,3 @@ export default function AvatarPreview({
     </div>
   )
 }
-

@@ -1,4 +1,3 @@
-
 export interface ElevationShadowValues {
   /** Blur radius in px (non-negative) */
   blur: number
@@ -56,5 +55,4 @@ export function applyElevationShadow(
   for (const [key, val] of Object.entries(vars)) {
     root.style.setProperty(key, val)
   }
-
 }

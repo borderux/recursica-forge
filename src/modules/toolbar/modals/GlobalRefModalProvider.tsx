@@ -33,11 +33,5 @@ export function GlobalRefModalProvider() {
     setTimeout(() => setConflict(null), 300)
   }, [])
 
-  return (
-    <GlobalRefModal
-      isOpen={isOpen}
-      onClose={handleClose}
-      conflict={conflict}
-    />
-  )
+  return <GlobalRefModal isOpen={isOpen} onClose={handleClose} conflict={conflict} />
 }

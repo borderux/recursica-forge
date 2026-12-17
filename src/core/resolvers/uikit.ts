@@ -1,27 +1,32 @@
 /**
  * UIKit CSS Variable Resolver
- * 
+ *
  * Generates CSS variables from recursica_ui-kit.json structure.
  * Handles token references and applies them to the document root.
  */
 
-import type { JsonLike } from './tokens'
+import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
-import { resolveTokenReferenceToCssVar, type TokenReferenceContext } from '../utils/tokenReferenceParser'
+import { getJsonPath, isDtcgToken, isJsonObject, jsonToString } from '../types/json'
+import type { JsonValue } from '../types/json'
+import {
+  resolveTokenReferenceToCssVar,
+  type TokenReferenceContext,
+} from '../utils/tokenReferenceParser'
 import { typographySubVars } from '../css/typographySubVars'
 import { elevationShadow } from '../css/cssVarBuilder'
 
 /**
  * Converts a recursica_ui-kit.json path to a CSS variable name
- * 
+ *
  * @example
  * toCssVarName('components.button.color.layer-0.background-solid')
  * => '--recursica_ui-kit_components_button_color_layer-0_background_solid'
- * 
+ *
  * @example
  * toCssVarName('globals.icon.style', 'light')
  * => '--recursica_ui-kit_modes_light_globals_icon_style'
- * 
+ *
  * @example
  * toCssVarName('globals.icon.style')
  * => '--recursica_ui-kit_globals_icon_style'
@@ -31,13 +36,13 @@ function toCssVarName(path: string, mode?: 'light' | 'dark'): string {
     .replace(/^\.+|\.+$/g, '') // Remove leading/trailing dots
     .split('.')
     .filter(Boolean) // Remove empty parts
-    .map(part => part.replace(/\s+/g, '-').toLowerCase())
+    .map((part) => part.replace(/\s+/g, '-').toLowerCase())
 
   // Remove "ui-kit" from parts if it appears (to avoid double prefix)
-  const filteredParts = parts.filter(part => part !== 'ui-kit')
+  const filteredParts = parts.filter((part) => part !== 'ui-kit')
 
   // Escape underscores in segment names and join with _
-  const escaped = filteredParts.map(seg => seg.replace(/_/g, '__'))
+  const escaped = filteredParts.map((seg) => seg.replace(/_/g, '__'))
 
   // Include mode in the name if provided (like palette vars: --recursica_brand_modes_light_...)
   if (mode) {
@@ -49,7 +54,7 @@ function toCssVarName(path: string, mode?: 'light' | 'dark'): string {
 
 /**
  * Resolves a token reference to a CSS variable reference
- * 
+ *
  * Handles references like:
  * - {theme.light.layer.layer-0.property.surface}
  * - {theme.light.palette.neutral.900.tone}
@@ -57,13 +62,13 @@ function toCssVarName(path: string, mode?: 'light' | 'dark'): string {
  * - {ui-kit.0.globals.form.indicators.colors.required-asterisk}
  */
 function resolveTokenRef(
-  value: any,
-  _tokenIndex: ReturnType<typeof buildTokenIndex>,
+  value: JsonValue | undefined,
+  _tokenIndex: TokenIndex,
   _theme: JsonLike,
   _uikit: JsonLike,
   depth = 0,
   vars?: Record<string, string>, // Optional vars map to check if UIKit self-references exist
-  mode: 'light' | 'dark' = 'light' // Current theme mode for resolving brand references
+  mode: 'light' | 'dark' = 'light', // Current theme mode for resolving brand references
 ): string | null {
   if (depth > 10) return null
 
@@ -72,7 +77,7 @@ function resolveTokenRef(
     currentMode: mode,
     tokenIndex: _tokenIndex,
     theme: _theme,
-    uikit: _uikit
+    uikit: _uikit,
   }
 
   const cssVar = resolveTokenReferenceToCssVar(value, context)
@@ -81,7 +86,7 @@ function resolveTokenRef(
     // If it doesn't exist yet, return null to defer resolution
     if (vars && cssVar.startsWith('var(--recursica_ui-kit_')) {
       const varName = cssVar.replace(/^var\(|\)$/g, '')
-      if (!vars.hasOwnProperty(varName)) {
+      if (!Object.hasOwn(vars, varName)) {
         // Variable doesn't exist yet - return null to defer resolution
         // The second pass will handle this
         return null
@@ -97,13 +102,13 @@ function resolveTokenRef(
  * Traverses recursica_ui-kit.json and generates CSS variables
  */
 function traverseUIKit(
-  obj: any,
+  obj: JsonValue | undefined,
   prefix: string[],
   vars: Record<string, string>,
-  tokenIndex: ReturnType<typeof buildTokenIndex>,
+  tokenIndex: TokenIndex,
   theme: JsonLike,
   uikit: JsonLike,
-  mode: 'light' | 'dark' = 'light'
+  mode: 'light' | 'dark' = 'light',
 ): void {
   if (obj == null || typeof obj !== 'object') return
 
@@ -123,18 +128,20 @@ function traverseUIKit(
     // The new structure uses "variants.sizes" which should remain as "sizes" in CSS var names
     // Only convert "sizes" to "size" for legacy structures (not under variants)
     const isNewStructure = prefix.includes('variants')
-    const cssVarKey = (key === 'sizes' && !isNewStructure) ? 'size' : key
+    const cssVarKey = key === 'sizes' && !isNewStructure ? 'size' : key
     const currentPath = [...prefix, cssVarKey]
 
     // If this is a value object with $value (and optionally $type or $extensions.recursica.type)
-    if (value && typeof value === 'object' && '$value' in value) {
-      const val = (value as any).$value
+    if (isDtcgToken(value)) {
+      const val = value.$value
       // Prefer $type; fall back to $extensions['recursica.type'] for tokens whose type is
       // expressed via extensions (e.g. elevation tokens post-DTCG refactor)
-      const dtcgType: string | undefined = typeof (value as any).$type === 'string' ? (value as any).$type : undefined
-      const extType: string | undefined = !dtcgType
-        ? ((value as any).$extensions as Record<string, unknown> | undefined)?.['recursica.type'] as string | undefined
-        : undefined
+      const dtcgType = typeof value.$type === 'string' ? value.$type : undefined
+      const extTypeValue =
+        !dtcgType && isJsonObject(value.$extensions)
+          ? value.$extensions['recursica.type']
+          : undefined
+      const extType = typeof extTypeValue === 'string' ? extTypeValue : undefined
       const type: string | undefined = dtcgType ?? extType
 
       const cssVarName = toCssVarName(currentPath.join('.'), mode)
@@ -148,9 +155,9 @@ function traverseUIKit(
         }
 
         // Check if it's an object with value and unit properties
-        if (val && typeof val === 'object' && 'value' in val && 'unit' in val) {
+        if (isJsonObject(val) && 'value' in val && 'unit' in val) {
           const dimValue = val.value
-          const unit = val.unit || 'px'
+          const unit = typeof val.unit === 'string' && val.unit ? val.unit : 'px'
 
           // Handle null values for dimensions - set to 0px
           if (dimValue === null || dimValue === undefined) {
@@ -166,7 +173,11 @@ function traverseUIKit(
             vars[cssVarName] = resolved
           } else if (dimValue != null) {
             // Check if dimValue is a brace reference that couldn't be resolved yet
-            if (typeof dimValue === 'string' && dimValue.trim().startsWith('{') && dimValue.trim().endsWith('}')) {
+            if (
+              typeof dimValue === 'string' &&
+              dimValue.trim().startsWith('{') &&
+              dimValue.trim().endsWith('}')
+            ) {
               // Preserve the brace reference for second pass resolution
               vars[cssVarName] = dimValue.trim()
             } else {
@@ -176,7 +187,11 @@ function traverseUIKit(
               } else if (typeof dimValue === 'string') {
                 const trimmed = dimValue.trim()
                 // Check if string already has a unit
-                if (/^-?\d+(\.\d+)?(px|em|rem|%|vh|vw|pt|pc|in|cm|mm|ex|ch|vmin|vmax|deg|rad|grad|ms|s|Hz|kHz|dpi|dpcm|dppx)$/i.test(trimmed)) {
+                if (
+                  /^-?\d+(\.\d+)?(px|em|rem|%|vh|vw|pt|pc|in|cm|mm|ex|ch|vmin|vmax|deg|rad|grad|ms|s|Hz|kHz|dpi|dpcm|dppx)$/i.test(
+                    trimmed,
+                  )
+                ) {
                   vars[cssVarName] = trimmed
                 } else if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
                   vars[cssVarName] = `${trimmed}${unit}`
@@ -184,7 +199,8 @@ function traverseUIKit(
                   vars[cssVarName] = trimmed
                 }
               } else {
-                vars[cssVarName] = String(dimValue)
+                const text = jsonToString(dimValue)
+                if (text !== undefined) vars[cssVarName] = text
               }
             }
           }
@@ -279,7 +295,8 @@ function traverseUIKit(
           }
         } else {
           // Non-string, non-null value — convert to string
-          vars[cssVarName] = String(val)
+          const text = jsonToString(val)
+          if (text !== undefined) vars[cssVarName] = text
         }
       } else {
         // Handle other types (number, string, color, etc.)
@@ -327,24 +344,30 @@ function traverseUIKit(
               if (typeof val === 'number') {
                 // Unitless number properties (opacity, scale, etc.) should NOT get px suffix
                 // Heuristic: values 0-1 (common for opacity) or var names containing 'opacity' are unitless
-                const isUnitless = cssVarName.includes('opacity') || cssVarName.includes('scale') || cssVarName.includes('line-height')
+                const isUnitless =
+                  cssVarName.includes('opacity') ||
+                  cssVarName.includes('scale') ||
+                  cssVarName.includes('line-height')
                 vars[cssVarName] = isUnitless ? `${val}` : `${val}px`
               } else if (typeof val === 'string') {
                 // Check if string already has a unit
                 const trimmed = val.trim()
                 if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-                  const isUnitless = cssVarName.includes('opacity') || cssVarName.includes('scale') || cssVarName.includes('line-height')
+                  const isUnitless =
+                    cssVarName.includes('opacity') ||
+                    cssVarName.includes('scale') ||
+                    cssVarName.includes('line-height')
                   vars[cssVarName] = isUnitless ? trimmed : `${trimmed}px`
                 } else {
                   vars[cssVarName] = trimmed
                 }
               } else {
-                vars[cssVarName] = String(val)
+                const text = jsonToString(val)
+                if (text !== undefined) vars[cssVarName] = text
               }
-            } else if (type === 'string') {
-              vars[cssVarName] = String(val)
             } else {
-              vars[cssVarName] = String(val)
+              const text = jsonToString(val)
+              if (text !== undefined) vars[cssVarName] = text
             }
           }
         }
@@ -358,7 +381,7 @@ function traverseUIKit(
 
 /**
  * Builds CSS variables from recursica_ui-kit.json
- * 
+ *
  * @param tokens - Tokens JSON for resolving token references
  * @param theme - Theme/Brand JSON for resolving theme references
  * @param uikit - UIKit JSON to process
@@ -368,31 +391,29 @@ export function buildUIKitVars(
   tokens: JsonLike,
   theme: JsonLike,
   uikit: JsonLike,
-  mode: 'light' | 'dark' = 'light'
+  mode: 'light' | 'dark' = 'light',
 ): Record<string, string> {
   const vars: Record<string, string> = {}
   const tokenIndex = buildTokenIndex(tokens)
-
-  const uikitRoot: any = uikit
 
   // Handle two possible structures:
   // 1. { "0": { "globals": {...}, "button": {...} }, "3": {...} } - mode-based
   // 2. { "ui-kit": { "globals": {...}, "components": {...} } } - flat structure with components inside ui-kit
 
   // First pass: Generate all variables (with placeholders for UIKit self-references)
-  if (uikitRoot?.['0']) {
+  if (uikit?.['0']) {
     // Structure 1: Mode-based (0 = light, 3 = dark)
     // Process mode "0" (light mode) as the default
-    const lightMode = uikitRoot['0']
+    const lightMode = uikit['0']
     traverseUIKit(lightMode, [], vars, tokenIndex, theme, uikit, mode)
-  } else if (uikitRoot?.['ui-kit']) {
+  } else if (uikit?.['ui-kit']) {
     // Structure 2: Flat structure with "ui-kit" containing both "globals" and "components"
     // Process "ui-kit" section (skip the "ui-kit" key in path)
     // This will traverse both "globals" and "components" as siblings
-    traverseUIKit(uikitRoot['ui-kit'], [], vars, tokenIndex, theme, uikit, mode)
+    traverseUIKit(uikit['ui-kit'], [], vars, tokenIndex, theme, uikit, mode)
   } else {
     // Fallback: treat entire object as UIKit structure
-    traverseUIKit(uikitRoot, [], vars, tokenIndex, theme, uikit, mode)
+    traverseUIKit(uikit, [], vars, tokenIndex, theme, uikit, mode)
   }
 
   // Second pass: Resolve any UIKit self-references that weren't resolved in first pass
@@ -422,23 +443,17 @@ export function buildUIKitVars(
   }
 
   // Helper to look up component-level property in recursica_ui-kit.json
-  const lookupComponentProperty = (path: string[]): any => {
+  const lookupComponentProperty = (path: string[]): JsonValue | null => {
     if (path.length === 0) return null
 
-    const uikitRoot: any = uikit
-    const components = uikitRoot?.['ui-kit']?.components || uikitRoot?.['0']?.components || {}
+    const components =
+      getJsonPath(uikit, ['ui-kit', 'components']) || getJsonPath(uikit, ['0', 'components'])
     const componentName = path[0]
-    const component = components[componentName]
-    if (!component) return null
+    const component = isJsonObject(components) ? components[componentName] : undefined
+    if (!isJsonObject(component)) return null
 
     // Navigate to properties.{rest of path}
-    let current: any = component.properties
-    for (let i = 1; i < path.length; i++) {
-      if (!current || typeof current !== 'object') return null
-      current = current[path[i]]
-    }
-
-    return current
+    return getJsonPath(component.properties, path.slice(1)) ?? null
   }
 
   while (changed && iterations < maxIterations) {
@@ -463,23 +478,50 @@ export function buildUIKitVars(
             const componentPropPath = extractComponentPropertyPath(trimmed)
             if (componentPropPath) {
               const propValue = lookupComponentProperty(componentPropPath)
-              if (propValue && typeof propValue === 'object' && '$value' in propValue && '$type' in propValue) {
+              if (isDtcgToken(propValue) && '$type' in propValue) {
                 // Found the component-level property in recursica_ui-kit.json - generate its CSS variable
                 const componentName = componentPropPath[0]
                 const propPath = componentPropPath.slice(1)
-                const componentPropCssVarName = toCssVarName(`components.${componentName}.properties.${propPath.join('.')}`, mode)
+                const componentPropCssVarName = toCssVarName(
+                  `components.${componentName}.properties.${propPath.join('.')}`,
+                  mode,
+                )
 
                 // Only generate if it doesn't already exist
                 if (!vars[componentPropCssVarName]) {
                   // Resolve the property value recursively
-                  const propResolved = resolveTokenRef(propValue.$value, tokenIndex, theme, uikit, 0, vars, mode)
-                  if (propResolved && typeof propResolved === 'string' && !propResolved.startsWith('{')) {
+                  const propResolved = resolveTokenRef(
+                    propValue.$value,
+                    tokenIndex,
+                    theme,
+                    uikit,
+                    0,
+                    vars,
+                    mode,
+                  )
+                  if (
+                    propResolved &&
+                    typeof propResolved === 'string' &&
+                    !propResolved.startsWith('{')
+                  ) {
                     vars[componentPropCssVarName] = propResolved
                     changed = true
 
                     // Now try to resolve the original reference again
-                    const retryResolved = resolveTokenRef(value, tokenIndex, theme, uikit, 0, vars, mode)
-                    if (retryResolved && typeof retryResolved === 'string' && !retryResolved.startsWith('{')) {
+                    const retryResolved = resolveTokenRef(
+                      value,
+                      tokenIndex,
+                      theme,
+                      uikit,
+                      0,
+                      vars,
+                      mode,
+                    )
+                    if (
+                      retryResolved &&
+                      typeof retryResolved === 'string' &&
+                      !retryResolved.startsWith('{')
+                    ) {
                       vars[key] = retryResolved
                       changed = true
                     }

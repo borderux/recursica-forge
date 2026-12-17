@@ -8,7 +8,7 @@ import type { JsonLike } from '../../../core/resolvers/tokens'
 import { TextField } from '../../../components/adapters/TextField'
 
 import { Button } from '../../../components/adapters/Button'
-import { Trash } from '@phosphor-icons/react'
+import { TrashIcon } from '@phosphor-icons/react'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 
 export type ColorScaleProps = {
@@ -51,7 +51,7 @@ export function ColorScale({
   const { mode } = useThemeMode()
 
   const level500 = levels.find((l) => l.level === '500')
-  const borderColor = level500 ? (values[level500.entry.name] || level500.entry.value) : 'transparent'
+  const borderColor = level500 ? values[level500.entry.name] || level500.entry.value : 'transparent'
 
   const displayFamilyName = toTitleCase(familyNames[family] ?? family)
   const isUsedInPalettes = usageLocations.length > 0
@@ -62,8 +62,13 @@ export function ColorScale({
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Sync local state when displayFamilyName changes externally
-  useEffect(() => {
+  const [prevDisplayFamilyName, setPrevDisplayFamilyName] = useState(displayFamilyName)
+  if (displayFamilyName !== prevDisplayFamilyName) {
+    setPrevDisplayFamilyName(displayFamilyName)
     setLocalName(displayFamilyName)
+  }
+
+  useEffect(() => {
     // Clear any pending debounce timer when name changes externally (e.g., from "name this color" button)
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
@@ -137,20 +142,23 @@ export function ColorScale({
           }}
         />
       </div>
-      <div style={{
-        border: `1px solid ${borderColor}`,
-        borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0
-      }}>
+      <div
+        style={{
+          border: `1px solid ${borderColor}`,
+          borderRadius: 'var(--recursica_brand_dimensions_border-radii_lg)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0,
+        }}
+      >
         {levelOrder.map((level, index) => {
           const match = levels.find((l) => l.level === level)
           const entry = match?.entry
           const isGrayFamily = family === 'gray'
           const isEdgeLevel = level === '1000' || level === '000'
-          const tokenName = entry?.name || (isEdgeLevel && !isGrayFamily ? undefined : `color/${family}/${level}`)
+          const tokenName =
+            entry?.name || (isEdgeLevel && !isGrayFamily ? undefined : `color/${family}/${level}`)
           const current = tokenName ? String(values[tokenName] ?? (entry ? entry.value : '')) : ''
           const isHovered = hoveredSwatch === tokenName
           const isActive = !!openPicker && openPicker.tokenName === tokenName
@@ -186,11 +194,13 @@ export function ColorScale({
           )
         })}
       </div>
-      <div style={{
-        marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-        display: 'flex',
-        justifyContent: 'center',
-      }}>
+      <div
+        style={{
+          marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          display: 'flex',
+          justifyContent: 'center',
+        }}
+      >
         <Button
           onClick={() => {
             if (!isDeleteDisabled) {
@@ -208,38 +218,39 @@ export function ColorScale({
           variant="outline"
           size="small"
           layer="layer-1"
-          icon={<Trash size={16} />}
+          icon={<TrashIcon size={16} />}
         />
       </div>
       {isUsedInPalettes && (
-        <div style={{
-          marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          gap: 2,
-        }}>
-          <span style={{
-            fontFamily: 'var(--recursica_brand_typography_body-font-family)',
-            fontSize: 'var(--recursica_brand_typography_body-font-size)',
-            fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-            letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
-            lineHeight: 'var(--recursica_brand_typography_body-line-height)',
-            color: `var(${genericLayerText(0, 'color')})`,
-            opacity: `var(${genericLayerText(0, 'low-emphasis')})`,
-          }}>Used in:</span>
-          {usageLocations.map((loc, i) => {
+        <div
+          style={{
+            marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: 2,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: 'var(--recursica_brand_typography_body-font-family)',
+              fontSize: 'var(--recursica_brand_typography_body-font-size)',
+              fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+              letterSpacing: 'var(--recursica_brand_typography_body-font-letter-spacing)',
+              lineHeight: 'var(--recursica_brand_typography_body-line-height)',
+              color: `var(${genericLayerText(0, 'color')})`,
+              opacity: `var(${genericLayerText(0, 'low-emphasis')})`,
+            }}
+          >
+            Used in:
+          </span>
+          {usageLocations.map((loc) => {
             const targetMode = loc.targetMode?.toLowerCase() as 'light' | 'dark' | undefined
-            const href = targetMode && targetMode !== mode
-              ? `${loc.url}?mode=${targetMode}`
-              : loc.url
+            const href =
+              targetMode && targetMode !== mode ? `${loc.url}?mode=${targetMode}` : loc.url
             return (
-              <Link
-                key={i}
-                href={href}
-                layer="layer-0"
-              >
+              <Link key={`${loc.label}|${href}`} href={href} layer="layer-0">
                 {loc.label}
               </Link>
             )
@@ -249,4 +260,3 @@ export function ColorScale({
     </div>
   )
 }
-

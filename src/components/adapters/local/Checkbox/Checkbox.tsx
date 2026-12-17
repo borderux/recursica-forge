@@ -1,6 +1,6 @@
 /**
  * Mantine Checkbox Implementation
- * 
+ *
  * Mantine-specific Checkbox component that uses CSS variables for theming.
  */
 
@@ -23,8 +23,31 @@ export default function Checkbox({
   ...props
 }: AdapterCheckboxProps) {
   // Checkbox Colors — now nested under variants.selection-states.<val>[.variants.states.disabled]
-  const base = (val: string, prop: string) => buildComponentCssVarPath('Checkbox', 'variants', 'selection-states', val, 'properties', 'colors', layer, prop)
-  const dis = (val: string, prop: string) => buildComponentCssVarPath('Checkbox', 'variants', 'selection-states', val, 'variants', 'states', 'disabled', 'properties', 'colors', layer, prop)
+  const base = (val: string, prop: string) =>
+    buildComponentCssVarPath(
+      'Checkbox',
+      'variants',
+      'selection-states',
+      val,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
+  const dis = (val: string, prop: string) =>
+    buildComponentCssVarPath(
+      'Checkbox',
+      'variants',
+      'selection-states',
+      val,
+      'variants',
+      'states',
+      'disabled',
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
   const bgCheckedVar = base('checked', 'background-color')
   const bgUncheckedVar = base('unchecked', 'background-color')
   const bgIndeterminateVar = base('indeterminate', 'background-color')
@@ -45,7 +68,17 @@ export default function Checkbox({
   const disabledIconCheckedVar = dis('checked', 'icon-color')
   const disabledIconIndeterminateVar = dis('indeterminate', 'icon-color')
 
-  const disabledOpacityVar = buildComponentCssVarPath('Checkbox', 'variants', 'selection-states', 'checked', 'variants', 'states', 'disabled', 'properties', 'opacity')
+  const disabledOpacityVar = buildComponentCssVarPath(
+    'Checkbox',
+    'variants',
+    'selection-states',
+    'checked',
+    'variants',
+    'states',
+    'disabled',
+    'properties',
+    'opacity',
+  )
 
   // Size and spacing
   const sizeVar = buildComponentCssVarPath('Checkbox', 'properties', 'size')
