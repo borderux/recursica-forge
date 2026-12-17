@@ -371,19 +371,9 @@ export function buildPaletteVars(
         }
       }
 
-      // If parsing failed, try resolving the theme reference (but this should rarely be needed)
-      if (!toneVar && toneRaw) {
-        const tone = resolveThemeRef({ collection: 'Theme', name: toneName })
-        if (typeof tone === 'string' && tone.startsWith('var(')) {
-          toneVar = tone
-        }
-      }
-
       // Emit tone only if we successfully resolved it
       if (toneVar) {
         vars[toneKey] = toneVar
-      } else if (toneRaw && typeof toneRaw === 'string') {
-        // Parsing failed — variable not emitted
       }
 
       // Always process on-tone, even if tone wasn't found (some levels might only have on-tone defined)
@@ -463,18 +453,8 @@ export function buildPaletteVars(
               } else {
                 // Try to resolve as CSS var
                 const cssVar = resolveTokenReferenceToCssVar(onToneRaw, context)
-                if (cssVar) {
-                  onToneVar = cssVar
-                } else {
-                  // Try to resolve as theme reference
-                  const onTone = resolveThemeRef({ collection: 'Theme', name: onToneName })
-                  if (typeof onTone === 'string' && onTone.startsWith('var(')) {
-                    onToneVar = onTone
-                  } else {
-                    // Default to black if unknown
-                    onToneVar = `var(${paletteCore(modeLower, 'high-contrast')})`
-                  }
-                }
+                // Default to black if unknown
+                onToneVar = cssVar || `var(${paletteCore(modeLower, 'high-contrast')})`
               }
             } else if (parsed && parsed.type === 'token') {
               // Handle token references like {tokens.colors.scale-01.000}
@@ -489,17 +469,8 @@ export function buildPaletteVars(
             } else {
               // Not a brand or token reference, try to resolve as theme reference
               const cssVar = resolveTokenReferenceToCssVar(onToneRaw, context)
-              if (cssVar) {
-                onToneVar = cssVar
-              } else {
-                const onTone = resolveThemeRef({ collection: 'Theme', name: onToneName })
-                if (typeof onTone === 'string' && onTone.startsWith('var(')) {
-                  onToneVar = onTone
-                } else {
-                  // Default to black if unknown
-                  onToneVar = `var(${paletteCore(modeLower, 'high-contrast')})`
-                }
-              }
+              // Default to black if unknown
+              onToneVar = cssVar || `var(${paletteCore(modeLower, 'high-contrast')})`
             }
           }
         } else {
