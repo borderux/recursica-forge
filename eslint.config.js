@@ -86,15 +86,6 @@ export default defineConfig([
     },
   },
 
-  // Backlog: rules the existing code breaks hundreds of times. They warn while it is cleaned up;
-  // delete each line once its warnings reach zero, so the rule is an error again.
-  {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'warn',
-    },
-  },
-
   // Destructuring a prop next to `...rest` keeps it out of `rest`, so it is used. A leading
   // underscore marks a parameter or tuple slot that has to exist for its position.
   {

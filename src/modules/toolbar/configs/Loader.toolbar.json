@@ -2,7 +2,8 @@
   "variants": {
     "size": {
       "icon": "arrows-out",
-      "label": "Size"
+      "label": "Size",
+      "fixedOptions": true
     }
   },
   "properties": {

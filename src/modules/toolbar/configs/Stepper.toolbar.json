@@ -3,7 +3,8 @@
     "size": {
       "icon": "resize",
       "label": "Size",
-      "options": ["large", "small"]
+      "options": ["large", "small"],
+      "fixedOptions": true
     },
     "orientation": {
       "icon": "arrows-out-cardinal",

@@ -6,7 +6,8 @@
     },
     "size": {
       "icon": "resize",
-      "label": "Size"
+      "label": "Size",
+      "fixedOptions": true
     },
     "content": {
       "icon": "text-columns",

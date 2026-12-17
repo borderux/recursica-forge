@@ -9,6 +9,7 @@ import type { ComponentLayer } from '../../components/registry/types'
  */
 
 import { Loader } from '../../components/adapters/Loader'
+import type { LoaderProps } from '../../components/adapters/common/Loader'
 import { h2Style } from './typographyStyles'
 
 interface LoaderPreviewProps {
@@ -17,10 +18,13 @@ interface LoaderPreviewProps {
   componentElevation?: string
 }
 
+function toLoaderSize(size: string): NonNullable<LoaderProps['size']> {
+  if (size === 'small' || size === 'default' || size === 'large') return size
+  throw new Error(`Unknown Loader size "${size}": expected small, default or large`)
+}
+
 export default function LoaderPreview({ selectedVariants }: LoaderPreviewProps) {
-  // Read the currently-selected size variant so custom variants mount and
-  // reflect prop edits (falls back to the built-in default).
-  const sizeVariant = selectedVariants.size || 'default'
+  const sizeVariant = toLoaderSize(selectedVariants.size || 'default')
 
   return (
     <div
@@ -41,7 +45,7 @@ export default function LoaderPreview({ selectedVariants }: LoaderPreviewProps) 
         }}
       >
         <h2 style={h2Style}>{sizeVariant}</h2>
-        <Loader size={sizeVariant as any} />
+        <Loader size={sizeVariant} />
       </div>
     </div>
   )

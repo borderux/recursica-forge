@@ -1,5 +1,11 @@
 import type { ComponentLayer } from '../../components/registry/types'
 import { Button } from '../../components/adapters/Button'
+import type { ButtonProps } from '../../components/adapters/common/Button'
+
+function toButtonSize(size: string): NonNullable<ButtonProps['size']> {
+  if (size === 'default' || size === 'small') return size
+  throw new Error(`Unknown Button size "${size}": expected default or small`)
+}
 import { getComponentCssVar, buildComponentCssVarPath } from '../../components/utils/cssVarNames'
 import { iconNameToReactComponent } from './iconUtils'
 import './ButtonPreview.css'
@@ -17,15 +23,14 @@ export default function ButtonPreview({
 }: ButtonPreviewProps) {
   // Use 'style' instead of 'color' to match the new toolbar structure
   const styleVariant = selectedVariants.style || 'solid'
-  const sizeVariant = selectedVariants.size || 'default'
+  const sizeVariant = toButtonSize(selectedVariants.size || 'default')
 
   // Use the selected layer
   const actualLayer = selectedLayer
 
   // Get icon size and gap CSS variables for proper sizing
-  const sizePrefix = sizeVariant === 'small' ? 'small' : 'default'
-  const iconSizeVar = getComponentCssVar('Button', 'size', `${sizePrefix}-icon`, undefined)
-  const iconGapVar = getComponentCssVar('Button', 'size', `${sizePrefix}-icon-text-gap`, undefined)
+  const iconSizeVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon`, undefined)
+  const iconGapVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon-text-gap`, undefined)
 
   // Content variant horizontal padding CSS vars (cross-variant: content × size)
   const labelPaddingVar = buildComponentCssVarPath(
@@ -35,7 +40,7 @@ export default function ButtonPreview({
     'label',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'horizontal-padding',
   )
@@ -46,7 +51,7 @@ export default function ButtonPreview({
     'icon-only',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'horizontal-padding',
   )
@@ -57,7 +62,7 @@ export default function ButtonPreview({
     'icon-label',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'horizontal-padding',
   )
@@ -70,7 +75,7 @@ export default function ButtonPreview({
     'label',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'border-radius',
   )
@@ -81,7 +86,7 @@ export default function ButtonPreview({
     'icon-only',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'border-radius',
   )
@@ -92,7 +97,7 @@ export default function ButtonPreview({
     'icon-label',
     'variants',
     'sizes',
-    sizePrefix,
+    sizeVariant,
     'properties',
     'border-radius',
   )
@@ -146,7 +151,7 @@ export default function ButtonPreview({
             {/* Icon-only button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -156,7 +161,7 @@ export default function ButtonPreview({
             {/* Disabled icon-only button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -169,7 +174,7 @@ export default function ButtonPreview({
             {/* Label-only button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               style={labelPaddingStyle}
@@ -180,7 +185,7 @@ export default function ButtonPreview({
             {/* Label-only button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               style={labelPaddingStyle}
@@ -191,7 +196,7 @@ export default function ButtonPreview({
             {/* Disabled label-only button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               disabled
@@ -205,7 +210,7 @@ export default function ButtonPreview({
             {/* Icon + label button (leading icon) */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -217,7 +222,7 @@ export default function ButtonPreview({
             {/* Icon + label button (leading icon) */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -229,7 +234,7 @@ export default function ButtonPreview({
             {/* Icon + label button (trailing icon) */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               mantine={{
@@ -249,7 +254,7 @@ export default function ButtonPreview({
             {/* Disabled icon + label button */}
             <Button
               variant={styleVariant}
-              size={sizeVariant as any}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               disabled
