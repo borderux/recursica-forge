@@ -1,25 +1,30 @@
 /**
  * ComponentsSidebar Component
- * 
+ *
  * Left sidebar navigation for the Components page. Includes navigation items
  * for each component and a switch to toggle unmapped components.
  */
 
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
-import { useMemo, useEffect, useState, useCallback } from 'react'
+import { useMemo, useCallback } from 'react'
 import uikitJson from '../../../recursica_ui-kit.json'
 import { componentNameToSlug, slugToComponentName } from './componentUrlUtils'
-import { getBrandStateCssVar } from '../../components/utils/brandCssVars'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { SidebarFooter } from '../app/SidebarFooter'
-import { genericLayerProperty, genericLayerText, paletteCore } from '../../core/css/cssVarBuilder'
+import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 import { Tree } from '../../components/adapters/Tree'
+import { objectAt } from '../../core/types/json'
 
 type ComponentItem = {
   name: string
   url: string
   isMapped: boolean
+}
+
+/** A node in the shape the Tree adapter renders. */
+interface SidebarTreeItem {
+  value: string
+  label: string
+  children?: SidebarTreeItem[]
 }
 
 type TreeNode = {
@@ -59,46 +64,47 @@ const FORM_INPUT_PARENTS = new Set<string>([
 
 export function ComponentsSidebar({
   debugMode,
-  onDebugModeChange,
 }: {
   debugMode: boolean
   onDebugModeChange: (show: boolean) => void
 }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
 
   // Get list of mapped components from recursica_ui-kit.json
   const mappedComponents = useMemo(() => {
-    const components = (uikitJson as any)?.['ui-kit']?.components || {}
-    return new Set(Object.keys(components).map(name => {
-      // Special alias: map checkbox-item to "Checkbox group item" so it nests active under Checkbox group
-      if (name === 'checkbox-item') {
-        return 'Checkbox group item'
-      }
-      // Special alias: map radio-button-item to "Radio button group item" so it nests active under Radio button group
-      if (name === 'radio-button-item') {
-        return 'Radio button group item'
-      }
-      // Special alias: map switch-item to "Switch group item" so it nests active under Switch group
-      if (name === 'switch-item') {
-        return 'Switch group item'
-      }
-      // Special alias: map hover-card-popover to display name with slash
-      if (name === 'hover-card-popover') {
-        return 'Hover card / Popover'
-      }
+    const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
+    return new Set(
+      Object.keys(components).map((name) => {
+        // Special alias: map checkbox-item to "Checkbox group item" so it nests active under Checkbox group
+        if (name === 'checkbox-item') {
+          return 'Checkbox group item'
+        }
+        // Special alias: map radio-button-item to "Radio button group item" so it nests active under Radio button group
+        if (name === 'radio-button-item') {
+          return 'Radio button group item'
+        }
+        // Special alias: map switch-item to "Switch group item" so it nests active under Switch group
+        if (name === 'switch-item') {
+          return 'Switch group item'
+        }
+        // Special alias: map hover-card-popover to display name with slash
+        if (name === 'hover-card-popover') {
+          return 'Hover card / Popover'
+        }
 
-      // Convert "button" -> "Button", "text-field" -> "Text field", "menu-item" -> "Menu item", etc.
-      const words = name.split('-')
-      return words
-        .map((word, index) =>
-          index === 0
-            ? word.charAt(0).toUpperCase() + word.slice(1) // First word: capitalize first letter
-            : word.toLowerCase() // Subsequent words: lowercase
-        )
-        .join(' ')
-    }))
+        // Convert "button" -> "Button", "text-field" -> "Text field", "menu-item" -> "Menu item", etc.
+        const words = name.split('-')
+        return words
+          .map(
+            (word, index) =>
+              index === 0
+                ? word.charAt(0).toUpperCase() + word.slice(1) // First word: capitalize first letter
+                : word.toLowerCase(), // Subsequent words: lowercase
+          )
+          .join(' ')
+      }),
+    )
   }, [])
 
   // Base component list (all components, unfiltered)
@@ -162,9 +168,9 @@ export function ComponentsSidebar({
       { name: 'Tree', url: `${base}/tree` },
     ]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map(comp => ({
+      .map((comp) => ({
         ...comp,
-        isMapped: mappedComponents.has(comp.name)
+        isMapped: mappedComponents.has(comp.name),
       }))
   }, [mappedComponents])
 
@@ -178,8 +184,14 @@ export function ComponentsSidebar({
     const parentMap = new Map<string, TreeNode>()
 
     // First pass: separate parents and child items
-    allComponents.forEach(comp => {
-      const isItem = comp.name.endsWith(' item') || comp.name.endsWith(' bullet') || comp.name.endsWith(' cell') || comp.name.endsWith(' header') || comp.name.endsWith(' footer') || comp.name.endsWith(' content')
+    allComponents.forEach((comp) => {
+      const isItem =
+        comp.name.endsWith(' item') ||
+        comp.name.endsWith(' bullet') ||
+        comp.name.endsWith(' cell') ||
+        comp.name.endsWith(' header') ||
+        comp.name.endsWith(' footer') ||
+        comp.name.endsWith(' content')
       // Derive parent name by stripping the suffix
       let parentName = comp.name
       if (comp.name.endsWith(' item')) {
@@ -228,7 +240,7 @@ export function ComponentsSidebar({
       } else {
         // Parent doesn't exist in filtered list, but item should be shown
         // Find parent in baseComponents to get its URL and create parent node
-        const parentBase = baseComponents.find(c => c.name === parentName)
+        const parentBase = baseComponents.find((c) => c.name === parentName)
         if (parentBase) {
           // Create parent node (will be shown even if unmapped, since it has a child)
           const newNode: TreeNode = {
@@ -245,10 +257,10 @@ export function ComponentsSidebar({
 
     // Nest the form-input families under a synthetic "Form inputs" group node
     // (visual only). Each family keeps its own item children (a third level).
-    const inputNodes = tree.filter(n => FORM_INPUT_PARENTS.has(n.name))
+    const inputNodes = tree.filter((n) => FORM_INPUT_PARENTS.has(n.name))
     let roots = tree
     if (inputNodes.length > 0) {
-      const rest = tree.filter(n => !FORM_INPUT_PARENTS.has(n.name))
+      const rest = tree.filter((n) => !FORM_INPUT_PARENTS.has(n.name))
       inputNodes.sort((a, b) => a.name.localeCompare(b.name))
       rest.push({
         name: FORM_INPUTS_GROUP,
@@ -278,18 +290,10 @@ export function ComponentsSidebar({
 
   const currentComponent = getCurrentComponent()
 
-  const parentNodeName = useMemo(() => {
-    if (!currentComponent) return ''
-    const parentNode = componentTree.find(node =>
-      node.children?.some(child => child.name === currentComponent)
-    )
-    return parentNode ? parentNode.name : ''
-  }, [currentComponent, componentTree])
-
   const treeData = useMemo(() => {
     // Recursively map to Tree data. Child labels are shortened when they start
     // with their DIRECT parent's name (e.g. "Checkbox group item" → "Item").
-    const toTreeData = (node: TreeNode, parentName?: string): any => {
+    const toTreeData = (node: TreeNode, parentName?: string): SidebarTreeItem => {
       const label = (() => {
         if (parentName) {
           const p = parentName.toLowerCase()
@@ -304,10 +308,10 @@ export function ComponentsSidebar({
       return {
         value: node.name,
         label,
-        children: node.children?.map(child => toTreeData(child, node.name)),
+        children: node.children?.map((child) => toTreeData(child, node.name)),
       }
     }
-    return componentTree.map(node => toTreeData(node))
+    return componentTree.map((node) => toTreeData(node))
   }, [componentTree])
 
   const handleNavClick = useCallback(
@@ -322,7 +326,7 @@ export function ComponentsSidebar({
       if (location.pathname === target) return
       navigate(target)
     },
-    [location.pathname, navigate]
+    [location.pathname, navigate],
   )
 
   // Stable identity matters here, not just for render cost: the adapter's Tree effect lists
@@ -335,7 +339,7 @@ export function ComponentsSidebar({
         handleNavClick(selectedKeys[0])
       }
     },
-    [handleNavClick]
+    [handleNavClick],
   )
 
   return (
@@ -359,15 +363,17 @@ export function ComponentsSidebar({
         flexShrink: 0,
       }}
     >
-      <nav style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        minHeight: 0,
-        overflow: 'auto',
-        marginTop: '60px',
-        marginBottom: '60px',
-      }}>
+      <nav
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          marginTop: '60px',
+          marginBottom: '60px',
+        }}
+      >
         <Tree
           data={treeData}
           selected={currentComponent ? [currentComponent] : []}

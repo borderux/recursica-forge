@@ -9,7 +9,7 @@
  * default, and the choice is committed with a single Save button (no dismiss).
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../../components/adapters/Modal'
 import { RadioButtonItem } from '../../../components/adapters/RadioButtonItem'
 import { useThemeMode } from '../../theme/ThemeModeContext'
@@ -89,7 +89,13 @@ function OptionCard({
       >
         <span
           aria-hidden
-          style={{ width: '18px', height: '18px', borderRadius: '999px', background: 'currentColor', flexShrink: 0 }}
+          style={{
+            width: '18px',
+            height: '18px',
+            borderRadius: '999px',
+            background: 'currentColor',
+            flexShrink: 0,
+          }}
         />
         <span style={{ fontSize: '20px', fontWeight: 600, lineHeight: 1 }}>Ag</span>
       </span>
@@ -114,9 +120,11 @@ export function OnToneModal({ isOpen, onClose, conflict }: OnToneModalProps) {
 
   // The compliant ("update") option is selected by default; reset whenever a new conflict opens.
   const [choice, setChoice] = useState<Choice>('update')
-  useEffect(() => {
+  const [prevConflict, setPrevConflict] = useState(conflict)
+  if (conflict !== prevConflict) {
+    setPrevConflict(conflict)
     if (conflict) setChoice('update')
-  }, [conflict])
+  }
 
   if (!conflict) return null
 
@@ -155,11 +163,12 @@ export function OnToneModal({ isOpen, onClose, conflict }: OnToneModalProps) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <p style={bodyStyle}>
-          You changed the <strong>{changedPropLabel}</strong>. The following items are on top of this new color:
+          You changed the <strong>{changedPropLabel}</strong>. The following items are on top of
+          this new color:
         </p>
 
         <ul style={{ ...bodyStyle, margin: 0, paddingLeft: '22px' }}>
-          {conflict.siblings.map(s => (
+          {conflict.siblings.map((s) => (
             <li key={s.propertyKey}>{formatPropLabel(s.propertyKey)}</li>
           ))}
         </ul>
@@ -167,7 +176,6 @@ export function OnToneModal({ isOpen, onClose, conflict }: OnToneModalProps) {
         <p style={bodyStyle}>What color should these items be?</p>
 
         <div role="radiogroup" style={{ display: 'flex', gap: '12px', alignItems: 'stretch' }}>
-
           <OptionCard
             selected={choice === 'update'}
             onSelect={() => setChoice('update')}

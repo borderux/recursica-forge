@@ -15,19 +15,22 @@ import { Table as MantineTable } from '@recursica/adapter-mantine-v8'
 import type { TableProps } from '../../common/Table'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableProps>(function Table({ children, variant, data, mantine }, ref) {
-    return (
-        <MantineTable variant={variant} data={data} {...mantine} ref={ref}>
-            {children}
-        </MantineTable>
-    )
+export default React.forwardRef<HTMLTableElement, TableProps>(function Table(
+  { children, variant, data, mantine },
+  ref,
+) {
+  return (
+    <MantineTable variant={variant} data={data} {...mantine} ref={ref}>
+      {children}
+    </MantineTable>
+  )
 })
 
 // Compile-time only — fails the build the moment TableProps declares a prop with no real,
 // type-compatible home on the real Table.
 type _Wiring = AssertWired<
-    TableProps,
-    typeof MantineTable,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style'
+  TableProps,
+  typeof MantineTable,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

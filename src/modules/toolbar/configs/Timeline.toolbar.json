@@ -31,10 +31,7 @@
         "properties.connector-size": {
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         }
       }
@@ -64,10 +61,7 @@
         "properties.max-text-width": {
           "label": "Max text width",
           "propertyType": "slider",
-          "range": [
-            100,
-            600
-          ],
+          "range": [100, 600],
           "step": 10
         },
         "properties.title-description-gap": {

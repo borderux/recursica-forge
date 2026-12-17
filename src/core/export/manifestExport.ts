@@ -14,7 +14,13 @@
  * whether it ran.
  */
 
-import type { JsonLike } from '../resolvers/tokens'
+import {
+  cloneJson,
+  getJsonPath,
+  isJsonObject,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
 import packageJson from '../../../package.json'
 import { breakpointsExtractor } from './manifestExtractors/breakpoints'
 import { componentVariantReferencesExtractor } from './manifestExtractors/componentVariantReferences'
@@ -25,36 +31,32 @@ const MANIFEST_EXTRACTORS: ManifestExtractor[] = [
   breakpointsExtractor,
 ]
 
-function getAtPath(root: unknown, path: ManifestPath): unknown {
-  let current: unknown = root
-  for (const segment of path) {
-    if (current === null || typeof current !== 'object') return undefined
-    current = (current as Record<string, unknown>)[segment]
-  }
-  return current
-}
-
-function setAtPath(target: Record<string, unknown>, path: ManifestPath, value: unknown): void {
+function setAtPath(target: JsonObject, path: ManifestPath, value: JsonValue): void {
   let current = target
   for (let i = 0; i < path.length - 1; i++) {
     const segment = path[i]
-    if (typeof current[segment] !== 'object' || current[segment] === null) {
-      current[segment] = {}
+    const next = current[segment]
+    if (isJsonObject(next)) {
+      current = next
+    } else {
+      const created: JsonObject = {}
+      current[segment] = created
+      current = created
     }
-    current = current[segment] as Record<string, unknown>
   }
   // Deep clone so the manifest never shares object references with the source export it was built from.
-  current[path[path.length - 1]] = JSON.parse(JSON.stringify(value))
+  current[path[path.length - 1]] = cloneJson(value)
 }
 
 /** Runs every registered extractor against `sources` and merges their picks into one pruned tree. */
-function buildManifestTree(sources: ManifestSources): Record<string, unknown> {
-  const tree: Record<string, unknown> = {}
+function buildManifestTree(sources: ManifestSources): JsonObject {
+  const tree: JsonObject = {}
 
   for (const extractor of MANIFEST_EXTRACTORS) {
     for (const path of extractor.extract(sources)) {
-      const value = getAtPath(sources, path)
-      if (value !== undefined) setAtPath(tree, path, extractor.transform ? extractor.transform(value, path) : value)
+      const value = getJsonPath(sources, path)
+      if (value !== undefined)
+        setAtPath(tree, path, extractor.transform ? extractor.transform(value, path) : value)
     }
   }
 
@@ -66,41 +68,54 @@ function buildManifestTree(sources: ManifestSources): Record<string, unknown> {
  * the source tree it was built from — catches a future extractor bug before it ships a manifest
  * that's drifted from the files it's supposed to be a pruned view of.
  */
-function validateManifestJson(manifestJson: JsonLike, sources: ManifestSources): void {
+function validateManifestJson(manifestJson: JsonObject, sources: ManifestSources): void {
   const errors: string[] = []
 
   for (const extractor of MANIFEST_EXTRACTORS) {
     for (const path of extractor.extract(sources)) {
-      const source = getAtPath(sources, path)
-      const expected = extractor.transform && source !== undefined ? extractor.transform(source, path) : source
-      const actual = getAtPath(manifestJson, path)
+      const source = getJsonPath(sources, path)
+      const expected =
+        extractor.transform && source !== undefined ? extractor.transform(source, path) : source
+      const actual = getJsonPath(manifestJson, path)
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        errors.push(`${path.join('.')}: manifest value does not match its (transformed) source value`)
+        errors.push(
+          `${path.join('.')}: manifest value does not match its (transformed) source value`,
+        )
       }
     }
   }
 
   if (errors.length > 0) {
     throw new Error(
-      `recursica_manifest.json validation failed (${errors.length} error(s)):\n${errors.map(e => `  - ${e}`).join('\n')}`
+      `recursica_manifest.json validation failed (${errors.length} error(s)):\n${errors.map((e) => `  - ${e}`).join('\n')}`,
     )
   }
+}
+
+/** The tree under a document's root key (`tokens`, `brand`, `ui-kit`), or the document itself. */
+function unwrapRoot(json: JsonObject, rootKey: string): JsonObject {
+  const root = json[rootKey]
+  return isJsonObject(root) ? root : json
 }
 
 /**
  * Builds recursica_manifest.json from the already-exported tokens/brand/ui-kit JSON, so the
  * manifest can never drift from the files it ships alongside.
  */
-export function exportManifestJson(tokensJson: JsonLike, brandJson: JsonLike, uikitJson: JsonLike): object {
+export function exportManifestJson(
+  tokensJson: JsonObject,
+  brandJson: JsonObject,
+  uikitJson: JsonObject,
+): JsonObject {
   const sources: ManifestSources = {
-    tokens: (tokensJson as Record<string, unknown>)?.tokens ?? tokensJson,
-    brand: (brandJson as Record<string, unknown>)?.brand ?? brandJson,
-    'ui-kit': (uikitJson as Record<string, unknown>)?.['ui-kit'] ?? uikitJson,
+    tokens: unwrapRoot(tokensJson, 'tokens'),
+    brand: unwrapRoot(brandJson, 'brand'),
+    'ui-kit': unwrapRoot(uikitJson, 'ui-kit'),
   }
 
   const tree = buildManifestTree(sources)
 
-  const manifest: Record<string, unknown> = {
+  const manifest: JsonObject = {
     ...tree,
     $extensions: {
       'recursica.metadata': {
@@ -110,7 +125,7 @@ export function exportManifestJson(tokensJson: JsonLike, brandJson: JsonLike, ui
     },
   }
 
-  validateManifestJson(manifest as JsonLike, sources)
+  validateManifestJson(manifest, sources)
 
   return manifest
 }

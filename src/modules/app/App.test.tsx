@@ -6,7 +6,7 @@ it('renders app title', () => {
   render(
     <MantineProvider>
       <App />
-    </MantineProvider>
+    </MantineProvider>,
   )
   // App component uses Mantine Title component which requires MantineProvider
   expect(screen.getByText(/recursica-forge/i)).toBeInTheDocument()

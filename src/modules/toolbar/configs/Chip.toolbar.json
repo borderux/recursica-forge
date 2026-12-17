@@ -44,10 +44,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -96,19 +93,13 @@
         "properties.min-width": {
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
-          "range": [
-            0,
-            500
-          ],
+          "range": [0, 500],
           "step": 1
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
-          "range": [
-            0,
-            1000
-          ],
+          "range": [0, 1000],
           "step": 1
         }
       }

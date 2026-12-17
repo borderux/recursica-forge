@@ -33,7 +33,9 @@ describe('exportCssStylesheet output', () => {
   it('specific CSS converts hyphens to underscores in key segments', () => {
     const { specific } = exportCssStylesheet({ specific: true, scoped: false })
     expect(specific).toBeDefined()
-    const varLine = specific!.split('\n').find((l) => l.includes('scale-02') && l.includes(testValue))
+    const varLine = specific!
+      .split('\n')
+      .find((l) => l.includes('scale-02') && l.includes(testValue))
     expect(varLine).toBeDefined()
     expect(varLine).toMatch(/^\s*--recursica_tokens_colors_scale-02_500:\s*#ffffff;\s*$/)
   })

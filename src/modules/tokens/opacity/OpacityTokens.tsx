@@ -1,14 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
-import { readOverrides, setOverride, writeOverrides } from '../../theme/tokenOverrides'
+import {
+  readOverrides,
+  setOverride,
+  writeOverrides,
+  type TokenOverrides,
+} from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import OpacityPickerOverlay from '../../pickers/OpacityPickerOverlay'
 import { Slider } from '../../../components/adapters/Slider'
-import { Button } from '../../../components/adapters/Button'
 import { ResetButton } from '../../../components/shared/ResetButton'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
+import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../../core/types/json'
+
+/** The opacity group, under its plural name or the legacy singular one. */
+function opacitySource(doc: JsonValue): JsonObject {
+  return objectAt(doc, 'tokens', 'opacities') ?? objectAt(doc, 'tokens', 'opacity') ?? {}
+}
 
 function toTitleCase(label: string): string {
   return (label || '')
@@ -18,68 +26,64 @@ function toTitleCase(label: string): string {
 }
 
 export default function OpacityTokens() {
-  const { tokens: tokensJson, resetAll, updateToken } = useVars()
-  const { mode } = useThemeMode()
+  const { tokens: tokensJson, updateToken } = useVars()
   // Store original values from JSON import
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    try {
-      const src: any = (tokensImport as any)?.tokens?.opacities || (tokensImport as any)?.tokens?.opacity || {}
-      Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-')).forEach((k) => {
-        const v = src[k]?.$value
+    const src = opacitySource(tokensImport)
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) map[`opacities/${k}`] = num
       })
-    } catch { }
     return map
   }, []) // Only compute once on mount
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      // Support both plural (opacities) and singular (opacity) for backwards compatibility
-      const src: any = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-      Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-')).forEach((k) => {
-        const v = src[k]?.$value
+    // Support both plural (opacities) and singular (opacity) for backwards compatibility
+    const src = opacitySource(tokensJson)
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) list.push({ name: `opacities/${k}`, value: num })
       })
-    } catch { }
     return list
   }, [tokensJson])
 
   // Local state to track slider values during drag (for smooth UI feedback)
   const [sliderValues, setSliderValues] = useState<Record<string, number>>({})
 
-  // Reflect latest overrides; listen to tokenOverridesChanged events
-  const [version, setVersion] = useState(0)
+  // Clear local slider values when the overrides are reset
   useEffect(() => {
-    const handler = (ev: CustomEvent) => {
-      // Clear local slider values on reset
-      if (ev.detail?.reset) {
+    const handler = (ev: Event) => {
+      if (ev instanceof CustomEvent && isJsonObject(ev.detail) && ev.detail.reset) {
         setSliderValues({})
       }
-      setVersion((v) => v + 1)
     }
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    return () => window.removeEventListener('tokenOverridesChanged', handler as any)
+    window.addEventListener('tokenOverridesChanged', handler)
+    return () => window.removeEventListener('tokenOverridesChanged', handler)
   }, [])
-  const overrides = useMemo(() => readOverrides(), [version])
+  const overrides = readOverrides()
 
-  // Force re-render when tokensJson changes (from store updates)
-  useEffect(() => {
-    // This ensures the component re-reads values when tokens are updated via updateToken
-    // Also clear slider values when store resets
+  // Re-read values when tokens are updated via updateToken (from store updates)
+  // Also clear slider values when store resets
+  const [prevTokensJson, setPrevTokensJson] = useState(tokensJson)
+  if (tokensJson !== prevTokensJson) {
+    setPrevTokensJson(tokensJson)
     setSliderValues({})
-    setVersion((v) => v + 1)
-  }, [tokensJson])
+  }
 
   const items = useMemo(() => {
     // Return items in their original order without sorting
     return flattened
   }, [flattened])
 
-  const toPctNumber = (v: any) => {
+  const toPctNumber = (v: number | string) => {
     const n = typeof v === 'number' ? v : parseFloat(v)
     if (!Number.isFinite(n)) return 0
     return n <= 1 ? Math.round(n * 100) : Math.round(n)
@@ -102,7 +106,7 @@ export default function OpacityTokens() {
 
     // Remove all opacity overrides that aren't in the original JSON
     const all = readOverrides()
-    const updated: Record<string, any> = {}
+    const updated: TokenOverrides = {}
 
     // Keep all non-opacity overrides
     Object.keys(all).forEach((k) => {
@@ -118,77 +122,79 @@ export default function OpacityTokens() {
 
     writeOverrides(updated)
 
-    try {
-      window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }))
-    } catch { }
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+    )
   }
-  const interactiveColor = `--recursica_brand_palettes_core_interactive`
 
   return (
     <>
       <OpacityPickerOverlay />
       <div style={{ display: 'grid', gap: 0 }}>
         {/* Header */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-        }}>
-          <h2 style={{
-            margin: 0,
-            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-            color: `var(${genericLayerText(0, 'color')})`,
-            opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-          }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          }}
+        >
+          <h2
+            style={{
+              margin: 0,
+              fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+              fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+              fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+              letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+              lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+              color: `var(${genericLayerText(0, 'color')})`,
+              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+            }}
+          >
             Opacity
           </h2>
-          <ResetButton
-            onReset={() => handleReset()}
-            layer="layer-1"
-          />
+          <ResetButton onReset={() => handleReset()} layer="layer-1" />
         </div>
 
         {/* Rows */}
         <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-          {items.map((it, index) => {
+          {items.map((it) => {
             const rawName = it.name.replace('opacities/', '')
             const label = toTitleCase(rawName)
             // Read current value from store (tokensJson) first, then fall back to overrides, then original value
             const storeValue = (() => {
-              try {
-                const src: any = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-                const v = src[rawName]?.$value
-                const num = typeof v === 'number' ? v : Number(v)
-                if (Number.isFinite(num)) return num
-              } catch { }
+              const v = objectAt(opacitySource(tokensJson), rawName)?.$value
+              const num = typeof v === 'number' ? v : Number(v)
+              if (Number.isFinite(num)) return num
               return null
             })()
-            const currentRaw = storeValue ?? (overrides as any)[it.name] ?? it.value
+            const currentRaw = storeValue ?? overrides[it.name] ?? it.value
             // Use local slider value if dragging, otherwise use store/override value
             const current = sliderValues[it.name] ?? toPctNumber(currentRaw)
             const isDisabled = rawName === 'invisible' || rawName === 'solid'
-            const isLast = index === items.length - 1
 
             return (
-              <div key={it.name} style={{
-                display: 'grid',
-                gridTemplateColumns: 'auto 1fr auto auto',
-                gap: 'var(--recursica_brand_dimensions_general_md)',
-                alignItems: 'center',
-                paddingTop: 0,
-                paddingBottom: 0,
-              }}>
-                <label htmlFor={it.name} style={{
-                  fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                  color: `var(${genericLayerText(0, 'color')})`,
-                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                  minWidth: 80,
-                }}>
+              <div
+                key={it.name}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'auto 1fr auto auto',
+                  gap: 'var(--recursica_brand_dimensions_general_md)',
+                  alignItems: 'center',
+                  paddingTop: 0,
+                  paddingBottom: 0,
+                }}
+              >
+                <label
+                  htmlFor={it.name}
+                  style={{
+                    fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                    color: `var(${genericLayerText(0, 'color')})`,
+                    opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                    minWidth: 80,
+                  }}
+                >
                   {label}
                 </label>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -223,7 +229,8 @@ export default function OpacityTokens() {
                     showInput={true}
                     showValueLabel={false}
                     valueLabel={(val: number) => `${Math.round(val)}%`}
-                    showMinMaxLabels={false} />
+                    showMinMaxLabels={false}
+                  />
                 </div>
               </div>
             )

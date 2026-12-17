@@ -1,6 +1,6 @@
 /**
  * Breadcrumb Component Adapter
- * 
+ *
  * Unified Breadcrumb component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -42,13 +42,25 @@ export function Breadcrumb({
     // Fallback to basic HTML with Link component
     return (
       <nav aria-label="Breadcrumb" className={className} style={style}>
-        <ol style={{ display: 'flex', alignItems: 'center', gap: '8px', listStyle: 'none', padding: 0, margin: 0 }}>
+        <ol
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            listStyle: 'none',
+            padding: 0,
+            margin: 0,
+          }}
+        >
           {limitedItems.map((item, index) => {
             const isLast = index === limitedItems.length - 1
             const isInteractive = !isLast && item.href
 
             return (
-              <li key={index} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <li
+                key={`${item.href ?? ''}|${item.label}`}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 {index > 0 && <span>/</span>}
                 <Link
                   href={isInteractive ? item.href : undefined}
@@ -82,4 +94,3 @@ export function Breadcrumb({
     </Suspense>
   )
 }
-

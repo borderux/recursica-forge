@@ -22,7 +22,9 @@ You are a specialized agent responsible for auditing the structural and syntax i
 ## Verification Tooling
 
 To complete your QA verification tasks, always run the workspace integrity verification linter:
+
 ```bash
 npx tsx .agents/scripts/verify-workspace.ts
 ```
+
 Ensure the script returns success (exit code 0) before declaring a task complete.

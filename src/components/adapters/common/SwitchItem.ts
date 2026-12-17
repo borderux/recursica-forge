@@ -11,7 +11,7 @@ import type { SelectionItemState, SelectionItemStateKeys } from './selectionGrou
 
 /** Everything but the selection props, which depend on whether the item is in a group. */
 export type SwitchItemBaseProps = Omit<SwitchProps, 'checked' | 'onChange'> & {
-    label?: React.ReactNode
+  label?: React.ReactNode
 } & LibrarySpecificProps
 
 /** Inside a SwitchGroup pass `value`; standalone pass `checked` and `onChange`. */

@@ -17,19 +17,13 @@
         "properties.track-height": {
           "icon": "arrows-up-down",
           "label": "Track height",
-          "range": [
-            2,
-            20
-          ],
+          "range": [2, 20],
           "step": 1
         },
         "properties.track-border-radius": {
           "icon": "corners-out",
           "label": "Track corner radius",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         }
       }
@@ -45,19 +39,13 @@
         "properties.thumb-size": {
           "icon": "circle",
           "label": "Thumb size",
-          "range": [
-            10,
-            40
-          ],
+          "range": [10, 40],
           "step": 1
         },
         "properties.thumb-border-radius": {
           "icon": "corners-out",
           "label": "Thumb corner radius",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.thumb-elevation": {
@@ -73,10 +61,7 @@
         "properties.input-gap": {
           "icon": "split-horizontal",
           "label": "Input gap",
-          "range": [
-            0,
-            100
-          ],
+          "range": [0, 100],
           "step": 1
         }
       }
@@ -96,10 +81,7 @@
         "properties.icon-size": {
           "icon": "corners-out",
           "label": "Icon size",
-          "range": [
-            12,
-            48
-          ],
+          "range": [12, 48],
           "step": 1
         }
       }
@@ -123,10 +105,7 @@
         "properties.input-border-size": {
           "icon": "corners-out",
           "label": "Border size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.input-border-radius": {
@@ -136,46 +115,31 @@
         "properties.input-width": {
           "icon": "arrows-left-right",
           "label": "Width",
-          "range": [
-            40,
-            200
-          ],
+          "range": [40, 200],
           "step": 1
         },
         "properties.input-height": {
           "icon": "arrows-up-down",
           "label": "Height",
-          "range": [
-            10,
-            100
-          ],
+          "range": [10, 100],
           "step": 1
         },
         "properties.input-padding-vertical": {
           "icon": "arrows-out-line-vertical",
           "label": "Vertical padding",
-          "range": [
-            0,
-            40
-          ],
+          "range": [0, 40],
           "step": 1
         },
         "properties.input-padding-left": {
           "icon": "arrow-left",
           "label": "Left padding",
-          "range": [
-            0,
-            40
-          ],
+          "range": [0, 40],
           "step": 1
         },
         "properties.input-padding-right": {
           "icon": "arrow-right",
           "label": "Right padding",
-          "range": [
-            0,
-            40
-          ],
+          "range": [0, 40],
           "step": 1
         }
       }

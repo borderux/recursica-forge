@@ -138,20 +138,14 @@
           "icon": "arrows-left-right",
           "label": "Horizontal padding",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         },
         "properties.content-vertical-padding": {
           "icon": "arrows-up-down",
           "label": "Vertical padding",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         }
       }
@@ -178,20 +172,14 @@
           "icon": "arrows-left-right",
           "label": "Horizontal",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         },
         "properties.header-footer-vertical-padding": {
           "icon": "arrows-up-down",
           "label": "Vertical",
           "propertyType": "slider",
-          "range": [
-            0,
-            80
-          ],
+          "range": [0, 80],
           "step": 4
         }
       }
@@ -208,20 +196,14 @@
           "icon": "rows",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
           "icon": "corners-out",
           "label": "Corner radius",
           "propertyType": "slider",
-          "range": [
-            0,
-            48
-          ],
+          "range": [0, 48],
           "step": 4
         }
       }
@@ -238,10 +220,7 @@
           "icon": "rows",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         }
       }
@@ -253,40 +232,28 @@
         "properties.min-width": {
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 8,
           "propertyType": "slider"
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
-          "range": [
-            200,
-            2000
-          ],
+          "range": [200, 2000],
           "step": 8,
           "propertyType": "slider"
         },
         "properties.min-height": {
           "icon": "arrows-in-line-vertical",
           "label": "Min height",
-          "range": [
-            60,
-            500
-          ],
+          "range": [60, 500],
           "step": 8,
           "propertyType": "slider"
         },
         "properties.max-height": {
           "icon": "arrows-out-line-vertical",
           "label": "Max height",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 8,
           "propertyType": "slider"
         }

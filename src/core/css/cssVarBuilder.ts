@@ -96,12 +96,7 @@ export function brandDimensions(...segments: string[]): string {
  *
  * @param prop - e.g. 'tone', 'on-tone', 'high-contrast', 'low-contrast'
  */
-export function palette(
-  mode: string,
-  pk: string,
-  level: string,
-  prop: string
-): string {
+export function palette(mode: string, pk: string, level: string, prop: string): string {
   return `${P}brand_modes_${mode}_palettes_${pk}_${level}_${prop}`
 }
 
@@ -117,11 +112,7 @@ export function paletteCore(mode: string, ...rest: string[]): string {
  *
  * @param prop - e.g. 'surface', 'border-color', 'padding', 'border-radius'
  */
-export function layerProperty(
-  mode: string,
-  layerNum: string | number,
-  prop: string
-): string {
+export function layerProperty(mode: string, layerNum: string | number, prop: string): string {
   return `${P}brand_modes_${mode}_layers_layer-${layerNum}_properties_${prop}`
 }
 
@@ -130,11 +121,7 @@ export function layerProperty(
  *
  * @param prop - e.g. 'color', 'high-emphasis', 'low-emphasis', 'alert'
  */
-export function layerText(
-  mode: string,
-  layerNum: string | number,
-  prop: string
-): string {
+export function layerText(mode: string, layerNum: string | number, prop: string): string {
   return `${P}brand_modes_${mode}_layers_layer-${layerNum}_elements_text-${prop}`
 }
 
@@ -143,11 +130,7 @@ export function layerText(
  *
  * @param prop - e.g. 'tone', 'tone-hover', 'on-tone', 'on-tone-hover'
  */
-export function layerInteractive(
-  mode: string,
-  layerNum: string | number,
-  prop: string
-): string {
+export function layerInteractive(mode: string, layerNum: string | number, prop: string): string {
   return `${P}brand_modes_${mode}_layers_layer-${layerNum}_elements_interactive-${prop}`
 }
 
@@ -155,11 +138,7 @@ export function layerInteractive(
  * Raw layer element path for non-standard elements.
  * `--recursica_brand_modes_{mode}_layers_layer-{N}_elements_{elementPath}`
  */
-export function layerElement(
-  mode: string,
-  layerNum: string | number,
-  elementPath: string
-): string {
+export function layerElement(mode: string, layerNum: string | number, elementPath: string): string {
   return `${P}brand_modes_${mode}_layers_layer-${layerNum}_elements_${elementPath}`
 }
 
@@ -173,10 +152,7 @@ export function state(mode: string, ...parts: string[]): string {
 // ─── Brand: Text Emphasis (specific, theme-scoped) ──────────────────────────
 
 /** `--recursica_brand_modes_{mode}_text-emphasis_{level}` */
-export function textEmphasis(
-  mode: string,
-  level: 'high' | 'low' | string
-): string {
+export function textEmphasis(mode: string, level: 'high' | 'low' | string): string {
   return `${P}brand_modes_${mode}_text-emphasis_${level}`
 }
 
@@ -187,11 +163,7 @@ export function textEmphasis(
  *
  * @param prop - e.g. 'x-axis', 'y-axis', 'blur', 'spread', 'shadow-color'
  */
-export function elevation(
-  mode: string,
-  level: string | number,
-  prop: string
-): string {
+export function elevation(mode: string, level: string | number, prop: string): string {
   return `${P}brand_modes_${mode}_elevations_elevation-${level}_${prop}`
 }
 
@@ -210,26 +182,17 @@ export function genericPaletteCore(...rest: string[]): string {
 }
 
 /** `--recursica_brand_layer_{N}_properties_{prop}` */
-export function genericLayerProperty(
-  layerNum: string | number,
-  prop: string
-): string {
+export function genericLayerProperty(layerNum: string | number, prop: string): string {
   return `${P}brand_layer_${layerNum}_properties_${prop}`
 }
 
 /** `--recursica_brand_layer_{N}_elements_text-{prop}` */
-export function genericLayerText(
-  layerNum: string | number,
-  prop: string
-): string {
+export function genericLayerText(layerNum: string | number, prop: string): string {
   return `${P}brand_layer_${layerNum}_elements_text-${prop}`
 }
 
 /** `--recursica_brand_layer_{N}_elements_interactive-{prop}` */
-export function genericLayerInteractive(
-  layerNum: string | number,
-  prop: string
-): string {
+export function genericLayerInteractive(layerNum: string | number, prop: string): string {
   return `${P}brand_layer_${layerNum}_elements_interactive-${prop}`
 }
 
@@ -244,10 +207,7 @@ export function genericTextEmphasis(level: 'high' | 'low' | string): string {
 }
 
 /** `--recursica_brand_elevations_elevation-{N}_{prop}` */
-export function genericElevation(
-  level: string | number,
-  prop: string
-): string {
+export function genericElevation(level: string | number, prop: string): string {
   return `${P}brand_elevations_elevation-${level}_${prop}`
 }
 
@@ -274,7 +234,7 @@ export function unwrapVar(value: string): string | null {
 /**
  * Resolves a CSS variable string back into its JSON DTCG reference format.
  * Dynamically handles any recursica namespace structure.
- * 
+ *
  * @example cssVarToRef('var(--recursica_brand_palettes_palette-2_500_color_tone)')
  *   → '{brand.palettes.palette-2.500.color.tone}'
  * @example cssVarToRef('--recursica_tokens_colors_scale-05_500')
@@ -282,7 +242,7 @@ export function unwrapVar(value: string): string | null {
  */
 export function cssVarToRef(value: string): string | null {
   if (!value) return null
-  
+
   let unwrapped = value.trim()
   if (unwrapped.startsWith('var(') || unwrapped.startsWith('var (')) {
     const extracted = unwrapVar(unwrapped)
@@ -334,7 +294,7 @@ export function cssVarToRef(value: string): string | null {
     }
 
     let joined = parts.join('.')
-    
+
     // Strip theme prefix for brand variables since components are theme-agnostic
     if (joined.startsWith('brand.modes.light.') || joined.startsWith('brand.modes.dark.')) {
       joined = joined.replace(/^brand\.modes\.(light|dark)\./, 'brand.')
@@ -342,20 +302,23 @@ export function cssVarToRef(value: string): string | null {
 
     // Restore nested JSON structure for layer elements that were flattened in CSS var names
     if (joined.includes('.elements.')) {
-      joined = joined.replace(/\.elements\.(text-color|text-warning|text-success|text-alert|interactive-tone|interactive-color|interactive-on-tone|interactive-tone-hover|interactive-on-tone-hover)/, (match, p1) => {
-        if (p1 === 'text-color') return '.elements.text.color'
-        if (p1 === 'text-warning') return '.elements.text.warning'
-        if (p1 === 'text-success') return '.elements.text.success'
-        if (p1 === 'text-alert') return '.elements.text.alert'
-        if (p1 === 'interactive-tone') return '.elements.interactive.tone'
-        if (p1 === 'interactive-color') return '.elements.interactive.color'
-        if (p1 === 'interactive-on-tone') return '.elements.interactive.on-tone'
-        if (p1 === 'interactive-tone-hover') return '.elements.interactive.tone-hover'
-        if (p1 === 'interactive-on-tone-hover') return '.elements.interactive.on-tone-hover'
-        return match
-      })
+      joined = joined.replace(
+        /\.elements\.(text-color|text-warning|text-success|text-alert|interactive-tone|interactive-color|interactive-on-tone|interactive-tone-hover|interactive-on-tone-hover)/,
+        (match, p1) => {
+          if (p1 === 'text-color') return '.elements.text.color'
+          if (p1 === 'text-warning') return '.elements.text.warning'
+          if (p1 === 'text-success') return '.elements.text.success'
+          if (p1 === 'text-alert') return '.elements.text.alert'
+          if (p1 === 'interactive-tone') return '.elements.interactive.tone'
+          if (p1 === 'interactive-color') return '.elements.interactive.color'
+          if (p1 === 'interactive-on-tone') return '.elements.interactive.on-tone'
+          if (p1 === 'interactive-tone-hover') return '.elements.interactive.tone-hover'
+          if (p1 === 'interactive-on-tone-hover') return '.elements.interactive.on-tone-hover'
+          return match
+        },
+      )
     }
-    
+
     // Core color aliases: `palettes.core.` → `palettes.core-colors.`
     if (joined.includes('.palettes.core.')) {
       joined = joined.replace(/\.palettes\.core\./, '.palettes.core-colors.')
@@ -372,12 +335,18 @@ export function cssVarToRef(value: string): string | null {
       // (which do have a `.color.` subgroup). Remove it before further processing.
       joined = joined.replace(
         /\.palettes\.core-colors\.([^.]+)\.color\.(tone|on-tone|interactive)$/,
-        '.palettes.core-colors.$1.$2'
+        '.palettes.core-colors.$1.$2',
       )
       // interactive-tone and interactive-on-tone (flat structure)
-      joined = joined.replace(/\.palettes\.core-colors\.(interactive)-(on-tone|tone)$/, '.palettes.core-colors.$1.$2')
+      joined = joined.replace(
+        /\.palettes\.core-colors\.(interactive)-(on-tone|tone)$/,
+        '.palettes.core-colors.$1.$2',
+      )
       // {colorKey}-tone and {colorKey}-on-tone (alert, warning, success, high-contrast, low-contrast)
-      joined = joined.replace(/\.palettes\.core-colors\.(alert|warning|success|high-contrast|low-contrast)-(on-tone|tone)$/, '.palettes.core-colors.$1.$2')
+      joined = joined.replace(
+        /\.palettes\.core-colors\.(alert|warning|success|high-contrast|low-contrast)-(on-tone|tone)$/,
+        '.palettes.core-colors.$1.$2',
+      )
     }
 
     return `{${joined}}`
@@ -391,7 +360,6 @@ export function cssVarToRef(value: string): string | null {
 
   return null
 }
-
 
 // ─── Token CSS var parsers ──────────────────────────────────────────────────
 
@@ -462,7 +430,7 @@ export function parseTokenCssVar(input: string): ParsedToken | null {
     return {
       type: 'color',
       family: segments[1],
-      level: segments[2]
+      level: segments[2],
     }
   }
 
@@ -470,7 +438,7 @@ export function parseTokenCssVar(input: string): ParsedToken | null {
   if ((category === 'opacities' || category === 'opacity') && segments.length >= 2) {
     return {
       type: 'opacity',
-      key: segments[1]
+      key: segments[1],
     }
   }
 
@@ -478,7 +446,7 @@ export function parseTokenCssVar(input: string): ParsedToken | null {
   if ((category === 'sizes' || category === 'size') && segments.length >= 2) {
     return {
       type: 'size',
-      key: segments[1]
+      key: segments[1],
     }
   }
 
@@ -487,7 +455,7 @@ export function parseTokenCssVar(input: string): ParsedToken | null {
     return {
       type: 'font',
       category: segments[1],
-      key: segments[2]
+      key: segments[2],
     }
   }
 
@@ -542,7 +510,13 @@ export interface ParsedBrandElevation {
   prop: string
 }
 
-export type ParsedBrand = ParsedBrandPalette | ParsedBrandCoreColor | ParsedBrandTypography | ParsedBrandDimension | ParsedBrandLayer | ParsedBrandElevation
+export type ParsedBrand =
+  | ParsedBrandPalette
+  | ParsedBrandCoreColor
+  | ParsedBrandTypography
+  | ParsedBrandDimension
+  | ParsedBrandLayer
+  | ParsedBrandElevation
 
 /**
  * Parse a brand CSS variable name into its constituent parts.
@@ -576,7 +550,13 @@ export function parseBrandCssVar(input: string): ParsedBrand | null {
     // e.g. 'body-font-size' or 'body-small-font-size'
     const full = segments.slice(1).join('_')
     // Find the property suffix (font-size, font-weight, font-family, font-letter-spacing, line-height)
-    const propertyPatterns = ['font-size', 'font-weight', 'font-family', 'font-letter-spacing', 'line-height']
+    const propertyPatterns = [
+      'font-size',
+      'font-weight',
+      'font-family',
+      'font-letter-spacing',
+      'line-height',
+    ]
     for (const prop of propertyPatterns) {
       if (full.endsWith(`-${prop}`)) {
         const style = full.slice(0, -(prop.length + 1))
@@ -586,7 +566,11 @@ export function parseBrandCssVar(input: string): ParsedBrand | null {
     // Fallback: split on last hyphen
     const lastHyphen = full.lastIndexOf('-')
     if (lastHyphen > 0) {
-      return { type: 'typography', style: full.slice(0, lastHyphen), property: full.slice(lastHyphen + 1) }
+      return {
+        type: 'typography',
+        style: full.slice(0, lastHyphen),
+        property: full.slice(lastHyphen + 1),
+      }
     }
     return null
   }
@@ -602,7 +586,13 @@ export function parseBrandCssVar(input: string): ParsedBrand | null {
     if (pk === 'core' || pk === 'core-colors') {
       return { type: 'core-color', mode: '', path: segments.slice(2).join('_') }
     }
-    return { type: 'palette', mode: '', paletteName: pk, level: segments[2], prop: segments.slice(3).join('_') }
+    return {
+      type: 'palette',
+      mode: '',
+      paletteName: pk,
+      level: segments[2],
+      prop: segments.slice(3).join('_'),
+    }
   }
 
   // modes_{mode}_palettes_core_{...path}
@@ -616,7 +606,13 @@ export function parseBrandCssVar(input: string): ParsedBrand | null {
         return { type: 'core-color', mode, path: segments.slice(4).join('_') }
       }
       if (segments.length >= 6) {
-        return { type: 'palette', mode, paletteName: pk, level: segments[4], prop: segments.slice(5).join('_') }
+        return {
+          type: 'palette',
+          mode,
+          paletteName: pk,
+          level: segments[4],
+          prop: segments.slice(5).join('_'),
+        }
       }
     }
 
@@ -625,14 +621,25 @@ export function parseBrandCssVar(input: string): ParsedBrand | null {
       if (layerMatch) {
         const layerNum = parseInt(layerMatch[1], 10)
         const subSection = segments[4] as 'properties' | 'elements'
-        return { type: 'layer', mode, layerNum, section: subSection, prop: segments.slice(5).join('_') }
+        return {
+          type: 'layer',
+          mode,
+          layerNum,
+          section: subSection,
+          prop: segments.slice(5).join('_'),
+        }
       }
     }
 
     if (section === 'elevations' && segments.length >= 5) {
       const elevMatch = segments[3].match(/^elevation-(\d+)$/)
       if (elevMatch) {
-        return { type: 'elevation', mode, level: parseInt(elevMatch[1], 10), prop: segments.slice(4).join('_') }
+        return {
+          type: 'elevation',
+          mode,
+          level: parseInt(elevMatch[1], 10),
+          prop: segments.slice(4).join('_'),
+        }
       }
     }
   }
@@ -666,7 +673,9 @@ export function extractColorToken(input: string): { family: string; level: strin
  * @example extractColorTokenFromColorMix('color-mix(in srgb, var(--recursica_tokens_colors_scale-05_500) 80%, transparent)')
  *   → { family: 'scale-05', level: '500' }
  */
-export function extractColorTokenFromColorMix(input: string): { family: string; level: string } | null {
+export function extractColorTokenFromColorMix(
+  input: string,
+): { family: string; level: string } | null {
   if (!input) return null
   const varMatch = input.match(/var\s*\(\s*(--recursica_tokens_colors?_[^)]+)\s*\)/)
   if (!varMatch) return null
@@ -679,6 +688,7 @@ export function extractColorTokenFromColorMix(input: string): { family: string; 
  */
 export function colorTokenToPath(family: string, level: string): string {
   // Normalize level but preserve 000 and 1000
-  const normalizedLevel = level === '000' ? '000' : level === '1000' ? '1000' : String(Number(level))
+  const normalizedLevel =
+    level === '000' ? '000' : level === '1000' ? '1000' : String(Number(level))
   return `colors/${family}/${normalizedLevel}`
 }

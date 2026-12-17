@@ -49,9 +49,12 @@ async function expectRestyles(c: Case) {
   // Guard against a vacuous pass: the value must not already be the test value.
   expect(getComputedStyle(el).getPropertyValue(c.property)).not.toBe(c.expected)
   await setToolbarVar(c.forgeVar(), c.value)
-  await waitFor(() => {
-    expect(getComputedStyle(el).getPropertyValue(c.property)).toBe(c.expected)
-  }, { timeout: 5000 })
+  await waitFor(
+    () => {
+      expect(getComputedStyle(el).getPropertyValue(c.property)).toBe(c.expected)
+    },
+    { timeout: 5000 },
+  )
 }
 
 const byClass = (fragment: string, from: Element = document.body) => {
@@ -62,7 +65,11 @@ const byClass = (fragment: string, from: Element = document.body) => {
 
 describe('Toolbar → real adapter', () => {
   beforeAll(async () => {
-    await Promise.all(['Panel', 'Accordion', 'AssistiveElement'].map((n) => preloadComponent('mantine', n as any)))
+    await Promise.all(
+      (['Panel', 'Accordion', 'AssistiveElement'] as const).map((n) =>
+        preloadComponent('mantine', n),
+      ),
+    )
   })
 
   describe('Panel', () => {
@@ -70,19 +77,55 @@ describe('Toolbar → real adapter', () => {
       renderWithForge(
         <Panel title="Panel title" isOpen layer="layer-0">
           <p>Panel body</p>
-        </Panel>
+        </Panel>,
       )
       await screen.findByText('Panel title', {}, { timeout: 30000 })
     }
-    const content = () => screen.getByText('Panel title').closest('[class*="Panel-module__content"]') as HTMLElement
+    const content = () =>
+      screen.getByText('Panel title').closest('[class*="Panel-module__content"]') as HTMLElement
     const header = () => byClass('Panel-module__header', content())
 
     const cases: Case[] = [
-      { name: 'background color', forgeVar: () => getComponentLevelCssVar('Panel', 'colors.layer-0.background-color'), value: '#ff0000', target: content, property: 'background-color', expected: 'rgb(255, 0, 0)' },
-      { name: 'border radius', forgeVar: () => getComponentLevelCssVar('Panel', 'border-radius'), value: '13px', target: content, property: 'border-top-left-radius', expected: '13px' },
-      { name: 'header/footer horizontal padding', forgeVar: () => getComponentLevelCssVar('Panel', 'header-footer-horizontal-padding'), value: '37px', target: header, property: 'padding-left', expected: '37px' },
-      { name: 'header/footer vertical padding', forgeVar: () => getComponentLevelCssVar('Panel', 'header-footer-vertical-padding'), value: '19px', target: header, property: 'padding-top', expected: '19px' },
-      { name: 'header-close gap', forgeVar: () => getComponentLevelCssVar('Panel', 'header-close-gap'), value: '23px', target: header, property: 'column-gap', expected: '23px' },
+      {
+        name: 'background color',
+        forgeVar: () => getComponentLevelCssVar('Panel', 'colors.layer-0.background-color'),
+        value: '#ff0000',
+        target: content,
+        property: 'background-color',
+        expected: 'rgb(255, 0, 0)',
+      },
+      {
+        name: 'border radius',
+        forgeVar: () => getComponentLevelCssVar('Panel', 'border-radius'),
+        value: '13px',
+        target: content,
+        property: 'border-top-left-radius',
+        expected: '13px',
+      },
+      {
+        name: 'header/footer horizontal padding',
+        forgeVar: () => getComponentLevelCssVar('Panel', 'header-footer-horizontal-padding'),
+        value: '37px',
+        target: header,
+        property: 'padding-left',
+        expected: '37px',
+      },
+      {
+        name: 'header/footer vertical padding',
+        forgeVar: () => getComponentLevelCssVar('Panel', 'header-footer-vertical-padding'),
+        value: '19px',
+        target: header,
+        property: 'padding-top',
+        expected: '19px',
+      },
+      {
+        name: 'header-close gap',
+        forgeVar: () => getComponentLevelCssVar('Panel', 'header-close-gap'),
+        value: '23px',
+        target: header,
+        property: 'column-gap',
+        expected: '23px',
+      },
     ]
     for (const c of cases) {
       it(`restyles ${c.name}`, async () => {
@@ -95,19 +138,76 @@ describe('Toolbar → real adapter', () => {
   describe('Accordion', () => {
     const render = async () => {
       renderWithForge(
-        <Accordion items={[{ id: 'a', title: 'Item A', content: 'Content A', open: true }]} layer="layer-0" />
+        <Accordion
+          items={[{ id: 'a', title: 'Item A', content: 'Content A', open: true }]}
+          layer="layer-0"
+        />,
       )
       await screen.findByText('Item A', {}, { timeout: 30000 })
     }
-    const root = () => screen.getByText('Item A').closest('[class*="Accordion-module__root"]') as HTMLElement
+    const root = () =>
+      screen.getByText('Item A').closest('[class*="Accordion-module__root"]') as HTMLElement
     const control = () => screen.getByText('Item A').closest('button') as HTMLElement
-    const contentEl = () => screen.getByText('Content A').closest('[class*="Accordion-module__content"]') as HTMLElement
+    const contentEl = () =>
+      screen.getByText('Content A').closest('[class*="Accordion-module__content"]') as HTMLElement
 
     const cases: Case[] = [
-      { name: 'container background color', forgeVar: () => buildComponentCssVarPath('Accordion', 'properties', 'colors', 'layer-0', 'background-color'), value: '#ff0000', target: root, property: 'background-color', expected: 'rgb(255, 0, 0)' },
-      { name: 'container border radius', forgeVar: () => getComponentLevelCssVar('Accordion', 'border-radius'), value: '11px', target: root, property: 'border-top-left-radius', expected: '11px' },
-      { name: 'open header background color', forgeVar: () => buildComponentCssVarPath('AccordionHeader', 'variants', 'appearance', 'open', 'properties', 'colors', 'layer-0', 'background-color'), value: '#00ff00', target: control, property: 'background-color', expected: 'rgb(0, 255, 0)' },
-      { name: 'content text color', forgeVar: () => buildComponentCssVarPath('AccordionContent', 'properties', 'colors', 'layer-0', 'text-color'), value: '#0000ff', target: contentEl, property: 'color', expected: 'rgb(0, 0, 255)' },
+      {
+        name: 'container background color',
+        forgeVar: () =>
+          buildComponentCssVarPath(
+            'Accordion',
+            'properties',
+            'colors',
+            'layer-0',
+            'background-color',
+          ),
+        value: '#ff0000',
+        target: root,
+        property: 'background-color',
+        expected: 'rgb(255, 0, 0)',
+      },
+      {
+        name: 'container border radius',
+        forgeVar: () => getComponentLevelCssVar('Accordion', 'border-radius'),
+        value: '11px',
+        target: root,
+        property: 'border-top-left-radius',
+        expected: '11px',
+      },
+      {
+        name: 'open header background color',
+        forgeVar: () =>
+          buildComponentCssVarPath(
+            'AccordionHeader',
+            'variants',
+            'appearance',
+            'open',
+            'properties',
+            'colors',
+            'layer-0',
+            'background-color',
+          ),
+        value: '#00ff00',
+        target: control,
+        property: 'background-color',
+        expected: 'rgb(0, 255, 0)',
+      },
+      {
+        name: 'content text color',
+        forgeVar: () =>
+          buildComponentCssVarPath(
+            'AccordionContent',
+            'properties',
+            'colors',
+            'layer-0',
+            'text-color',
+          ),
+        value: '#0000ff',
+        target: contentEl,
+        property: 'color',
+        expected: 'rgb(0, 0, 255)',
+      },
     ]
     for (const c of cases) {
       it(`restyles ${c.name}`, async () => {
@@ -120,19 +220,80 @@ describe('Toolbar → real adapter', () => {
   describe('AssistiveElement', () => {
     const render = async (variant: 'help' | 'error') => {
       renderWithForge(
-        <AssistiveElement variant={variant} text={`${variant} message`} icon={<span>!</span>} layer="layer-0" />
+        <AssistiveElement
+          variant={variant}
+          text={`${variant} message`}
+          icon={<span>!</span>}
+          layer="layer-0"
+        />,
       )
       await screen.findByText(`${variant} message`, {}, { timeout: 30000 })
     }
     const text = (variant: string) => () => screen.getByText(`${variant} message`) as HTMLElement
-    const rootOf = (variant: string) => () => screen.getByText(`${variant} message`).closest('[class*="AssistiveElement-module__root"]') as HTMLElement
-    const iconWrapper = (variant: string) => () => byClass('AssistiveElement-module__iconWrapper', rootOf(variant)())
+    const rootOf = (variant: string) => () =>
+      screen
+        .getByText(`${variant} message`)
+        .closest('[class*="AssistiveElement-module__root"]') as HTMLElement
+    const iconWrapper = (variant: string) => () =>
+      byClass('AssistiveElement-module__iconWrapper', rootOf(variant)())
 
     const cases: Array<Case & { variant: 'help' | 'error' }> = [
-      { variant: 'help', name: 'help text color', forgeVar: () => buildComponentCssVarPath('AssistiveElement', 'variants', 'types', 'help', 'properties', 'colors', 'layer-0', 'text-color'), value: '#0000ff', target: text('help'), property: 'color', expected: 'rgb(0, 0, 255)' },
-      { variant: 'error', name: 'error text color', forgeVar: () => buildComponentCssVarPath('AssistiveElement', 'variants', 'types', 'error', 'properties', 'colors', 'layer-0', 'text-color'), value: '#ff0000', target: text('error'), property: 'color', expected: 'rgb(255, 0, 0)' },
-      { variant: 'help', name: 'icon size', forgeVar: () => getComponentLevelCssVar('AssistiveElement', 'icon-size'), value: '29px', target: iconWrapper('help'), property: 'width', expected: '29px' },
-      { variant: 'help', name: 'icon-text gap', forgeVar: () => getComponentLevelCssVar('AssistiveElement', 'icon-text-gap'), value: '17px', target: rootOf('help'), property: 'column-gap', expected: '17px' },
+      {
+        variant: 'help',
+        name: 'help text color',
+        forgeVar: () =>
+          buildComponentCssVarPath(
+            'AssistiveElement',
+            'variants',
+            'types',
+            'help',
+            'properties',
+            'colors',
+            'layer-0',
+            'text-color',
+          ),
+        value: '#0000ff',
+        target: text('help'),
+        property: 'color',
+        expected: 'rgb(0, 0, 255)',
+      },
+      {
+        variant: 'error',
+        name: 'error text color',
+        forgeVar: () =>
+          buildComponentCssVarPath(
+            'AssistiveElement',
+            'variants',
+            'types',
+            'error',
+            'properties',
+            'colors',
+            'layer-0',
+            'text-color',
+          ),
+        value: '#ff0000',
+        target: text('error'),
+        property: 'color',
+        expected: 'rgb(255, 0, 0)',
+      },
+      {
+        variant: 'help',
+        name: 'icon size',
+        forgeVar: () => getComponentLevelCssVar('AssistiveElement', 'icon-size'),
+        value: '29px',
+        target: iconWrapper('help'),
+        property: 'width',
+        expected: '29px',
+      },
+      {
+        variant: 'help',
+        name: 'icon-text gap',
+        forgeVar: () => getComponentLevelCssVar('AssistiveElement', 'icon-text-gap'),
+        value: '17px',
+        target: rootOf('help'),
+        property: 'column-gap',
+        expected: '17px',
+      },
     ]
     for (const c of cases) {
       it(`restyles ${c.name}`, async () => {

@@ -21,6 +21,13 @@
  * Expanding here means this transform accepts either form and emits exactly the same CSS.
  * (Inlined rather than imported: this file is deliberately self-contained — see the header.)
  */
+/** A JSON object from one of the input documents; its values are narrowed where they are read. */
+type JsonObject = Record<string, unknown>
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 const LAYER_KEYS = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
 const BASE_LAYER_KEY = 'layer-0'
 const LAYERS_KEY = 'layers'
@@ -28,8 +35,10 @@ const LAYERS_KEY = 'layers'
 function shiftLayerRefsInValue(value: unknown, distance: number): unknown {
   if (distance === 0) return value
   if (typeof value === 'string') {
-    return value.replace(/layers\.layer-(\d+)/g, (_m, n) =>
-      `layers.layer-${Math.min(Number(n) + distance, LAYER_KEYS.length - 1)}`)
+    return value.replace(
+      /layers\.layer-(\d+)/g,
+      (_m, n) => `layers.layer-${Math.min(Number(n) + distance, LAYER_KEYS.length - 1)}`,
+    )
   }
   if (Array.isArray(value)) return value.map((v) => shiftLayerRefsInValue(v, distance))
   if (value && typeof value === 'object') {
@@ -40,36 +49,39 @@ function shiftLayerRefsInValue(value: unknown, distance: number): unknown {
   return value
 }
 
-function expandUIKitLayers<T>(node: T): T {
-  const walk = (n: any): any => {
+function expandUIKitLayers(node: JsonObject): JsonObject {
+  const walk = (n: unknown): unknown => {
     if (Array.isArray(n)) return n.map(walk)
-    if (!n || typeof n !== 'object') return n
+    return isJsonObject(n) ? walkObject(n) : n
+  }
+  const walkObject = (n: JsonObject): JsonObject => {
     const blocks = n[LAYERS_KEY]
-    const blockKeys = blocks && typeof blocks === 'object' && !Array.isArray(blocks)
-      ? Object.keys(blocks).filter((k) => !k.startsWith('$'))
-      : []
-    if (blockKeys.length > 0 && blockKeys.every((k) => LAYER_KEYS.includes(k))) {
-      const out: Record<string, unknown> = {}
-      for (const [k, v] of Object.entries(n)) if (k !== LAYERS_KEY) out[k] = walk(v)
-      const base = blocks[BASE_LAYER_KEY]
-      LAYER_KEYS.forEach((layer, i) => {
-        const merged: Record<string, unknown> = {}
-        for (const [k, v] of Object.entries(base ?? {})) {
-          merged[k] = shiftLayerRefsInValue(JSON.parse(JSON.stringify(v)), i)
-        }
-        // An override is written for the layer it applies to, so it is used as-is.
-        for (const [k, v] of Object.entries(blocks[layer] ?? {})) {
-          merged[k] = JSON.parse(JSON.stringify(v))
-        }
-        out[layer] = walk(merged)
-      })
-      return out
+    if (isJsonObject(blocks)) {
+      const blockKeys = Object.keys(blocks).filter((k) => !k.startsWith('$'))
+      if (blockKeys.length > 0 && blockKeys.every((k) => LAYER_KEYS.includes(k))) {
+        const out: JsonObject = {}
+        for (const [k, v] of Object.entries(n)) if (k !== LAYERS_KEY) out[k] = walk(v)
+        const base = blocks[BASE_LAYER_KEY]
+        LAYER_KEYS.forEach((layer, i) => {
+          const merged: JsonObject = {}
+          for (const [k, v] of Object.entries(isJsonObject(base) ? base : {})) {
+            merged[k] = shiftLayerRefsInValue(JSON.parse(JSON.stringify(v)), i)
+          }
+          // An override is written for the layer it applies to, so it is used as-is.
+          const override = blocks[layer]
+          for (const [k, v] of Object.entries(isJsonObject(override) ? override : {})) {
+            merged[k] = JSON.parse(JSON.stringify(v))
+          }
+          out[layer] = walkObject(merged)
+        })
+        return out
+      }
     }
-    const out: Record<string, unknown> = {}
+    const out: JsonObject = {}
     for (const [k, v] of Object.entries(n)) out[k] = walk(v)
     return out
   }
-  return walk(node)
+  return walkObject(node)
 }
 
 const FILENAME = 'recursica_variables_scoped.css'
@@ -85,7 +97,7 @@ const TYPOGRAPHY_JSON_TO_CSS_PROP: Record<string, string> = {
   letterSpacing: 'letter-spacing',
   lineHeight: 'line-height',
   textCase: 'text-transform',
-  textDecoration: 'text-decoration'
+  textDecoration: 'text-decoration',
 }
 
 /** Output file from the transform. */
@@ -105,7 +117,9 @@ export interface RecursicaJsonInput {
  */
 function getSourceJsonVersion(json: RecursicaJsonInput): string {
   for (const doc of [json.tokens, json.uikit, json.brand]) {
-    const version = (doc as Record<string, any> | undefined)?.['$extensions']?.['recursica.metadata']?.version
+    const extensions = isJsonObject(doc) ? doc['$extensions'] : undefined
+    const metadata = isJsonObject(extensions) ? extensions['recursica.metadata'] : undefined
+    const version = isJsonObject(metadata) ? metadata.version : undefined
     if (typeof version === 'string' && version.length > 0) return version
   }
   return 'unknown'
@@ -142,7 +156,11 @@ function pathToVarName(path: string): string {
  */
 function pathToScopedVarName(path: string, scope: ScopeKind): string {
   if (scope === 'root') return pathToVarName(path)
-  const escapeSegments = (s: string) => s.split('.').map((seg) => seg.replace(/_/g, '__')).join('_')
+  const escapeSegments = (s: string) =>
+    s
+      .split('.')
+      .map((seg) => seg.replace(/_/g, '__'))
+      .join('_')
   if ('layer' in scope) {
     const layerPrefix = `brand.modes.${scope.theme}.layers.layer-${scope.layer}.`
     if (path.startsWith(layerPrefix)) {
@@ -154,7 +172,8 @@ function pathToScopedVarName(path: string, scope: ScopeKind): string {
     const themePrefix = `brand.modes.${scope.theme}.`
     if (path.startsWith(themePrefix)) {
       const rest = path.slice(themePrefix.length)
-      if (rest.startsWith('layers.') && /^layers\.layer-\d+\./.test(rest)) return pathToVarName(path)
+      if (rest.startsWith('layers.') && /^layers\.layer-\d+\./.test(rest))
+        return pathToVarName(path)
       const restWithoutLayers = rest.replace(/^layers\.layer-\d+\./, '')
       if (restWithoutLayers !== rest) return pathToVarName(path)
       return PREFIX + 'brand_' + escapeSegments(rest)
@@ -186,7 +205,12 @@ function pathToRootVarNameLayerSpecificUIKit(path: string, theme: 'light' | 'dar
  * brand.modes.{light|dark}.layers.layer-N.* → theme+layer.
  */
 function getScope(path: string): ScopeKind {
-  if (path.startsWith('tokens.') || path.startsWith('brand.typography.') || path.startsWith('brand.dimensions.')) return 'root'
+  if (
+    path.startsWith('tokens.') ||
+    path.startsWith('brand.typography.') ||
+    path.startsWith('brand.dimensions.')
+  )
+    return 'root'
   if (path.startsWith('ui-kit.')) return 'root'
   const themeLayer = path.match(/^brand\.modes\.(light|dark)\.layers\.layer-(\d+)\./)
   if (themeLayer) return { theme: themeLayer[1] as 'light' | 'dark', layer: themeLayer[2] }
@@ -211,8 +235,6 @@ function extractRefPath(ref: string): string {
   return ref.trim().slice(1, -1).trim()
 }
 
-
-
 /**
  * Expands theme-relative refs using the current path as context.
  * e.g. brand.palettes.neutral.100 → brand.modes.light.palettes.neutral.100 when currentPath is in light theme.
@@ -229,10 +251,15 @@ function expandRefPath(refPath: string, currentPath: string): string {
   for (const key of themeScoped) {
     if (afterBrand === key || afterBrand.startsWith(key + '.')) {
       let expanded = `brand.modes.${theme}.${afterBrand}`
-      if (afterBrand === 'palettes.black' || afterBrand === 'palettes.white' ||
-          afterBrand === 'palettes.high-contrast' || afterBrand === 'palettes.low-contrast') {
+      if (
+        afterBrand === 'palettes.black' ||
+        afterBrand === 'palettes.white' ||
+        afterBrand === 'palettes.high-contrast' ||
+        afterBrand === 'palettes.low-contrast'
+      ) {
         const colorKey = afterBrand.replace('palettes.', '')
-        const normalizedKey = colorKey === 'black' ? 'high-contrast' : colorKey === 'white' ? 'low-contrast' : colorKey
+        const normalizedKey =
+          colorKey === 'black' ? 'high-contrast' : colorKey === 'white' ? 'low-contrast' : colorKey
         expanded = `brand.modes.${theme}.palettes.core-colors.${normalizedKey}.tone`
       }
       return expanded
@@ -261,18 +288,31 @@ function resolvePathAlias(path: string): string[] {
       candidates.push(path.replace(/\.me$/, '.md'))
     }
   }
-  const m = path.match(/^brand\.modes\.(light|dark)\.palettes\.(black|white|high-contrast|low-contrast)$/)
+  const m = path.match(
+    /^brand\.modes\.(light|dark)\.palettes\.(black|white|high-contrast|low-contrast)$/,
+  )
   if (m) {
     const colorKey = m[2] === 'black' ? 'high-contrast' : m[2] === 'white' ? 'low-contrast' : m[2]
     candidates.push(`brand.modes.${m[1]}.palettes.core-colors.${colorKey}.tone`)
   }
-  const coreBlackWhiteShort = path.match(/^brand\.modes\.(light|dark)\.palettes\.core-(black|white)$/)
-  if (coreBlackWhiteShort) candidates.push(`brand.modes.${coreBlackWhiteShort[1]}.palettes.core-colors.${coreBlackWhiteShort[2] === 'black' ? 'high-contrast' : 'low-contrast'}.tone`)
-  const coreBlackWhite = path.match(/^brand\.modes\.(light|dark)\.palettes\.core-colors\.(black|white|high-contrast|low-contrast)$/)
+  const coreBlackWhiteShort = path.match(
+    /^brand\.modes\.(light|dark)\.palettes\.core-(black|white)$/,
+  )
+  if (coreBlackWhiteShort)
+    candidates.push(
+      `brand.modes.${coreBlackWhiteShort[1]}.palettes.core-colors.${coreBlackWhiteShort[2] === 'black' ? 'high-contrast' : 'low-contrast'}.tone`,
+    )
+  const coreBlackWhite = path.match(
+    /^brand\.modes\.(light|dark)\.palettes\.core-colors\.(black|white|high-contrast|low-contrast)$/,
+  )
   if (coreBlackWhite) candidates.push(`${path}.tone`)
-  const coreColor = path.match(/^brand\.modes\.(light|dark)\.palettes\.core-colors\.(warning|success|alert)$/)
+  const coreColor = path.match(
+    /^brand\.modes\.(light|dark)\.palettes\.core-colors\.(warning|success|alert)$/,
+  )
   if (coreColor) candidates.push(`${path}.tone`)
-  const typographyProp = path.match(/^brand\.typography\.[^.]+\.(font-family|font-size|font-weight|letter-spacing|line-height|font-style|text-transform|text-case|text-decoration)$/)
+  const typographyProp = path.match(
+    /^brand\.typography\.[^.]+\.(font-family|font-size|font-weight|letter-spacing|line-height|font-style|text-transform|text-case|text-decoration)$/,
+  )
   if (typographyProp) {
     const kebabToCamel: Record<string, string> = {
       'font-family': 'fontFamily',
@@ -283,18 +323,33 @@ function resolvePathAlias(path: string): string[] {
       'font-style': 'fontStyle',
       'text-transform': 'textCase',
       'text-case': 'textCase',
-      'text-decoration': 'textDecoration'
+      'text-decoration': 'textDecoration',
     }
-    const camel = kebabToCamel[typographyProp[1]] || typographyProp[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-    candidates.push(path.replace(new RegExp(typographyProp[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), camel))
+    const camel =
+      kebabToCamel[typographyProp[1]] ||
+      typographyProp[1].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+    candidates.push(
+      path.replace(
+        new RegExp(typographyProp[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'),
+        camel,
+      ),
+    )
   }
-  const paletteLevel = path.match(/^brand\.modes\.(light|dark)\.palettes\.([^.]+)\.(\d{3,4}|default|primary)$/)
+  const paletteLevel = path.match(
+    /^brand\.modes\.(light|dark)\.palettes\.([^.]+)\.(\d{3,4}|default|primary)$/,
+  )
   if (paletteLevel) candidates.push(`${path}.color.tone`)
 
-  const layersInteractiveColor = path.match(/^brand\.modes\.(light|dark)\.layers\.(layer-\d+)\.elements\.interactive\.color$/)
-  if (layersInteractiveColor) candidates.push(`brand.modes.${layersInteractiveColor[1]}.layers.${layersInteractiveColor[2]}.elements.interactive.tone`)
+  const layersInteractiveColor = path.match(
+    /^brand\.modes\.(light|dark)\.layers\.(layer-\d+)\.elements\.interactive\.color$/,
+  )
+  if (layersInteractiveColor)
+    candidates.push(
+      `brand.modes.${layersInteractiveColor[1]}.layers.${layersInteractiveColor[2]}.elements.interactive.tone`,
+    )
 
-  if (path.match(/^brand\.dimensions\.border-radii\.md$/)) candidates.push('brand.dimensions.border-radii.default')
+  if (path.match(/^brand\.dimensions\.border-radii\.md$/))
+    candidates.push('brand.dimensions.border-radii.default')
   if (path.match(/^brand\.dimensions\.general\.xs$/)) candidates.push('brand.dimensions.general.sm')
 
   return candidates
@@ -316,29 +371,34 @@ function formatValue(
   currentPath: string,
   allVarNames: Set<string>,
   errors: TransformError[],
-  options?: FormatValueRootOptions
+  options?: FormatValueRootOptions,
 ): string | null {
   if (val == null) return null
-  const pathForExpand = options?.themeForExpand ? `brand.modes.${options.themeForExpand}.layers.layer-0` : currentPath
-  const refNamer = options?.refNamer ?? ((path: string) => pathToScopedVarName(path, getScope(path)))
+  const pathForExpand = options?.themeForExpand
+    ? `brand.modes.${options.themeForExpand}.layers.layer-0`
+    : currentPath
+  const refNamer =
+    options?.refNamer ?? ((path: string) => pathToScopedVarName(path, getScope(path)))
 
   if (isRef(val)) {
     const refPath = extractRefPath(val)
     const expanded = expandRefPath(refPath, pathForExpand)
     const candidates = resolvePathAlias(expanded)
-    const resolved: string | null = candidates.find((p) => allVarNames.has(pathToVarName(p))) ?? null
+    const resolved: string | null =
+      candidates.find((p) => allVarNames.has(pathToVarName(p))) ?? null
     if (!resolved) {
       const varName = pathToVarName(expanded)
-      const isTypographyGroup = expanded.startsWith('brand.typography.') && 
-        (allVarNames.has(pathToVarName(`${expanded}.font-family`)) || 
-         allVarNames.has(pathToVarName(`${expanded}.fontFamily`)) ||
-         allVarNames.has(pathToVarName(`${expanded}.font-size`)) ||
-         allVarNames.has(pathToVarName(`${expanded}.fontSize`)))
-         
+      const isTypographyGroup =
+        expanded.startsWith('brand.typography.') &&
+        (allVarNames.has(pathToVarName(`${expanded}.font-family`)) ||
+          allVarNames.has(pathToVarName(`${expanded}.fontFamily`)) ||
+          allVarNames.has(pathToVarName(`${expanded}.font-size`)) ||
+          allVarNames.has(pathToVarName(`${expanded}.fontSize`)))
+
       if (!isTypographyGroup) {
         errors.push({
           path: currentPath,
-          message: `Reference '${val}' targets non-existent var ${varName}`
+          message: `Reference '${val}' targets non-existent var ${varName}`,
         })
       }
       return `var(${refNamer(expanded)})`
@@ -372,12 +432,13 @@ function formatValue(
       const refPath = extractRefPath(obj.value)
       const expanded = expandRefPath(refPath, pathForExpand)
       const candidates = resolvePathAlias(expanded)
-      const resolved: string | null = candidates.find((p) => allVarNames.has(pathToVarName(p))) ?? null
+      const resolved: string | null =
+        candidates.find((p) => allVarNames.has(pathToVarName(p))) ?? null
       if (!resolved) {
         const varName = pathToVarName(expanded)
         errors.push({
           path: currentPath,
-          message: `Reference '${obj.value}' targets non-existent var ${varName}`
+          message: `Reference '${obj.value}' targets non-existent var ${varName}`,
         })
       }
       const target = resolved || expanded
@@ -398,7 +459,7 @@ function formatValue(
   }
 
   errors.push({ path: currentPath, message: `Unsupported value type: ${typeof val}` })
-  return String(val)
+  return null
 }
 
 /** Entry from flatten: path, value, and optional $type when the token had a $value wrapper. */
@@ -416,7 +477,13 @@ function collectVars(obj: unknown, pathPrefix: string, out: FlatEntry[]): void {
     out.push({ path: pathPrefix, value: obj })
     return
   }
-  if (typeof obj === 'object' && obj !== null && !Array.isArray(obj) && 'value' in obj && 'unit' in (obj as object)) {
+  if (
+    typeof obj === 'object' &&
+    obj !== null &&
+    !Array.isArray(obj) &&
+    'value' in obj &&
+    'unit' in (obj as object)
+  ) {
     out.push({ path: pathPrefix, value: obj })
     return
   }
@@ -433,11 +500,14 @@ function collectVars(obj: unknown, pathPrefix: string, out: FlatEntry[]): void {
       // Prefer $type; fall back to $extensions['recursica.type'] for tokens
       // whose type is expressed via extensions (e.g. elevation tokens post-DTCG refactor)
       const dtcgType = typeof record.$type === 'string' ? (record.$type as string) : undefined
-      const extType = !dtcgType
-        ? extensions?.['recursica.type'] as string | undefined
-        : undefined
+      const extType = !dtcgType ? (extensions?.['recursica.type'] as string | undefined) : undefined
       const tokenType = dtcgType ?? extType
-      if (v != null && typeof v === 'object' && !Array.isArray(v) && !('value' in v && 'unit' in v)) {
+      if (
+        v != null &&
+        typeof v === 'object' &&
+        !Array.isArray(v) &&
+        !('value' in v && 'unit' in v)
+      ) {
         for (const [k, child] of Object.entries(v)) {
           if (k.startsWith('$')) continue
           collectVars(child, pathPrefix ? `${pathPrefix}.${k}` : k, out)
@@ -473,9 +543,9 @@ function flattenInput(json: RecursicaJsonInput): FlatEntry[] {
 
   if (brand) injectElevationComposites(brand as Record<string, unknown>, out)
   injectDarkLayer0InteractiveAliases(out)
-  
+
   // Remove original typography group references that were expanded into individual properties
-  return out.filter(e => e.type !== 'DELETED_TYPOGRAPHY_REF')
+  return out.filter((e) => e.type !== 'DELETED_TYPOGRAPHY_REF')
 }
 
 /**
@@ -484,20 +554,24 @@ function flattenInput(json: RecursicaJsonInput): FlatEntry[] {
  * under the variant's path, effectively mapping the active variant's styles.
  */
 function injectVariantAliases(out: FlatEntry[]): void {
-  const variants = out.filter(e => e.type === 'variant' && typeof e.value === 'string')
+  const variants = out.filter((e) => e.type === 'variant' && typeof e.value === 'string')
   for (const entry of variants) {
     const trimmed = (entry.value as string).trim()
     if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) continue
     const inner = trimmed.slice(1, -1).trim()
     const prefix = inner + '.'
-    
+
     const len = out.length
     for (let i = 0; i < len; i++) {
       const child = out[i]
       if (child.path.startsWith(prefix)) {
         const subPath = child.path.slice(prefix.length)
         const newPath = entry.path + '.' + subPath
-        out.push({ path: newPath, value: `{${child.path}}`, comment: `Variant Reference: ${inner}` })
+        out.push({
+          path: newPath,
+          value: `{${child.path}}`,
+          comment: `Variant Reference: ${inner}`,
+        })
       }
     }
   }
@@ -509,13 +583,13 @@ function injectVariantAliases(out: FlatEntry[]): void {
  * under the typography's path, effectively mapping the typography group's styles.
  */
 function injectTypographyAliases(out: FlatEntry[]): void {
-  const typographies = out.filter(e => e.type === 'typography' && typeof e.value === 'string')
+  const typographies = out.filter((e) => e.type === 'typography' && typeof e.value === 'string')
   for (const entry of typographies) {
     const trimmed = (entry.value as string).trim()
     if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) continue
     const inner = trimmed.slice(1, -1).trim()
     const prefix = inner + '.'
-    
+
     let injectedAny = false
     const len = out.length
     for (let i = 0; i < len; i++) {
@@ -523,11 +597,16 @@ function injectTypographyAliases(out: FlatEntry[]): void {
       if (child.path.startsWith(prefix)) {
         const subPath = child.path.slice(prefix.length)
         const newPath = entry.path + '.' + subPath
-        out.push({ path: newPath, value: `{${child.path}}`, type: child.type, comment: `Typography Reference: ${inner}` })
+        out.push({
+          path: newPath,
+          value: `{${child.path}}`,
+          type: child.type,
+          comment: `Typography Reference: ${inner}`,
+        })
         injectedAny = true
       }
     }
-    
+
     // If we successfully injected children, mark the base group reference for deletion
     // so we don't emit a meaningless base CSS variable.
     if (injectedAny) {
@@ -553,13 +632,23 @@ function injectDarkLayer0InteractiveAliases(out: Array<{ path: string; value: un
     if (!hasTone && (hasColor || hasHoverColor)) {
       if (hasColor) out.push({ path: `${base}.tone`, value: `{${base}.color}` })
       if (hasHoverColor) out.push({ path: `${base}.tone-hover`, value: `{${base}.hover-color}` })
-      if (!hasOnTone) out.push({ path: `${base}.on-tone`, value: '{brand.palettes.core-colors.interactive.on-tone}' })
-      out.push({ path: `${base}.on-tone-hover`, value: '{brand.palettes.core-colors.interactive.on-tone}' })
+      if (!hasOnTone)
+        out.push({
+          path: `${base}.on-tone`,
+          value: '{brand.palettes.core-colors.interactive.on-tone}',
+        })
+      out.push({
+        path: `${base}.on-tone-hover`,
+        value: '{brand.palettes.core-colors.interactive.on-tone}',
+      })
     }
 
     // Synthesize on-tone from core palette when tone exists but on-tone is missing
     if (hasTone && !hasOnTone) {
-      out.push({ path: `${base}.on-tone`, value: '{brand.palettes.core-colors.interactive.on-tone}' })
+      out.push({
+        path: `${base}.on-tone`,
+        value: '{brand.palettes.core-colors.interactive.on-tone}',
+      })
     }
   }
 }
@@ -568,11 +657,15 @@ function injectDarkLayer0InteractiveAliases(out: Array<{ path: string; value: un
  * Injects composite box-shadow vars for each elevation in brand.modes.{light,dark}.elevations.
  * The composite is built from var refs to the part vars (x, y, blur, spread, color).
  */
-function injectElevationComposites(brand: Record<string, unknown>, out: Array<{ path: string; value: unknown }>): void {
+function injectElevationComposites(
+  brand: Record<string, unknown>,
+  out: Array<{ path: string; value: unknown }>,
+): void {
   const modes = (brand as Record<string, unknown>)?.modes as Record<string, unknown> | undefined
   if (!modes) return
   for (const [theme, themeData] of Object.entries(modes)) {
-    const elevations = (themeData as Record<string, unknown>)?.elevations as Record<string, unknown> | undefined
+    const elevations = (themeData as Record<string, unknown>)?.elevations as
+      Record<string, unknown> | undefined
     if (!elevations) continue
     for (const [name, elev] of Object.entries(elevations)) {
       const v = elev as Record<string, unknown> | undefined
@@ -606,7 +699,7 @@ function isLayerSpecificUIKitPath(path: string): boolean {
 
 /** Removes the .layer-N. segment so one canonical name is used for all layers. */
 function getCanonicalUIKitPath(path: string): string {
-  return path.replace(/\.layer-\d+(\.|$)/, (_m, tail) => tail)
+  return path.replace(/\.layer-\d+(\.|$)/, (_m, tail: string) => tail)
 }
 
 /** Extracts the layer number from a ui-kit path (e.g. layer-1 from ...colors.layer-1.background). */
@@ -630,7 +723,7 @@ function rootLayerSpecificNameToCanonical(rootName: string): string | null {
 function pathToRootVarNameFromCanonical(
   canonicalVarName: string,
   theme: 'light' | 'dark',
-  layer: string
+  layer: string,
 ): string {
   const rest = canonicalVarName.slice((PREFIX + 'ui-kit_').length)
   return PREFIX + 'ui-kit_modes_' + theme + '_layer_' + layer + '_' + rest
@@ -642,7 +735,7 @@ function pathToRootVarNameFromCanonical(
  */
 function validateLayerSpecificUIKitRootComplete(
   entries: FlatEntry[],
-  errors: TransformError[]
+  errors: TransformError[],
 ): void {
   const layersByCanonical = new Map<string, Set<string>>()
   for (const { path } of entries) {
@@ -663,7 +756,7 @@ function validateLayerSpecificUIKitRootComplete(
     const pathHint = canonical.replace(PREFIX, '').replace(/_/g, '.')
     errors.push({
       path: pathHint,
-      message: `Layer-specific ui-kit var is defined only in layer(s) ${definedIn}; missing in layer(s) ${missing.join(', ')}. Add explicit values in recursica_ui-kit.json for every layer.`
+      message: `Layer-specific ui-kit var is defined only in layer(s) ${definedIn}; missing in layer(s) ${missing.join(', ')}. Add explicit values in recursica_ui-kit.json for every layer.`,
     })
   }
 }
@@ -711,7 +804,9 @@ function withLayerAgnosticBrandRefs(value: string): string {
 
 /** The root var name for a property that is the same on every layer: mode in it, no layer. */
 function layerlessRootName(canonicalVarName: string, theme: 'light' | 'dark'): string {
-  return PREFIX + 'ui-kit_modes_' + theme + '_' + canonicalVarName.slice((PREFIX + 'ui-kit_').length)
+  return (
+    PREFIX + 'ui-kit_modes_' + theme + '_' + canonicalVarName.slice((PREFIX + 'ui-kit_').length)
+  )
 }
 
 /**
@@ -723,7 +818,7 @@ function layerlessRootName(canonicalVarName: string, theme: 'light' | 'dark'): s
  * Returns canonical var name → theme → the single value to emit.
  */
 function collectLayerInvariantUIKitValues(
-  rootVarsMap: Map<string, string>
+  rootVarsMap: Map<string, string>,
 ): Map<string, Map<'light' | 'dark', string>> {
   const byCanonical = new Map<string, Map<'light' | 'dark', Map<string, string>>>()
   for (const [rootName, value] of rootVarsMap) {
@@ -744,35 +839,20 @@ function collectLayerInvariantUIKitValues(
     let sameEverywhere = true
     for (const theme of ['light', 'dark'] as const) {
       const byLayer = perTheme.get(theme)
-      if (!byLayer || byLayer.size !== 4) { sameEverywhere = false; break }
+      if (!byLayer || byLayer.size !== 4) {
+        sameEverywhere = false
+        break
+      }
       const agnostic = [...byLayer.values()].map(withLayerAgnosticBrandRefs)
-      if (new Set(agnostic).size !== 1) { sameEverywhere = false; break }
+      if (new Set(agnostic).size !== 1) {
+        sameEverywhere = false
+        break
+      }
       values.set(theme, agnostic[0])
     }
     if (sameEverywhere) invariant.set(canonical, values)
   }
   return invariant
-}
-
-/** Returns layer numbers (0–3) referenced in a CSS value string (e.g. var(--recursica_brand_layer_1_...)). */
-function getReferencedBrandLayers(value: string): number[] {
-  const matches = value.matchAll(/--recursica_brand_layer_(\d+)_/g)
-  const layers = new Set<number>()
-  for (const m of matches) {
-    const n = parseInt(m[1], 10)
-    if (Number.isInteger(n) && n >= 0) layers.add(n)
-  }
-  return [...layers]
-}
-
-/** True if the CSS value references any brand_layer_N variable. */
-function valueReferencesBrandLayer(value: string): boolean {
-  return /--recursica_brand_layer_\d+_/.test(value)
-}
-
-/** True if the CSS value references brand_layer_1, _2, or _3 (not layer-0). */
-function valueReferencesHigherBrandLayer(value: string): boolean {
-  return /var\(--recursica_brand_layer_[123]_/.test(value)
 }
 
 /**
@@ -797,7 +877,13 @@ function fallbackForNullByType(type: string | undefined): string {
  */
 function fallbackForMissingLayerVar(exampleValue: string): string {
   const v = exampleValue.trim()
-  if (/^#[0-9a-fA-F]{3,8}$/.test(v) || v === 'transparent' || /^rgba?\(/.test(v) || /^hsla?\(/.test(v)) return 'transparent'
+  if (
+    /^#[0-9a-fA-F]{3,8}$/.test(v) ||
+    v === 'transparent' ||
+    /^rgba?\(/.test(v) ||
+    /^hsla?\(/.test(v)
+  )
+    return 'transparent'
   if (v.startsWith('var(')) return 'transparent'
   if (/^-?\d+(\.\d+)?(px|rem|em|%|ex|ch)$/.test(v)) return '0'
   if (/^-?\d+(\.\d+)?$/.test(v)) return '0'
@@ -840,8 +926,14 @@ type BreakpointOverride = {
 }
 
 /** Reads a width off brand.layout-grids.<name>, following a `$value` wrapper. */
-function layoutGridWidth(brandRoot: any, name: string, key: 'max-width' | 'min-width'): number | null {
-  const node = brandRoot?.['layout-grids']?.[name]?.[key]
+function layoutGridWidth(
+  brandRoot: unknown,
+  name: string,
+  key: 'max-width' | 'min-width',
+): number | null {
+  const grids = isJsonObject(brandRoot) ? brandRoot['layout-grids'] : undefined
+  const grid = isJsonObject(grids) ? grids[name] : undefined
+  const node = isJsonObject(grid) ? grid[key] : undefined
   const raw = node && typeof node === 'object' && '$value' in node ? node.$value : node
   const num = typeof raw === 'number' ? raw : Number(raw)
   return Number.isFinite(num) ? num : null
@@ -866,36 +958,48 @@ function layoutGridWidth(brandRoot: any, name: string, key: 'max-width' | 'min-w
 const BASE_GRID = 'default'
 const WIDTH_KEYS = ['min-width', 'max-width']
 
-type CollectedBreakpoint = { trees: Array<{ prefix: string; tree: unknown }>; ext?: any }
+type CollectedBreakpoint = { trees: Array<{ prefix: string; tree: unknown }>; ext?: unknown }
 
-const isNode = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object'
+const isNode = (v: unknown): v is JsonObject => v !== null && typeof v === 'object'
 
 /** The properties a grid contributes to the active grid: everything but its own width bounds. */
-function gridProps(grid: Record<string, any>): string[] {
-  return Object.keys(grid).filter((k) => !k.startsWith('$') && !WIDTH_KEYS.includes(k) && isNode(grid[k]))
+function gridProps(grid: JsonObject): string[] {
+  return Object.keys(grid).filter(
+    (k) => !k.startsWith('$') && !WIDTH_KEYS.includes(k) && isNode(grid[k]),
+  )
 }
 
 /**
  * Adds the active-grid aliases to `base.brand` and one breakpoint entry per non-default grid with
  * a width. Returns the (possibly new) base; the input is never mutated.
  */
-function addLayoutGridBreakpoints(base: any, collected: Map<string, CollectedBreakpoint>): any {
-  const wrapper: any = base.brand
+function addLayoutGridBreakpoints(
+  base: RecursicaJsonInput,
+  collected: Map<string, CollectedBreakpoint>,
+): RecursicaJsonInput {
+  const wrapper = base.brand
   if (!isNode(wrapper)) return base
-  const wrapped = isNode(wrapper.brand)
-  const root: any = wrapped ? wrapper.brand : wrapper
+  const inner = wrapper.brand
+  const wrapped = isNode(inner)
+  const root = wrapped ? inner : wrapper
   const grids = root['layout-grids']
-  if (!isNode(grids) || !isNode(grids[BASE_GRID])) return base
+  if (!isNode(grids)) return base
+  const baseGrid = grids[BASE_GRID]
+  if (!isNode(baseGrid)) return base
 
   const names = Object.keys(grids).filter((name) => {
-    if (name.startsWith('$') || name === BASE_GRID || !isNode(grids[name])) return false
-    return WIDTH_KEYS.some((k) => grids[name][k] !== undefined)
+    const grid = grids[name]
+    if (name.startsWith('$') || name === BASE_GRID || !isNode(grid)) return false
+    return WIDTH_KEYS.some((k) => grid[k] !== undefined)
   })
-  const baseProps = gridProps(grids[BASE_GRID])
-  const alias = (grid: string, prop: string) => ({
-    $type: grids[BASE_GRID][prop]?.$type ?? 'number',
-    $value: `{brand.layout-grids.${grid}.${prop}}`,
-  })
+  const baseProps = gridProps(baseGrid)
+  const alias = (grid: string, prop: string) => {
+    const baseProp = baseGrid[prop]
+    return {
+      $type: (isNode(baseProp) ? baseProp.$type : undefined) ?? 'number',
+      $value: `{brand.layout-grids.${grid}.${prop}}`,
+    }
+  }
 
   const activeGrid: Record<string, unknown> = {}
   for (const prop of baseProps) activeGrid[prop] = alias(BASE_GRID, prop)
@@ -903,8 +1007,10 @@ function addLayoutGridBreakpoints(base: any, collected: Map<string, CollectedBre
   const nextBase = { ...base, brand: wrapped ? { ...wrapper, brand: nextRoot } : nextRoot }
 
   for (const name of names) {
+    const grid = grids[name]
+    if (!isNode(grid)) continue
     const overrides: Record<string, unknown> = {}
-    for (const prop of gridProps(grids[name])) overrides[prop] = alias(name, prop)
+    for (const prop of gridProps(grid)) overrides[prop] = alias(name, prop)
     if (Object.keys(overrides).length === 0) continue
     const entry = collected.get(name) ?? { trees: [] }
     entry.trees.push({ prefix: 'brand', tree: { 'layout-grids': overrides } })
@@ -920,40 +1026,43 @@ function addLayoutGridBreakpoints(base: any, collected: Map<string, CollectedBre
  */
 function extractBreakpoints(
   json: RecursicaJsonInput,
-  errors: TransformError[]
+  errors: TransformError[],
 ): { base: RecursicaJsonInput; breakpoints: BreakpointOverride[] } {
-  const base: any = { ...json }
-  const collected = new Map<string, { trees: Array<{ prefix: string; tree: unknown }>; ext?: any }>()
+  const base: RecursicaJsonInput = { ...json }
+  const collected = new Map<string, CollectedBreakpoint>()
 
   for (const key of ['tokens', 'brand'] as const) {
-    const wrapper: any = (json as any)[key]
-    if (!wrapper || typeof wrapper !== 'object') continue
-    const wrapped = wrapper[key] && typeof wrapper[key] === 'object'
-    const root: any = wrapped ? wrapper[key] : wrapper
-    const group = root?.[BREAKPOINTS_KEY]
-    if (!group || typeof group !== 'object') continue
+    const wrapper: unknown = json[key]
+    if (!isNode(wrapper)) continue
+    const inner = wrapper[key]
+    const wrapped = isNode(inner)
+    const root = wrapped ? inner : wrapper
+    const group = root[BREAKPOINTS_KEY]
+    if (!isNode(group)) continue
 
-    const strippedRoot: any = { ...root }
+    const strippedRoot = { ...root }
     delete strippedRoot[BREAKPOINTS_KEY]
     base[key] = wrapped ? { ...wrapper, [key]: strippedRoot } : strippedRoot
 
-    for (const [name, tree] of Object.entries<any>(group)) {
-      if (name.startsWith('$') || !tree || typeof tree !== 'object') continue
+    for (const [name, tree] of Object.entries(group)) {
+      if (name.startsWith('$') || !isNode(tree)) continue
       const { $extensions, ...overrides } = tree
       const entry = collected.get(name) ?? { trees: [] }
       entry.trees.push({ prefix: key, tree: overrides })
-      const ext = $extensions?.[BREAKPOINT_EXT]
+      const ext = isNode($extensions) ? $extensions[BREAKPOINT_EXT] : undefined
       if (ext) entry.ext = ext
       collected.set(name, entry)
     }
   }
 
   const withGrids = addLayoutGridBreakpoints(base, collected)
-  const brandRoot: any = (withGrids.brand as any)?.brand ?? withGrids.brand
+  const brandRoot = isNode(withGrids.brand)
+    ? (withGrids.brand.brand ?? withGrids.brand)
+    : withGrids.brand
   const breakpoints: BreakpointOverride[] = []
 
   for (const [name, { trees, ext }] of collected) {
-    const declared = typeof ext?.condition === 'string' ? ext.condition.trim() : ''
+    const declared = isNode(ext) && typeof ext.condition === 'string' ? ext.condition.trim() : ''
     const maxWidth = layoutGridWidth(brandRoot, name, 'max-width')
     const minWidth = layoutGridWidth(brandRoot, name, 'min-width')
     // A breakpoint usually has both bounds, which makes one query with two conditions.
@@ -993,7 +1102,7 @@ function extractBreakpoints(
 function renderBreakpointBlocks(
   breakpoints: BreakpointOverride[],
   allRootNames: Set<string>,
-  errors: TransformError[]
+  errors: TransformError[],
 ): string {
   if (breakpoints.length === 0) return ''
   const blocks: string[] = []
@@ -1009,7 +1118,10 @@ function renderBreakpointBlocks(
       collectVars(tree, prefix, entries)
       for (const { path, value, type } of entries) {
         let formatted = formatValue(value, path, allRootNames, errors, {
-          refNamer: (p: string) => isLayerSpecificUIKitPath(p) ? pathToRootVarNameLayerSpecificUIKit(p, 'light') : pathToVarName(p),
+          refNamer: (p: string) =>
+            isLayerSpecificUIKitPath(p)
+              ? pathToRootVarNameLayerSpecificUIKit(p, 'light')
+              : pathToVarName(p),
         })
         if (formatted == null) formatted = fallbackForNullByType(type)
         if (formatted == null) continue
@@ -1017,7 +1129,9 @@ function renderBreakpointBlocks(
       }
     }
     if (decls.length === 0) continue
-    blocks.push(`/* Breakpoint: ${bp.name} */\n@media ${bp.condition} {\n  :root {\n${decls.join('\n')}\n  }\n}`)
+    blocks.push(
+      `/* Breakpoint: ${bp.name} */\n@media ${bp.condition} {\n  :root {\n${decls.join('\n')}\n  }\n}`,
+    )
   }
 
   return blocks.length ? `\n${blocks.join('\n\n')}\n` : ''
@@ -1048,7 +1162,12 @@ const THEME_SCOPED_BRAND_GROUPS = ['palettes', 'elevations', 'layers', 'states',
 /** The reference path inside a value, whether written as a bare ref or as `{ value: ref }`. */
 function refPathOfValue(value: unknown): string | null {
   if (isRef(value)) return extractRefPath(value)
-  if (value && typeof value === 'object' && 'value' in value && isRef((value as { value: unknown }).value)) {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'value' in value &&
+    isRef((value as { value: unknown }).value)
+  ) {
     return extractRefPath((value as { value: string }).value)
   }
   return null
@@ -1062,7 +1181,10 @@ function refPathOfValue(value: unknown): string | null {
  * generic name to the right one, as for the per-layer values.
  */
 function collectThemeDependentUIKitPaths(entries: FlatEntry[]): Set<string> {
-  const candidates = entries.filter((e) => e.path.startsWith('ui-kit.') && !isLayerSpecificUIKitPath(e.path) && e.type !== 'variant')
+  const candidates = entries.filter(
+    (e) =>
+      e.path.startsWith('ui-kit.') && !isLayerSpecificUIKitPath(e.path) && e.type !== 'variant',
+  )
   const dependent = new Set<string>()
   let changed = true
   while (changed) {
@@ -1074,7 +1196,9 @@ function collectThemeDependentUIKitPaths(entries: FlatEntry[]): Set<string> {
       let themed = false
       if (ref.startsWith('brand.')) {
         const afterBrand = ref.slice('brand.'.length)
-        themed = THEME_SCOPED_BRAND_GROUPS.some((g) => afterBrand === g || afterBrand.startsWith(g + '.'))
+        themed = THEME_SCOPED_BRAND_GROUPS.some(
+          (g) => afterBrand === g || afterBrand.startsWith(g + '.'),
+        )
       } else if (ref.startsWith('ui-kit.')) {
         themed = dependent.has(ref) || resolvePathAlias(ref).some((q) => dependent.has(q))
       }
@@ -1101,22 +1225,54 @@ const CONTRACT_STATE_PSEUDO: Record<string, string> = { visited: ':visited' }
  * A direct-child form such as :has(> input) does not belong here.
  */
 const CONTRACT_NATIVE_AXIS_SELECTORS: Record<string, Record<string, Record<string, string>>> = {
-  'accordion-header': { appearance: { open: ':where([aria-expanded="true"])', closed: ':where([aria-expanded="false"])' } },
-  'tabs-item': { 'selection-states': { active: ':where([aria-selected="true"])', inactive: ':where([aria-selected="false"])' } },
+  'accordion-header': {
+    appearance: {
+      open: ':where([aria-expanded="true"])',
+      closed: ':where([aria-expanded="false"])',
+    },
+  },
+  'tabs-item': {
+    'selection-states': {
+      active: ':where([aria-selected="true"])',
+      inactive: ':where([aria-selected="false"])',
+    },
+  },
   // Input-based controls: contract rule is that the data-recursica root contains the native <input> as a descendant.
   // :has() inside :where() adds no specificity. No assumption is made about how deep the input sits.
-  checkbox: { 'selection-states': {
-    checked: ':where(:has(input:checked:not(:indeterminate)))',
-    indeterminate: ':where(:has(input:indeterminate))',
-    unchecked: ':where(:has(input:not(:checked):not(:indeterminate)))',
-  } },
-  'radio-button': { 'selection-states': { selected: ':where(:has(input:checked))', unselected: ':where(:has(input:not(:checked)))' } },
-  chip: { 'selection-states': { selected: ':where(:has(input:checked))', unselected: ':where(:has(input:not(:checked)))' } },
-  switch: { 'selection-states': { selected: ':where(:has(input:checked))', unselected: ':where(:has(input:not(:checked)))' } },
-  'segmented-control-item': { 'selection-states': { selected: ':where(:has(input:checked))', unselected: ':where(:has(input:not(:checked)))' } },
+  checkbox: {
+    'selection-states': {
+      checked: ':where(:has(input:checked:not(:indeterminate)))',
+      indeterminate: ':where(:has(input:indeterminate))',
+      unchecked: ':where(:has(input:not(:checked):not(:indeterminate)))',
+    },
+  },
+  'radio-button': {
+    'selection-states': {
+      selected: ':where(:has(input:checked))',
+      unselected: ':where(:has(input:not(:checked)))',
+    },
+  },
+  chip: {
+    'selection-states': {
+      selected: ':where(:has(input:checked))',
+      unselected: ':where(:has(input:not(:checked)))',
+    },
+  },
+  switch: {
+    'selection-states': {
+      selected: ':where(:has(input:checked))',
+      unselected: ':where(:has(input:not(:checked)))',
+    },
+  },
+  'segmented-control-item': {
+    'selection-states': {
+      selected: ':where(:has(input:checked))',
+      unselected: ':where(:has(input:not(:checked)))',
+    },
+  },
 }
 
-const isContractNode = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v)
+const isContractNode = isJsonObject
 
 /** Leaf property ids under a `properties` node, with the per-layer groups collapsed (colors.layers.layer-N.x -> colors_x). */
 function contractPropertyIds(node: unknown, path: string[] = [], out: string[] = []): string[] {
@@ -1124,7 +1280,9 @@ function contractPropertyIds(node: unknown, path: string[] = [], out: string[] =
   for (const [key, child] of Object.entries(node)) {
     if (key.startsWith('$') || !isContractNode(child)) continue
     if ('$value' in child) {
-      const id = [...path, key].filter((seg) => seg !== 'layers' && !/^layer-\d+$/.test(seg)).join('_')
+      const id = [...path, key]
+        .filter((seg) => seg !== 'layers' && !/^layer-\d+$/.test(seg))
+        .join('_')
       if (!out.includes(id)) out.push(id)
     } else {
       contractPropertyIds(child, [...path, key], out)
@@ -1141,11 +1299,14 @@ function contractPropertyIds(node: unknown, path: string[] = [], out: string[] =
  * no rule. Each property has one owner, so only states override, and those come last in priority order.
  */
 export function renderComponentContracts(uikitDoc: unknown): string {
-  const components = (uikitDoc as any)?.['ui-kit']?.components ?? (uikitDoc as any)?.components
+  if (!isContractNode(uikitDoc)) return ''
+  const uiKit = uikitDoc['ui-kit']
+  const components = (isContractNode(uiKit) ? uiKit.components : undefined) ?? uikitDoc.components
   if (!isContractNode(components)) return ''
   let out = ''
   for (const name of Object.keys(components)) {
-    const variants = components[name]?.variants
+    const component = components[name]
+    const variants = isContractNode(component) ? component.variants : undefined
     if (!isContractNode(variants)) continue
     const prefix = `${PREFIX}ui-kit_components_${name}_`
     const blocks: string[] = []
@@ -1156,24 +1317,35 @@ export function renderComponentContracts(uikitDoc: unknown): string {
       if (ids.length === 0) return ''
       const owner = ownerPath.join('_')
       let css = `${selector} {\n`
-      for (const id of ids) css += `  ${prefix}properties_${id}: var(${prefix}${owner}_properties_${id});\n`
+      for (const id of ids)
+        css += `  ${prefix}properties_${id}: var(${prefix}${owner}_properties_${id});\n`
       return css + `}\n`
     }
     // Each position carries the attribute form and, when one exists, the native form; nested blocks combine them all.
-    const visit = (node: Record<string, any>, selectors: string[], ownerPath: string[]): void => {
-      const join = (suffixes: string[]) => selectors.flatMap((sel) => suffixes.map((suf) => `${sel}${suf}`))
-      for (const [axis, values] of Object.entries(node.variants ?? {})) {
+    const visit = (node: JsonObject, selectors: string[], ownerPath: string[]): void => {
+      const join = (suffixes: string[]) =>
+        selectors.flatMap((sel) => suffixes.map((suf) => `${sel}${suf}`))
+      const axes = node.variants
+      if (!isContractNode(axes)) return
+      for (const [axis, values] of Object.entries(axes)) {
         if (!isContractNode(values)) continue
         for (const [value, child] of Object.entries(values)) {
           if (!isContractNode(child)) continue
           const childPath = [...ownerPath, 'variants', axis, value]
           if (axis === 'states') {
             const pseudo = CONTRACT_STATE_PSEUDO[value]
-            const css = block(join([`[data-recursica-${value}]`, ...(pseudo ? [pseudo] : [])]).join(',\n'), childPath, child.properties)
+            const css = block(
+              join([`[data-recursica-${value}]`, ...(pseudo ? [pseudo] : [])]).join(',\n'),
+              childPath,
+              child.properties,
+            )
             if (css) stateBlocks.push({ state: value, css })
           } else {
             const native = CONTRACT_NATIVE_AXIS_SELECTORS[name]?.[axis]?.[value]
-            const childSelectors = join([`[data-recursica-${axis}="${value}"]`, ...(native ? [native] : [])])
+            const childSelectors = join([
+              `[data-recursica-${axis}="${value}"]`,
+              ...(native ? [native] : []),
+            ])
             const css = block(childSelectors.join(',\n'), childPath, child.properties)
             if (css) blocks.push(css)
             visit(child, childSelectors, childPath)
@@ -1182,7 +1354,10 @@ export function renderComponentContracts(uikitDoc: unknown): string {
       }
     }
     visit({ variants }, [`[data-recursica="${name}"]`], [])
-    const rank = (state: string) => { const i = CONTRACT_STATE_PRIORITY.indexOf(state); return i < 0 ? CONTRACT_STATE_PRIORITY.length : i }
+    const rank = (state: string) => {
+      const i = CONTRACT_STATE_PRIORITY.indexOf(state)
+      return i < 0 ? CONTRACT_STATE_PRIORITY.length : i
+    }
     stateBlocks.sort((a, b) => rank(a.state) - rank(b.state))
     const all = [...blocks, ...stateBlocks.map((b) => b.css)]
     if (all.length === 0) continue
@@ -1197,7 +1372,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   // Split the optional breakpoint groups off first so the base output is unchanged by their
   // presence; they are rendered as media blocks after the base CSS is built.
   // Accept the collapsed layer form as well as the written-out one.
-  const input = { ...json, uikit: expandUIKitLayers((json as any).uikit) } as RecursicaJsonInput
+  const input: RecursicaJsonInput = { ...json, uikit: expandUIKitLayers(json.uikit) }
   const { base: baseJson, breakpoints } = extractBreakpoints(input, errors)
   const entries = flattenInput(baseJson)
 
@@ -1206,10 +1381,12 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   const modeRootName = (path: string, theme: 'light' | 'dark'): string =>
     layerlessRootName(pathToVarName(path), theme)
   /** Names a ref target for a value emitted in `theme`: a theme-dependent target resolves per mode. */
-  const nameRefFor = (theme: 'light' | 'dark') => (p: string): string => {
-    if (isLayerSpecificUIKitPath(p)) return pathToRootVarNameLayerSpecificUIKit(p, theme)
-    return themeDependent.has(p) ? modeRootName(p, theme) : pathToVarName(p)
-  }
+  const nameRefFor =
+    (theme: 'light' | 'dark') =>
+    (p: string): string => {
+      if (isLayerSpecificUIKitPath(p)) return pathToRootVarNameLayerSpecificUIKit(p, theme)
+      return themeDependent.has(p) ? modeRootName(p, theme) : pathToVarName(p)
+    }
 
   // 1. Build set of all root var names (so refs validate and we know what exists on root)
   const allRootNames = new Set<string>()
@@ -1253,7 +1430,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
       for (const theme of ['light', 'dark'] as const) {
         let formatted = formatValue(value, path, allRootNames, errors, {
           refNamer: nameRefFor(theme),
-          themeForExpand: theme
+          themeForExpand: theme,
         })
         if (formatted == null) formatted = fallbackForNullByType(tokenType)
         if (formatted == null) continue
@@ -1268,7 +1445,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
       for (const theme of ['light', 'dark'] as const) {
         const formatted = formatValue(value, path, allRootNames, errors, {
           refNamer: nameRefFor(theme),
-          themeForExpand: theme
+          themeForExpand: theme,
         })
         if (formatted == null) continue
         const rootName = modeRootName(path, theme)
@@ -1285,8 +1462,8 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
       continue
     }
 
-    let formatted = formatValue(value, path, allRootNames, errors, {
-      refNamer: nameRefFor('light')
+    const formatted = formatValue(value, path, allRootNames, errors, {
+      refNamer: nameRefFor('light'),
     })
     if (formatted == null) continue // nothing to emit (non-string null with no type fallback)
     const rootName = pathToVarName(path)
@@ -1298,7 +1475,9 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   validateLayerSpecificUIKitRootComplete(entries, errors)
 
   if (errors.length > 0) {
-    const msg = `Transform validation failed (${errors.length} error${errors.length === 1 ? '' : 's'}):\n` + errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')
+    const msg =
+      `Transform validation failed (${errors.length} error${errors.length === 1 ? '' : 's'}):\n` +
+      errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')
     throw new Error(msg)
   }
 
@@ -1323,7 +1502,7 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
   const themeLayerAliases = new Map<string, Array<{ genericName: string; rootName: string }>>()
 
   for (const entry of entries) {
-    const { path, value, type: tokenType } = entry
+    const { path } = entry
     if (isLayerSpecificUIKitPath(path)) {
       const layer = getLayerFromUIKitPath(path)
       if (layer == null) continue
@@ -1334,7 +1513,9 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
           // One alias in the theme block covers every layer.
           if (layer !== '0') continue
           if (!themeAliases.has(theme)) themeAliases.set(theme, [])
-          themeAliases.get(theme)!.push({ genericName: canonicalName, rootName: layerlessRootName(canonicalName, theme) })
+          themeAliases
+            .get(theme)!
+            .push({ genericName: canonicalName, rootName: layerlessRootName(canonicalName, theme) })
           continue
         }
         const key = `${theme}+layer-${layer}`
@@ -1347,7 +1528,9 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
     if (themeDependent.has(path)) {
       for (const theme of ['light', 'dark'] as const) {
         if (!themeAliases.has(theme)) themeAliases.set(theme, [])
-        themeAliases.get(theme)!.push({ genericName: pathToVarName(path), rootName: modeRootName(path, theme) })
+        themeAliases
+          .get(theme)!
+          .push({ genericName: pathToVarName(path), rootName: modeRootName(path, theme) })
       }
       continue
     }
@@ -1375,9 +1558,16 @@ export function recursicaJsonTransform(json: RecursicaJsonInput): ExportFile[] {
     themeAliases.set(theme, merged)
   }
 
-  const css = formatScopedCss(rootVarsMap, themeAliases, themeLayerAliases, rootVarsComments, getSourceJsonVersion(json))
-    + renderComponentContracts(input.uikit)
-    + renderBreakpointBlocks(breakpoints, allRootNames, errors)
+  const css =
+    formatScopedCss(
+      rootVarsMap,
+      themeAliases,
+      themeLayerAliases,
+      rootVarsComments,
+      getSourceJsonVersion(json),
+    ) +
+    renderComponentContracts(input.uikit) +
+    renderBreakpointBlocks(breakpoints, allRootNames, errors)
   return [{ filename: FILENAME, contents: css }]
 }
 
@@ -1388,7 +1578,7 @@ const BRAND_TYPOGRAPHY_VAR_PREFIX = PREFIX + 'brand_typography_'
  * is grouped by typeName. Returns a map of type name to list of { cssProp, varName } for building helper classes.
  */
 function collectTypographyHelpers(
-  rootVarsMap: Map<string, string>
+  rootVarsMap: Map<string, string>,
 ): Map<string, Array<{ cssProp: string; varName: string }>> {
   const byType = new Map<string, Array<{ cssProp: string; varName: string }>>()
   for (const varName of rootVarsMap.keys()) {
@@ -1415,7 +1605,7 @@ function formatScopedCss(
   themeAliases: Map<string, Array<{ genericName: string; rootName: string }>>,
   themeLayerAliases: Map<string, Array<{ genericName: string; rootName: string }>>,
   rootVarsComments: Map<string, string>,
-  jsonVersion: string
+  jsonVersion: string,
 ): string {
   const buildDate = new Date().toUTCString()
 
@@ -1570,7 +1760,10 @@ function formatScopedCss(
     // Layer 0 is the root's layer, so the theme block carries its layer-agnostic brand vars. An
     // element inside a layer block gets that block's values instead.
     const layer0 = (themeLayerAliases.get(`${theme}+layer-0`) ?? [])
-      .map(({ genericName, rootName }) => ({ name: toLayerAgnosticBrandVar(genericName), rootName }))
+      .map(({ genericName, rootName }) => ({
+        name: toLayerAgnosticBrandVar(genericName),
+        rootName,
+      }))
       .filter((a): a is { name: string; rootName: string } => a.name != null)
       .sort((a, b) => a.name.localeCompare(b.name))
     css += `[data-recursica-theme="${theme}"] {\n`
@@ -1603,7 +1796,10 @@ function formatScopedCss(
     // Layer-agnostic brand vars: the same values under a name with no layer number in it, so a
     // ui-kit property written once at root resolves to whichever layer it is used in.
     const agnostic = sorted
-      .map(({ genericName, rootName }) => ({ name: toLayerAgnosticBrandVar(genericName), rootName }))
+      .map(({ genericName, rootName }) => ({
+        name: toLayerAgnosticBrandVar(genericName),
+        rootName,
+      }))
       .filter((a): a is { name: string; rootName: string } => a.name != null)
     css += `[data-recursica-theme="${theme}"][data-recursica-layer="${layer}"],\n[data-recursica-theme="${theme}"] [data-recursica-layer="${layer}"] {\n`
     for (const { genericName, rootName } of sorted) {

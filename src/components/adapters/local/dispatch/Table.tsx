@@ -1,6 +1,6 @@
 /**
  * Table Component Adapter
- * 
+ *
  * Unified Table component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -8,6 +8,7 @@
 import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
+import type { TableData } from '../../common/Table'
 
 export type TableProps = {
   children?: React.ReactNode
@@ -16,7 +17,7 @@ export type TableProps = {
   elevation?: string
   className?: string
   style?: React.CSSProperties
-  data?: any
+  data?: TableData
 } & LibrarySpecificProps
 
 export function Table({

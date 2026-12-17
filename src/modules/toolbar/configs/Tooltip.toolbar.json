@@ -18,10 +18,7 @@
         "properties.border-size": {
           "label": "Border thickness",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
@@ -53,27 +50,18 @@
         },
         "properties.beak-size": {
           "label": "Beak size",
-          "range": [
-            0,
-            50
-          ],
+          "range": [0, 50],
           "step": 1
         },
         "properties.beak-inset": {
           "label": "Beak inset",
-          "range": [
-            0,
-            50
-          ],
+          "range": [0, 50],
           "step": 1
         },
         "properties.min-width": {
           "label": "Min width",
           "propertyType": "slider",
-          "range": [
-            30,
-            200
-          ],
+          "range": [30, 200],
           "step": 1
         },
         "properties.max-width": {
@@ -82,10 +70,7 @@
         "properties.min-height": {
           "label": "Min height",
           "propertyType": "slider",
-          "range": [
-            10,
-            100
-          ],
+          "range": [10, 100],
           "step": 1
         }
       }

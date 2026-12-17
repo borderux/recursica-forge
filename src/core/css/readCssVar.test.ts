@@ -30,9 +30,9 @@ describe('readCssVar', () => {
     const style = document.createElement('style')
     style.textContent = ':root { --test-var: computed-value; }'
     document.head.appendChild(style)
-    
+
     expect(readCssVar('--test-var')).toBe('computed-value')
-    
+
     document.head.removeChild(style)
   })
 
@@ -40,10 +40,10 @@ describe('readCssVar', () => {
     const style = document.createElement('style')
     style.textContent = ':root { --test-var: computed-value; }'
     document.head.appendChild(style)
-    
+
     document.documentElement.style.setProperty('--test-var', 'inline-value')
     expect(readCssVar('--test-var')).toBe('inline-value')
-    
+
     document.head.removeChild(style)
   })
 
@@ -144,4 +144,3 @@ describe('readCssVarResolved', () => {
     expect(readCssVarResolved('--test-var')).toBe('base-value')
   })
 })
-

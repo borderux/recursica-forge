@@ -36,4 +36,3 @@ When a design token file or `recursica_ui-kit.json` is modified, you must execut
 - Print progress updates on which agent is executing and highlight any failures immediately.
 - If any downstream agent fails, stop and request remediation before proceeding.
 - Ensure the final step runs the QA Automation Agent's verification process via `npx tsx .agents/scripts/verify-workspace.ts` to ensure build integrity.
-

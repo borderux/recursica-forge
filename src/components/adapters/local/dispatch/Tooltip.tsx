@@ -1,13 +1,13 @@
 /**
  * Tooltip Component Adapter
- * 
+ *
  * Unified Tooltip component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
 
 import { Suspense, useState, useEffect, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar, getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { parseElevationValue, getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
@@ -89,9 +89,11 @@ export function Tooltip({
     const allVarsToTriggerRender = [...textCssVars, ...layoutCssVars]
 
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(elevationVar)
-      const shouldUpdateLayout = !detail?.cssVars || detail.cssVars.some((cssVar: string) => allVarsToTriggerRender.includes(cssVar))
+      const shouldUpdateLayout =
+        !detail?.cssVars ||
+        detail.cssVars.some((cssVar: string) => allVarsToTriggerRender.includes(cssVar))
 
       if (shouldUpdateElevation) {
         const value = readCssVar(elevationVar)
@@ -99,7 +101,7 @@ export function Tooltip({
       }
 
       if (shouldUpdateLayout) {
-        setLayoutUpdateCounter(prev => prev + 1)
+        setLayoutUpdateCounter((prev) => prev + 1)
       }
     }
 
@@ -108,7 +110,7 @@ export function Tooltip({
     const observer = new MutationObserver(() => {
       const elevationValue = readCssVar(elevationVar)
       setElevationFromVar(elevationValue ? parseElevationValue(elevationValue) : undefined)
-      setLayoutUpdateCounter(prev => prev + 1)
+      setLayoutUpdateCounter((prev) => prev + 1)
     })
 
     observer.observe(document.documentElement, {
@@ -126,23 +128,28 @@ export function Tooltip({
 
   if (!Component) {
     return (
-      <div className={className} style={{ display: 'inline-block', position: 'relative', ...style }}>
+      <div
+        className={className}
+        style={{ display: 'inline-block', position: 'relative', ...style }}
+      >
         {label && opened && (
-          <div style={{
-            position: 'absolute',
-            bottom: '100%',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '4px 8px',
-            backgroundColor: '#333',
-            color: '#fff',
-            borderRadius: 4,
-            fontSize: 12,
-            whiteSpace: 'nowrap',
-            marginBottom: 8,
-            zIndex: zIndex ?? 300,
-            boxShadow: getElevationBoxShadow(mode, componentElevation)
-          }}>
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '100%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              padding: '4px 8px',
+              backgroundColor: '#333',
+              color: '#fff',
+              borderRadius: 4,
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+              marginBottom: 8,
+              zIndex: zIndex ?? 300,
+              boxShadow: getElevationBoxShadow(mode, componentElevation),
+            }}
+          >
             {label}
           </div>
         )}

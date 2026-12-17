@@ -1,6 +1,6 @@
 /**
  * CSS Audit Preference Utility
- * 
+ *
  * Manages the preference for auto-running CSS audits in development mode.
  * Uses localStorage to persist the preference across sessions.
  */
@@ -13,10 +13,10 @@ const STORAGE_KEY = 'recursica-css-audit-auto-run'
  */
 export function getCssAuditAutoRun(): boolean {
   if (typeof window === 'undefined') return false
-  
+
   const stored = localStorage.getItem(STORAGE_KEY)
   if (stored === null) return false // Default to false
-  
+
   return stored === 'true'
 }
 
@@ -26,6 +26,6 @@ export function getCssAuditAutoRun(): boolean {
  */
 export function setCssAuditAutoRun(enabled: boolean): void {
   if (typeof window === 'undefined') return
-  
+
   localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false')
 }

@@ -10,7 +10,8 @@ import type { LibrarySpecificProps } from '../../registry/types'
 import type { SelectionItemState, SelectionItemStateKeys } from './selectionGroup'
 
 /** Everything but the selection props, which depend on whether the item is in a group. */
-export type CheckboxItemBaseProps = Omit<CheckboxProps, 'checked' | 'onChange'> & LibrarySpecificProps
+export type CheckboxItemBaseProps = Omit<CheckboxProps, 'checked' | 'onChange'> &
+  LibrarySpecificProps
 
 /** Inside a CheckboxGroup pass `value`; standalone pass `checked` and `onChange`. */
 export type CheckboxItemProps = CheckboxItemBaseProps & SelectionItemState

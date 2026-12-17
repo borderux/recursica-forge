@@ -21,20 +21,19 @@ import { Badge as MantineBadge } from '@recursica/adapter-mantine-v8'
 import type { BadgeProps } from '../../common/Badge'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, BadgeProps>(function Badge({
-    children,
-    variant,
-    mantine,
-}, ref) {
-    return (
-        <MantineBadge
-            variant={variant as 'alert' | 'primary-color' | 'success' | 'warning' | undefined}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </MantineBadge>
-    )
+export default React.forwardRef<HTMLDivElement, BadgeProps>(function Badge(
+  { children, variant, mantine },
+  ref,
+) {
+  return (
+    <MantineBadge
+      variant={variant as 'alert' | 'primary-color' | 'success' | 'warning' | undefined}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </MantineBadge>
+  )
 })
 
 // Compile-time only — fails the build the moment BadgeProps declares a prop with no real,
@@ -44,8 +43,8 @@ export default React.forwardRef<any, BadgeProps>(function Badge({
 // translation, and it's what gets type-checked. `size` is excluded with no rename: confirmed
 // omitted upstream with no replacement — an adapter gap, not an oversight.
 type _Wiring = AssertWired<
-    BadgeProps,
-    typeof MantineBadge,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant' | 'size'
+  BadgeProps,
+  typeof MantineBadge,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'variant' | 'size'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

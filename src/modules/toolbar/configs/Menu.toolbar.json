@@ -16,10 +16,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Border size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -36,29 +33,20 @@
         "properties.min-width": {
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
-          "range": [
-            50,
-            500
-          ],
+          "range": [50, 500],
           "step": 1
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 1
         },
         "properties.max-height": {
           "icon": "arrows-out-line-vertical",
           "label": "Max height",
           "propertyType": "slider",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 10
         }
       }
@@ -89,10 +77,7 @@
           "icon": "minus",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.divider-opacity": {

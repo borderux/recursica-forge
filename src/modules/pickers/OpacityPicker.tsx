@@ -3,16 +3,21 @@ import { createPortal } from 'react-dom'
 import { useVars } from '../vars/VarsContext'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
-import { useThemeMode } from '../theme/ThemeModeContext'
+import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
+import { ensureObject, isJsonObject, objectAt } from '../../core/types/json'
+import { themeModesForEdit, tokenOpacities } from './themeModes'
 import { tokenOpacity } from '../../core/css/cssVarBuilder'
-import { genericLayerProperty, genericLayerText, genericElevation } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  genericElevation,
+} from '../../core/css/cssVarBuilder'
 
 export default function OpacityPicker() {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [targetCssVar, setTargetCssVar] = useState<string | null>(null)
-  const [currentToken, setCurrentToken] = useState<string | null>(null)
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 })
 
   // Close picker when mode changes
@@ -20,19 +25,18 @@ export default function OpacityPicker() {
     const handleCloseAll = () => {
       setAnchor(null)
       setTargetCssVar(null)
-      setCurrentToken(null)
     }
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
-  
+
   const options = useMemo(() => {
     // Support both plural (opacities) and singular (opacity) for backwards compatibility
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = tokenOpacities(tokensJson)
     const list: Array<{ name: string; value: number }> = Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         return { name: `opacity/${k}`, value: num }
       })
@@ -43,110 +47,77 @@ export default function OpacityPicker() {
 
   // Extract token name from CSS variable value (handles nested var() references)
   const extractTokenFromCssVar = (cssVar: string): string | null => {
-    try {
-      // First try reading the raw value
-      const rawValue = readCssVar(cssVar)
-      if (!rawValue) return null
-      
-      // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid) or old format (opacity)
-      let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    // First try reading the raw value
+    const rawValue = readCssVar(cssVar)
+    if (!rawValue) return null
+
+    // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid) or old format (opacity)
+    let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
+    if (match) return `opacity/${match[1]}`
+
+    // If no direct match, try resolving nested var() references
+    // This handles cases where the CSS var references another CSS var that references the token
+    const resolvedValue = readCssVarResolved(cssVar)
+    if (resolvedValue) {
+      // Try matching the resolved value (might be a var() reference)
+      match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
       if (match) return `opacity/${match[1]}`
-      
-      // If no direct match, try resolving nested var() references
-      // This handles cases where the CSS var references another CSS var that references the token
-      const resolvedValue = readCssVarResolved(cssVar)
-      if (resolvedValue) {
-        // Try matching the resolved value (might be a var() reference)
-        match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-        if (match) return `opacity/${match[1]}`
-        
-        // If resolved to a numeric value, try to find matching token by value
-        const resolvedNum = parseFloat(resolvedValue)
-        if (!isNaN(resolvedNum)) {
-          // Normalize to 0-1 range for comparison
-          const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-          
-          const tokensRoot: any = (tokensJson as any)?.tokens || {}
-          const opacitiesRoot: any = tokensRoot?.opacities || tokensRoot?.opacity || {}
-          
-          // Try to find a matching token by value
-          for (const [key, obj] of Object.entries(opacitiesRoot)) {
-            if (key.startsWith('$')) continue
-            const tokenValue = (obj as any)?.$value
-            const tokenNum = typeof tokenValue === 'number' ? tokenValue : Number(tokenValue)
-            if (!isNaN(tokenNum)) {
-              const tokenNormalized = tokenNum <= 1 ? tokenNum : tokenNum / 100
-              // Match if values are very close (within 0.001)
-              if (Math.abs(tokenNormalized - normalized) < 0.001) {
-                return `opacity/${key}`
-              }
+
+      // If resolved to a numeric value, try to find matching token by value
+      const resolvedNum = parseFloat(resolvedValue)
+      if (!isNaN(resolvedNum)) {
+        // Normalize to 0-1 range for comparison
+        const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
+
+        const opacitiesRoot = tokenOpacities(tokensJson)
+
+        // Try to find a matching token by value
+        for (const [key, obj] of Object.entries(opacitiesRoot)) {
+          if (key.startsWith('$')) continue
+          const tokenValue = isJsonObject(obj) ? obj.$value : undefined
+          const tokenNum = typeof tokenValue === 'number' ? tokenValue : Number(tokenValue)
+          if (!isNaN(tokenNum)) {
+            const tokenNormalized = tokenNum <= 1 ? tokenNum : tokenNum / 100
+            // Match if values are very close (within 0.001)
+            if (Math.abs(tokenNormalized - normalized) < 0.001) {
+              return `opacity/${key}`
             }
           }
         }
       }
-    } catch {}
+    }
     return null
   }
 
-  // Update currentToken whenever targetCssVar changes or CSS vars are updated
-  useEffect(() => {
-    if (!targetCssVar) {
-      setCurrentToken(null)
-      return
-    }
-    
-    // Extract current token from CSS var value
-    const current = extractTokenFromCssVar(targetCssVar)
-    setCurrentToken(current)
-    
-    // Listen for CSS var changes and token override changes to update currentToken
-    const handleUpdate = () => {
-      const updated = extractTokenFromCssVar(targetCssVar)
-      setCurrentToken(updated)
-    }
-    
-    // Check periodically for CSS var changes
-    const checkInterval = setInterval(handleUpdate, 200)
-    
-    // Also listen for token override changes
-    window.addEventListener('tokenOverridesChanged', handleUpdate as any)
-    window.addEventListener('paletteVarsChanged', handleUpdate as any)
-    
-    return () => {
-      clearInterval(checkInterval)
-      window.removeEventListener('tokenOverridesChanged', handleUpdate as any)
-      window.removeEventListener('paletteVarsChanged', handleUpdate as any)
-    }
-  }, [targetCssVar, tokensJson])
+  // The selected token is read straight from the target CSS var; re-render whenever CSS vars change
+  useCssVarsRevision()
+  const currentToken = targetCssVar ? extractTokenFromCssVar(targetCssVar) : null
 
-  ;(window as any).openOpacityPicker = (el: HTMLElement, cssVar: string) => {
-    setAnchor(el)
-    setTargetCssVar(cssVar)
-    // Extract current token from CSS var value (will also be updated by useEffect)
-    const current = extractTokenFromCssVar(cssVar)
-    setCurrentToken(current)
-    // Calculate absolute position (relative to document, not viewport)
-    const rect = el.getBoundingClientRect()
-    const scrollX = window.pageXOffset || document.documentElement.scrollLeft
-    const scrollY = window.pageYOffset || document.documentElement.scrollTop
-    const top = rect.bottom + scrollY + 8
-    const left = Math.min(rect.left + scrollX, window.innerWidth - 260)
-    setPos({ top, left })
-  }
+  // Re-registered after every render so the handler always sees the latest tokens
+  useEffect(() => {
+    window.openOpacityPicker = (el: HTMLElement, cssVar?: string) => {
+      setAnchor(el)
+      setTargetCssVar(cssVar ?? null)
+      // Calculate absolute position (relative to document, not viewport)
+      const rect = el.getBoundingClientRect()
+      const scrollX = window.pageXOffset || document.documentElement.scrollLeft
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop
+      const top = rect.bottom + scrollY + 8
+      const left = Math.min(rect.left + scrollX, window.innerWidth - 260)
+      setPos({ top, left })
+    }
+  })
 
   const handleSelect = (tokenName: string) => {
     if (!targetCssVar) return
-    
+
     // Build the opacity token CSS variable - use plural form (opacities)
     const tokenKey = tokenName.replace('opacity/', '')
     const opacityCssVar = tokenOpacity(tokenKey)
-    
-    // Immediately update currentToken to show selection
-    setCurrentToken(tokenName)
-    
+
     // Persist to theme JSON if this is a text-emphasis opacity, hover opacity, disabled opacity, or overlay opacity
-    const isEmphasisOpacity = targetCssVar.includes('text-emphasis-high') ||
-                               targetCssVar.includes('text-emphasis-low')
+    const isEmphasisOpacity =
+      targetCssVar.includes('text-emphasis-high') || targetCssVar.includes('text-emphasis-low')
     // Hover opacity is now a global state edited on the Theme › States page — not here.
     const isDisabledOpacity = targetCssVar.includes('state-disabled')
     const isOverlayOpacity = targetCssVar.includes('state-overlay-opacity')
@@ -154,57 +125,43 @@ export default function OpacityPicker() {
     if ((isEmphasisOpacity || isDisabledOpacity || isOverlayOpacity) && themeJson) {
       try {
         const themeCopy = getVarsStore().getLatestThemeCopy()
-        const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-        const modes = root?.modes || root
-        
+        const modes = themeModesForEdit(themeCopy)
+
         // Determine which mode (light or dark)
         const isDark = targetCssVar.includes('-dark-')
         const modeKey = isDark ? 'dark' : 'light'
-        
+
         if (isEmphasisOpacity) {
           // Handle text-emphasis opacity
           const isHigh = targetCssVar.includes('text-emphasis-high')
           const emphasisKey = isHigh ? 'high' : 'low'
-          
-          // Ensure text-emphasis structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey]['text-emphasis']) modes[modeKey]['text-emphasis'] = {}
-          
-          // Update the opacity reference in theme JSON
-          modes[modeKey]['text-emphasis'][emphasisKey] = {
+
+          // Ensure text-emphasis structure exists, then update the opacity reference in theme JSON
+          ensureObject(ensureObject(modes, modeKey), 'text-emphasis')[emphasisKey] = {
             $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`
+            $value: `{tokens.opacities.${tokenKey}}`,
           }
         } else if (isDisabledOpacity) {
           // Handle disabled opacity
-          // Ensure states structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey].states) modes[modeKey].states = {}
-          
-          // Update the disabled opacity reference in theme JSON
-          modes[modeKey].states.disabled = {
+          // Ensure states structure exists, then update the disabled opacity reference in theme JSON
+          ensureObject(ensureObject(modes, modeKey), 'states').disabled = {
             $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`
+            $value: `{tokens.opacities.${tokenKey}}`,
           }
         } else if (isOverlayOpacity) {
           // Handle overlay opacity
-          // Ensure states structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey].states) modes[modeKey].states = {}
-          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-          
-          // Update the overlay opacity reference in theme JSON
-          modes[modeKey].states.overlay.opacity = {
+          // Ensure states structure exists, then update the overlay opacity reference in theme JSON
+          ensureObject(ensureObject(ensureObject(modes, modeKey), 'states'), 'overlay').opacity = {
             $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`
+            $value: `{tokens.opacities.${tokenKey}}`,
           }
         }
-        
+
         // Update CSS var first for immediate visual feedback
         updateCssVar(targetCssVar, `var(${opacityCssVar})`)
         // Persist theme JSON silently (no recompute — CSS var already set)
         getVarsStore().setThemeSilent(themeCopy)
-      } catch (err) {
+      } catch {
         // Fallback: update CSS var directly if theme update fails
         updateCssVar(targetCssVar, `var(${opacityCssVar})`)
       }
@@ -212,51 +169,49 @@ export default function OpacityPicker() {
       // Not a theme-managed opacity, just update CSS var directly
       updateCssVar(targetCssVar, `var(${opacityCssVar})`)
     }
-    
+
     // If high or low emphasis opacity changed, re-check all palette on-tone colors
     // Use setTimeout to ensure CSS var update completes first
     if (isEmphasisOpacity) {
       setTimeout(() => {
-        try {
-          window.dispatchEvent(new CustomEvent('recheckAllPaletteOnTones'))
-        } catch {}
+        window.dispatchEvent(new CustomEvent('recheckAllPaletteOnTones'))
       }, 50)
     }
-    
-    // Re-extract current token after a delay to ensure CSS var is updated
+
+    // Close the picker after a short delay so the new selection is visible first
     setTimeout(() => {
-      const updated = extractTokenFromCssVar(targetCssVar)
-      if (updated) {
-        setCurrentToken(updated)
-      }
-      // Close the picker after selection
       setAnchor(null)
       setTargetCssVar(null)
-      setCurrentToken(null)
     }, 100)
   }
 
-  const { mode } = useThemeMode()
   if (!anchor || !targetCssVar) return null
-  
+
   return createPortal(
     <div
       data-recursica-layer="3"
-      style={{ 
-      position: 'absolute', 
-      top: pos.top, 
-      left: pos.left, 
-      width: 240, 
-      background: `var(${genericLayerProperty(3, 'surface')})`, 
-      color: `var(${genericLayerText(3, 'color')})`,
-      border: `var(${genericLayerProperty(3, 'border-size')}) solid var(${genericLayerProperty(3, 'border-color')})`, 
-      borderRadius: `var(${genericLayerProperty(3, 'border-radius')})`, 
-      boxShadow: `var(${genericElevation(4, 'x-axis')}) var(${genericElevation(4, 'y-axis')}) var(${genericElevation(4, 'blur')}) var(${genericElevation(4, 'spread')}) var(${genericElevation(4, 'shadow-color')})`, 
-      padding: 10, 
-      zIndex: 20000 
-    }}>
+      style={{
+        position: 'absolute',
+        top: pos.top,
+        left: pos.left,
+        width: 240,
+        background: `var(${genericLayerProperty(3, 'surface')})`,
+        color: `var(${genericLayerText(3, 'color')})`,
+        border: `var(${genericLayerProperty(3, 'border-size')}) solid var(${genericLayerProperty(3, 'border-color')})`,
+        borderRadius: `var(${genericLayerProperty(3, 'border-radius')})`,
+        boxShadow: `var(${genericElevation(4, 'x-axis')}) var(${genericElevation(4, 'y-axis')}) var(${genericElevation(4, 'blur')}) var(${genericElevation(4, 'spread')}) var(${genericElevation(4, 'shadow-color')})`,
+        padding: 10,
+        zIndex: 20000,
+      }}
+    >
       <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, cursor: 'move' }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 8,
+          cursor: 'move',
+        }}
         onMouseDown={(e) => {
           const startX = e.clientX
           const startY = e.clientY
@@ -264,25 +219,34 @@ export default function OpacityPicker() {
           const move = (ev: MouseEvent) => {
             const dx = ev.clientX - startX
             const dy = ev.clientY - startY
-            const next = { 
-              left: Math.max(0, Math.min(window.innerWidth - 240, start.left + dx)), 
-              top: Math.max(0, Math.min(window.innerHeight - 120, start.top + dy)) 
+            const next = {
+              left: Math.max(0, Math.min(window.innerWidth - 240, start.left + dx)),
+              top: Math.max(0, Math.min(window.innerHeight - 120, start.top + dy)),
             }
             setPos(next)
           }
-          const up = () => { 
+          const up = () => {
             window.removeEventListener('mousemove', move)
-            window.removeEventListener('mouseup', up) 
+            window.removeEventListener('mouseup', up)
           }
           window.addEventListener('mousemove', move)
           window.addEventListener('mouseup', up)
         }}
       >
         <div style={{ fontWeight: 600 }}>Pick opacity</div>
-        <button 
-          onClick={() => { setAnchor(null); setTargetCssVar(null); setCurrentToken(null) }} 
-          aria-label="Close" 
-          style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: `var(${genericLayerText(3, 'color')})` }}
+        <button
+          onClick={() => {
+            setAnchor(null)
+            setTargetCssVar(null)
+          }}
+          aria-label="Close"
+          style={{
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+            fontSize: 16,
+            color: `var(${genericLayerText(3, 'color')})`,
+          }}
         >
           &times;
         </button>
@@ -291,24 +255,24 @@ export default function OpacityPicker() {
         {options.map((opt) => {
           const isSelected = currentToken === opt.name
           return (
-            <button 
-              key={opt.name} 
-              onClick={() => handleSelect(opt.name)} 
-              style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
+            <button
+              key={opt.name}
+              onClick={() => handleSelect(opt.name)}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                width: '100%', 
-                border: `1px solid var(${genericLayerProperty(3, 'border-color')})`, 
-                background: isSelected 
-                  ? `var(${genericLayerProperty(3, 'surface')})` 
-                  : 'transparent', 
+                width: '100%',
+                border: `1px solid var(${genericLayerProperty(3, 'border-color')})`,
+                background: isSelected
+                  ? `var(${genericLayerProperty(3, 'surface')})`
+                  : 'transparent',
                 color: `var(${genericLayerText(3, 'color')})`,
-                borderRadius: 6, 
-                padding: '6px 8px', 
+                borderRadius: 6,
+                padding: '6px 8px',
                 cursor: 'pointer',
                 fontWeight: isSelected ? 600 : 400,
-                opacity: isSelected ? 1 : 0.9
+                opacity: isSelected ? 1 : 0.9,
               }}
               onMouseEnter={(e) => {
                 if (!isSelected) {
@@ -323,9 +287,18 @@ export default function OpacityPicker() {
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {isSelected && (
-                  <span style={{ fontSize: 14, color: `var(--recursica_brand_palettes_core_interactive_tone)` }}>✓</span>
+                  <span
+                    style={{
+                      fontSize: 14,
+                      color: `var(--recursica_brand_palettes_core_interactive_tone)`,
+                    }}
+                  >
+                    ✓
+                  </span>
                 )}
-                <span style={{ textTransform: 'capitalize' }}>{opt.name.replace('opacity/','')}</span>
+                <span style={{ textTransform: 'capitalize' }}>
+                  {opt.name.replace('opacity/', '')}
+                </span>
               </span>
               <span>{`${Math.round(opt.value <= 1 ? opt.value * 100 : opt.value)}%`}</span>
             </button>
@@ -333,7 +306,6 @@ export default function OpacityPicker() {
         })}
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }
-

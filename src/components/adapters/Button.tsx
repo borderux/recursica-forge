@@ -15,7 +15,7 @@ import { Button as LocalButton } from './local/dispatch/Button'
 // call sites keep working — the types now live in common/Button.ts.
 export type { ButtonProps } from './common/Button'
 
-const SharedButton = React.forwardRef<any, ButtonProps>((props, ref) => {
+const SharedButton = React.forwardRef<HTMLButtonElement, ButtonProps>((props, ref) => {
   const Component = useComponent('Button')
   return (
     <Suspense fallback={<span />}>

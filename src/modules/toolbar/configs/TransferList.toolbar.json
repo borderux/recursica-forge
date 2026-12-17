@@ -92,10 +92,7 @@
           "icon": "arrows-left-right",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
@@ -151,20 +148,14 @@
           "icon": "arrows-up-down",
           "label": "Height",
           "propertyType": "slider",
-          "range": [
-            200,
-            500
-          ],
+          "range": [200, 500],
           "step": 1
         },
         "properties.width": {
           "icon": "arrows-left-right",
           "label": "Width",
           "propertyType": "slider",
-          "range": [
-            200,
-            500
-          ],
+          "range": [200, 500],
           "step": 1
         }
       }

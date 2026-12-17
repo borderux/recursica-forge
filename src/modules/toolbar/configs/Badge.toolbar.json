@@ -45,10 +45,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },

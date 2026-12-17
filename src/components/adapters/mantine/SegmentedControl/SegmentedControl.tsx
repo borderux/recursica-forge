@@ -34,39 +34,44 @@ import { SegmentedControl as MantineSegmentedControl } from '@recursica/adapter-
 import type { SegmentedControlAdapterProps } from '../../common/SegmentedControl'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SegmentedControlAdapterProps>(function SegmentedControl({
-  items,
-  value,
-  defaultValue,
-  onChange,
-  orientation,
-  fullWidth,
-  disabled,
-  showLabel = true,
-  mantine,
-}, ref) {
-  const data = items.map((item) => ({
-    value: item.value,
-    label: item.label,
-    icon: item.icon,
-    disabled: item.disabled,
-  }))
+export default React.forwardRef<HTMLDivElement, SegmentedControlAdapterProps>(
+  function SegmentedControl(
+    {
+      items,
+      value,
+      defaultValue,
+      onChange,
+      orientation,
+      fullWidth,
+      disabled,
+      showLabel = true,
+      mantine,
+    },
+    ref,
+  ) {
+    const data = items.map((item) => ({
+      value: item.value,
+      label: item.label,
+      icon: item.icon,
+      disabled: item.disabled,
+    }))
 
-  return (
-    <MantineSegmentedControl
-      data={data}
-      value={value}
-      defaultValue={defaultValue}
-      onChange={onChange}
-      orientation={orientation}
-      fullWidth={fullWidth}
-      disabled={disabled}
-      hideLabels={!showLabel}
-      {...mantine}
-      ref={ref}
-    />
-  )
-})
+    return (
+      <MantineSegmentedControl
+        data={data}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        orientation={orientation}
+        fullWidth={fullWidth}
+        disabled={disabled}
+        hideLabels={!showLabel}
+        {...mantine}
+        ref={ref}
+      />
+    )
+  },
+)
 
 // `items` is reshaped into `data` above, not forwarded raw. `showLabel` is translated onto
 // `hideLabels` (inverted), so it has no same-name counterpart. `disabled` is no longer excluded — it's
@@ -86,4 +91,4 @@ type _Wiring = AssertWired<
   | 'style'
   | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

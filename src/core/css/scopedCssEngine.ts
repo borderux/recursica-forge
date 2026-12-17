@@ -47,9 +47,7 @@ function classifyVar(specificName: string): {
 } | null {
   // (see aliasesFor below — this returns the primary alias only)
   // Brand theme-scoped vars: --recursica_brand_modes_{theme}_{rest}
-  const brandThemeMatch = specificName.match(
-    /^--recursica_brand_modes_(light|dark)_(.+)$/
-  )
+  const brandThemeMatch = specificName.match(/^--recursica_brand_modes_(light|dark)_(.+)$/)
   if (brandThemeMatch) {
     const theme = brandThemeMatch[1] as 'light' | 'dark'
     const rest = brandThemeMatch[2]
@@ -75,7 +73,7 @@ function classifyVar(specificName: string): {
 
   // UI-kit layer-specific: --recursica_ui-kit_modes_{theme}_layer_{N}_{rest}
   const uikitLayerMatch = specificName.match(
-    /^--recursica_ui-kit_modes_(light|dark)_layer_(\d+)_(.+)$/
+    /^--recursica_ui-kit_modes_(light|dark)_layer_(\d+)_(.+)$/,
   )
   if (uikitLayerMatch) {
     const theme = uikitLayerMatch[1] as 'light' | 'dark'
@@ -89,9 +87,7 @@ function classifyVar(specificName: string): {
   }
 
   // UI-kit theme-scoped (components, globals, etc.): --recursica_ui-kit_modes_{theme}_{rest}
-  const uikitThemeMatch = specificName.match(
-    /^--recursica_ui-kit_modes_(light|dark)_(.+)$/
-  )
+  const uikitThemeMatch = specificName.match(/^--recursica_ui-kit_modes_(light|dark)_(.+)$/)
   if (uikitThemeMatch) {
     const theme = uikitThemeMatch[1] as 'light' | 'dark'
     const rest = uikitThemeMatch[2]

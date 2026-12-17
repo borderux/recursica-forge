@@ -1,6 +1,6 @@
 /**
  * Mantine Button CSS Overrides
- * 
+ *
  * Overrides Mantine Button styles to use fully namespaced Recursica CSS variables.
  * CSS variables are set on the wrapper div by the TSX file.
  */
@@ -16,7 +16,7 @@ globalStyle('.mantine-Button-root', {
   fontWeight: 'var(--button-font-weight) !important',
   letterSpacing: 'var(--button-letter-spacing) !important',
   lineHeight: 'var(--button-line-height) !important',
-} as any)
+})
 
 /* Size-specific styles - use CSS variables set on button element (from TSX) */
 /* The TSX file sets --button-height, --button-padding-x, --button-min-width, --button-fz on the button element */
@@ -27,7 +27,7 @@ globalStyle('.mantine-Button-root[data-size="xs"]', {
   minWidth: 'var(--button-min-width)',
   paddingLeft: 'var(--button-padding-x)',
   paddingRight: 'var(--button-padding-x)',
-} as any)
+})
 
 globalStyle('.mantine-Button-root[data-size="md"], .mantine-Button-root[data-size="lg"]', {
   // Use CSS variables set on button element (which may have prop overrides)
@@ -35,7 +35,7 @@ globalStyle('.mantine-Button-root[data-size="md"], .mantine-Button-root[data-siz
   minWidth: 'var(--button-min-width)',
   paddingLeft: 'var(--button-padding-x)',
   paddingRight: 'var(--button-padding-x)',
-} as any)
+})
 
 /* Layer-specific styles - use CSS vars from button element (set by TSX file) */
 /* Use !important to override Mantine's default styles */
@@ -43,129 +43,141 @@ globalStyle('.mantine-Button-root[data-size="md"], .mantine-Button-root[data-siz
 globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="filled"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="filled"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="outline"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
   // Border is handled by general rule in Button.css with !important
-} as any)
+})
 
-globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)', {
-  backgroundColor: 'var(--button-hover) !important',
-  color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+globalStyle(
+  '.recursica-layer-0 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)',
+  {
+    backgroundColor: 'var(--button-hover) !important',
+    color: 'var(--button-text-hover, var(--button-color)) !important',
+  },
+)
 
 globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="subtle"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-0 .mantine-Button-root[data-variant="subtle"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 /* Layer 1 */
 globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="filled"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="filled"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="outline"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
   // Border is handled by general rule in Button.css with !important
-} as any)
+})
 
-globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)', {
-  backgroundColor: 'var(--button-hover) !important',
-  color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+globalStyle(
+  '.recursica-layer-1 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)',
+  {
+    backgroundColor: 'var(--button-hover) !important',
+    color: 'var(--button-text-hover, var(--button-color)) !important',
+  },
+)
 
 globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="subtle"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-1 .mantine-Button-root[data-variant="subtle"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 /* Layer 2 */
 globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="filled"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="filled"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="outline"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
   // Border is handled by general rule in Button.css with !important
-} as any)
+})
 
-globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)', {
-  backgroundColor: 'var(--button-hover) !important',
-  color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+globalStyle(
+  '.recursica-layer-2 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)',
+  {
+    backgroundColor: 'var(--button-hover) !important',
+    color: 'var(--button-text-hover, var(--button-color)) !important',
+  },
+)
 
 globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="subtle"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-2 .mantine-Button-root[data-variant="subtle"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 /* Layer 3 */
 globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="filled"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="filled"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="outline"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
   // Border is handled by general rule in Button.css with !important
-} as any)
+})
 
-globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)', {
-  backgroundColor: 'var(--button-hover) !important',
-  color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+globalStyle(
+  '.recursica-layer-3 .mantine-Button-root[data-variant="outline"]:hover:not(:disabled)',
+  {
+    backgroundColor: 'var(--button-hover) !important',
+    color: 'var(--button-text-hover, var(--button-color)) !important',
+  },
+)
 
 globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="subtle"]', {
   backgroundColor: 'var(--button-bg) !important',
   color: 'var(--button-color) !important',
-} as any)
+})
 
 globalStyle('.recursica-layer-3 .mantine-Button-root[data-variant="subtle"]:hover:not(:disabled)', {
   backgroundColor: 'var(--button-hover) !important',
   color: 'var(--button-text-hover, var(--button-color)) !important',
-} as any)
+})
 
 /* Override Mantine Button section[left] margin to use intermediate CSS variables */
 /* These variables are set on the button element and can be overridden via propOverrides */
@@ -179,7 +191,7 @@ globalStyle(
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-  }
+  },
 )
 
 /* Ensure SVG icons scale to fill their container in leftSection */
@@ -206,7 +218,7 @@ globalStyle(
     visibility: 'visible',
     opacity: 1,
     flexShrink: 0,
-  }
+  },
 )
 
 /* Ensure button label can truncate text with ellipsis */
@@ -220,7 +232,8 @@ globalStyle('.mantine-Button-root .mantine-Button-label', {
   textAlign: 'left',
   flex: '1 1 0',
   minWidth: 0,
-  maxWidth: 'calc(var(--button-max-width, 500px) - var(--button-icon-size, 0px) - var(--button-icon-gap, 0px))',
+  maxWidth:
+    'calc(var(--button-max-width, 500px) - var(--button-icon-size, 0px) - var(--button-icon-gap, 0px))',
 })
 
 /* For icon-only buttons, set the span (or container) around the SVG to display: flex */
@@ -230,7 +243,7 @@ globalStyle(
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-  }
+  },
 )
 
 /* When there is no text and only an icon, the span with class mantine-Button-label needs to be display: flex */
@@ -241,7 +254,7 @@ globalStyle(
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  }
+  },
 )
 
 /* Border styles are handled by Button.css with !important to override Mantine's CSS-in-JS */

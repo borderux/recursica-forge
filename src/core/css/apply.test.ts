@@ -24,26 +24,33 @@ describe('applyCssVars', () => {
   it('should apply valid CSS variables', () => {
     const vars = {
       '--recursica_tokens_color_gray_500': '#808080',
-      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': 'var(--recursica_tokens_color_gray_1000)'
+      '--recursica_brand_modes_light_palettes_core-colors_high-contrast':
+        'var(--recursica_tokens_color_gray_1000)',
     }
-    
+
     const result = applyCssVars(vars)
-    
+
     expect(result.applied).toBe(2)
     expect(result.errors).toBe(0)
     expect(result.warnings).toBe(0)
-    expect(document.documentElement.style.getPropertyValue('--recursica_tokens_color_gray_500')).toBe('#808080')
-    expect(document.documentElement.style.getPropertyValue('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe('var(--recursica_tokens_color_gray_1000)')
+    expect(
+      document.documentElement.style.getPropertyValue('--recursica_tokens_color_gray_500'),
+    ).toBe('#808080')
+    expect(
+      document.documentElement.style.getPropertyValue(
+        '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
+      ),
+    ).toBe('var(--recursica_tokens_color_gray_1000)')
   })
 
   it('should reject brand vars with hardcoded hex values', () => {
     const vars = {
-      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000'
+      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000',
     }
-    
+
     // Function collects errors instead of throwing
     const result = applyCssVars(vars)
-    
+
     // Should have errors (validation failed, no tokens to auto-fix)
     expect(result.errors).toBeGreaterThan(0)
     // Note: function still applies vars even with errors (marks them as errors)
@@ -56,18 +63,18 @@ describe('applyCssVars', () => {
         colors: {
           'scale-01': {
             alias: 'gray',
-            '1000': { $value: '#000000' }
-          }
-        }
-      }
+            '1000': { $value: '#000000' },
+          },
+        },
+      },
     }
-    
+
     const vars = {
-      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000'
+      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000',
     }
-    
+
     const result = applyCssVars(vars, tokens)
-    
+
     expect(result.applied).toBe(1)
     expect(result.errors).toBe(0)
     expect(result.warnings).toBeGreaterThan(0) // Should have warning about auto-fix
@@ -75,11 +82,11 @@ describe('applyCssVars', () => {
 
   it('should validate token vars format', () => {
     const vars = {
-      '--recursica_tokens_color_gray_500': 'var(--some-other-var)'
+      '--recursica_tokens_color_gray_500': 'var(--some-other-var)',
     }
-    
+
     const result = applyCssVars(vars)
-    
+
     expect(result.applied).toBe(1)
     expect(result.warnings).toBeGreaterThan(0) // Should warn about non-recursica reference
   })
@@ -88,21 +95,20 @@ describe('applyCssVars', () => {
     const vars: Record<string, string> = {
       '': 'value',
     }
-    vars[null as any] = 'value'
-    
+
     const result = applyCssVars(vars)
-    
+
     expect(result.errors).toBeGreaterThan(0)
   })
 
   it('should reject null/undefined values', () => {
-    const vars = {
-      '--test-var': null as any,
-      '--test-var-2': undefined as any
-    }
-    
+    // Values arrive from untyped JSON at runtime, so write them past the CssVarMap type.
+    const vars: Record<string, string> = {}
+    Reflect.set(vars, '--test-var', null)
+    Reflect.set(vars, '--test-var-2', undefined)
+
     const result = applyCssVars(vars)
-    
+
     expect(result.errors).toBeGreaterThan(0)
   })
 })
@@ -130,18 +136,20 @@ describe('applyCssVarsDelta', () => {
   it('should apply delta changes', () => {
     const prev = {
       '--recursica_test_var_1': 'value1',
-      '--recursica_test_var_2': 'value2'
+      '--recursica_test_var_2': 'value2',
     }
-    
+
     const next = {
       '--recursica_test_var_1': 'value1-updated',
-      '--recursica_test_var_3': 'value3'
+      '--recursica_test_var_3': 'value3',
     }
-    
+
     const result = applyCssVarsDelta(prev, next)
-    
+
     expect(result.applied).toBe(2)
-    expect(document.documentElement.style.getPropertyValue('--recursica_test_var_1')).toBe('value1-updated')
+    expect(document.documentElement.style.getPropertyValue('--recursica_test_var_1')).toBe(
+      'value1-updated',
+    )
     expect(document.documentElement.style.getPropertyValue('--recursica_test_var_3')).toBe('value3')
     // var-2 should be removed
     expect(document.documentElement.style.getPropertyValue('--recursica_test_var_2')).toBe('')
@@ -150,12 +158,12 @@ describe('applyCssVarsDelta', () => {
   it('should validate delta changes', () => {
     const prev = {}
     const next = {
-      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000'
+      '--recursica_brand_modes_light_palettes_core-colors_high-contrast': '#000000',
     }
-    
+
     // Function collects errors instead of throwing
     const result = applyCssVarsDelta(prev, next)
-    
+
     // Should have errors (validation failed, no tokens to auto-fix)
     expect(result.errors).toBeGreaterThan(0)
     // Note: function still applies vars even with errors (marks them as errors)
@@ -172,14 +180,11 @@ describe('clearAllCssVars', () => {
     document.documentElement.style.setProperty('--recursica_test_var_1', 'value1')
     document.documentElement.style.setProperty('--recursica_test_var_2', 'value2')
     document.documentElement.style.setProperty('--other-var', 'value3')
-    
+
     clearAllCssVars()
-    
+
     expect(document.documentElement.style.getPropertyValue('--recursica_test_var_1')).toBe('')
     expect(document.documentElement.style.getPropertyValue('--recursica_test_var_2')).toBe('')
     expect(document.documentElement.style.getPropertyValue('--other-var')).toBe('value3') // Should keep non-recursica vars
   })
 })
-
-
-

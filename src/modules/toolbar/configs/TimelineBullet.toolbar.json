@@ -3,12 +3,7 @@
     "types": {
       "icon": "circle",
       "label": "Type",
-      "options": [
-        "default",
-        "icon",
-        "icon-alternative",
-        "avatar"
-      ]
+      "options": ["default", "icon", "icon-alternative", "avatar"]
     },
     "selection-states": {
       "icon": "circle",
@@ -48,10 +43,7 @@
         "properties.border-size": {
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
@@ -66,10 +58,7 @@
         "properties.bullet-size": {
           "label": "Bullet",
           "propertyType": "slider",
-          "range": [
-            10,
-            100
-          ],
+          "range": [10, 100],
           "step": 1
         },
         "properties.icon-size": {

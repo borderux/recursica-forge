@@ -3,14 +3,43 @@
 .recursica-toast {
   display: flex !important;
   align-items: center !important;
-  padding: var(--toast-vertical-padding, var(--recursica_ui-kit_components_toast_properties_vertical_padding)) var(--toast-horizontal-padding, var(--recursica_ui-kit_components_toast_properties_horizontal_padding)) !important;
-  min-width: var(--toast-min-width, var(--recursica_ui-kit_components_toast_properties_min_width)) !important;
-  max-width: var(--toast-max-width, var(--recursica_ui-kit_components_toast_properties_max_width)) !important;
-  min-height: var(--toast-min-height, var(--recursica_ui-kit_components_toast_properties_min_height)) !important;
-  background-color: var(--toast-bg, var(--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_background)) !important;
-  color: var(--toast-text, var(--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_text)) !important;
-  border-radius: var(--toast-border-radius, var(--recursica_ui-kit_components_toast_properties_border_radius)) !important;
-  border: var(--toast-border-size, var(--recursica_ui-kit_components_toast_properties_border_size)) solid var(--toast-border-color, var(--recursica_ui-kit_components_toast_properties_border_color)) !important;
+  padding: var(
+      --toast-vertical-padding,
+      var(--recursica_ui-kit_components_toast_properties_vertical_padding)
+    )
+    var(
+      --toast-horizontal-padding,
+      var(--recursica_ui-kit_components_toast_properties_horizontal_padding)
+    ) !important;
+  min-width: var(
+    --toast-min-width,
+    var(--recursica_ui-kit_components_toast_properties_min_width)
+  ) !important;
+  max-width: var(
+    --toast-max-width,
+    var(--recursica_ui-kit_components_toast_properties_max_width)
+  ) !important;
+  min-height: var(
+    --toast-min-height,
+    var(--recursica_ui-kit_components_toast_properties_min_height)
+  ) !important;
+  background-color: var(
+    --toast-bg,
+    var(
+      --recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_background
+    )
+  ) !important;
+  color: var(
+    --toast-text,
+    var(--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_text)
+  ) !important;
+  border-radius: var(
+    --toast-border-radius,
+    var(--recursica_ui-kit_components_toast_properties_border_radius)
+  ) !important;
+  border: var(--toast-border-size, var(--recursica_ui-kit_components_toast_properties_border_size))
+    solid
+    var(--toast-border-color, var(--recursica_ui-kit_components_toast_properties_border_color)) !important;
 }
 
 .recursica-toast-content {
@@ -22,17 +51,32 @@
 
 .recursica-toast-icon {
   display: inline-flex !important;
-  width: var(--toast-icon-size, var(--recursica_ui-kit_components_toast_properties_icon)) !important;
-  height: var(--toast-icon-size, var(--recursica_ui-kit_components_toast_properties_icon)) !important;
+  width: var(
+    --toast-icon-size,
+    var(--recursica_ui-kit_components_toast_properties_icon)
+  ) !important;
+  height: var(
+    --toast-icon-size,
+    var(--recursica_ui-kit_components_toast_properties_icon)
+  ) !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
 }
 
 .recursica-toast-icon svg {
-  width: var(--toast-icon-size, var(--recursica_ui-kit_components_toast_properties_icon)) !important;
-  height: var(--toast-icon-size, var(--recursica_ui-kit_components_toast_properties_icon)) !important;
-  color: var(--toast-text, var(--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_text)) !important;
+  width: var(
+    --toast-icon-size,
+    var(--recursica_ui-kit_components_toast_properties_icon)
+  ) !important;
+  height: var(
+    --toast-icon-size,
+    var(--recursica_ui-kit_components_toast_properties_icon)
+  ) !important;
+  color: var(
+    --toast-text,
+    var(--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_layer-0_text)
+  ) !important;
   fill: currentColor !important;
 }
 
@@ -56,7 +100,7 @@
 
 /* Apply color override only when --toast-button is set (success/error variants) */
 /* For default variant, --toast-button is not set, so this rule doesn't apply and Button uses its default text variant color */
-.recursica-toast[style*="--toast-button"] .recursica-toast-action button {
+.recursica-toast[style*='--toast-button'] .recursica-toast-action button {
   color: var(--toast-button) !important;
   --button-color: var(--toast-button) !important;
 }
@@ -93,7 +137,7 @@
 }
 
 /* Match close button SVG color to Undo button color on success/error variants */
-.recursica-toast[style*="--toast-button"] .recursica-toast-content > span:last-child svg {
+.recursica-toast[style*='--toast-button'] .recursica-toast-content > span:last-child svg {
   color: var(--toast-button) !important;
   stroke: var(--toast-button) !important;
 }

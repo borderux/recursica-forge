@@ -17,6 +17,7 @@ For experienced developers, here's the essential workflow:
 7. **Add to Navigation** - **MANDATORY**: Add component to `ComponentsSidebar.tsx` baseComponents array
 
 **Key Principles:**
+
 - Use CSS variables directly (no React listeners) for most properties
 - Elevation is the exception - needs reactive function to compute box-shadow
 - Never modify component structure - only CSS overrides allowed
@@ -37,6 +38,7 @@ See [Development Process](#development-process) for detailed instructions.
 ## Overview
 
 Each component in the Recursica Forge consists of:
+
 - **Adapter Component**: Unified interface that works across all libraries
 - **Library Implementations**: Library-specific implementations (Mantine)
 - **CSS Overrides**: Library-specific CSS files for styling
@@ -186,6 +188,7 @@ To ensure components export properly and inherit modes correctly, follow these g
 Always reference global tokens defined in `recursica_brand.json` or `recursica_tokens.json`. Hardcoded literals will not adapt to theme changes or global token randomizations.
 
 **✅ CORRECT - Use token references:**
+
 ```json
 {
   "background-color": {
@@ -204,15 +207,16 @@ Always reference global tokens defined in `recursica_brand.json` or `recursica_t
 ```
 
 **❌ INCORRECT - Avoid hardcoded literal values:**
+
 ```json
 {
   "background-color": {
     "$type": "color",
-    "$value": "#3B82F6"  // ❌ Hardcoded hex color
+    "$value": "#3B82F6" // ❌ Hardcoded hex color
   },
   "padding": {
     "$type": "dimension",
-    "$value": { "value": 16, "unit": "px" }  // ❌ Hardcoded literal dimension
+    "$value": { "value": 16, "unit": "px" } // ❌ Hardcoded literal dimension
   }
 }
 ```
@@ -220,10 +224,12 @@ Always reference global tokens defined in `recursica_brand.json` or `recursica_t
 #### 2. **Typography Properties - Use Token References**
 
 **Font Style, Text Transform, Text Decoration:**
+
 - **Preferred**: Always use token references from the design system, e.g., `{tokens.font.styles.normal}`, `{tokens.font.cases.uppercase}`.
 - Doing so ensures typography changes propagate cleanly from global type controls to your component.
 
 **Example:**
+
 ```json
 {
   "text": {
@@ -248,6 +254,7 @@ Always reference global tokens defined in `recursica_brand.json` or `recursica_t
 Avoid null/missing dimensions. Use standard dimension tokens so padding and spacing align with the general layout scale.
 
 **✅ CORRECT:**
+
 ```json
 {
   "padding": {
@@ -263,6 +270,7 @@ Avoid null/missing dimensions. Use standard dimension tokens so padding and spac
 
 **✅ Allowed as literal px values (Fixed Constraints):**
 The following dimension properties may use literal px values (`{ "value": N, "unit": "px" }`) only if they represent structural boundaries or fixed sizing constraints:
+
 - `border-size` — border widths (e.g., 1px, 2px)
 - `divider-size` — divider/separator widths (e.g., 1px)
 - `min-width` / `max-width` — component width constraints
@@ -271,6 +279,7 @@ The following dimension properties may use literal px values (`{ "value": N, "un
 #### 4. **Icon Properties - Standardized Icon Names**
 
 Use descriptive, standardized icon keys that resolve to configured SVG path variables or adapters:
+
 ```json
 {
   "thumb-icon-selected": {
@@ -283,6 +292,7 @@ Use descriptive, standardized icon keys that resolve to configured SVG path vari
   }
 }
 ```
+
 Available standard icons in the adapter system: check, x-mark, chevron-down, chevron-up, chevron-left, chevron-right, star, heart, plus, minus, search, settings, arrow-down-tray, arrow-up-tray.
 
 #### 5. **Color Properties - Always Use Brand/Token References**
@@ -290,6 +300,7 @@ Available standard icons in the adapter system: check, x-mark, chevron-down, che
 Always map colors to semantic brand palette tokens so dark mode and custom brand definitions resolve automatically.
 
 **✅ CORRECT:**
+
 ```json
 {
   "background-color": {
@@ -310,6 +321,7 @@ Always map colors to semantic brand palette tokens so dark mode and custom brand
 #### 6. **Elevation Properties - Use Brand Elevation References**
 
 Map elevation properties directly to the elevations group:
+
 ```json
 {
   "elevation": {
@@ -323,10 +335,10 @@ Map elevation properties directly to the elevations group:
 
 Since component properties are defined strictly using design tokens, they automatically inherit global styling changes.
 When a developer runs the global **Brand & Theme Shuffler** in the toolbar:
+
 1. Brand dimension scales and typography mappings are shuffled.
 2. Color palettes (primary, neutral, core colors) are randomized.
 3. Because all components resolve their styles from these centralized variables, they will update their layouts, colors, and elevations dynamically in real-time without needing any component-level randomization files.
-
 
 ## Development Process
 
@@ -339,6 +351,7 @@ The adapter component provides a unified interface that works across all librari
 #### Key Pattern:
 
 1. **Define Unified Props Interface**
+
    ```typescript
    export type {ComponentName}Props = {
      children?: React.ReactNode
@@ -352,34 +365,36 @@ The adapter component provides a unified interface that works across all librari
    ```
 
 2. **Read Component-Level CSS Variables**
-   
+
    **Key Principle**: Use CSS variables directly for most properties - they update immediately without React listeners. Elevation is the only exception (needs reactive function to compute box-shadow).
-   
+
    See [CSS Variable Guidelines](#css-variable-guidelines) for comprehensive documentation.
-   
+
    **Quick Reference:**
+
    ```typescript
    import { getComponentLevelCssVar } from '../utils/cssVarNames'
-   
+
    // Most properties: Direct reference (updates immediately)
    const borderRadiusVar = getComponentLevelCssVar('Button', 'border-radius')
    style={{ borderRadius: `var(${borderRadiusVar})` }}
-   
+
    // Elevation: Exception - needs reactive function (see CSS Variable Guidelines)
    const elevationVar = getComponentLevelCssVar('Button', 'elevation')
    // ... useState/useEffect pattern (see CSS Variable Guidelines section)
    ```
 
 3. **Use Component Registry**
+
    ```typescript
    import { useComponent } from '../hooks/useComponent'
-   
+
    export function {ComponentName}(props: {ComponentName}Props) {
      const Component = useComponent('{ComponentName}')
      // No null check needed: useComponent() never returns null. If no library has this
      // component registered, it returns NoAdapterImplementation instead — one shared
      // "not implemented" box, rather than every dispatcher hand-rolling its own fallback UI.
-     
+
      return (
        <Suspense fallback={<loading-state />}>
          <Component {...props} elevation={componentElevation} />
@@ -397,6 +412,7 @@ The adapter component provides a unified interface that works across all librari
 Create implementations for each library simultaneously. Each library implementation follows this pattern:
 
 1. **Import Dependencies**
+
    ```typescript
    import { {ComponentName} as Library{ComponentName} } from '@library/package'
    import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
@@ -409,26 +425,44 @@ Create implementations for each library simultaneously. Each library implementat
    ```
 
 2. **Build CSS Variable Names**
-   
+
    Use utility functions to build CSS variable names that match recursica_ui-kit.json structure. See [CSS Variable Guidelines](#css-variable-guidelines) for comprehensive documentation.
-   
+
    **Quick Reference:**
+
    ```typescript
    import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
-   
+
    // Color properties (use 'colors' plural)
-   const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
-   
+   const bgVar = buildComponentCssVarPath(
+     'Button',
+     'variants',
+     'styles',
+     'solid',
+     'properties',
+     'colors',
+     layer,
+     'background-color',
+   )
+
    // Size properties
-   const heightVar = buildComponentCssVarPath('Button', 'variants', 'sizes', 'default', 'properties', 'height')
-   
+   const heightVar = buildComponentCssVarPath(
+     'Button',
+     'variants',
+     'sizes',
+     'default',
+     'properties',
+     'height',
+   )
+
    // Component-level properties
    const elevationVar = getComponentLevelCssVar('Button', 'elevation')
    ```
 
 3. **Set CSS Custom Properties on Style Prop**
-   
+
    Set component custom properties that your CSS file will use. **Reference UIKit CSS vars directly** - they update immediately when toolbar changes them (no React state needed):
+
    ```typescript
    style={{
      '--button-bg': `var(${bgVar})`,
@@ -439,27 +473,30 @@ Create implementations for each library simultaneously. Each library implementat
    ```
 
 4. **Handle Elevation Reactively (Exception)**
-   
+
    **Elevation is the only exception** - it needs a reactive function to compute box-shadow from elevation tokens. See [CSS Variable Guidelines - Elevation](#component-level-props-elevation-and-other-properties) for the complete pattern.
-   
+
    const elevationToApply = elevation ?? elevationFromVar ?? undefined
-   
+
    // Use centralized utility for box-shadow generation
    if (elevationToApply && elevationToApply !== 'elevation-0') {
-     style.boxShadow = getElevationBoxShadow(mode, elevationToApply) || undefined
+   style.boxShadow = getElevationBoxShadow(mode, elevationToApply) || undefined
    }
+
    ```
-   
+
    **Note**: Always use `getElevationBoxShadow()` from `brandCssVars.ts` instead of manually constructing box-shadow values. This ensures consistency and correct CSS variable paths (including the `modes` segment).
-   
+
    **For all other properties**: Reference CSS variables directly - they update immediately without React listeners.
 
-6. **Map Unified Props to Library Props**
+   ```
+
+5. **Map Unified Props to Library Props**
    ```typescript
    const libraryVariant = variant === 'solid' ? 'filled' : variant === 'outline' ? 'outline' : 'subtle'
    const librarySize = size === 'small' ? 'xs' : 'md'
-   
-   return <LibraryComponent 
+
+   return <LibraryComponent
      variant={libraryVariant}
      size={librarySize}
      style={style}
@@ -518,7 +555,7 @@ export default function {ComponentName}Preview({
       >
         Example 1
       </{ComponentName}>
-      
+
       {/* Example 2 */}
       <{ComponentName}
         variant={styleVariant}
@@ -539,11 +576,13 @@ export default function {ComponentName}Preview({
 **File**: `src/modules/preview/ComponentDetailPage.tsx`
 
 1. Import the preview component:
+
 ```typescript
 import {ComponentName}Preview from '../components/{ComponentName}Preview'
 ```
 
 2. Add a condition in the preview rendering section:
+
 ```typescript
 {component.name === '{ComponentName}' ? (
   <{ComponentName}Preview
@@ -589,6 +628,7 @@ Add an entry to the `getComponentSections` function:
 **File**: `src/modules/toolbar/configs/{ComponentName}.toolbar.json`
 
 Create a toolbar configuration file that defines:
+
 - Variant selectors (style, size, layout, etc.)
 - Property controls with icons and labels
 - Property groups for related properties
@@ -598,6 +638,7 @@ Create a toolbar configuration file that defines:
 The toolbar system provides reusable slider abstractions for common property types. **Use these abstractions instead of generic dimension selectors** when appropriate:
 
 **BrandSpacerSlider** - Use for properties that use brand spacer tokens:
+
 - `padding`
 - `vertical-padding`
 - `horizontal-padding`
@@ -606,12 +647,14 @@ The toolbar system provides reusable slider abstractions for common property typ
 - Any other property that should use spacer tokens (xs, sm, md, lg, xl, default)
 
 **BrandBorderRadiusSlider** - Use for properties that use brand border radius tokens:
+
 - `border-radius`
 - `thumb-border-radius`
 - `track-border-radius`
 - Any other property that should use border radius tokens (none, sm, default, lg, xl, 2xl)
 
 These abstractions automatically:
+
 - Include a "none" option (which removes the CSS variable)
 - Use the appropriate brand tokens
 - Handle CSS variable reading and updating
@@ -651,6 +694,7 @@ These abstractions automatically:
 **How to Use Modules:**
 
 Modules are automatically detected and used when:
+
 1. The prop name matches a module name (`border`, `padding`, `width`, `elevation`, `background`, `icon`)
 2. The grouped props config exists in toolbar config with the expected property names
 3. The required properties are found in the component structure
@@ -689,6 +733,7 @@ Modules are automatically detected and used when:
 The `BorderGroupToolbar` module will automatically be used for this prop group - no additional configuration needed!
 
 **Benefits of Using Modules:**
+
 - ✅ Consistent UI/UX across all components
 - ✅ Single source of truth for control behavior
 - ✅ Automatic updates when modules are improved
@@ -696,6 +741,7 @@ The `BorderGroupToolbar` module will automatically be used for this prop group -
 - ✅ Easier maintenance
 
 **When NOT to Use Modules:**
+
 - Component-specific property groups that don't match module patterns
 - Unique property combinations not covered by existing modules
 - Properties that require custom control behavior
@@ -763,11 +809,13 @@ The `BorderGroupToolbar` module will automatically be used for this prop group -
 **File**: `src/modules/toolbar/utils/loadToolbarConfig.ts`
 
 1. Import the config:
+
 ```typescript
 import {ComponentName}ToolbarConfig from '../configs/{ComponentName}.toolbar.json'
 ```
 
 2. Add to the switch statement:
+
 ```typescript
 case '{component-name-kebab-case}':
   return {ComponentName}ToolbarConfig
@@ -786,6 +834,7 @@ The sidebar automatically detects mapped components from recursica_ui-kit.json (
 1. **Check if component exists**: Look for your component name in the `baseComponents` array (around line 63-105).
 
 2. **If component doesn't exist**, add it to the array. The array is automatically sorted alphabetically, so you can add it anywhere:
+
 ```typescript
 const baseComponents = useMemo(() => {
   const base = 'https://www.recursica.com/docs/components'
@@ -799,9 +848,9 @@ const baseComponents = useMemo(() => {
     // ... rest of components ...
   ]
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map(comp => ({
+    .map((comp) => ({
       ...comp,
-      isMapped: mappedComponents.has(comp.name)
+      isMapped: mappedComponents.has(comp.name),
     }))
 }, [mappedComponents])
 ```
@@ -809,6 +858,7 @@ const baseComponents = useMemo(() => {
 3. **If component already exists**, no changes needed - it will automatically be marked as "mapped" once it's added to recursica_ui-kit.json.
 
 **Important Notes**:
+
 - The component name in the array should match the Title Case version (e.g., "Assistive element", "Label", "Button", "Text field")
 - The sidebar automatically converts recursica_ui-kit.json kebab-case names (e.g., "assistive-element", "label", "button", "text-field") to Title Case for comparison
 - The URL slug should be in kebab-case (e.g., "assistive-element", "text-field")
@@ -838,7 +888,7 @@ const baseComponents = useMemo(() => {
    - **Example**: See TextField component slider handling for the correct pattern
    - **Note**: Toolbar modules (like `BorderGroupToolbar`, `PaddingGroupToolbar`) already use slider components internally - using modules ensures compliance with this rule
 
-2. **Never Modify Component Structure**
+3. **Never Modify Component Structure**
    - ❌ **DO NOT** wrap components in custom elements (spans, divs, etc.)
    - ❌ **DO NOT** create custom wrapper elements for icons, text, or other content
    - ❌ **DO NOT** conditionally render different component structures
@@ -847,7 +897,7 @@ const baseComponents = useMemo(() => {
    - ✅ **DO** pass icons through native icon props (e.g., `startIcon`, `leftSection`, etc.)
    - ✅ **DO** pass children directly to the component
 
-2. **Use CSS Overrides Only**
+4. **Use CSS Overrides Only**
    - ✅ **DO** use CSS files (`.css`) for all styling overrides
    - ✅ **DO** use CSS custom properties (CSS variables) set on the root element for dynamic values
    - ✅ **DO** use high-specificity selectors with `!important` when necessary to override library defaults
@@ -855,19 +905,19 @@ const baseComponents = useMemo(() => {
    - ❌ **DO NOT** use inline styles for complex styling logic
    - ❌ **DO NOT** modify component structure to apply styles
 
-3. **CSS Custom Properties Pattern**
+5. **CSS Custom Properties Pattern**
    - Set CSS custom properties on the root element's `style` prop in TSX
    - Reference those custom properties in the CSS file
    - Use `calc()` for calculations when needed
 
-4. **Component Props Usage**
+6. **Component Props Usage**
    - ✅ **DO** use the component's native props exactly as the library intended
    - ✅ **DO** map unified props (from the adapter interface) to library-specific props
    - ✅ **DO** use library-specific style props (e.g., Mantine's `styles`) only for simple overrides
    - ❌ **DO NOT** use style props to create complex wrapper structures
    - ❌ **DO NOT** conditionally change component structure based on props
 
-5. **Icon Handling**
+7. **Icon Handling**
    - ✅ **DO** pass icons through native icon props (`startIcon`, `leftSection`, `icon`, etc.)
    - ✅ **DO** use library-specific icon prop names (e.g., Mantine's `leftSection`)
    - ❌ **DO NOT** wrap icons in custom wrapper elements
@@ -912,6 +962,7 @@ const baseComponents = useMemo(() => {
 ### File Structure Checklist
 
 **Adapter Component** (`{ComponentName}.tsx`):
+
 - [ ] Unified props interface defined
 - [ ] Component registry hook used (`useComponent`)
 - [ ] Props mapped to library-specific props
@@ -919,6 +970,7 @@ const baseComponents = useMemo(() => {
 - [ ] Fallback UI if component not available
 
 **Library Implementation** (`{library}/{ComponentName}/{ComponentName}.tsx`):
+
 - [ ] All CSS variables defined at top
 - [ ] Reactive updates (if needed) defined before render
 - [ ] CSS custom properties set on root element
@@ -926,6 +978,7 @@ const baseComponents = useMemo(() => {
 - [ ] Text style properties applied (if applicable)
 
 **CSS File** (`{library}/{ComponentName}/{ComponentName}.css`):
+
 - [ ] High-specificity selectors used
 - [ ] `!important` used when necessary (but not for font-size if using text style module)
 - [ ] CSS custom properties referenced
@@ -935,6 +988,7 @@ const baseComponents = useMemo(() => {
 ### Common Structure Patterns
 
 **Pattern 1: Simple Component (e.g., Button)**
+
 ```typescript
 // 1. Define CSS variables
 const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
@@ -953,6 +1007,7 @@ return <MantineButton style={style} {...props}>{children}</MantineButton>
 ```
 
 **Pattern 2: Component with Text Style Module**
+
 ```typescript
 // 1. Define text CSS variables
 const fontFamilyVar = getComponentTextCssVar('MenuItem', 'text', 'font-family')
@@ -976,6 +1031,7 @@ useEffect(() => {
 ```
 
 **Pattern 3: Component with Elevation**
+
 ```typescript
 // 1. Define elevation CSS variable
 const elevationVar = getComponentLevelCssVar('Button', 'elevation')
@@ -999,6 +1055,7 @@ if (componentElevation && componentElevation !== 'elevation-0') {
 ### Anti-Patterns to Avoid
 
 **❌ Don't: Wrap components unnecessarily**
+
 ```typescript
 // ❌ Bad - unnecessary wrapper
 return (
@@ -1009,6 +1066,7 @@ return (
 ```
 
 **❌ Don't: Use inline styles for complex logic**
+
 ```typescript
 // ❌ Bad - complex inline styles
 style={{
@@ -1019,6 +1077,7 @@ style={{
 ```
 
 **✅ Do: Use CSS custom properties**
+
 ```typescript
 // ✅ Good - CSS custom properties
 style={{
@@ -1028,6 +1087,7 @@ style={{
 ```
 
 **❌ Don't: Forget reactive updates for text styles**
+
 ```typescript
 // ❌ Bad - text styles won't update
 const fontSizeVar = getComponentTextCssVar('Button', 'text', 'font-size')
@@ -1035,6 +1095,7 @@ const fontSizeVar = getComponentTextCssVar('Button', 'text', 'font-size')
 ```
 
 **✅ Do: Add reactive updates**
+
 ```typescript
 // ✅ Good - text styles will update
 const fontSizeVar = getComponentTextCssVar('Button', 'text', 'font-size')
@@ -1044,10 +1105,11 @@ useEffect(() => {
 }, [fontSizeVar])
 <span style={{ fontSize: `var(${fontSizeVar})` }}>{children}</span>
 ```
-   - ✅ **DO** use CSS to size and space icons
-   - ✅ **DO** set CSS custom properties for icon size and gap
-   - ❌ **DO NOT** wrap icons in custom span/div elements
-   - ❌ **DO NOT** create custom icon rendering logic
+
+- ✅ **DO** use CSS to size and space icons
+- ✅ **DO** set CSS custom properties for icon size and gap
+- ❌ **DO NOT** wrap icons in custom span/div elements
+- ❌ **DO NOT** create custom icon rendering logic
 
 6. **Text Truncation**
    - ✅ **DO** use CSS for text truncation (`overflow: hidden`, `text-overflow: ellipsis`, `white-space: nowrap`)
@@ -1070,8 +1132,14 @@ useEffect(() => {
 ```css
 /* Override library styles using Recursica CSS variables */
 .library-Component-root {
-  background-color: var(--recursica_ui-kit_components_{component}_variants_styles_{variant}_properties_colors_{layer}_background-color, var(--library-default-bg)) !important;
-  color: var(--recursica_ui-kit_components_{component}_variants_styles_{variant}_properties_colors_{layer}_text-color, var(--library-default-color)) !important;
+  background-color: var(
+    --recursica_ui-kit_components_{component}_variants_styles_{variant}_properties_colors_{layer}_background-color,
+    var(--library-default-bg)
+  ) !important;
+  color: var(
+    --recursica_ui-kit_components_{component}_variants_styles_{variant}_properties_colors_{layer}_text-color,
+    var(--library-default-color)
+  ) !important;
 }
 
 /* Use CSS custom properties set in TSX */
@@ -1114,16 +1182,16 @@ return <MantineButton {...mantineProps}>{children}</MantineButton>
 ```tsx
 // ❌ DO NOT DO THIS
 const iconElement = icon ? (
-  <span style={{ /* custom styles */ }}>
+  <span style={{/* custom styles */}}>
     <span>{icon}</span>
   </span>
 ) : undefined
 
 const buttonChildren = children ? (
-  <span style={{ /* truncation styles */ }}>
-    {children}
-  </span>
-) : children
+  <span style={{/* truncation styles */}}>{children}</span>
+) : (
+  children
+)
 
 return <MantineButton leftSection={iconElement}>{buttonChildren}</MantineButton>
 ```
@@ -1138,13 +1206,18 @@ When working with adapters:
 
 ### Step 5: Register Components
 
-**Files**: 
+**Files**:
+
 - `src/components/registry/mantine.ts`
 
 ```typescript
 import { registerComponent } from './index'
 
-registerComponent('mantine', '{ComponentName}', () => import('../adapters/mantine/{ComponentName}/{ComponentName}'))
+registerComponent(
+  'mantine',
+  '{ComponentName}',
+  () => import('../adapters/mantine/{ComponentName}/{ComponentName}'),
+)
 ```
 
 **Also update**: `src/components/registry/types.ts` - Add component name to `ComponentName` type union.
@@ -1218,7 +1291,7 @@ See [Testing Requirements](#testing-requirements) section below.
 ```typescript
 /**
  * Toolbar Props Integration Tests
- * 
+ *
  * Tests that verify components reactively update when toolbar props are changed.
  * These tests simulate toolbar updates by directly updating CSS variables and
  * verifying that components respond correctly.
@@ -1227,7 +1300,7 @@ See [Testing Requirements](#testing-requirements) section below.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../providers/UnifiedThemeProvider'
-import { UiKitProvider } from '../../modules/uikit/UiKitContext'
+import { UiKitProvider } from '../../modules/uikit/UiKitProvider'
 import { {ComponentName} } from '../{ComponentName}'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { buildComponentCssVarPath, getComponentLevelCssVar } from '../utils/cssVarNames'
@@ -1263,10 +1336,10 @@ describe('{ComponentName} Toolbar Props Integration', () => {
 
       // Get the CSS variable name that the toolbar would use
       const bgVar = buildComponentCssVarPath('{ComponentName}', 'variants', 'styles', '{variant}', 'properties', 'colors', layer, 'background-color')
-      
+
       // Simulate toolbar update: change the CSS variable
       updateCssVar(bgVar, '#ff0000')
-      
+
       // Dispatch the cssVarsUpdated event that components listen for
       window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
         detail: { cssVars: [bgVar] }
@@ -1299,9 +1372,9 @@ describe('{ComponentName} Toolbar Props Integration', () => {
         <{ComponentName}>Test</{ComponentName}>
       )
       const element = container.querySelector('{selector}')
-      
+
       const elevationVar = getComponentLevelCssVar('{ComponentName}', 'elevation')
-      
+
       // Update elevation CSS variable
       updateCssVar(elevationVar, 'elevation-2')
       window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
@@ -1366,7 +1439,9 @@ See `src/components/adapters/__tests__/Button.toolbar.test.tsx` for a complete r
 **CRITICAL**: Before proceeding, validate that your component structure in `recursica_ui-kit.json` follows the schema.
 
 **During Development**:
+
 1. **Run schema validation**:
+
    ```bash
    # The schema validation runs automatically on import/bootstrap, but you can test it:
    npm test validateSchemas.test.ts
@@ -1390,6 +1465,7 @@ See `src/components/adapters/__tests__/Button.toolbar.test.tsx` for a complete r
 **Note**: This section provides additional details about toolbar configuration. See Step 7 above for the basic setup.
 
 Each component needs a toolbar configuration file that defines:
+
 - **Icons**: Which icon to display for each prop in the toolbar
 - **Labels**: Display labels for props in the toolbar
 - **Floating Palette Labels**: Titles for the floating palette when editing a prop
@@ -1410,7 +1486,7 @@ Each component needs a toolbar configuration file that defines:
     }
   },
   "props": {
-      "prop-name": {
+    "prop-name": {
       "icon": "icon-name",
       "label": "Display label",
       "visible": true,
@@ -1426,6 +1502,7 @@ Each component needs a toolbar configuration file that defines:
 ```
 
 **Important Notes:**
+
 - Use `variants.style` (not `variants.color`) for style variants
 - Use `variants.size` for size variants (if component has sizes)
 - Variant names in the config should match the variant keys in `recursica_ui-kit.json` (e.g., `styles`, `sizes`)
@@ -1450,6 +1527,7 @@ Each component needs a toolbar configuration file that defines:
 The prop names in the config file should match the keys in `recursica_ui-kit.json`:
 
 **recursica_ui-kit.json Structure (NEW):**
+
 ```json
 {
   "ui-kit": {
@@ -1488,6 +1566,7 @@ The prop names in the config file should match the keys in `recursica_ui-kit.jso
 ```
 
 **Toolbar Config:**
+
 ```json
 {
   "props": {
@@ -1555,13 +1634,16 @@ describe('{ComponentName} Toolbar Config', () => {
         expect(propConfig.label, `Prop ${propName} missing label`).toBeDefined()
         expect(typeof propConfig.icon).toBe('string')
         expect(typeof propConfig.label).toBe('string')
-        
+
         if (propConfig.group) {
           Object.entries(propConfig.group).forEach(([groupName, groupConfig]: [string, any]) => {
             expect(groupConfig.label, `Grouped prop ${groupName} missing label`).toBeDefined()
             expect(typeof groupConfig.label).toBe('string')
             // Grouped props should NOT have icons
-            expect(groupConfig.icon, `Grouped prop ${groupName} should not have icon`).toBeUndefined()
+            expect(
+              groupConfig.icon,
+              `Grouped prop ${groupName} should not have icon`,
+            ).toBeUndefined()
           })
         }
       })
@@ -1571,61 +1653,66 @@ describe('{ComponentName} Toolbar Config', () => {
   it('should have props that match recursica_ui-kit.json structure', () => {
     const componentKey = '{component-name}' // e.g., 'button', 'chip'
     const component = uikitJson['ui-kit']?.components?.[componentKey]
-    
+
     if (!component) {
-      console.warn(`Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`)
+      console.warn(
+        `Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`,
+      )
       return
     }
 
     // Extract root-level props from recursica_ui-kit.json
     const uikitProps = new Set<string>()
-    
+
     // Component-level properties
     if (component.properties) {
-      Object.keys(component.properties).forEach(prop => {
-        if (prop !== 'colors') { // Skip colors object (handled separately)
+      Object.keys(component.properties).forEach((prop) => {
+        if (prop !== 'colors') {
+          // Skip colors object (handled separately)
           uikitProps.add(prop)
         }
       })
     }
-    
+
     // Variant properties (check if they're referenced in toolbar)
     if (component.variants?.styles) {
       Object.values(component.variants.styles).forEach((variant: any) => {
         if (variant.properties?.colors) {
           Object.values(variant.properties.colors).forEach((layer: any) => {
-            Object.keys(layer || {}).forEach(prop => uikitProps.add(prop))
+            Object.keys(layer || {}).forEach((prop) => uikitProps.add(prop))
           })
         }
       })
     }
-    
+
     if (component.variants?.sizes) {
       Object.values(component.variants.sizes).forEach((variant: any) => {
         if (variant.properties) {
-          Object.keys(variant.properties).forEach(prop => uikitProps.add(prop))
+          Object.keys(variant.properties).forEach((prop) => uikitProps.add(prop))
         }
       })
     }
-    
+
     // Check that config props exist in recursica_ui-kit.json (or are grouped)
     const configProps = new Set<string>()
     if (config.props) {
-      Object.keys(config.props).forEach(prop => {
+      Object.keys(config.props).forEach((prop) => {
         configProps.add(prop)
         // Also add grouped props
         const propConfig = config.props[prop]
         if (propConfig.group) {
-          Object.keys(propConfig.group).forEach(groupProp => configProps.add(groupProp))
+          Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
         }
       })
     }
-    
+
     // All config props should exist in recursica_ui-kit.json (or be valid grouped props)
-    configProps.forEach(prop => {
+    configProps.forEach((prop) => {
       // Allow some flexibility for grouped props that combine multiple UIKit props
       if (!uikitProps.has(prop) && !prop.includes('-')) {
-        console.warn(`Config prop ${prop} not found in recursica_ui-kit.json - may be a grouped prop`)
+        console.warn(
+          `Config prop ${prop} not found in recursica_ui-kit.json - may be a grouped prop`,
+        )
       }
     })
   })
@@ -1644,6 +1731,7 @@ describe('{ComponentName} Toolbar Config', () => {
 ```
 
 **Run validation**:
+
 ```bash
 npm test {ComponentName}.toolbar.test.ts
 ```
@@ -1658,7 +1746,7 @@ npm test {ComponentName}.toolbar.test.ts
 import ButtonConfig from '../configs/Button.toolbar.json'
 import SwitchConfig from '../configs/Switch.toolbar.json'
 import AvatarConfig from '../configs/Avatar.toolbar.json'
-import BadgeConfig from '../configs/Badge.toolbar.json'  // Add your component here
+import BadgeConfig from '../configs/Badge.toolbar.json' // Add your component here
 ```
 
 2. **Add a case in the switch statement**:
@@ -1667,7 +1755,7 @@ import BadgeConfig from '../configs/Badge.toolbar.json'  // Add your component h
 export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
   try {
     const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
-    
+
     switch (componentKey) {
       case 'button':
         return ButtonConfig as ToolbarConfig
@@ -1675,7 +1763,7 @@ export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
         return SwitchConfig as ToolbarConfig
       case 'avatar':
         return AvatarConfig as ToolbarConfig
-      case 'badge':  // Add your component here (use kebab-case)
+      case 'badge': // Add your component here (use kebab-case)
         return BadgeConfig as ToolbarConfig
       default:
         return null
@@ -1688,6 +1776,7 @@ export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
 ```
 
 **Important Notes**:
+
 - The `componentKey` is the component name converted to kebab-case (e.g., `"Button"` → `"button"`, `"MyComponent"` → `"my-component"`)
 - The case in the switch statement must match the kebab-case version of your component name
 - If the component name doesn't match, the toolbar will return `null` and no props/variants will appear
@@ -1706,6 +1795,7 @@ After registering your config, verify it works:
 4. **Check browser console**: Look for any errors or warnings about missing configs
 
 **Quick Test Command**:
+
 ```bash
 # Verify your component is in the switch statement
 grep -A 5 "case.*badge" src/modules/toolbar/utils/loadToolbarConfig.ts
@@ -1713,15 +1803,15 @@ grep -A 5 "case.*badge" src/modules/toolbar/utils/loadToolbarConfig.ts
 
 #### Common Icon Mappings
 
-| Prop Type | Suggested Icon | Example Props |
-|-----------|---------------|---------------|
-| Colors | `paint-bucket` | `background`, `text`, `border-color` |
-| Text | `text-aa` | `text`, `text-color`, `text-hover` |
-| Dimensions | `arrows-up-down`, `arrows-left-right`, `arrows-pointing-out` | `height`, `width`, `padding` |
-| Borders | `frame-corners`, `corners-out` | `border`, `border-radius` |
-| Icons | `frame-corners` | `icon`, `icon-size` |
-| Gaps/Spacing | `split-horizontal` | `icon-text-gap`, `label-switch-gap` |
-| Typography | `bars-arrow-up`, `scale` | `font-size`, `font-weight` |
+| Prop Type    | Suggested Icon                                               | Example Props                        |
+| ------------ | ------------------------------------------------------------ | ------------------------------------ |
+| Colors       | `paint-bucket`                                               | `background`, `text`, `border-color` |
+| Text         | `text-aa`                                                    | `text`, `text-color`, `text-hover`   |
+| Dimensions   | `arrows-up-down`, `arrows-left-right`, `arrows-pointing-out` | `height`, `width`, `padding`         |
+| Borders      | `frame-corners`, `corners-out`                               | `border`, `border-radius`            |
+| Icons        | `frame-corners`                                              | `icon`, `icon-size`                  |
+| Gaps/Spacing | `split-horizontal`                                           | `icon-text-gap`, `label-switch-gap`  |
+| Typography   | `bars-arrow-up`, `scale`                                     | `font-size`, `font-weight`           |
 
 #### Grouped Props Example
 
@@ -1754,6 +1844,7 @@ For props that combine multiple properties (like "border"), define the parent pr
 ```
 
 **Important Notes**:
+
 - Grouped props do NOT have icons (they appear in the parent prop's floating palette)
 - Grouped props do NOT need separate entries in the `props` object
 - Grouped prop names must match `recursica_ui-kit.json` prop names exactly
@@ -1783,6 +1874,7 @@ Props that are variant-specific (e.g., `size.variant.default.height`) should use
 ```
 
 The toolbar automatically:
+
 - Filters props based on selected variants
 - Shows only props relevant to the current variant selection
 - Handles nested variants (e.g., Avatar's `style` and `style-secondary`)
@@ -1802,14 +1894,14 @@ After creating the config file and registering it in `loadToolbarConfig.ts`:
 
 #### Troubleshooting
 
-- **Props/variants not appearing in toolbar**: 
+- **Props/variants not appearing in toolbar**:
   - **CRITICAL**: Verify the component is registered in `loadToolbarConfig.ts` (import statement AND switch case)
   - Check that the component name in the switch case matches the kebab-case version (e.g., `"badge"` for `"Badge"`)
   - Verify the import path is correct and the JSON file exists
   - Check browser console for errors about failed config loading
   - Test by navigating to the component's detail page and checking if toolbar loads
 
-- **Prop not appearing in toolbar**: 
+- **Prop not appearing in toolbar**:
   - Check that the prop name in config matches the recursica_ui-kit.json key exactly (case-sensitive)
   - Verify the prop is defined in the toolbar config JSON file
   - Check browser console for warnings about missing icons
@@ -1828,6 +1920,7 @@ After creating the config file and registering it in `loadToolbarConfig.ts`:
 **IMPORTANT**: Audits are **library-specific** and must be created for **each library separately**.
 
 Create an audit document for each library implementation:
+
 - `src/components/adapters/mantine/{ComponentName}/{ComponentName}.mantine.audit.md`
 
 **Do NOT create global audit reports** - each library has its own unique CSS variables, fallbacks, and implementation details that must be documented separately.
@@ -1853,6 +1946,7 @@ grep -r "Button\|Card\|TextField" src/ --include="*.tsx" --include="*.ts"
 #### Replace Pattern:
 
 **Before:**
+
 ```typescript
 import { Button as MantineButton } from '@mantine/core'
 
@@ -1862,6 +1956,7 @@ import { Button as MantineButton } from '@mantine/core'
 ```
 
 **After:**
+
 ```typescript
 import { Button } from '../../components/adapters/Button'
 
@@ -1886,11 +1981,13 @@ Components can have text properties organized into property groups. This allows 
 ### When to Use Text Style Module
 
 Use the text style module when your component has:
+
 - **Text content** that needs typography control (font-family, font-size, font-weight, etc.)
 - **Multiple text elements** that need separate styling (e.g., Label has `label-text` and `optional-text`)
 - **Component-specific text styling** that differs from brand typography defaults
 
 **Examples:**
+
 - ✅ Button - has `text` property group for button label text
 - ✅ Label - has `label-text` and `optional-text` property groups
 - ✅ MenuItem - has `text` and `supporting-text` property groups
@@ -1902,6 +1999,7 @@ Use the text style module when your component has:
 ### Recognized Text Property Group Names
 
 The toolbar automatically detects these text property group names:
+
 - `text` - Primary text element (most common)
 - `label-text` - Label text (e.g., Label component)
 - `optional-text` - Optional indicator text (e.g., Label component)
@@ -1912,6 +2010,7 @@ The toolbar automatically detects these text property group names:
 - `read-only-value` - Read-only value text (e.g., Slider)
 
 **Note**: If you need a new text property group name, add it to:
+
 1. `src/modules/toolbar/utils/componentToolbarUtils.ts` - `textPropertyGroupNames` array
 2. `src/modules/toolbar/menu/floating-palette/PropControlContent.tsx` - `textPropertyGroupNames` array
 
@@ -1968,10 +2067,11 @@ The toolbar automatically detects these text property group names:
 ### Using Text Properties in Component Adapters
 
 1. **Get Text CSS Variables**
+
    ```typescript
    import { getComponentTextCssVar } from '../../../utils/cssVarNames'
    import { readCssVar } from '../../../../core/css/readCssVar'
-   
+
    // For single text element (e.g., Button)
    const fontFamilyVar = getComponentTextCssVar('Button', 'text', 'font-family')
    const fontSizeVar = getComponentTextCssVar('Button', 'text', 'font-size')
@@ -1981,13 +2081,14 @@ The toolbar automatically detects these text property group names:
    const textDecorationVar = getComponentTextCssVar('Button', 'text', 'text-decoration')
    const textTransformVar = getComponentTextCssVar('Button', 'text', 'text-transform')
    const fontStyleVar = getComponentTextCssVar('Button', 'text', 'font-style')
-   
+
    // For multiple text elements (e.g., Label)
    const labelFontFamilyVar = getComponentTextCssVar('Label', 'label-text', 'font-family')
    const optionalFontFamilyVar = getComponentTextCssVar('Label', 'optional-text', 'font-family')
    ```
 
 2. **Apply Text Properties to Styles**
+
    ```typescript
    style={{
      fontFamily: `var(${fontFamilyVar})`,
@@ -2002,8 +2103,9 @@ The toolbar automatically detects these text property group names:
    ```
 
 3. **Apply Text Properties to Styles**
-   
+
    Apply text style CSS variables as inline styles to the text element:
+
    ```typescript
    <span
      style={{
@@ -2022,51 +2124,64 @@ The toolbar automatically detects these text property group names:
    ```
 
 4. **Add Reactive Updates for Text Properties** ⚠️ **REQUIRED**
-   
+
    **CRITICAL**: Text properties require reactive updates because `readCssVar()` calls are not reactive. You MUST add `useState` and `useEffect` hooks to listen for CSS variable changes:
-   
+
    ```typescript
    import { useState, useEffect } from 'react'
-   
+
    // State to force re-renders when text CSS variables change
    const [, setTextVarsUpdate] = useState(0)
-   
+
    // Listen for CSS variable updates from the toolbar
    useEffect(() => {
      const textCssVars = [
-       fontFamilyVar, fontSizeVar, fontWeightVar, letterSpacingVar,
-       lineHeightVar, textDecorationVar, textTransformVar, fontStyleVar
+       fontFamilyVar,
+       fontSizeVar,
+       fontWeightVar,
+       letterSpacingVar,
+       lineHeightVar,
+       textDecorationVar,
+       textTransformVar,
+       fontStyleVar,
      ]
-     
+
      const handleCssVarUpdate = (e: Event) => {
        const detail = (e as CustomEvent).detail
        const updatedVars = detail?.cssVars || []
-       const shouldUpdate = updatedVars.length === 0 || 
+       const shouldUpdate =
+         updatedVars.length === 0 ||
          updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))
-       
+
        if (shouldUpdate) {
-         setTextVarsUpdate(prev => prev + 1)
+         setTextVarsUpdate((prev) => prev + 1)
        }
      }
-     
+
      window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-     
+
      // Also watch for direct style changes using MutationObserver
      const observer = new MutationObserver(() => {
-       setTextVarsUpdate(prev => prev + 1)
+       setTextVarsUpdate((prev) => prev + 1)
      })
      observer.observe(document.documentElement, {
        attributes: true,
        attributeFilter: ['style'],
      })
-     
+
      return () => {
        window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
        observer.disconnect()
      }
    }, [
-     fontFamilyVar, fontSizeVar, fontWeightVar, letterSpacingVar,
-     lineHeightVar, textDecorationVar, textTransformVar, fontStyleVar
+     fontFamilyVar,
+     fontSizeVar,
+     fontWeightVar,
+     letterSpacingVar,
+     lineHeightVar,
+     textDecorationVar,
+     textTransformVar,
+     fontStyleVar,
    ])
    ```
 
@@ -2091,7 +2206,7 @@ The toolbar automatically detects these text property group names:
      .toast-message {
        font-size: var(--toast-text-size, 14px) !important;
      }
-     
+
      /* ✅ Good - allows inline styles to take precedence */
      .toast-message {
        /* font-size removed - handled by inline styles */
@@ -2116,7 +2231,7 @@ The toolbar automatically detects these text property group names:
    import { useState, useEffect } from 'react'
    import { getComponentTextCssVar } from '../../../utils/cssVarNames'
    import { readCssVar } from '../../../../core/css/readCssVar'
-   
+
    export default function MenuItem({ children, supportingText, ...props }) {
      // Get text CSS variables for primary text
      const fontFamilyVar = getComponentTextCssVar('MenuItem', 'text', 'font-family')
@@ -2127,12 +2242,12 @@ The toolbar automatically detects these text property group names:
      const textDecorationVar = getComponentTextCssVar('MenuItem', 'text', 'text-decoration')
      const textTransformVar = getComponentTextCssVar('MenuItem', 'text', 'text-transform')
      const fontStyleVar = getComponentTextCssVar('MenuItem', 'text', 'font-style')
-     
+
      // Get supporting text CSS variables
      const supportingFontFamilyVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-family')
      const supportingFontSizeVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-size')
      // ... (other supporting text vars)
-     
+
      // Reactive updates for primary text
      const [, setTextVarsUpdate] = useState(0)
      useEffect(() => {
@@ -2160,13 +2275,13 @@ The toolbar automatically detects these text property group names:
          observer.disconnect()
        }
      }, [fontFamilyVar, fontSizeVar, fontWeightVar, letterSpacingVar, lineHeightVar, textDecorationVar, textTransformVar, fontStyleVar])
-     
+
      // Reactive updates for supporting text (similar pattern)
      const [, setSupportingTextVarsUpdate] = useState(0)
      useEffect(() => {
        // ... (similar useEffect for supporting text vars)
      }, [supportingFontFamilyVar, supportingFontSizeVar, ...])
-     
+
      return (
        <button>
          <span
@@ -2223,12 +2338,14 @@ Text property groups are automatically detected and rendered using the `TextStyl
 ```
 
 **Key Points:**
+
 - ✅ Use `icon: "text-aa"` (or another text-related icon) for text style properties
 - ✅ Set `visible: true` to show the control in the toolbar
 - ✅ No `group` structure needed - text properties are standalone controls
 - ✅ The toolbar automatically detects text property groups and renders `TextStyleToolbar`
 
 **The toolbar will automatically show controls for:**
+
 - Font Family (dropdown)
 - Font Size (slider with token selector)
 - Font Weight (slider with token selector)
@@ -2245,6 +2362,7 @@ Text property groups are automatically detected and rendered using the `TextStyl
 **IMPORTANT**: Always use CSS variables directly whenever possible. Components should reference CSS variables directly in their `style` props - CSS variable changes will update immediately without React bindings or listeners.
 
 **Exceptions**: Use reactive functions (React state + useEffect) only when:
+
 - **Elevations**: Need to compute box-shadow values from elevation tokens
 - **Other computed values**: When CSS variables need to be transformed before use (e.g., parsing elevation values to generate box-shadow)
 
@@ -2255,7 +2373,7 @@ For all other properties (colors, dimensions, typography, etc.), reference CSS v
 The component system uses a **three-layer CSS variable system**:
 
 **How these names are spelled.** Segments are joined with underscores; a hyphen only ever appears
-*inside* one segment, as in `background-color`, `icon-text-gap`, or `layer-0`. A name written
+_inside_ one segment, as in `background-color`, `icon-text-gap`, or `layer-0`. A name written
 `--recursica-ui-kit-...` all the way through does not exist. The only hyphen-style names in the
 codebase are the few local helpers in `src/styles/interactive-states.css`, which are not design
 tokens.
@@ -2263,11 +2381,13 @@ tokens.
 **There are two different name sets, and this guide is about the first.**
 
 <!-- namespace-comparison: exported names quoted on purpose -->
-| | In the app (what you write here) | In the exported CSS file |
-| --- | --- | --- |
-| ui-kit colour | `..._properties_colors_layer-0_background-color` | `..._properties_colors_background-color` |
-| typography | `--recursica_brand_typography_body-font-weight` | `--recursica_brand_typography_body_fontWeight` |
-| elevation | `--recursica_brand_modes_light_elevations_elevation-1_x-axis` | `--recursica_brand_elevations_elevation-1_x` |
+
+|               | In the app (what you write here)                              | In the exported CSS file                       |
+| ------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| ui-kit colour | `..._properties_colors_layer-0_background-color`              | `..._properties_colors_background-color`       |
+| typography    | `--recursica_brand_typography_body-font-weight`               | `--recursica_brand_typography_body_fontWeight` |
+| elevation     | `--recursica_brand_modes_light_elevations_elevation-1_x-axis` | `--recursica_brand_elevations_elevation-1_x`   |
+
 <!-- /namespace-comparison -->
 
 The app resolves the three JSON files into its own variables at runtime. The export transform
@@ -2377,6 +2497,7 @@ style={{
 ```
 
 **For elevation only** (exception - needs reactive function):
+
 ```typescript
 const elevationVar = getComponentLevelCssVar('Button', 'elevation')
 
@@ -2391,7 +2512,11 @@ const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() 
 #### ✅ Correct: Use centralized brand utilities
 
 ```typescript
-import { getBrandTypographyCssVar, getBrandStateCssVar, getElevationBoxShadow } from '../../../utils/brandCssVars'
+import {
+  getBrandTypographyCssVar,
+  getBrandStateCssVar,
+  getElevationBoxShadow,
+} from '../../../utils/brandCssVars'
 
 // Typography
 const fontWeight = getBrandTypographyCssVar('button', 'font-weight')
@@ -2427,17 +2552,43 @@ if (elevation && elevation !== 'elevation-0') {
 const bgVar = `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_background-color`
 
 // ✅ Do this instead
-const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
+const bgVar = buildComponentCssVarPath(
+  'Button',
+  'variants',
+  'styles',
+  'solid',
+  'properties',
+  'colors',
+  layer,
+  'background-color',
+)
 ```
 
 #### ❌ Incorrect: Don't invent segment names - copy them from the JSON
 
 ```typescript
 // ❌ Don't do this - the group is 'colors' (plural) and the property is 'background-color'
-const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'color', 'background')
+const bgVar = buildComponentCssVarPath(
+  'Button',
+  'variants',
+  'styles',
+  'solid',
+  'properties',
+  'color',
+  'background',
+)
 
 // ✅ Do this
-const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
+const bgVar = buildComponentCssVarPath(
+  'Button',
+  'variants',
+  'styles',
+  'solid',
+  'properties',
+  'colors',
+  layer,
+  'background-color',
+)
 ```
 
 #### ❌ Incorrect: Don't manually construct elevation box-shadow
@@ -2481,13 +2632,13 @@ Components support component-level properties that are stored as CSS variables a
      import { getComponentLevelCssVar } from '../utils/cssVarNames'
      import { parseElevationValue } from '../utils/brandCssVars'
      import { readCssVar } from '../../core/css/readCssVar'
-     
+
      const elevationVar = getComponentLevelCssVar('Button', 'elevation')
      const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
        const value = readCssVar(elevationVar)
        return value ? parseElevationValue(value) : undefined
      })
-     
+
      useEffect(() => {
        const handleCssVarUpdate = (e: Event) => {
          const detail = (e as CustomEvent).detail
@@ -2510,12 +2661,12 @@ Components support component-level properties that are stored as CSS variables a
          observer.disconnect()
        }
      }, [elevationVar])
-     
+
      const componentElevation = elevation ?? elevationFromVar ?? undefined
-     
+
      // In library implementation: apply elevation box-shadow using centralized utility
      import { getElevationBoxShadow } from '../../../utils/brandCssVars'
-     
+
      if (componentElevation && componentElevation !== 'elevation-0') {
        style.boxShadow = getElevationBoxShadow(mode, componentElevation) || undefined
      }
@@ -2529,7 +2680,7 @@ Components support component-level properties that are stored as CSS variables a
      ```typescript
      const borderRadiusVar = getComponentLevelCssVar('Button', 'border-radius')
      const fontSizeVar = getComponentLevelCssVar('Button', 'font-size')
-     
+
      style={{
        borderRadius: `var(${borderRadiusVar})`,  // Updates immediately
        fontSize: `var(${fontSizeVar})`,          // Updates immediately
@@ -2537,6 +2688,7 @@ Components support component-level properties that are stored as CSS variables a
      ```
 
 **Key Points:**
+
 - **CSS Variables First**: Use CSS variables directly for all properties except elevations
 - **Elevation Exception**: Elevation needs reactive function because it computes box-shadow values
 - Use `getComponentLevelCssVar(componentName, 'elevation')` to get the elevation CSS variable name
@@ -2555,6 +2707,7 @@ The toolbar and components use the **same utilities** to build CSS variable name
 5. **When toolbar updates a CSS var, components automatically reflect the change**
 
 **Example Flow:**
+
 ```typescript
 // Toolbar (ComponentToolbar.tsx)
 const bgVar = buildComponentCssVarPath('Button', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
@@ -2577,6 +2730,7 @@ style={{ '--button-bg': `var(${bgVar})` }} // Direct reference - updates immedia
 ### Library CSS Variables
 
 Library-specific CSS variables (e.g., `--mantine-color-*`) should:
+
 - **NOT** be modified directly
 - **ONLY** be used as fallbacks in `var()` functions
 - Be documented in the component audit
@@ -2735,10 +2889,10 @@ describe('Button CSS Variables', () => {
   it('handles missing CSS variables gracefully', () => {
     // Remove a CSS variable
     document.documentElement.style.removeProperty('--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_background-color')
-    
+
     const { container } = render(<Button variant="solid">Test</Button>)
     const button = container.querySelector('button')
-    
+
     // Should fall back to library default or handle gracefully
     expect(button).toBeInTheDocument()
   })
@@ -2776,9 +2930,9 @@ describe('{ComponentName} Toolbar Props Integration', () => {
       <{ComponentName} variant="solid" layer="layer-0">Test</{ComponentName}>
     )
     const element = container.querySelector('{selector}')
-    
+
     const bgVar = buildComponentCssVarPath('{ComponentName}', 'variants', 'styles', 'solid', 'properties', 'colors', layer, 'background-color')
-    
+
     // Simulate toolbar update
     updateCssVar(bgVar, '#ff0000')
     window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
@@ -2986,6 +3140,7 @@ console.log(\`✓ Component '\${componentName}' is properly registered in loadTo
 ```
 
 **Manual Verification Steps**:
+
 1. Open `src/modules/toolbar/utils/loadToolbarConfig.ts`
 2. Verify the import statement exists: `import {ComponentName}Config from '../configs/{ComponentName}.toolbar.json'`
 3. Verify the switch case exists: `case '{component-key}': return {ComponentName}Config as ToolbarConfig`
@@ -3040,23 +3195,27 @@ Include validation results in your audit document:
 ## Toolbar Config Validation
 
 ### Schema Validation
+
 - [x] JSON structure is valid
 - [x] All required fields present (icon, label, visible)
 - [x] Group structure is correct (no icons in grouped props)
 - [x] Variant structure is correct
 
 ### Config Registration
+
 - [x] Component config imported in `loadToolbarConfig.ts`
 - [x] Component registered in switch statement with correct kebab-case key
 - [x] Props and variants appear in toolbar when navigating to component page
 - [x] No console errors about missing configs
 
 ### Prop Coverage
+
 - [x] All root props from recursica_ui-kit.json are represented
 - [x] Variant props are correctly grouped
 - [x] Grouped props match recursica_ui-kit.json prop names exactly
 
 ### Icon Validation
+
 - [x] All icons are valid Phosphor Icons
 - [x] Icons are automatically imported (verified in iconLibrary.ts)
 - [x] No missing icon warnings in browser console
@@ -3076,10 +3235,12 @@ src/components/adapters/
 **File Path Pattern**: `src/components/adapters/{library}/{ComponentName}/{ComponentName}.{library}.audit.md`
 
 **Naming Convention**: `{ComponentName}.{library}.audit.md`
+
 - Example: `Button.mantine.audit.md`
 - This naming makes it clear which component and library the audit covers
 
 **Do NOT create**:
+
 - ❌ Global audit reports at the adapter root level
 - ❌ Combined audit files covering multiple libraries
 - ❌ Audit files outside the library's component folder
@@ -3098,9 +3259,9 @@ src/components/adapters/
 
 2. **Schema Compliance**: The toolbar config JSON follows the correct schema structure
 3. **Prop Coverage**: All root-level props from `recursica_ui-kit.json` are represented in the toolbar config
-3. **Icon Validity**: All icon names are valid Phosphor Icons and are imported
-4. **Group Integrity**: All grouped props match actual prop names from `recursica_ui-kit.json`
-5. **Variant Alignment**: Variant props are correctly configured to match `recursica_ui-kit.json` structure
+4. **Icon Validity**: All icon names are valid Phosphor Icons and are imported
+5. **Group Integrity**: All grouped props match actual prop names from `recursica_ui-kit.json`
+6. **Variant Alignment**: Variant props are correctly configured to match `recursica_ui-kit.json` structure
 
 #### Example Audit Section Template
 
@@ -3110,12 +3271,14 @@ Include this section in every audit document:
 ## Toolbar Config Validation
 
 ### Schema Validation
+
 - [x] JSON structure is valid
 - [x] All required fields present (icon, label, visible)
 - [x] Group structure is correct (no icons in grouped props)
 - [x] Variant structure is correct
 
 ### Prop Coverage
+
 - [x] All root props from recursica_ui-kit.json are represented:
   - [x] `font-size`
   - [x] `border-radius`
@@ -3126,11 +3289,13 @@ Include this section in every audit document:
   - [x] `text` and `text-hover` grouped
 
 ### Icon Validation
+
 - [x] All icons are valid Phosphor Icons
 - [x] Icons are automatically imported (verified in iconLibrary.ts)
 - [x] No missing icon warnings in browser console
 
 ### Notes
+
 - Size variant props (height, icon, etc.) are handled automatically via size variant selection
 - Color variant props are filtered based on selected color variant
 - Grouped props appear in parent prop's floating palette (no separate icons)
@@ -3142,7 +3307,7 @@ Include this section in every audit document:
 
 **File**: `src/components/adapters/{library}/{ComponentName}/{ComponentName}.{library}.audit.md`
 
-```markdown
+````markdown
 # {ComponentName} Component Audit - {Library}
 
 ## Overview
@@ -3153,56 +3318,66 @@ This document audits the {ComponentName} component implementation for {Library},
 
 ### Variables Used (with Fallbacks)
 
-| Library Variable | Recursica Override | Fallback Behavior | Status |
-|-----------------|-------------------|-------------------|--------|
-| `--mantine-color-blue-6` | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Used as fallback in `var()` | ✅ Covered |
-| `--mantine-scale` | N/A | Used for border calculations | ⚠️ Library Internal |
-| `--button-bg` | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Set via style prop | ✅ Covered |
-| `--button-color` | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Set via style prop | ✅ Covered |
+| Library Variable         | Recursica Override                                                                 | Fallback Behavior            | Status              |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------- | ------------------- |
+| `--mantine-color-blue-6` | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Used as fallback in `var()`  | ✅ Covered          |
+| `--mantine-scale`        | N/A                                                                                | Used for border calculations | ⚠️ Library Internal |
+| `--button-bg`            | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Set via style prop           | ✅ Covered          |
+| `--button-color`         | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_...` | Set via style prop           | ✅ Covered          |
 
 ### Variables NOT Overridden
 
-| Library Variable | Reason | Impact | Recommendation |
-|-----------------|--------|--------|----------------|
-| `--mantine-scale` | Library internal scaling factor | Low - used for responsive scaling | Document as library internal |
-| `--mantine-color-{name}-{shade}` | Used only as fallbacks | Low - fallback only | No action needed |
+| Library Variable                 | Reason                          | Impact                            | Recommendation               |
+| -------------------------------- | ------------------------------- | --------------------------------- | ---------------------------- |
+| `--mantine-scale`                | Library internal scaling factor | Low - used for responsive scaling | Document as library internal |
+| `--mantine-color-{name}-{shade}` | Used only as fallbacks          | Low - fallback only               | No action needed             |
 
 ## Recursica CSS Variables
 
 ### Variables Defined
 
-| Variable Name | Source | Used For |
-|--------------|--------|----------|
+| Variable Name                                                                                           | Source                | Used For                |
+| ------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------- |
 | `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_background-color` | recursica_ui-kit.json | Button background color |
-| `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_text-color` | recursica_ui-kit.json | Button text color |
-| `--recursica_ui-kit_components_button_variants_sizes_default_properties_height` | recursica_ui-kit.json | Button height |
-| `--recursica_ui-kit_components_button_variants_sizes_default_properties_horizontal-padding` | recursica_ui-kit.json | Button padding |
+| `--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_text-color`       | recursica_ui-kit.json | Button text color       |
+| `--recursica_ui-kit_components_button_variants_sizes_default_properties_height`                         | recursica_ui-kit.json | Button height           |
+| `--recursica_ui-kit_components_button_variants_sizes_default_properties_horizontal-padding`             | recursica_ui-kit.json | Button padding          |
 
 ### Variables Used (with Library Fallbacks)
 
 ```css
 /* Example from Button.css */
 .mantine-Button-root {
-  background-color: var(--recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_background-color, var(--mantine-color-blue-6)) !important;
+  background-color: var(
+    --recursica_ui-kit_components_button_variants_styles_solid_properties_colors_layer-0_background-color,
+    var(--mantine-color-blue-6)
+  ) !important;
 }
 ```
+````
 
 ## Component-Level CSS Variables
 
 ### Variables Set in TSX
 
-| Variable | Purpose | Default |
-|---------|---------|---------|
-| `--button-icon-size` | Icon width/height | `0px` (when no icon) |
-| `--button-icon-text-gap` | Gap between icon and text | `0px` (when no icon) |
-| `--button-content-max-width` | Maximum content width | From recursica_ui-kit.json |
+| Variable                     | Purpose                   | Default                    |
+| ---------------------------- | ------------------------- | -------------------------- |
+| `--button-icon-size`         | Icon width/height         | `0px` (when no icon)       |
+| `--button-icon-text-gap`     | Gap between icon and text | `0px` (when no icon)       |
+| `--button-content-max-width` | Maximum content width     | From recursica_ui-kit.json |
 
 ### Variables Used in CSS
 
 ```css
 .mantine-Button-leftSection {
-  width: var(--button-icon-size, var(--recursica_ui-kit_components_button_variants_sizes_default_properties_icon)) !important;
-  margin-inline-end: var(--button-icon-text-gap, var(--recursica_ui-kit_components_button_variants_sizes_default_properties_icon-text-gap)) !important;
+  width: var(
+    --button-icon-size,
+    var(--recursica_ui-kit_components_button_variants_sizes_default_properties_icon)
+  ) !important;
+  margin-inline-end: var(
+    --button-icon-text-gap,
+    var(--recursica_ui-kit_components_button_variants_sizes_default_properties_icon-text-gap)
+  ) !important;
 }
 ```
 
@@ -3245,6 +3420,7 @@ Browser default
    - Save to: `mantine/{ComponentName}/{ComponentName}.mantine.audit.md`
 
 **Do NOT create**:
+
 - ❌ Global audit reports at the adapter root level
 - ❌ Combined audit files covering multiple libraries
 - ❌ Audit files outside the library's component folder
@@ -3277,6 +3453,7 @@ Review the `{ComponentName}.tsx` file and identify:
 #### Migration Strategy
 
 **Before (TSX-heavy)**:
+
 ```typescript
 // ❌ Bad: Inline styles in TSX
 style={{
@@ -3297,6 +3474,7 @@ style={{
 ```
 
 **After (CSS-heavy)**:
+
 ```typescript
 // ✅ Good: CSS variables set in TSX, styles in CSS
 style={{
@@ -3443,7 +3621,8 @@ Screenshots should be captured for each test case to ensure visual consistency.
 ## Last Updated
 
 {Date}
-```
+
+````
 
 ### Automated Audit Script
 
@@ -3455,7 +3634,7 @@ Create a script to generate audit data for a specific library:
 ```bash
 # Audit Mantine implementation
 node scripts/audit-component.js Button mantine
-```
+````
 
 **Important**: The script generates library-specific audit data. Each library must be audited separately.
 
@@ -3485,17 +3664,17 @@ const cssFiles = [
 const libraryVars = new Set()
 const recursicaVars = new Set()
 
-cssFiles.forEach(file => {
+cssFiles.forEach((file) => {
   if (!fs.existsSync(file)) return
-  
+
   const content = fs.readFileSync(file, 'utf-8')
-  
+
   // Find library CSS variables
   const libraryMatches = content.matchAll(/var\(--mantine-[^)]+\)/g)
   for (const match of libraryMatches) {
     libraryVars.add(match[0])
   }
-  
+
   // Find Recursica CSS variables
   const recursicaMatches = content.matchAll(/var\(--recursica-[^)]+\)/g)
   for (const match of recursicaMatches) {
@@ -3505,10 +3684,10 @@ cssFiles.forEach(file => {
 
 console.log(`\n=== ${componentName} - ${library} Audit ===\n`)
 console.log('Library CSS Variables Found:')
-libraryVars.forEach(v => console.log(`  - ${v}`))
+libraryVars.forEach((v) => console.log(`  - ${v}`))
 
 console.log('\nRecursica CSS Variables Found:')
-recursicaVars.forEach(v => console.log(`  - ${v}`))
+recursicaVars.forEach((v) => console.log(`  - ${v}`))
 
 console.log(`\nTotal: ${libraryVars.size} library vars, ${recursicaVars.size} Recursica vars`)
 ```
@@ -3520,6 +3699,7 @@ After creating a new component, use this checklist to ensure completeness.
 ### Essential Checklist (Required)
 
 **Development:**
+
 - [ ] Adapter component created with unified props interface
 - [ ] Mantine library implementation created
 - [ ] CSS override files created for all libraries
@@ -3528,11 +3708,13 @@ After creating a new component, use this checklist to ensure completeness.
 - [ ] recursica_ui-kit.json structure follows schema (validates automatically)
 
 **Toolbar:**
+
 - [ ] Toolbar config file created (`{ComponentName}.toolbar.json`)
 - [ ] Toolbar config registered in `loadToolbarConfig.ts`
 - [ ] All recursica_ui-kit.json props have icons, labels, and visible properties
 
 **CSS Variables:**
+
 - [ ] CSS variables used directly (no React listeners) for all properties except elevations and text styles
 - [ ] Elevation uses reactive function (useState/useEffect) to compute box-shadow
 - [ ] Text style properties use reactive updates (useState/useEffect) - **REQUIRED**
@@ -3541,6 +3723,7 @@ After creating a new component, use this checklist to ensure completeness.
 - [ ] No `!important` font-size rules in CSS files that would override text style inline styles
 
 **Text Style Module (If Applicable):**
+
 - [ ] Text property groups defined in `recursica_ui-kit.json` with all 8 standard properties
 - [ ] Text property groups added to toolbar config (`{ComponentName}.toolbar.json`)
 - [ ] Text property group names added to `textPropertyGroupNames` arrays if using custom names
@@ -3551,6 +3734,7 @@ After creating a new component, use this checklist to ensure completeness.
 - [ ] All text style properties tested (font-family, font-size, font-weight, letter-spacing, line-height, text-decoration, text-transform, font-style)
 
 **Testing (MANDATORY):**
+
 - [ ] **Toolbar integration tests created** (`{ComponentName}.toolbar.test.tsx`)
   - [ ] All color props tested for all variants and layers
   - [ ] All size props tested for all size variants
@@ -3560,6 +3744,7 @@ After creating a new component, use this checklist to ensure completeness.
 - [ ] All tests passing
 
 **Verification:**
+
 - [ ] Component works correctly in Mantine
 - [ ] Visual appearance consistent across libraries
 - [ ] All variants, sizes, and layers tested manually
@@ -3567,23 +3752,27 @@ After creating a new component, use this checklist to ensure completeness.
 ### Complete Checklist (Recommended)
 
 **Additional Testing:**
+
 - [ ] Unit tests written for adapter component
 - [ ] Integration tests written for library switching
 - [ ] CSS variable coverage tests written
 
 **Audit Documentation:**
+
 - [ ] Library-specific audit documents created (one per library)
 - [ ] All library CSS variables documented
 - [ ] All Recursica CSS variables documented
 - [ ] Uncovered variables identified
 
 **Optional Enhancements:**
+
 - [ ] Component preview created (`{ComponentName}Preview.tsx`)
 - [ ] Component added to navigation sidebar
 - [ ] Usage examples provided
 - [ ] Component props documented
 
 **Migration (If Applicable):**
+
 - [ ] Existing component usages updated to use adapter (light touch)
 - [ ] Preview/example pages updated
 
@@ -3622,8 +3811,8 @@ If you're unsure about any aspect of component development:
 2. Review the CSS Override Files section above for CSS override guidelines
 3. Review the library-specific audit documents for examples:
    - `mantine/{ComponentName}/{ComponentName}.mantine.audit.md`
-   
+
    **Note**: Each library has its own audit document - do not create global audit reports.
+
 4. Consult the testing examples above
 5. Ask for clarification before proceeding
-
