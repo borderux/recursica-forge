@@ -33,6 +33,9 @@ debug.log
 # Export testing
 test-utils/export-testing/
 
+# Exports downloaded from Forge into the repo root (recursica-export.zip, "recursica-export (2)/", ...)
+/recursica-export*
+
 # Temporary scratch/validation scripts
 scratch_*.ts
 scratch_*.js

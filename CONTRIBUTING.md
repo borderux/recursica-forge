@@ -20,7 +20,7 @@ Please visit the [recursica-forge GitHub repository](https://github.com/borderux
 - Type-check: `npm run type-check`
 - Lint and format: `npm run lint`, `npm run format`
 
-A pre-commit hook, installed by `npm install`, runs ESLint and Prettier on the files you stage. Lint errors block the commit; formatting is fixed and re-staged for you.
+A pre-commit hook, installed by `npm install`, runs ESLint and Prettier on the files you stage. Lint errors block the commit; formatting is fixed and re-staged for you. Pull request checks run `npm run lint` and `npm run format:check` on the whole codebase, so a commit that skipped the hook still fails there.
 
 For more details, see the [README.md](./README.md).
 
