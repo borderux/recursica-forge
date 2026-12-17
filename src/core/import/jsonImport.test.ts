@@ -6,6 +6,7 @@ import { validateImportedReferences, ImportValidationError } from './importHydra
 import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
+import { expandLayers } from '../uikit/expandLayers'
 
 // Mock validateJsonSchemas
 vi.mock('../utils/validateJsonSchemas', async (importOriginal) => {
@@ -68,20 +69,30 @@ describe('detectDirtyData', () => {
   })
 
   it('should return false when data matches original', () => {
-    // Normalize to match what detectDirtyData expects
-    const originalTokens = tokensJson
-    const originalBrand = brandJson.brand ? brandJson : { brand: brandJson }
-    const originalUiKit = uikitJson['ui-kit'] ? uikitJson : { 'ui-kit': uikitJson }
-
-    // Mock getState to return same structure as original
+    // The store holds the ui-kit with every layer written out; the bundled file is in short form.
     mockStore.getState.mockReturnValue({
-      tokens: originalTokens,
-      theme: originalBrand,
-      uikit: originalUiKit,
+      tokens: tokensJson,
+      theme: brandJson,
+      uikit: expandLayers(uikitJson),
     })
 
     const result = detectDirtyData()
     expect(result).toBe(false)
+  })
+
+  it('should return false when data matches an imported short-form ui-kit', () => {
+    localStorage.setItem('recursica_uikit_imported', JSON.stringify(uikitJson))
+    mockStore.getState.mockReturnValue({
+      tokens: tokensJson,
+      theme: brandJson,
+      uikit: expandLayers(uikitJson),
+    })
+
+    try {
+      expect(detectDirtyData()).toBe(false)
+    } finally {
+      localStorage.removeItem('recursica_uikit_imported')
+    }
   })
 
   it('should return true when tokens differ', () => {
