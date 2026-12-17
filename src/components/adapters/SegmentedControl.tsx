@@ -31,4 +31,6 @@ function SharedSegmentedControl(props: SegmentedControlProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const SegmentedControl = (isLocalAdapter ? LocalSegmentedControl : SharedSegmentedControl) as typeof SharedSegmentedControl
+export const SegmentedControl = (
+  isLocalAdapter ? LocalSegmentedControl : SharedSegmentedControl
+) as typeof SharedSegmentedControl

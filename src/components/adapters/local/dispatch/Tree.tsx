@@ -1,6 +1,6 @@
 /**
  * Tree Component Adapter
- * 
+ *
  * Unified Tree component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -8,6 +8,7 @@
 import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
+import type { TreeNode } from '../../common/Tree'
 
 export type TreeProps = {
   children?: React.ReactNode
@@ -16,7 +17,7 @@ export type TreeProps = {
   elevation?: string
   className?: string
   style?: React.CSSProperties
-  data?: any[]
+  data?: TreeNode[]
   selected?: string[]
   onSelect?: (selected: string[]) => void
   /** Force the hover appearance on all nodes — used by the toolbar preview when the Hover tab is active. */

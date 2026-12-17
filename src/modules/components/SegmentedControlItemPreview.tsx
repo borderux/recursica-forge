@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useEffect } from 'react'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface SegmentedControlItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -28,18 +29,19 @@ export default function SegmentedControlItemPreview({
     const handleCssVarUpdate = (e?: Event) => {
       // Filter out UIKit vars from events
       if (e && 'detail' in e) {
-        const detail = (e as CustomEvent).detail
+        const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
         const updatedVars = detail?.cssVars || []
         // If all vars are UIKit vars, skip re-render
-        const nonUIKitVars = updatedVars.filter((v: string) =>
-          !v.startsWith('--recursica_ui-kit_components_') &&
-          !v.startsWith('--recursica_ui-kit_globals_')
+        const nonUIKitVars = updatedVars.filter(
+          (v: string) =>
+            !v.startsWith('--recursica_ui-kit_components_') &&
+            !v.startsWith('--recursica_ui-kit_globals_'),
         )
         if (updatedVars.length > 0 && nonUIKitVars.length === 0) {
           return // All vars are UIKit vars - skip re-render
         }
       }
-      setUpdateKey(prev => prev + 1)
+      setUpdateKey((prev) => prev + 1)
     }
 
     window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
@@ -117,7 +119,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue1}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
@@ -133,7 +135,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue2}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
@@ -149,7 +151,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue3}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           showLabel={false}
           componentNameForCssVars="SegmentedControlItem"

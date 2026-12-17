@@ -1,12 +1,11 @@
 /**
  * Sidebar Component
- * 
+ *
  * Left sidebar navigation for the Tokens page. Includes navigation items,
  * footer links, and copyright notice.
  */
 
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { Tabs } from '../../components/adapters/Tabs'
 import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 import { SidebarFooter } from './SidebarFooter'
@@ -16,7 +15,6 @@ type SidebarNavItem = 'color' | 'font' | 'opacity' | 'size'
 export function Sidebar() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { mode } = useThemeMode()
 
   // Determine current sub-route for navigation highlighting
   const getCurrentNavItem = (): SidebarNavItem => {
@@ -76,13 +74,15 @@ export function Sidebar() {
       }}
     >
       {/* Navigation Items */}
-      <nav style={{
-        flex: 1,
-        minHeight: 0,
-        overflow: 'auto',
-        marginTop: '60px',
-        marginBottom: '60px',
-      }}>
+      <nav
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          marginTop: '60px',
+          marginBottom: '60px',
+        }}
+      >
         <Tabs
           value={currentNavItem}
           variant="default"
@@ -105,4 +105,3 @@ export function Sidebar() {
     </aside>
   )
 }
-

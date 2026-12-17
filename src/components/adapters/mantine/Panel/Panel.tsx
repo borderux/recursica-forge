@@ -20,12 +20,11 @@
  * to, so the flag is silently unread rather than half-honored.
  */
 
-import React from 'react'
 import { Panel as MantinePanel, PanelFooter } from '@recursica/adapter-mantine-v8'
 import type { PanelAdapterProps } from '../../common/Panel'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PanelAdapterProps>(function Panel({
+export default function Panel({
   children,
   title,
   footer,
@@ -34,26 +33,39 @@ export default React.forwardRef<any, PanelAdapterProps>(function Panel({
   onClose,
   zIndex,
   mantine,
-}, ref) {
-  // The real Panel is a plain function component (not wrapped in React.forwardRef upstream),
-  // so its exported prop type has no `ref` slot — spread `{ ref }` from an `any`-typed object
-  // rather than a literal `ref={ref}` attribute to avoid a spurious excess-property error
-  // while still attaching the ref at runtime for whenever upstream adds support.
-  return (
+}: PanelAdapterProps) {
+  const content = (
+    <>
+      {children}
+      {footer && <PanelFooter>{footer}</PanelFooter>}
+    </>
+  )
+  // `zIndex` is one of the adapter's blocked styling keys: its runtime filter drops it unless
+  // `overStyled` is set, so the flag is turned on exactly when a `zIndex` is provided.
+  return zIndex !== undefined ? (
     <MantinePanel
+      overStyled
       title={title}
       placement={position}
       opened={isOpen ?? true}
       onClose={onClose ?? (() => {})}
       zIndex={zIndex}
       {...mantine}
-      {...({ ref } as any)}
     >
-      {children}
-      {footer && <PanelFooter>{footer}</PanelFooter>}
+      {content}
+    </MantinePanel>
+  ) : (
+    <MantinePanel
+      title={title}
+      placement={position}
+      opened={isOpen ?? true}
+      onClose={onClose ?? (() => {})}
+      {...mantine}
+    >
+      {content}
     </MantinePanel>
   )
-})
+}
 
 // `footer` is composed into `Panel.Footer` above, not forwarded raw. `isOpen`/`onClose` are
 // excluded: each carries a real value transformation (a default fallback), not a straight
@@ -62,7 +74,8 @@ export default React.forwardRef<any, PanelAdapterProps>(function Panel({
 // fixed-position overlay with backdrop), so there's no non-overlay/always-visible mode to
 // toggle, and width stays token-only. `layer`/`elevation` never arrive (stripped by
 // FORGE_ONLY_PROPS before this wrapper runs). `className`/`style` aren't forwarded — see the
-// header comment. `zIndex` is no longer excluded — it's a direct, same-name, always-live prop.
+// header comment. `zIndex` is wired above (the `overStyled` branch) and still type-checks here:
+// it is a key of both halves of the real `RecursicaOverStyled` union.
 type _Wiring = AssertWired<
   PanelAdapterProps,
   typeof MantinePanel,
@@ -78,4 +91,4 @@ type _Wiring = AssertWired<
   | 'mantine',
   { position: 'placement' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

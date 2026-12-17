@@ -83,7 +83,8 @@ import type { AssertWired } from '../../common/wiringCheck'
 // guarding against a pathological wide-range/fine-step slider silently flooding the track.
 const MAX_DISCRETE_MARKS = 50
 
-export default React.forwardRef<any, SliderProps>(function Slider({
+export default React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
+  {
     value,
     onChange,
     onChangeCommitted,
@@ -106,43 +107,47 @@ export default React.forwardRef<any, SliderProps>(function Slider({
     maxIcon,
     readOnly,
     mantine,
-}, ref) {
-    const resolvedMin = min ?? 0
-    const resolvedMax = max ?? 100
-    const resolvedStep = step ?? 1
+  },
+  ref,
+) {
+  const resolvedMin = min ?? 0
+  const resolvedMax = max ?? 100
+  const resolvedStep = step ?? 1
 
-    const marks = React.useMemo(() => {
-        if (type !== 'discrete' || resolvedStep <= 0) return undefined
-        const count = Math.round((resolvedMax - resolvedMin) / resolvedStep)
-        if (!Number.isFinite(count) || count <= 0 || count > MAX_DISCRETE_MARKS) return undefined
-        return Array.from({ length: count + 1 }, (_, i) => ({ value: resolvedMin + i * resolvedStep }))
-    }, [type, resolvedMin, resolvedMax, resolvedStep])
+  const marks = React.useMemo(() => {
+    if (type !== 'discrete' || resolvedStep <= 0) return undefined
+    const count = Math.round((resolvedMax - resolvedMin) / resolvedStep)
+    if (!Number.isFinite(count) || count <= 0 || count > MAX_DISCRETE_MARKS) return undefined
+    return Array.from({ length: count + 1 }, (_, i) => ({
+      value: resolvedMin + i * resolvedStep,
+    }))
+  }, [type, resolvedMin, resolvedMax, resolvedStep])
 
-    return (
-        <MantineSlider
-            value={Array.isArray(value) ? undefined : value}
-            onChange={onChange}
-            onChangeEnd={onChangeCommitted}
-            min={min}
-            max={max}
-            step={step}
-            disabled={disabled}
-            error={state === 'error' ? errorText : undefined}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            label={label}
-            showInput={showInput}
-            showMinMaxLabels={showMinMaxLabels}
-            marks={marks}
-            tooltipLabel={tooltipText ?? valueLabel}
-            minLabel={minLabel}
-            maxLabel={maxLabel}
-            icon={minIcon}
-            trailingIcon={maxIcon}
-            readOnly={readOnly}
-            {...mantine}
-            ref={ref}
-        />
-    )
+  return (
+    <MantineSlider
+      value={Array.isArray(value) ? undefined : value}
+      onChange={onChange}
+      onChangeEnd={onChangeCommitted}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      error={state === 'error' ? errorText : undefined}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      label={label}
+      showInput={showInput}
+      showMinMaxLabels={showMinMaxLabels}
+      marks={marks}
+      tooltipLabel={tooltipText ?? valueLabel}
+      minLabel={minLabel}
+      maxLabel={maxLabel}
+      icon={minIcon}
+      trailingIcon={maxIcon}
+      readOnly={readOnly}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment SliderProps declares a prop with no real,
@@ -164,21 +169,26 @@ export default React.forwardRef<any, SliderProps>(function Slider({
 // need no entry in either list. `tooltipText` is excluded: it shares `valueLabel`'s destination
 // (`tooltipLabel`) and wins when both are given, so the literal attribute above is what's checked.
 type _Wiring = AssertWired<
-    SliderProps,
-    typeof MantineSlider,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'value'
-    | 'layout'
-    | 'errorText'
-    | 'state'
-    | 'type'
-    | 'iconSize'
-    | 'showValueLabel'
-    | 'tooltipText'
-    | 'showMinMaxInput',
-    { onChangeCommitted: 'onChangeEnd'; valueLabel: 'tooltipLabel'; minIcon: 'icon'; maxIcon: 'trailingIcon' }
+  SliderProps,
+  typeof MantineSlider,
+  | 'layer'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'value'
+  | 'layout'
+  | 'errorText'
+  | 'state'
+  | 'type'
+  | 'iconSize'
+  | 'showValueLabel'
+  | 'tooltipText'
+  | 'showMinMaxInput',
+  {
+    onChangeCommitted: 'onChangeEnd'
+    valueLabel: 'tooltipLabel'
+    minIcon: 'icon'
+    maxIcon: 'trailingIcon'
+  }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -1,135 +1,157 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState } from 'react'
 import { FileUpload, FileUploadItem } from '../../components/adapters/FileUpload'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
-
 
 interface FileUploadPreviewProps {
-    selectedVariants: Record<string, string>
-    selectedLayer: string
-    componentElevation?: string
+  selectedVariants: Record<string, string>
+  selectedLayer: ComponentLayer
 }
 
 export default function FileUploadPreview({
-    selectedVariants,
-    selectedLayer,
-    componentElevation,
+  selectedVariants,
+  selectedLayer,
 }: FileUploadPreviewProps) {
-    const { mode } = useThemeMode()
-    // Extract variants
-    const state = (selectedVariants.states || 'default') 
+  const { mode } = useThemeMode()
+  // Extract variants
+  const state = selectedVariants.states || 'default'
 
-    // Show both layouts
-    const layoutsToShow: string[] = selectedVariants.layout
-    ? [selectedVariants.layout]
-    : ['stacked']
+  // Show both layouts
+  const layoutsToShow: string[] = selectedVariants.layout ? [selectedVariants.layout] : ['stacked']
 
-    const [files, setFiles] = useState<FileUploadItem[]>([
-        { id: '1', name: 'document.pdf', size: 1024, type: 'application/pdf', status: 'success' },
-        { id: '2', name: 'image.png', size: 2048, type: 'image/png', status: 'success' },
-        { id: '3', name: 'spreadsheet.xlsx', size: 4096, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', status: 'success' },
-    ])
+  const [files, setFiles] = useState<FileUploadItem[]>([
+    { id: '1', name: 'document.pdf', size: 1024, type: 'application/pdf', status: 'success' },
+    { id: '2', name: 'image.png', size: 2048, type: 'image/png', status: 'success' },
+    {
+      id: '3',
+      name: 'spreadsheet.xlsx',
+      size: 4096,
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      status: 'success',
+    },
+  ])
 
-    const handleUpload = (newFiles: File[]) => {
-        const items: FileUploadItem[] = newFiles.map(f => ({
-            id: Math.random().toString(36).substr(2, 9),
-            name: f.name,
-            size: f.size,
-            type: f.type,
-            status: 'success'
-        }))
-        setFiles(prev => [...prev, ...items])
-    }
+  const handleUpload = (newFiles: File[]) => {
+    const items: FileUploadItem[] = newFiles.map((f) => ({
+      id: Math.random().toString(36).slice(2, 11),
+      name: f.name,
+      size: f.size,
+      type: f.type,
+      status: 'success',
+    }))
+    setFiles((prev) => [...prev, ...items])
+  }
 
-    const handleRemove = (id: string) => {
-        setFiles(prev => prev.filter(f => f.id !== id))
-    }
+  const handleRemove = (id: string) => {
+    setFiles((prev) => prev.filter((f) => f.id !== id))
+  }
 
-    const formVerticalGutterVar = getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)
+  const formVerticalGutterVar = getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)
 
-    const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
+  const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
 
-    return (
-        <div style={{
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: verticalGutter,
+        width: '100%',
+        alignItems: 'flex-start',
+      }}
+    >
+      {layoutsToShow.map((layoutVariant) => (
+        <div
+          key={layoutVariant}
+          style={{
+            width: '100%',
+            maxWidth: '500px',
             display: 'flex',
             flexDirection: 'column',
-            gap: verticalGutter,
-            width: '100%',
-            alignItems: 'flex-start'
-        }}>
-            {layoutsToShow.map((layoutVariant) => (
-                <div key={layoutVariant} style={{ width: '100%', maxWidth: '500px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${formVerticalGutterVar})`, width: '100%' }}>
-                        {state === 'default' && (
-                            <>
-                                <FileUpload
-                                    label="Upload Files"
-                                    helpText="Max file size 5MB"
-                                    files={files}
-                                    onUpload={handleUpload}
-                                    onRemove={handleRemove}
-                                    layout={layoutVariant}
-                                    state="default"
-                                    layer={selectedLayer as any}
-                                />
-                                <FileUpload
-                                    label="Empty State"
-                                    files={[]}
-                                    onUpload={handleUpload}
-                                    layout={layoutVariant}
-                                    state="default"
-                                    layer={selectedLayer as any}
-                                />
-                            </>
-                        )}
+            alignItems: 'flex-start',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: `var(${formVerticalGutterVar})`,
+              width: '100%',
+            }}
+          >
+            {state === 'default' && (
+              <>
+                <FileUpload
+                  label="Upload Files"
+                  helpText="Max file size 5MB"
+                  files={files}
+                  onUpload={handleUpload}
+                  onRemove={handleRemove}
+                  layout={layoutVariant}
+                  state="default"
+                  layer={selectedLayer}
+                />
+                <FileUpload
+                  label="Empty State"
+                  files={[]}
+                  onUpload={handleUpload}
+                  layout={layoutVariant}
+                  state="default"
+                  layer={selectedLayer}
+                />
+              </>
+            )}
 
-                        {state === 'error' && (
-                            <FileUpload
-                                label="Error State"
-                                errorText="Please upload at least one file"
-                                files={[]}
-                                onUpload={handleUpload}
-                                layout={layoutVariant}
-                                state="error"
-                                layer={selectedLayer as any}
-                            />
-                        )}
+            {state === 'error' && (
+              <FileUpload
+                label="Error State"
+                errorText="Please upload at least one file"
+                files={[]}
+                onUpload={handleUpload}
+                layout={layoutVariant}
+                state="error"
+                layer={selectedLayer}
+              />
+            )}
 
-                        {state === 'disabled' && (
-                            <FileUpload
-                                label="Disabled State"
-                                files={files}
-                                layout={layoutVariant}
-                                state="disabled"
-                                layer={selectedLayer as any}
-                            />
-                        )}
+            {state === 'disabled' && (
+              <FileUpload
+                label="Disabled State"
+                files={files}
+                layout={layoutVariant}
+                state="disabled"
+                layer={selectedLayer}
+              />
+            )}
 
-                        {state === 'focus' && (
-                            <FileUpload
-                                label="Focus State"
-                                files={[]}
-                                layout={layoutVariant}
-                                state="focus"
-                                layer={selectedLayer as any}
-                            />
-                        )}
+            {state === 'focus' && (
+              <FileUpload
+                label="Focus State"
+                files={[]}
+                layout={layoutVariant}
+                state="focus"
+                layer={selectedLayer}
+              />
+            )}
 
-                        {/* Custom/unknown state — renders a basic field so styling changes are visible */}
-                        {state !== 'default' && state !== 'error' && state !== 'disabled' && state !== 'focus' && (
-                            <FileUpload
-                                label="Upload Files"
-                                files={[]}
-                                onUpload={() => {}}
-                                state={state as any}
-                                layout={layoutVariant as any}
-                                layer={selectedLayer as any}
-                            />
-                        )}
-                    </div>
-                </div>
-            ))}
+            {/* Custom/unknown state — renders a basic field so styling changes are visible */}
+            {state !== 'default' &&
+              state !== 'error' &&
+              state !== 'disabled' &&
+              state !== 'focus' && (
+                <FileUpload
+                  label="Upload Files"
+                  files={[]}
+                  onUpload={() => {}}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              )}
+          </div>
         </div>
-    )
+      ))}
+    </div>
+  )
 }

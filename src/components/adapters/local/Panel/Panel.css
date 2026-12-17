@@ -6,39 +6,39 @@
  */
 
 .recursica-panel {
-    background-color: var(--panel-bg) !important;
-    min-width: var(--panel-min-width) !important;
-    max-width: var(--panel-max-width) !important;
-    height: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    border-radius: 0 !important;
+  background-color: var(--panel-bg) !important;
+  min-width: var(--panel-min-width) !important;
+  max-width: var(--panel-max-width) !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 0 !important;
 }
 
 .recursica-panel--right {
-    border-left: var(--panel-border-size) solid var(--panel-border-color) !important;
-    border-right: none !important;
-    border-top: none !important;
-    border-bottom: none !important;
+  border-left: var(--panel-border-size) solid var(--panel-border-color) !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
 }
 
 .recursica-panel--left {
-    border-right: var(--panel-border-size) solid var(--panel-border-color) !important;
-    border-left: none !important;
-    border-top: none !important;
-    border-bottom: none !important;
+  border-right: var(--panel-border-size) solid var(--panel-border-color) !important;
+  border-left: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
 }
 
 .recursica-panel-header {
-    flex-shrink: 0;
+  flex-shrink: 0;
 }
 
 .recursica-panel-body {
-    color: var(--panel-content-color);
-    flex: 1;
-    overflow-y: auto;
+  color: var(--panel-content-color);
+  flex: 1;
+  overflow-y: auto;
 }
 
 .recursica-panel-footer {
-    flex-shrink: 0;
+  flex-shrink: 0;
 }

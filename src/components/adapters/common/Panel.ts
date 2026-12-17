@@ -19,22 +19,22 @@ export type PanelPosition = 'left' | 'right'
 
 /** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
 export type PanelProps = {
-    children?: React.ReactNode
-    title?: React.ReactNode
-    footer?: React.ReactNode
-    position?: PanelPosition
-    isOpen?: boolean
-    onClose?: () => void
-    layer?: ComponentLayer
-    elevation?: string
-    className?: string
-    style?: React.CSSProperties
-    /** When true, renders as a fixed overlay panel (full viewport height) */
-    overlay?: boolean
-    /** Custom width for the panel (e.g., '320px') */
-    width?: string
-    /** z-index for overlay panels */
-    zIndex?: number
+  children?: React.ReactNode
+  title?: React.ReactNode
+  footer?: React.ReactNode
+  position?: PanelPosition
+  isOpen?: boolean
+  onClose?: () => void
+  layer?: ComponentLayer
+  elevation?: string
+  className?: string
+  style?: React.CSSProperties
+  /** When true, renders as a fixed overlay panel (full viewport height) */
+  overlay?: boolean
+  /** Custom width for the panel (e.g., '320px') */
+  width?: string
+  /** z-index for overlay panels */
+  zIndex?: number
 } & LibrarySpecificProps
 
 /**

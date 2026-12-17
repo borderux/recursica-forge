@@ -26,4 +26,6 @@ function SharedBreadcrumb(props: BreadcrumbProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const Breadcrumb = (isLocalAdapter ? LocalBreadcrumb : SharedBreadcrumb) as typeof SharedBreadcrumb
+export const Breadcrumb = (
+  isLocalAdapter ? LocalBreadcrumb : SharedBreadcrumb
+) as typeof SharedBreadcrumb

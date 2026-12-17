@@ -12,14 +12,16 @@
   line-height: var(--table-footer-line-height) !important;
   text-transform: var(--table-footer-text-case) !important;
   text-decoration: var(--table-footer-text-decoration) !important;
-  border-top: var(--table-footer-horizontal-divider-size, 1px) solid var(--table-footer-horizontal-divider-color, transparent) !important;
+  border-top: var(--table-footer-horizontal-divider-size, 1px) solid
+    var(--table-footer-horizontal-divider-color, transparent) !important;
   border-right: none !important;
   position: relative !important;
   vertical-align: middle !important;
 }
 
-.recursica-table.mantine-table td.recursica-table-footer.mantine-table-footer:not(:last-child)::after {
-  content: "";
+.recursica-table.mantine-table
+  td.recursica-table-footer.mantine-table-footer:not(:last-child)::after {
+  content: '';
   position: absolute;
   right: 0;
   top: var(--table-footer-vertical-margin, 0px);

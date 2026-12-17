@@ -26,4 +26,6 @@ function SharedReadOnlyField(props: ReadOnlyFieldProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const ReadOnlyField = (isLocalAdapter ? LocalReadOnlyField : SharedReadOnlyField) as typeof SharedReadOnlyField
+export const ReadOnlyField = (
+  isLocalAdapter ? LocalReadOnlyField : SharedReadOnlyField
+) as typeof SharedReadOnlyField

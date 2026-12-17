@@ -5,8 +5,10 @@
  * exactly what the page shows.
  */
 
+import { createElement } from 'react'
+import type { JsonValue } from '../../core/types/json'
 import { genericLayerProperty, palette, tokenOpacity } from '../../core/css/cssVarBuilder'
-import { styleOf, type Grid, type SizeToken, type Style } from './TypeAndBreakpointsPage'
+import { styleOf, type Grid, type SizeToken, type Style } from './typeAndBreakpointsModel'
 
 /**
  * The preview shows a heading, a subheading and a paragraph — enough to judge a layout. Each line
@@ -26,13 +28,11 @@ const PREVIEW_COPY: Array<{ style: string; text: string }> = [
   },
 ]
 
-const PREVIEW_ROWS = PREVIEW_COPY.length
-
 type Props = {
   grid: Grid
   styles: Style[]
   scale: SizeToken[]
-  themeJson: any
+  themeJson: JsonValue | undefined
   mode: string
   /** Fills the window rather than sitting in the page's container. */
   standalone?: boolean
@@ -45,50 +45,71 @@ export default function GridPreview({ grid, styles, scale, themeJson, mode, stan
   const margin = pxOf(grid.margin, 24)
   const cols = Math.max(2, Math.min(24, grid.columns))
   // Fall back to whatever styles the brand has, in case it renamed or dropped the usual ones.
-  const samples = PREVIEW_COPY.map((row, i) =>
-    styles.find((st) => st.key === row.style) ?? styles[i]).filter(Boolean)
+  const samples = PREVIEW_COPY.flatMap((copy, i) => {
+    const style = styles.find((st) => st.key === copy.style) ?? styles[i]
+    return style ? [{ copy, style }] : []
+  })
+  // Grid column numbers, 1-based, which double as the column guides' keys and grid positions.
+  const columns = Array.from({ length: cols }, (_, c) => c + 1)
   const border = `var(${genericLayerProperty(1, 'border-color')})`
   const capped = grid.maxWidth != null || grid.minWidth != null
   const accent = 'var(--recursica_brand_palettes_core-colors_interactive_tone)'
 
   return (
-    <div style={{
-      width: '100%',
-      // Drawn at the top of its range, which is the width it has to hold.
-      maxWidth: standalone ? '100%' : (grid.maxWidth ?? grid.minWidth ?? '100%'),
-      margin: '0 auto',
-      // Neutral 050 at the mist opacity, mixed into the colour rather than set as element
-      // opacity, so the samples on top stay at full strength.
-      background: `color-mix(in srgb, var(${palette(mode, 'neutral', '050', 'color_tone')}) calc(var(${tokenOpacity('mist')}) * 100%), transparent)`,
-      // A capped grid is narrower than the space around it, so it gets an edge to show where it
-      // stops. The base grid fills that space and needs none.
-      border: !standalone && capped ? `1px solid ${border}` : 'none',
-      borderRadius: !standalone && capped ? 'var(--recursica_brand_dimensions_border-radii_default)' : 0,
-      paddingInline: margin,
-      paddingBlock: margin,
-      minHeight: standalone ? '100vh' : undefined,
-      boxSizing: 'border-box',
-    }}>
+    <div
+      style={{
+        width: '100%',
+        // Drawn at the top of its range, which is the width it has to hold.
+        maxWidth: standalone ? '100%' : (grid.maxWidth ?? grid.minWidth ?? '100%'),
+        margin: '0 auto',
+        // Neutral 050 at the mist opacity, mixed into the colour rather than set as element
+        // opacity, so the samples on top stay at full strength.
+        background: `color-mix(in srgb, var(${palette(mode, 'neutral', '050', 'color_tone')}) calc(var(${tokenOpacity('mist')}) * 100%), transparent)`,
+        // A capped grid is narrower than the space around it, so it gets an edge to show where it
+        // stops. The base grid fills that space and needs none.
+        border: !standalone && capped ? `1px solid ${border}` : 'none',
+        borderRadius:
+          !standalone && capped ? 'var(--recursica_brand_dimensions_border-radii_default)' : 0,
+        paddingInline: margin,
+        paddingBlock: margin,
+        minHeight: standalone ? '100vh' : undefined,
+        boxSizing: 'border-box',
+      }}
+    >
       <div style={{ display: 'grid', gap: rowGap }}>
-        {samples.map((s, r) => {
+        {samples.map(({ copy, style }) => {
           return (
-            <div key={r} style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: colGap }}>
+            <div
+              key={copy.style}
+              style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: colGap }}
+            >
               {/* Column guides sit behind the text so both read at once */}
-              {Array.from({ length: cols }).map((__, c) => (
-                <div key={c} style={{ background: accent, opacity: 0.09, borderRadius: 2, minHeight: 8, gridRow: 1, gridColumn: c + 1 }} />
+              {columns.map((column) => (
+                <div
+                  key={column}
+                  style={{
+                    background: accent,
+                    opacity: 0.09,
+                    borderRadius: 2,
+                    minHeight: 8,
+                    gridRow: 1,
+                    gridColumn: column,
+                  }}
+                />
               ))}
-              {s && (
-                <div style={{ gridRow: 1, gridColumn: '1 / -1', padding: '2px 0' }}>
-                  {(() => {
-                    const Tag = s.tag as any
-                    return (
-                      <Tag style={styleOf(s.prefix, { themeJson, breakpoint: grid.name, styleKey: s.key })}>
-                        {PREVIEW_COPY[r].text}
-                      </Tag>
-                    )
-                  })()}
-                </div>
-              )}
+              <div style={{ gridRow: 1, gridColumn: '1 / -1', padding: '2px 0' }}>
+                {createElement(
+                  style.tag,
+                  {
+                    style: styleOf(style.prefix, {
+                      themeJson,
+                      breakpoint: grid.name,
+                      styleKey: style.key,
+                    }),
+                  },
+                  copy.text,
+                )}
+              </div>
             </div>
           )
         })}

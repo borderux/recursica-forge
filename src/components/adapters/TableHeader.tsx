@@ -25,4 +25,6 @@ function SharedTableHeader(props: TableHeaderProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TableHeader = (isLocalAdapter ? LocalTableHeader : SharedTableHeader) as typeof SharedTableHeader
+export const TableHeader = (
+  isLocalAdapter ? LocalTableHeader : SharedTableHeader
+) as typeof SharedTableHeader

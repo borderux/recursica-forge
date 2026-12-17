@@ -1,33 +1,29 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
 
 interface MenuPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
-export default function MenuPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: MenuPreviewProps) {
+export default function MenuPreview({ selectedLayer, componentElevation }: MenuPreviewProps) {
   // No outer cssVarsUpdated listener/force-remount needed here — Menu and MenuItem
   // (Mantine reacts via native CSS) already
   // pick up toolbar edits on their own. See the Menu bug thread for how this was confirmed.
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      width: '100%',
-    }}>
-      <Menu
-        layer={selectedLayer as any}
-        elevation={componentElevation}
-      >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <Menu layer={selectedLayer} elevation={componentElevation}>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -37,7 +33,7 @@ export default function MenuPreview({
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -47,7 +43,7 @@ export default function MenuPreview({
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -57,7 +53,7 @@ export default function MenuPreview({
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -67,7 +63,7 @@ export default function MenuPreview({
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -77,7 +73,7 @@ export default function MenuPreview({
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -89,4 +85,3 @@ export default function MenuPreview({
     </div>
   )
 }
-

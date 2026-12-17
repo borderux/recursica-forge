@@ -5,7 +5,6 @@
  */
 
 const PREFIX = '--recursica_'
-const INTERNAL_PREFIX = '--recursica_'
 
 /**
  * Converts a path array to the exported CSS variable name.
@@ -45,4 +44,3 @@ export function exportedNameToPath(name: string): string[] {
 export function internalNameToPath(internalName: string): string[] {
   return exportedNameToPath(internalName)
 }
-

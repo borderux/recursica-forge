@@ -1,6 +1,6 @@
 /**
  * Menu Component Adapter
- * 
+ *
  * Unified Menu component that renders the appropriate library implementation
  * based on the current UI kit selection. Contains MenuItem components.
  */
@@ -51,7 +51,7 @@ export function Menu({
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
         const value = readCssVar(elevationVar)
         setElevationFromVar(value ? parseElevationValue(value) : undefined)
@@ -109,4 +109,3 @@ export function Menu({
     </Suspense>
   )
 }
-

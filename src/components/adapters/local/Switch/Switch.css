@@ -44,7 +44,9 @@
   left: var(--recursica_ui-kit_components_switch_track_inner_padding) !important;
   top: 50% !important;
   transform: translateY(-50%) translateX(0) !important;
-  transition: transform 0.1s ease, background 0.1s ease !important;
+  transition:
+    transform 0.1s ease,
+    background 0.1s ease !important;
 }
 
 .mantine-Switch-input:checked + .mantine-Switch-track + .mantine-Switch-thumb,
@@ -53,9 +55,14 @@
   /* Use wrapper variable that references UIKit var - will update automatically when UIKit var changes */
   background: var(--recursica_ui-kit_components_switch_thumb_bg_selected) !important;
   /* Checked: move thumb to right edge using transform */
-  transform: translateY(-50%) translateX(calc(var(--switch-width) - var(--recursica_ui-kit_components_switch_thumb_width) - 2 * var(--recursica_ui-kit_components_switch_track_inner_padding))) !important;
+  transform: translateY(-50%)
+    translateX(
+      calc(
+        var(--switch-width) - var(--recursica_ui-kit_components_switch_thumb_width) - 2 *
+          var(--recursica_ui-kit_components_switch_track_inner_padding)
+      )
+    ) !important;
 }
-
 
 /* Override track colors */
 .mantine-Switch-track {
@@ -85,6 +92,7 @@
 /* Ensure track and container don't have overflow hidden */
 .mantine-Switch-root {
   overflow: visible !important;
-}.mantine-Switch-track {
+}
+.mantine-Switch-track {
   overflow: visible !important;
 }

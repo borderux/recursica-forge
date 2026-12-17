@@ -15,17 +15,17 @@ This document audits the Switch component implementation for Mantine, identifyin
 
 ### Variables Used (with Fallbacks)
 
-| Library Variable | Recursica Override | Fallback Behavior | Status |
-|-----------------|-------------------|-------------------|--------|
-| `--mantine-color-white` | `--switch-thumb-bg` | Used as fallback in CSS | ✅ Covered |
+| Library Variable         | Recursica Override         | Fallback Behavior       | Status     |
+| ------------------------ | -------------------------- | ----------------------- | ---------- |
+| `--mantine-color-white`  | `--switch-thumb-bg`        | Used as fallback in CSS | ✅ Covered |
 | `--mantine-color-gray-3` | `--switch-track-unchecked` | Used as fallback in CSS | ✅ Covered |
-| `--mantine-color-blue-6` | `--switch-track-checked` | Used as fallback in CSS | ✅ Covered |
+| `--mantine-color-blue-6` | `--switch-track-checked`   | Used as fallback in CSS | ✅ Covered |
 
 ### Variables NOT Overridden
 
-| Library Variable | Reason | Impact | Recommendation |
-|-----------------|--------|--------|----------------|
-| N/A | All Mantine CSS variables are used only as fallbacks | None | No action needed |
+| Library Variable | Reason                                               | Impact | Recommendation   |
+| ---------------- | ---------------------------------------------------- | ------ | ---------------- |
+| N/A              | All Mantine CSS variables are used only as fallbacks | None   | No action needed |
 
 **Note**: Mantine CSS variables are used only as fallbacks in CSS. The component uses Recursica CSS variables with component-level custom properties that are then applied via CSS overrides.
 
@@ -33,16 +33,17 @@ This document audits the Switch component implementation for Mantine, identifyin
 
 ### Variables Defined
 
-| Variable Name | Source | Used For |
-|--------------|--------|----------|
-| `--recursica-ui-kit-components-switch-color-layer-{n}-variant-{variant}-thumb` | recursica_ui-kit.json | Switch thumb color |
-| `--recursica-ui-kit-components-switch-color-layer-{n}-variant-{variant}-track-selected` | recursica_ui-kit.json | Switch track color when checked |
+| Variable Name                                                                             | Source                | Used For                          |
+| ----------------------------------------------------------------------------------------- | --------------------- | --------------------------------- |
+| `--recursica-ui-kit-components-switch-color-layer-{n}-variant-{variant}-thumb`            | recursica_ui-kit.json | Switch thumb color                |
+| `--recursica-ui-kit-components-switch-color-layer-{n}-variant-{variant}-track-selected`   | recursica_ui-kit.json | Switch track color when checked   |
 | `--recursica-ui-kit-components-switch-color-layer-{n}-variant-{variant}-track-unselected` | recursica_ui-kit.json | Switch track color when unchecked |
-| `--recursica-ui-kit-components-switch-size-variant-{size}-border-radius` | recursica_ui-kit.json | Switch border radius |
+| `--recursica-ui-kit-components-switch-size-variant-{size}-border-radius`                  | recursica_ui-kit.json | Switch border radius              |
 
 ### Variables Used (with Library Fallbacks)
 
 **In TSX (style prop):**
+
 ```typescript
 style={{
   '--switch-thumb-bg': `var(${thumbVar})`,
@@ -53,6 +54,7 @@ style={{
 ```
 
 **In CSS:**
+
 ```css
 .mantine-Switch-thumb {
   background: var(--switch-thumb-bg, var(--mantine-color-white)) !important;
@@ -72,12 +74,12 @@ style={{
 
 ### Variables Set in TSX
 
-| Variable | Purpose | Default |
-|---------|---------|---------|
-| `--switch-thumb-bg` | Thumb background color | From Recursica CSS var |
-| `--switch-track-checked` | Track background when checked | From Recursica CSS var |
-| `--switch-track-unchecked` | Track background when unchecked | From Recursica CSS var |
-| `--switch-border-radius` | Switch border radius | From recursica_ui-kit.json |
+| Variable                   | Purpose                         | Default                    |
+| -------------------------- | ------------------------------- | -------------------------- |
+| `--switch-thumb-bg`        | Thumb background color          | From Recursica CSS var     |
+| `--switch-track-checked`   | Track background when checked   | From Recursica CSS var     |
+| `--switch-track-unchecked` | Track background when unchecked | From Recursica CSS var     |
+| `--switch-border-radius`   | Switch border radius            | From recursica_ui-kit.json |
 
 ### Elevation Support
 
@@ -226,12 +228,14 @@ None. The implementation follows all guidelines correctly.
 ## Toolbar Config Validation
 
 ### Schema Validation
+
 - [x] JSON structure is valid
 - [x] All required fields present (icon, label, visible)
 - [x] Group structure is correct (no icons in grouped props)
 - [x] Variant structure is correct
 
 ### Prop Coverage
+
 - [x] All root props from recursica_ui-kit.json are represented:
   - [x] `thumb-height`
   - [x] `thumb-width`
@@ -252,11 +256,13 @@ None. The implementation follows all guidelines correctly.
   - [x] `elevation` (grouped: thumb-elevation, track-elevation)
 
 ### Icon Validation
+
 - [x] All icons are valid Phosphor Icons
 - [x] Icons are automatically imported (verified in iconLibrary.ts)
 - [x] No missing icon warnings in browser console
 
 ### Notes
+
 - Color variant props (thumb-selected, thumb-unselected, track-selected, track-unselected) are filtered based on selected color variant
 - Grouped props appear in parent prop's floating palette (no separate icons)
 - Thumb-icon group is set to `visible: false` by default
@@ -264,4 +270,3 @@ None. The implementation follows all guidelines correctly.
 ## Last Updated
 
 2025-01-27
-

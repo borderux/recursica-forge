@@ -2,7 +2,7 @@
   border-bottom: 1px solid var(--recursica_brand_modes_light_layers_layer-0_properties_border-color);
 }
 
-html[data-theme-mode="dark"] .accordion-section {
+html[data-theme-mode='dark'] .accordion-section {
   border-bottom-color: var(--recursica_brand_modes_dark_layers_layer-0_properties_border-color);
 }
 
@@ -20,11 +20,17 @@ html[data-theme-mode="dark"] .accordion-section {
 }
 
 .accordion-header:hover {
-  background: var(--recursica_brand_modes_light_layers_layer-0_properties_surface-hover, var(--recursica_brand_modes_light_layers_layer-0_properties_surface));
+  background: var(
+    --recursica_brand_modes_light_layers_layer-0_properties_surface-hover,
+    var(--recursica_brand_modes_light_layers_layer-0_properties_surface)
+  );
 }
 
-html[data-theme-mode="dark"] .accordion-header:hover {
-  background: var(--recursica_brand_modes_dark_layers_layer-0_properties_surface-hover, var(--recursica_brand_modes_dark_layers_layer-0_properties_surface));
+html[data-theme-mode='dark'] .accordion-header:hover {
+  background: var(
+    --recursica_brand_modes_dark_layers_layer-0_properties_surface-hover,
+    var(--recursica_brand_modes_dark_layers_layer-0_properties_surface)
+  );
 }
 
 .accordion-header-content {
@@ -46,7 +52,7 @@ html[data-theme-mode="dark"] .accordion-header:hover {
   opacity: var(--recursica_brand_modes_light_layers_layer-0_elements_text-low-emphasis);
 }
 
-html[data-theme-mode="dark"] .accordion-selected-value {
+html[data-theme-mode='dark'] .accordion-selected-value {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
@@ -58,7 +64,7 @@ html[data-theme-mode="dark"] .accordion-selected-value {
   opacity: var(--recursica_brand_modes_light_layers_layer-0_elements_text-low-emphasis);
 }
 
-html[data-theme-mode="dark"] .accordion-icon {
+html[data-theme-mode='dark'] .accordion-icon {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
@@ -69,7 +75,7 @@ html[data-theme-mode="dark"] .accordion-icon {
   color: var(--recursica_brand_modes_light_layers_layer-0_elements_text-color);
 }
 
-html[data-theme-mode="dark"] .accordion-title {
+html[data-theme-mode='dark'] .accordion-title {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
 }
 
@@ -81,7 +87,7 @@ html[data-theme-mode="dark"] .accordion-title {
   flex-shrink: 0;
 }
 
-html[data-theme-mode="dark"] .accordion-toggle-icon {
+html[data-theme-mode='dark'] .accordion-toggle-icon {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
@@ -91,7 +97,8 @@ html[data-theme-mode="dark"] .accordion-toggle-icon {
   margin-top: 0;
   padding: var(--recursica_brand_modes_light_layers_layer-1_properties_padding);
   background: var(--recursica_brand_modes_light_layers_layer-1_properties_surface);
-  border: var(--recursica_brand_modes_light_layers_layer-1_properties_border-size) solid var(--recursica_brand_modes_light_layers_layer-1_properties_border-color);
+  border: var(--recursica_brand_modes_light_layers_layer-1_properties_border-size) solid
+    var(--recursica_brand_modes_light_layers_layer-1_properties_border-color);
   border-radius: var(--recursica_brand_modes_light_layers_layer-1_properties_border-radius);
   display: flex;
   flex-direction: column;
@@ -99,11 +106,10 @@ html[data-theme-mode="dark"] .accordion-toggle-icon {
   /* Layer1 does not have elevation - removed box-shadow */
 }
 
-html[data-theme-mode="dark"] .accordion-content {
+html[data-theme-mode='dark'] .accordion-content {
   padding: var(--recursica_brand_modes_dark_layers_layer-1_properties_padding);
   background: var(--recursica_brand_modes_dark_layers_layer-1_properties_surface);
   border-color: var(--recursica_brand_modes_dark_layers_layer-1_properties_border-color);
   border-radius: var(--recursica_brand_modes_dark_layers_layer-1_properties_border-radius);
   /* Layer1 does not have elevation - removed box-shadow */
 }
-

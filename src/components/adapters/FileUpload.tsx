@@ -25,4 +25,6 @@ function SharedFileUpload(props: FileUploadProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const FileUpload = (isLocalAdapter ? LocalFileUpload : SharedFileUpload) as typeof SharedFileUpload
+export const FileUpload = (
+  isLocalAdapter ? LocalFileUpload : SharedFileUpload
+) as typeof SharedFileUpload

@@ -37,34 +37,26 @@ import { Link as MantineLink } from '@recursica/adapter-mantine-v8'
 import type { LinkProps } from '../../common/Link'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LinkProps>(function Link({
-    children,
-    href,
-    target,
-    rel,
-    onClick,
-    startIcon,
-    title,
-    variant,
-    size,
-    mantine,
-}, ref) {
-    return (
-        <MantineLink
-            href={href}
-            target={target}
-            rel={rel}
-            onClick={onClick}
-            icon={startIcon}
-            title={title}
-            variant={variant}
-            size={size}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </MantineLink>
-    )
+export default React.forwardRef<HTMLAnchorElement, LinkProps>(function Link(
+  { children, href, target, rel, onClick, startIcon, title, variant, size, mantine },
+  ref,
+) {
+  return (
+    <MantineLink
+      href={href}
+      target={target}
+      rel={rel}
+      onClick={onClick}
+      icon={startIcon}
+      title={title}
+      variant={variant}
+      size={size}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </MantineLink>
+  )
 })
 
 // Compile-time only — fails the build the moment LinkProps declares a prop with no real,
@@ -83,11 +75,24 @@ export default React.forwardRef<any, LinkProps>(function Link({
 // confirmed structurally in the adapter's own .d.ts) and the literal JSX attributes above
 // type-check them correctly on their own.
 type _Wiring = AssertWired<
-    LinkProps,
-    typeof MantineLink,
-    | 'layer' | 'elevation' | 'mantine'
-    | 'endIcon' | 'underline' | 'showIcon' | 'iconPosition' | 'className' | 'style' | 'inlineStyle' | 'forceState'
-    | 'href' | 'target' | 'rel' | 'onClick' | 'title',
-    { startIcon: 'icon' }
+  LinkProps,
+  typeof MantineLink,
+  | 'layer'
+  | 'elevation'
+  | 'mantine'
+  | 'endIcon'
+  | 'underline'
+  | 'showIcon'
+  | 'iconPosition'
+  | 'className'
+  | 'style'
+  | 'inlineStyle'
+  | 'forceState'
+  | 'href'
+  | 'target'
+  | 'rel'
+  | 'onClick'
+  | 'title',
+  { startIcon: 'icon' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

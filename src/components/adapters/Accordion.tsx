@@ -9,7 +9,7 @@
  * `onOpenItemsChange` callback that mantine/Accordion/Accordion.tsx reads.
  */
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../hooks/useComponent'
 import type { AccordionProps } from './common/Accordion'
 import { isLocalAdapter } from '../registry/activeAdapter'
@@ -22,24 +22,20 @@ export type { AccordionItem, AccordionProps } from './common/Accordion'
 function SharedAccordion({ items, allowMultiple = false, onToggle, ...rest }: AccordionProps) {
   const Component = useComponent('Accordion')
 
-  const isControlled = items.some(item => item.open !== undefined)
+  const isControlled = items.some((item) => item.open !== undefined)
   const [internalOpenItems, setInternalOpenItems] = useState<string[]>(() =>
-    items.filter(item => item.defaultOpen || item.open).map(item => item.id)
+    items.filter((item) => item.defaultOpen || item.open).map((item) => item.id),
   )
 
-  useEffect(() => {
-    // Drop any open items that no longer exist
-    if (!isControlled) {
-      setInternalOpenItems(prev => prev.filter(id => items.some(item => item.id === id)))
-    }
-  }, [items, isControlled])
-
+  // Open items that no longer exist are dropped on read
   const openItems = isControlled
-    ? items.filter(item => item.open).map(item => item.id)
-    : internalOpenItems
+    ? items.filter((item) => item.open).map((item) => item.id)
+    : internalOpenItems.filter((id) => items.some((item) => item.id === id))
 
   const handleOpenItemsChange = (nextOpenItems: string[]) => {
-    const unique = Array.from(new Set(nextOpenItems)).filter(id => items.some(item => item.id === id))
+    const unique = Array.from(new Set(nextOpenItems)).filter((id) =>
+      items.some((item) => item.id === id),
+    )
     const next = allowMultiple ? unique : unique.slice(0, 1)
     if (!isControlled) setInternalOpenItems(next)
     if (onToggle) {
@@ -64,4 +60,6 @@ function SharedAccordion({ items, allowMultiple = false, onToggle, ...rest }: Ac
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const Accordion = (isLocalAdapter ? LocalAccordion : SharedAccordion) as typeof SharedAccordion
+export const Accordion = (
+  isLocalAdapter ? LocalAccordion : SharedAccordion
+) as typeof SharedAccordion

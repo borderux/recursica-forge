@@ -33,4 +33,3 @@ export function useModeVar(baseName: string): string {
   const { mode } = useThemeMode()
   return getModeVarRef(baseName, mode)
 }
-

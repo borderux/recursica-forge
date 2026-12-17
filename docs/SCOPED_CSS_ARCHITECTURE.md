@@ -5,7 +5,7 @@ This document defines the architecture and rules for the **scoped** CSS transfor
 ## Design goal
 
 - **All variables resolve at `:root`.** Every value (including cross-layer references like modal in layer-0 using layer-1 surface) can resolve because the specific (full-path) variables are defined on `:root`.
-- **Theme and layer blocks only add generic names** that alias to those root variables. No variable is *defined* only in a block with a value that references something not in scope. So we avoid “layer-specific ui-kit at root doesn’t resolve” and “modal in layer-0 references layer-1 which isn’t in the block.”
+- **Theme and layer blocks only add generic names** that alias to those root variables. No variable is _defined_ only in a block with a value that references something not in scope. So we avoid “layer-specific ui-kit at root doesn’t resolve” and “modal in layer-0 references layer-1 which isn’t in the block.”
 - **Cascading** is achieved by setting one generic name per semantic in each theme+layer block, pointing at the appropriate root variable. Components use the generic name; the selector (theme/layer) determines which root value they get.
 
 ## Two naming tiers

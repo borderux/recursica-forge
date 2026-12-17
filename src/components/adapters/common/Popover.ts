@@ -8,15 +8,15 @@
 import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
 export type PopoverProps = {
-    children?: React.ReactNode
-    content?: React.ReactNode
-    isOpen?: boolean
-    onClose?: () => void
-    layer?: ComponentLayer
-    elevation?: string
-    className?: string
-    style?: React.CSSProperties
-    withBeak?: boolean
-    position?: 'top' | 'right' | 'bottom' | 'left'
-    zIndex?: number
+  children?: React.ReactNode
+  content?: React.ReactNode
+  isOpen?: boolean
+  onClose?: () => void
+  layer?: ComponentLayer
+  elevation?: string
+  className?: string
+  style?: React.CSSProperties
+  withBeak?: boolean
+  position?: 'top' | 'right' | 'bottom' | 'left'
+  zIndex?: number
 } & LibrarySpecificProps

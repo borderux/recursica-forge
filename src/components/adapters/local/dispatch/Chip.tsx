@@ -1,13 +1,18 @@
 /**
  * Chip Component Adapter
- * 
+ *
  * Unified Chip component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildVariantColorCssVar, getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
+import {
+  buildVariantColorCssVar,
+  getComponentLevelCssVar,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
@@ -50,72 +55,8 @@ export function Chip({
   const elevationVar = getComponentLevelCssVar('Chip', 'elevation')
 
   // Reactively read elevation from CSS variable
-  const [elevationFromVar, setElevationFromVar] = useState<string | undefined>(() => {
-    const value = readCssVar(elevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
-
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    // Get text CSS variables for reactive updates
-    const fontFamilyVar = getComponentTextCssVar('Chip', 'text', 'font-family')
-    const fontSizeVar = getComponentTextCssVar('Chip', 'text', 'font-size')
-    const fontWeightVar = getComponentTextCssVar('Chip', 'text', 'font-weight')
-    const letterSpacingVar = getComponentTextCssVar('Chip', 'text', 'letter-spacing')
-    const lineHeightVar = getComponentTextCssVar('Chip', 'text', 'line-height')
-    const textDecorationVar = getComponentTextCssVar('Chip', 'text', 'text-decoration')
-    const textTransformVar = getComponentTextCssVar('Chip', 'text', 'text-transform')
-    const fontStyleVar = getComponentTextCssVar('Chip', 'text', 'font-style')
-
-    const textCssVars = [fontFamilyVar, fontSizeVar, fontWeightVar, letterSpacingVar, lineHeightVar, textDecorationVar, textTransformVar, fontStyleVar]
-
-    // Get color CSS variables for reactive updates
-    const chipBgForListener = buildVariantColorCssVar('Chip', variant, 'background-color', layer)
-    const chipTextForListener = buildVariantColorCssVar('Chip', variant, 'text', layer)
-    const chipBorderForListener = buildVariantColorCssVar('Chip', variant, 'border-color', layer)
-
-    const colorCssVars = [chipBgForListener, chipTextForListener, chipBorderForListener]
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      // Update elevation if it was changed
-      const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(elevationVar)
-      const shouldUpdateText = !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))
-      const shouldUpdateColor = !detail?.cssVars || detail.cssVars.some((cssVar: string) => colorCssVars.includes(cssVar))
-
-      if (shouldUpdateElevation) {
-        const value = readCssVar(elevationVar)
-        setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-
-      if (shouldUpdateText || shouldUpdateColor) {
-        // Force re-render by updating state
-        setTextVarsUpdate(prev => prev + 1)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-
-    // Also watch for direct style changes using MutationObserver
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(elevationVar)
-      setElevationFromVar(value ? parseElevationValue(value) : undefined)
-      // Force re-render for text vars and color vars
-      setTextVarsUpdate(prev => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [elevationVar, variant, layer])
+  useCssVarsRevision()
+  const elevationFromVar = parseElevationValue(readCssVar(elevationVar))
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
 
@@ -151,15 +92,17 @@ export function Chip({
           if (!icon && !showCheckmark) return null
 
           return (
-            <span style={{
-              display: 'inline-flex',
-              width: `var(${iconSizeVar})`,
-              height: `var(${iconSizeVar})`,
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              position: 'relative',
-            }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                width: `var(${iconSizeVar})`,
+                height: `var(${iconSizeVar})`,
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                position: 'relative',
+              }}
+            >
               {/* Leading icon with disabled opacity if checkmark is present */}
               {icon && (
                 <span
@@ -170,7 +113,9 @@ export function Chip({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    opacity: showCheckmark ? `var(--recursica_brand_${mode}-state-disabled, 0.5)` : 1,
+                    opacity: showCheckmark
+                      ? `var(--recursica_brand_${mode}-state-disabled, 0.5)`
+                      : 1,
                   }}
                 >
                   {icon}
@@ -195,32 +140,36 @@ export function Chip({
             </span>
           )
         })()}
-        <span style={{ display: 'inline-block', verticalAlign: 'middle', padding: '0.15em 0' }}>{children}</span>
-        {deletable && onDelete && (() => {
-          const CloseIcon = iconNameToReactComponent('x')
-          return (
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(e)
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: 0,
-                marginLeft: '4px',
-                width: `var(${closeIconSizeVar}, 16px)`,
-                height: `var(${closeIconSizeVar}, 16px)`,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {CloseIcon ? <CloseIcon width="100%" height="100%" /> : '×'}
-            </button>
-          )
-        })()}
+        <span style={{ display: 'inline-block', verticalAlign: 'middle', padding: '0.15em 0' }}>
+          {children}
+        </span>
+        {deletable &&
+          onDelete &&
+          (() => {
+            const CloseIcon = iconNameToReactComponent('x')
+            return (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDelete(e)
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: 0,
+                  marginLeft: '4px',
+                  width: `var(${closeIconSizeVar}, 16px)`,
+                  height: `var(${closeIconSizeVar}, 16px)`,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {CloseIcon ? <CloseIcon width="100%" height="100%" /> : '×'}
+              </button>
+            )
+          })()}
       </div>
     )
   }
@@ -252,7 +201,7 @@ function getChipStyles(
   size: 'default' | 'small',
   layer: ComponentLayer,
   elevation?: string,
-  mode: 'light' | 'dark' = 'light'
+  mode: 'light' | 'dark' = 'light',
 ): React.CSSProperties {
   const styles: React.CSSProperties = {}
 
@@ -295,9 +244,9 @@ function getChipStyles(
   styles.fontWeight = fontWeightVar ? `var(${fontWeightVar})` : undefined
   styles.letterSpacing = letterSpacingVar ? `var(${letterSpacingVar})` : undefined
   styles.lineHeight = lineHeightVar ? `var(${lineHeightVar})` : undefined
-  styles.textDecoration = textDecorationVar ? `var(${textDecorationVar})` as any : 'none'
-  styles.textTransform = textTransformVar ? `var(${textTransformVar})` as any : 'none'
-  styles.fontStyle = fontStyleVar ? `var(${fontStyleVar})` as any : 'normal'
+  styles.textDecoration = textDecorationVar ? `var(${textDecorationVar})` : 'none'
+  styles.textTransform = textTransformVar ? `var(${textTransformVar})` : 'none'
+  styles.fontStyle = fontStyleVar ? `var(${fontStyleVar})` : 'normal'
 
   // Apply size styles - height and width are derived from content and padding
   styles.paddingLeft = `var(${horizontalPaddingVar})`
@@ -316,10 +265,12 @@ function getChipStyles(
   return styles
 }
 
-function mapChipProps(props: ChipProps & { elevation?: string }): any {
+function mapChipProps(
+  props: ChipProps & { elevation?: string },
+): ChipProps & { elevation?: string } {
   const { mantine, ...rest } = props
 
-  const baseProps: any = {
+  const baseProps: ChipProps & { elevation?: string } = {
     ...rest,
   }
 
@@ -328,4 +279,3 @@ function mapChipProps(props: ChipProps & { elevation?: string }): any {
     ...(mantine && { mantine }),
   }
 }
-

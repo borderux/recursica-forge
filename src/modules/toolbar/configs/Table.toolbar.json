@@ -27,20 +27,14 @@
           "icon": "rows",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
           "icon": "corners-out",
           "label": "Corner radius",
           "propertyType": "slider",
-          "range": [
-            0,
-            48
-          ],
+          "range": [0, 48],
           "step": 4
         }
       }
@@ -53,10 +47,7 @@
           "icon": "rows",
           "label": "Row divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.row-divider-color": {
@@ -67,10 +58,7 @@
           "icon": "rows",
           "label": "Column divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.column-divider-color": {

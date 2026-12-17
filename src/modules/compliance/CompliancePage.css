@@ -3,193 +3,197 @@
  */
 
 .compliance-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--recursica_brand_dimensions_gutters_vertical);
+  display: flex;
+  flex-direction: column;
+  gap: var(--recursica_brand_dimensions_gutters_vertical);
 }
 
 /* ─── Header ─── */
 
 .compliance-page__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--recursica_brand_dimensions_general_lg);
-    flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--recursica_brand_dimensions_general_lg);
+  flex-wrap: wrap;
 }
 
 .compliance-page__header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--recursica_brand_dimensions_gutters_horizontal);
+  display: flex;
+  align-items: center;
+  gap: var(--recursica_brand_dimensions_gutters_horizontal);
 }
 
 /* ─── Empty state ─── */
 
 .compliance-page__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--recursica_brand_dimensions_gutters_vertical);
-    padding: var(--recursica_brand_dimensions_general_xl) 0;
-    text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--recursica_brand_dimensions_gutters_vertical);
+  padding: var(--recursica_brand_dimensions_general_xl) 0;
+  text-align: center;
 }
 
 .compliance-page__empty-icon {
-    display: flex;
+  display: flex;
 }
 
 /* ─── Sections (Theme / Components h2 wrappers) ─── */
 
 .compliance-page__section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--recursica_brand_dimensions_general_lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--recursica_brand_dimensions_general_lg);
 }
 
 .compliance-page__section-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* Push the second section (Components) away from the first (Theme) */
 
 .compliance-page__section + .compliance-page__section {
-    margin-top: var(--recursica_brand_dimensions_general_2xl);
+  margin-top: var(--recursica_brand_dimensions_general_2xl);
 }
 
 /* ─── Groups (h3 sub-sections within a section) ─── */
 
 .compliance-page__group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--recursica_brand_dimensions_general_lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--recursica_brand_dimensions_general_lg);
 }
 
 .compliance-page__group-title {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* ─── Table ─── */
 
 .compliance-table__wrapper {
-    border: 1px solid;
-    border-radius: 8px;
-    overflow: hidden;
-    margin-bottom: var(--recursica_brand_dimensions_general_xl);
+  border: 1px solid;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: var(--recursica_brand_dimensions_general_xl);
 }
 
 .compliance-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--recursica_brand_typography_caption-font-size, 13px);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--recursica_brand_typography_caption-font-size, 13px);
 }
 
 .compliance-table thead tr {
-    border-bottom: 1px solid;
+  border-bottom: 1px solid;
 }
 
 .compliance-table th {
-    text-align: left;
-    padding: 8px 12px;
-    white-space: nowrap;
-    /* Use subtitle-small type style */
-    font-size: var(--recursica_brand_typography_body-font-size);
-    font-weight: var(--recursica_brand_typography_body-font-weight);
-    font-family: var(--recursica_brand_typography_body-font-family);
-    letter-spacing: var(--recursica_brand_typography_body-font-letter-spacing);
-    line-height: var(--recursica_brand_typography_body-line-height);
+  text-align: left;
+  padding: 8px 12px;
+  white-space: nowrap;
+  /* Use subtitle-small type style */
+  font-size: var(--recursica_brand_typography_body-font-size);
+  font-weight: var(--recursica_brand_typography_body-font-weight);
+  font-family: var(--recursica_brand_typography_body-font-family);
+  letter-spacing: var(--recursica_brand_typography_body-font-letter-spacing);
+  line-height: var(--recursica_brand_typography_body-line-height);
 }
 
 .compliance-table__th-center {
-    text-align: center !important;
+  text-align: center !important;
 }
 
 .compliance-table td {
-    padding: 8px 12px;
-    vertical-align: middle;
+  padding: 8px 12px;
+  vertical-align: middle;
 }
 
 .compliance-table__td-center {
-    text-align: center;
+  text-align: center;
 }
 
 .compliance-table__row {
-    border-bottom: 1px solid;
-    transition: background-color 0.1s;
+  border-bottom: 1px solid;
+  transition: background-color 0.1s;
 }
 
 .compliance-table__row:last-child {
-    border-bottom: none;
+  border-bottom: none;
 }
 
 .compliance-table__row:hover {
-    background-color: rgba(128, 128, 128, 0.04);
+  background-color: rgba(128, 128, 128, 0.04);
 }
 
 /* Anchor scroll highlight animation */
 @keyframes compliance-highlight {
-    0% { background-color: rgba(255, 200, 0, 0.25); }
-    100% { background-color: transparent; }
+  0% {
+    background-color: rgba(255, 200, 0, 0.25);
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 
 .compliance-table__row--highlight {
-    animation: compliance-highlight 2s ease-out;
+  animation: compliance-highlight 2s ease-out;
 }
 
 /* ─── Swatch ─── */
 
 .compliance-table__swatch {
-    width: 42px;
-    height: 28px;
-    border-radius: 5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(128, 128, 128, 0.15);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    flex-shrink: 0;
+  width: 42px;
+  height: 28px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(128, 128, 128, 0.15);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
 }
 
 /* ─── Ratios ─── */
 
 .compliance-table__ratios {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ─── Confirm overlay ─── */
 
 .compliance-page__confirm-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
 }
 
 .compliance-page__confirm-dialog {
-    border-radius: 12px;
-    padding: var(--recursica_brand_dimensions_general_lg);
-    max-width: 400px;
-    width: 90%;
-    border: 1px solid;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+  padding: var(--recursica_brand_dimensions_general_lg);
+  max-width: 400px;
+  width: 90%;
+  border: 1px solid;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 /* ─── Link visited style overrides ─── */
 
 .compliance-table a:visited,
 .compliance-table .mantine-Anchor-root:visited {
-    color: var(--link-color) !important;
+  color: var(--link-color) !important;
 }

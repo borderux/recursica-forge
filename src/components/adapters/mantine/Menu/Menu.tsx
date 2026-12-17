@@ -21,37 +21,26 @@
  * would no longer inherit). Both are overridable via the `mantine` escape hatch.
  */
 
-import React from 'react'
 import { Menu as MantineMenu } from '@recursica/adapter-mantine-v8'
 import type { MenuProps } from '../../common/Menu'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, MenuProps>(function Menu({
-    children,
-    maxHeight,
-    mantine,
-}, ref) {
-    // The real Menu is a plain function component (not wrapped in React.forwardRef upstream),
-    // so its exported prop type has no `ref` slot — spread `{ ref }` from an `any`-typed
-    // object rather than a literal `ref={ref}` attribute to avoid a spurious excess-property
-    // error while still attaching the ref at runtime for whenever upstream adds support.
-    return (
-        <MantineMenu opened withinPortal={false} maxHeight={maxHeight} {...mantine} {...({ ref } as any)}>
-            <MantineMenu.Target>
-                <span aria-hidden style={{ display: 'inline-block', width: 0, height: 0 }} />
-            </MantineMenu.Target>
-            <MantineMenu.Dropdown>
-                {children}
-            </MantineMenu.Dropdown>
-        </MantineMenu>
-    )
-})
+export default function Menu({ children, maxHeight, mantine }: MenuProps) {
+  return (
+    <MantineMenu opened withinPortal={false} maxHeight={maxHeight} {...mantine}>
+      <MantineMenu.Target>
+        <span aria-hidden style={{ display: 'inline-block', width: 0, height: 0 }} />
+      </MantineMenu.Target>
+      <MantineMenu.Dropdown>{children}</MantineMenu.Dropdown>
+    </MantineMenu>
+  )
+}
 
 // Compile-time only — fails the build the moment MenuProps declares a prop with no real,
 // type-compatible home on the real Menu.
 type _Wiring = AssertWired<
-    MenuProps,
-    typeof MantineMenu,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style'
+  MenuProps,
+  typeof MantineMenu,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

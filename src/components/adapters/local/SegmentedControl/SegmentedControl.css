@@ -119,45 +119,51 @@
 }
 
 /* Auto-width behavior - when fullWidth is false */
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="horizontal"] {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='horizontal'] {
   display: inline-flex !important;
   width: auto !important;
 }
 
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="horizontal"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='horizontal']
+  .mantine-SegmentedControl-control {
   flex: none !important;
   width: auto !important;
   min-width: fit-content !important; /* Ensure button expands to fit content */
   max-width: none !important;
 }
 
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="horizontal"] .mantine-SegmentedControl-control .mantine-SegmentedControl-label {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='horizontal']
+  .mantine-SegmentedControl-control
+  .mantine-SegmentedControl-label {
   flex-grow: 1 !important;
   width: 100% !important;
 }
 
 /* Override Mantine's default full-width behavior for controls in vertical orientation */
 /* When fullWidth is false, force auto width for controls */
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="vertical"] {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='vertical'] {
   display: inline-flex !important;
   width: auto !important;
 }
 
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="vertical"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='vertical']
+  .mantine-SegmentedControl-control {
   width: auto !important;
   flex: none !important;
   min-width: fit-content !important; /* Ensure button expands to fit content */
   max-width: none !important;
 }
 
-.mantine-SegmentedControl-root.recursica-auto-width[data-orientation="vertical"] .mantine-SegmentedControl-control .mantine-SegmentedControl-label {
+.mantine-SegmentedControl-root.recursica-auto-width[data-orientation='vertical']
+  .mantine-SegmentedControl-control
+  .mantine-SegmentedControl-label {
   flex-grow: 1 !important;
   width: 100% !important;
 }
 
 /* Full-width behavior - ensure controls fill available space */
 /* Override Mantine's default fullWidth behavior completely */
-.mantine-SegmentedControl-root.recursica-full-width[data-orientation="horizontal"] {
+.mantine-SegmentedControl-root.recursica-full-width[data-orientation='horizontal'] {
   display: flex !important;
   flex-direction: row !important;
   width: 100% !important;
@@ -165,7 +171,8 @@
   box-sizing: border-box !important;
 }
 
-.mantine-SegmentedControl-root.recursica-full-width[data-orientation="horizontal"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root.recursica-full-width[data-orientation='horizontal']
+  .mantine-SegmentedControl-control {
   flex: 1 1 0% !important;
   width: auto !important;
   min-width: 0 !important;
@@ -173,13 +180,16 @@
   max-width: none !important;
 }
 
-.mantine-SegmentedControl-root.recursica-full-width[data-orientation="horizontal"] .mantine-SegmentedControl-control .mantine-SegmentedControl-label {
+.mantine-SegmentedControl-root.recursica-full-width[data-orientation='horizontal']
+  .mantine-SegmentedControl-control
+  .mantine-SegmentedControl-label {
   flex-grow: 1 !important;
   width: 100% !important;
 }
 
 /* Override Mantine's default fullWidth CSS that might set fixed widths */
-.mantine-SegmentedControl-root[data-full-width="true"].recursica-full-width[data-orientation="horizontal"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root[data-full-width='true'].recursica-full-width[data-orientation='horizontal']
+  .mantine-SegmentedControl-control {
   flex: 1 1 0% !important;
   width: auto !important;
   min-width: 0 !important;
@@ -187,13 +197,14 @@
   max-width: none !important;
 }
 
-.mantine-SegmentedControl-root.recursica-full-width[data-orientation="vertical"] {
+.mantine-SegmentedControl-root.recursica-full-width[data-orientation='vertical'] {
   display: flex !important;
   flex-direction: column !important;
   width: 100% !important;
 }
 
-.mantine-SegmentedControl-root.recursica-full-width[data-orientation="vertical"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root.recursica-full-width[data-orientation='vertical']
+  .mantine-SegmentedControl-control {
   width: 100% !important;
   flex: none !important;
 }
@@ -233,11 +244,26 @@
 
 .mantine-SegmentedControl-control[data-active] {
   /* Set border-color FIRST with fallback to prevent white flash */
-  border-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg, transparent)) !important;
-  border-top-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg, transparent)) !important;
-  border-left-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg, transparent)) !important;
-  border-bottom-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg, transparent)) !important;
-  border-right-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg, transparent)) !important;
+  border-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg, transparent)
+  ) !important;
+  border-top-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg, transparent)
+  ) !important;
+  border-left-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg, transparent)
+  ) !important;
+  border-bottom-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg, transparent)
+  ) !important;
+  border-right-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg, transparent)
+  ) !important;
   /* Ensure border-style and border-width are set to prevent white flash */
   border-style: solid !important;
   border-width: var(--segmented-control-selected-border-size, 1px) !important;
@@ -256,12 +282,14 @@
 /* First, ensure ALL controls have no borders by default - this must come before our custom dividers */
 /* But don't override selected item borders */
 /* Mantine indicator border suppression for horizontal */
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control:not([data-active]) .mantine-SegmentedControl-indicator {
+.mantine-SegmentedControl-root[data-orientation='horizontal']
+  .mantine-SegmentedControl-control:not([data-active])
+  .mantine-SegmentedControl-indicator {
   border-right: none !important;
 }
 
 /* Override Mantine's indicator (selected item background) to ensure no borders */
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-indicator {
+.mantine-SegmentedControl-root[data-orientation='horizontal'] .mantine-SegmentedControl-indicator {
   border-right: none !important;
   border-left: none !important;
 }
@@ -269,24 +297,28 @@
 /* Always add margin for item-gap between items - divider has full gap on both sides */
 /* Item-gap only affects margin, not padding - padding remains uniform for all items */
 /* Apply margins to non-first and non-last items */
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control:not(:first-child) {
+.mantine-SegmentedControl-root[data-orientation='horizontal']
+  .mantine-SegmentedControl-control:not(:first-child) {
   margin-left: var(--segmented-control-item-gap) !important;
 }
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control:not(:last-child) {
+.mantine-SegmentedControl-root[data-orientation='horizontal']
+  .mantine-SegmentedControl-control:not(:last-child) {
   margin-right: var(--segmented-control-item-gap) !important;
 }
 /* Explicitly ensure first child has no left margin and last child has no right margin */
 /* These rules must come AFTER the :not() rules to override them */
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control:first-child {
+.mantine-SegmentedControl-root[data-orientation='horizontal']
+  .mantine-SegmentedControl-control:first-child {
   margin-left: 0 !important;
 }
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control:last-child {
+.mantine-SegmentedControl-root[data-orientation='horizontal']
+  .mantine-SegmentedControl-control:last-child {
   margin-right: 0 !important;
 }
 
 /* Divider elements injected via JavaScript */
 /* Divider is positioned relative to the control element's padding box */
-.recursica-segmented-control-divider[data-orientation="horizontal"] {
+.recursica-segmented-control-divider[data-orientation='horizontal'] {
   position: absolute !important;
   top: 0 !important;
   bottom: 0 !important;
@@ -295,13 +327,17 @@
   /* Positioning from padding box edge: must traverse past border-right, then center in the margin gap. */
   /* Distance from padding edge to gap center = border-right + item-gap */
   /* right = -(border-right + item-gap + divider-width/2) */
-  right: calc(-1 * (var(--segmented-control-unselected-border-size, 0px) + var(--segmented-control-item-gap)) - var(--segmented-control-divider-size, 1px) * 0.5) !important;
+  right: calc(
+    -1 *
+      (var(--segmented-control-unselected-border-size, 0px) + var(--segmented-control-item-gap)) -
+      var(--segmented-control-divider-size, 1px) * 0.5
+  ) !important;
   pointer-events: none !important;
   z-index: 1 !important;
 }
 
 /* Ensure controls are positioned relative for absolute divider positioning */
-.mantine-SegmentedControl-root[data-orientation="horizontal"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root[data-orientation='horizontal'] .mantine-SegmentedControl-control {
   position: relative !important;
 }
 
@@ -310,12 +346,14 @@
 /* First, ensure ALL controls have no borders by default - this must come before our custom dividers */
 /* But don't override selected item borders */
 /* Mantine indicator border suppression for vertical */
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control:not([data-active]) .mantine-SegmentedControl-indicator {
+.mantine-SegmentedControl-root[data-orientation='vertical']
+  .mantine-SegmentedControl-control:not([data-active])
+  .mantine-SegmentedControl-indicator {
   border-bottom: none !important;
 }
 
 /* Override Mantine's indicator (selected item background) to ensure no borders */
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-indicator {
+.mantine-SegmentedControl-root[data-orientation='vertical'] .mantine-SegmentedControl-indicator {
   border-bottom: none !important;
   border-top: none !important;
 }
@@ -323,24 +361,28 @@
 /* Always add margin for item-gap between items - divider has full gap on both sides */
 /* Item-gap only affects margin, not padding - padding remains uniform for all items */
 /* Apply margins to non-first and non-last items */
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control:not(:first-child) {
+.mantine-SegmentedControl-root[data-orientation='vertical']
+  .mantine-SegmentedControl-control:not(:first-child) {
   margin-top: var(--segmented-control-item-gap) !important;
 }
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control:not(:last-child) {
+.mantine-SegmentedControl-root[data-orientation='vertical']
+  .mantine-SegmentedControl-control:not(:last-child) {
   margin-bottom: var(--segmented-control-item-gap) !important;
 }
 /* Explicitly ensure first child has no top margin and last child has no bottom margin */
 /* These rules must come AFTER the :not() rules to override them */
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control:first-child {
+.mantine-SegmentedControl-root[data-orientation='vertical']
+  .mantine-SegmentedControl-control:first-child {
   margin-top: 0 !important;
 }
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control:last-child {
+.mantine-SegmentedControl-root[data-orientation='vertical']
+  .mantine-SegmentedControl-control:last-child {
   margin-bottom: 0 !important;
 }
 
 /* Divider elements injected via JavaScript */
 /* Divider is positioned relative to the control element's padding box */
-.recursica-segmented-control-divider[data-orientation="vertical"] {
+.recursica-segmented-control-divider[data-orientation='vertical'] {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -349,13 +391,17 @@
   /* Positioning from padding box edge: must traverse past border-bottom, then center in the margin gap. */
   /* Distance from padding edge to gap center = border-bottom + item-gap */
   /* bottom = -(border-bottom + item-gap + divider-height/2) */
-  bottom: calc(-1 * (var(--segmented-control-unselected-border-size, 0px) + var(--segmented-control-item-gap)) - var(--segmented-control-divider-size, 1px) * 0.5) !important;
+  bottom: calc(
+    -1 *
+      (var(--segmented-control-unselected-border-size, 0px) + var(--segmented-control-item-gap)) -
+      var(--segmented-control-divider-size, 1px) * 0.5
+  ) !important;
   pointer-events: none !important;
   z-index: 1 !important;
 }
 
 /* Ensure controls are positioned relative for absolute divider positioning */
-.mantine-SegmentedControl-root[data-orientation="vertical"] .mantine-SegmentedControl-control {
+.mantine-SegmentedControl-root[data-orientation='vertical'] .mantine-SegmentedControl-control {
   position: relative !important;
 }
 
@@ -363,25 +409,50 @@
   height: var(--segmented-control-height, auto) !important;
   padding-left: var(--segmented-control-padding-horizontal, 0px) !important;
   padding-right: var(--segmented-control-padding-horizontal, 0px) !important;
-  border-radius: var(--segmented-control-unselected-border-radius, var(--segmented-control-item-border-radius)) !important;
+  border-radius: var(
+    --segmented-control-unselected-border-radius,
+    var(--segmented-control-item-border-radius)
+  ) !important;
 }
 
 .mantine-SegmentedControl-control[data-active] {
   background: var(--segmented-control-selected-bg) !important;
   background-color: var(--segmented-control-selected-bg) !important;
   color: var(--segmented-control-selected-text) !important;
-  border-radius: var(--segmented-control-selected-border-radius, var(--segmented-control-item-border-radius)) !important;
+  border-radius: var(
+    --segmented-control-selected-border-radius,
+    var(--segmented-control-item-border-radius)
+  ) !important;
   /* Selected border - use individual properties - ensure all sides are set */
   /* Explicitly set border-color FIRST to prevent white flash */
-  border-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-top-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-left-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-bottom-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-right-color: var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-top: var(--segmented-control-selected-border-size, 1px) solid var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-left: var(--segmented-control-selected-border-size, 1px) solid var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-bottom: var(--segmented-control-selected-border-size, 1px) solid var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
-  border-right: var(--segmented-control-selected-border-size, 1px) solid var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
+  border-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg)
+  ) !important;
+  border-top-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg)
+  ) !important;
+  border-left-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg)
+  ) !important;
+  border-bottom-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg)
+  ) !important;
+  border-right-color: var(
+    --segmented-control-selected-border-color,
+    var(--segmented-control-selected-bg)
+  ) !important;
+  border-top: var(--segmented-control-selected-border-size, 1px) solid
+    var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
+  border-left: var(--segmented-control-selected-border-size, 1px) solid
+    var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
+  border-bottom: var(--segmented-control-selected-border-size, 1px) solid
+    var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
+  border-right: var(--segmented-control-selected-border-size, 1px) solid
+    var(--segmented-control-selected-border-color, var(--segmented-control-selected-bg)) !important;
   /* Elevation box-shadow - applied to control element, not indicator */
   box-shadow: var(--segmented-control-selected-elevation-shadow, none) !important;
   position: relative !important;

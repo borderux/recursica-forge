@@ -18,10 +18,7 @@
           "icon": "arrows-left-right",
           "label": "Label sort gap",
           "propertyType": "slider",
-          "range": [
-            0,
-            32
-          ],
+          "range": [0, 32],
           "step": 2
         }
       }
@@ -34,10 +31,7 @@
           "icon": "arrows-pointing-out",
           "label": "Sort icon size",
           "propertyType": "slider",
-          "range": [
-            8,
-            32
-          ],
+          "range": [8, 32],
           "step": 2
         }
       }
@@ -50,10 +44,7 @@
           "icon": "rows",
           "label": "Horizontal divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.horizontal-divider-color": {
@@ -64,10 +55,7 @@
           "icon": "columns",
           "label": "Vertical divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.vertical-divider-color": {

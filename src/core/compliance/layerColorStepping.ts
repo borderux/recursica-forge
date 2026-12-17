@@ -2,15 +2,21 @@ import { readCssVar } from '../css/readCssVar'
 import { tokenColors, extractColorToken, unwrapVar, parseBrandCssVar } from '../css/cssVarBuilder'
 import { buildTokenIndex, type TokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject } from '../types/json'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
 // HSV imports removed — suggestions must only use exact token values
 import { tokenToCssVar } from '../css/tokenRefs'
 
 const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
 
-const tokenIndexCache = new WeakMap<any, TokenIndex>()
+/** Anything that can look up a token value by slash path: a `TokenIndex` or a plain `Map`. */
+export interface TokenLookup {
+  get(path: string): unknown
+}
 
-function getCachedTokenIndex(tokens: any): TokenIndex {
+const tokenIndexCache = new WeakMap<JsonLike, TokenIndex>()
+
+function getCachedTokenIndex(tokens: JsonLike): TokenIndex {
   if (!tokens || typeof tokens !== 'object') {
     return buildTokenIndex(tokens)
   }
@@ -21,7 +27,6 @@ function getCachedTokenIndex(tokens: any): TokenIndex {
   }
   return cached
 }
-
 
 /**
  * Traces a CSS var to find the terminal --recursica_tokens_colors_* token reference.
@@ -62,7 +67,7 @@ function getVarFallback(value: string): string | null {
   if (!value) return null
   const trimmed = value.trim()
   if (!trimmed.startsWith('var(')) return null
-  
+
   // Find the first comma at the top level of parentheses
   let depth = 0
   for (let i = 0; i < trimmed.length; i++) {
@@ -80,52 +85,54 @@ function getVarFallback(value: string): string | null {
 /**
  * Resolves a CSS variable to its hex value, following var() references recursively
  */
-export function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex | Map<string, any>, depth = 0): string | null {
+export function resolveCssVarToHex(
+  cssVar: string,
+  tokenIndex: TokenLookup,
+  depth = 0,
+): string | null {
   if (depth > 10) return null
-  try {
-    const trimmed = cssVar.trim()
-    if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
-      const h = trimmed.toLowerCase()
-      return h.startsWith('#') ? h : `#${h}`
-    }
+  const trimmed = cssVar.trim()
+  if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
+    const h = trimmed.toLowerCase()
+    return h.startsWith('#') ? h : `#${h}`
+  }
 
-    const varName = unwrapVar(trimmed)
-    if (varName) {
-      const value = readCssVar(varName)
-      if (value) {
-        return resolveCssVarToHex(value, tokenIndex, depth + 1)
-      }
-      // If the primary variable is empty/not set in the DOM, check for a fallback
-      const fallback = getVarFallback(trimmed)
-      if (fallback) {
-        return resolveCssVarToHex(fallback, tokenIndex, depth + 1)
-      }
+  const varName = unwrapVar(trimmed)
+  if (varName) {
+    const value = readCssVar(varName)
+    if (value) {
+      return resolveCssVarToHex(value, tokenIndex, depth + 1)
     }
+    // If the primary variable is empty/not set in the DOM, check for a fallback
+    const fallback = getVarFallback(trimmed)
+    if (fallback) {
+      return resolveCssVarToHex(fallback, tokenIndex, depth + 1)
+    }
+  }
 
-    // Extract token color reference using central parser
-    const colorParsed = extractColorToken(trimmed)
-    if (colorParsed) {
-      // Try new format first (colors/family/level), then old format (color/family/level) for backwards compatibility
-      let hex = tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
-      if (typeof hex !== 'string') {
-        hex = tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
-      }
-      if (typeof hex === 'string') {
-        const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-        return h
-      }
+  // Extract token color reference using central parser
+  const colorParsed = extractColorToken(trimmed)
+  if (colorParsed) {
+    // Try new format first (colors/family/level), then old format (color/family/level) for backwards compatibility
+    let hex = tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
+    if (typeof hex !== 'string') {
+      hex = tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
     }
+    if (typeof hex === 'string') {
+      const h = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
+      return h
+    }
+  }
 
-    // Try palette var reference using central parser
-    const brandParsed = parseBrandCssVar(trimmed)
-    if (brandParsed && brandParsed.type === 'palette') {
-      const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
-      const paletteValue = readCssVar(paletteVarName)
-      if (paletteValue) {
-        return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
-      }
+  // Try palette var reference using central parser
+  const brandParsed = parseBrandCssVar(trimmed)
+  if (brandParsed && brandParsed.type === 'palette') {
+    const paletteVarName = `--recursica_brand_modes_${brandParsed.mode}_palettes_${brandParsed.paletteName}_${brandParsed.level}_${brandParsed.prop}`
+    const paletteValue = readCssVar(paletteVarName)
+    if (paletteValue) {
+      return resolveCssVarToHex(paletteValue, tokenIndex, depth + 1)
     }
-  } catch { }
+  }
   return null
 }
 
@@ -133,21 +140,28 @@ export function resolveCssVarToHex(cssVar: string, tokenIndex: TokenIndex | Map<
  * Finds the color family and level for a given hex value in tokens
  * Returns scale keys (e.g., "scale-01") instead of aliases, since recursica_brand.json doesn't use aliases
  */
-export function findColorFamilyAndLevel(hex: string, tokens: JsonLike): { family: string; level: string } | null {
+export function findColorFamilyAndLevel(
+  hex: string,
+  tokens: JsonLike,
+): { family: string; level: string } | null {
   const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
 
   // Search through new colors structure (colors.scale-XX.level)
-  const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-  for (const [scaleKey, scale] of Object.entries(jsonColors)) {
+  const tokensRoot = tokens.tokens
+  const jsonColors =
+    isJsonObject(tokensRoot) && isJsonObject(tokensRoot.colors) ? tokensRoot.colors : {}
+  for (const [scaleKey, scaleObj] of Object.entries(jsonColors)) {
     if (!scaleKey.startsWith('scale-')) continue
-    const scaleObj = scale as any
+    if (!isJsonObject(scaleObj)) continue
 
     // Skip the alias property
     for (const [level, value] of Object.entries(scaleObj)) {
       if (level === 'alias') continue
-      const tokenValue = (value as any)?.$value || value
+      const tokenValue = (isJsonObject(value) && value.$value) || value
       if (typeof tokenValue === 'string') {
-        const tokenHex = tokenValue.startsWith('#') ? tokenValue.toLowerCase() : `#${tokenValue.toLowerCase()}`
+        const tokenHex = tokenValue.startsWith('#')
+          ? tokenValue.toLowerCase()
+          : `#${tokenValue.toLowerCase()}`
         if (tokenHex === normalizedHex) {
           // Return scale key directly, not alias
           return { family: scaleKey, level }
@@ -167,7 +181,7 @@ export function findColorFamilyAndLevel(hex: string, tokens: JsonLike): { family
 export function getSteppedColor(
   hex: string,
   direction: 'darker' | 'lighter',
-  tokens: JsonLike
+  tokens: JsonLike,
 ): string | null {
   const found = findColorFamilyAndLevel(hex, tokens)
   if (!found) return null
@@ -205,7 +219,7 @@ export function getSteppedColor(
  */
 export function getAllFamilyColors(
   hex: string,
-  tokens: JsonLike
+  tokens: JsonLike,
 ): { hex: string; family: string; level: string }[] {
   const found = findColorFamilyAndLevel(hex, tokens)
   if (!found) return []
@@ -218,7 +232,7 @@ export function getAllFamilyColors(
  */
 export function getAllFamilyColorsByKey(
   family: string,
-  tokens: JsonLike
+  tokens: JsonLike,
 ): { hex: string; family: string; level: string }[] {
   const tokenIndex = getCachedTokenIndex(tokens)
   const results: { hex: string; family: string; level: string }[] = []
@@ -247,7 +261,7 @@ export function stepUntilAACompliant(
   direction: 'darker' | 'lighter',
   tokens: JsonLike,
   maxSteps: number = 10,
-  triedOpposite: boolean = false
+  triedOpposite: boolean = false,
 ): string {
   const AA = 4.5
   let currentHex = startHex
@@ -279,57 +293,6 @@ export function stepUntilAACompliant(
   return currentHex
 }
 
-/**
- * Calculates the color distance between two hex colors (Euclidean distance in RGB space)
- */
-function colorDistance(hex1: string, hex2: string): number {
-  try {
-    const toRgb = (h: string): [number, number, number] => {
-      const s = h.startsWith('#') ? h.slice(1) : h
-      return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]
-    }
-    const [r1, g1, b1] = toRgb(hex1)
-    const [r2, g2, b2] = toRgb(hex2)
-    return Math.sqrt(Math.pow(r1 - r2, 2) + Math.pow(g1 - g2, 2) + Math.pow(b1 - b2, 2))
-  } catch {
-    return Infinity
-  }
-}
-
-/**
- * Finds the closest matching color token for a given hex value
- * Returns scale keys (e.g., "scale-01") instead of aliases, since recursica_brand.json doesn't use aliases
- */
-function findClosestColorToken(hex: string, tokens: JsonLike): { family: string; level: string } | null {
-  const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-  let closest: { family: string; level: string; distance: number } | null = null
-
-  // Search through new colors structure (colors.scale-XX.level)
-  const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-  for (const [scaleKey, scale] of Object.entries(jsonColors)) {
-    if (!scaleKey.startsWith('scale-')) continue
-    const scaleObj = scale as any
-
-    for (const [level, value] of Object.entries(scaleObj)) {
-      if (level === 'alias') continue
-      const tokenValue = (value as any)?.$value || value
-      if (typeof tokenValue === 'string') {
-        const tokenHex = tokenValue.startsWith('#') ? tokenValue.toLowerCase() : `#${tokenValue.toLowerCase()}`
-        const distance = colorDistance(normalizedHex, tokenHex)
-        if (!closest || distance < closest.distance) {
-          // Return scale key directly, not alias
-          closest = { family: scaleKey, level, distance }
-        }
-      }
-    }
-  }
-
-  return closest ? { family: closest.family, level: closest.level } : null
-}
-
-/**
- * Converts a hex color to a CSS variable reference if possible, otherwise finds the closest match
- */
 /**
  * Converts a hex color to a CSS variable reference.
  * Only returns exact token matches. Returns null if no exact match found.

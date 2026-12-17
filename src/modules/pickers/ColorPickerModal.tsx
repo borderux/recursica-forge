@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { hexToHsv, hsvToHex } from '../tokens/colors/colorUtils'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'
 import { Modal } from '../../components/adapters/Modal'
 
@@ -11,30 +10,37 @@ export type ColorPickerModalProps = {
   onAccept: (hex: string) => void
 }
 
-export function ColorPickerModal({
-  open,
-  defaultHex,
-  onClose,
-  onAccept,
-}: ColorPickerModalProps) {
+export function ColorPickerModal({ open, defaultHex, onClose, onAccept }: ColorPickerModalProps) {
   const svRef = useRef<HTMLDivElement | null>(null)
   const hRef = useRef<HTMLDivElement | null>(null)
   const [hsvState, setHsvState] = useState<{ h: number; s: number; v: number }>(() =>
-    hexToHsv(/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000')
+    hexToHsv(/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000'),
   )
   const [hexInput, setHexInput] = useState<string>(() =>
-    (/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000').toLowerCase()
+    (/^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000').toLowerCase(),
   )
 
   // Keep a ref to hsvState so mousemove handlers always see the latest value
   const hsvRef = useRef(hsvState)
-  hsvRef.current = hsvState
+  useLayoutEffect(() => {
+    hsvRef.current = hsvState
+  })
 
-  useEffect(() => {
+  // Reset the picker to defaultHex whenever the modal opens or defaultHex changes while open
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDefaultHex, setPrevDefaultHex] = useState(defaultHex)
+  if (open !== prevOpen || defaultHex !== prevDefaultHex) {
+    setPrevOpen(open)
+    setPrevDefaultHex(defaultHex)
     if (open) {
       const hex = /^#([0-9a-f]{6})$/i.test(defaultHex) ? defaultHex : '#000000'
       setHsvState(hexToHsv(hex))
       setHexInput(hex.toLowerCase())
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
       // Close any open overlays when the modal opens
       window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
     }
@@ -75,7 +81,6 @@ export function ColorPickerModal({
   const hueThumbLeft = `${(hsvState.h / 360) * 100}%`
   const gradientColor = hsvToHex(hsvState.h, 1, 1)
   const currentHex = hsvToHex(hsvState.h, hsvState.s, hsvState.v).toLowerCase()
-  const { mode } = useThemeMode()
 
   const layer3Base = `--recursica_brand_layer_3_properties`
 

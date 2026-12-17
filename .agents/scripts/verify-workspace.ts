@@ -95,7 +95,10 @@ function main(): number {
           JSON.parse(raw)
           console.log(`    ✅ ${relativePath} is valid JSON.`)
         } catch (je) {
-          console.error(`    ❌ ${relativePath} contains invalid JSON:`, je instanceof Error ? je.message : je)
+          console.error(
+            `    ❌ ${relativePath} contains invalid JSON:`,
+            je instanceof Error ? je.message : je,
+          )
           hasError = true
         }
       }
@@ -116,7 +119,7 @@ function main(): number {
     console.log('  - Running `tsc --noEmit`...')
     execSync('npx tsc --noEmit', { stdio: 'inherit', cwd: workspaceRoot })
     console.log('  ✅ TypeScript compilation successful!\n')
-  } catch (e) {
+  } catch {
     console.error('  ❌ TypeScript compilation failed. Please check compiler output above.\n')
     hasError = true
   }
