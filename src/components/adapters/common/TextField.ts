@@ -21,7 +21,7 @@ export type TextFieldProps = {
   errorText?: string
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
-  state?: string  // accepts custom state variant names
+  state?: string // accepts custom state variant names
   /**
    * Narrowed (2026-08) to document the two values the real adapter actually
    * recognizes ('stacked'/'side-by-side' — anything else silently falls back to

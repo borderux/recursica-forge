@@ -43,10 +43,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -71,19 +68,13 @@
         "properties.horizontal-padding": {
           "icon": "arrows-left-right",
           "label": "Horizontal padding",
-          "range": [
-            0,
-            32
-          ],
+          "range": [0, 32],
           "step": 1
         },
         "properties.vertical-padding": {
           "icon": "arrows-up-down",
           "label": "Vertical padding",
-          "range": [
-            0,
-            32
-          ],
+          "range": [0, 32],
           "step": 1
         }
       }
@@ -91,10 +82,7 @@
     "properties.top-bottom-margin": {
       "icon": "arrows-up-down",
       "label": "Top and bottom margin",
-      "range": [
-        0,
-        32
-      ],
+      "range": [0, 32],
       "step": 1
     },
     "width": {
@@ -104,28 +92,19 @@
         "properties.min-width": {
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
-          "range": [
-            0,
-            500
-          ],
+          "range": [0, 500],
           "step": 1
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
-          "range": [
-            100,
-            1000
-          ],
+          "range": [100, 1000],
           "step": 1
         },
         "properties.min-height": {
           "icon": "arrows-in-line-vertical",
           "label": "Min height",
-          "range": [
-            20,
-            80
-          ],
+          "range": [20, 80],
           "step": 1
         }
       }
@@ -137,19 +116,13 @@
         "properties.icon-size": {
           "icon": "diamond",
           "label": "Icon size",
-          "range": [
-            8,
-            32
-          ],
+          "range": [8, 32],
           "step": 1
         },
         "properties.icon-text-gap": {
           "icon": "split-horizontal",
           "label": "Icon-text gap",
-          "range": [
-            0,
-            24
-          ],
+          "range": [0, 24],
           "step": 1
         }
       }

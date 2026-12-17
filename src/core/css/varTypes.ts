@@ -1,6 +1,6 @@
 /**
  * CSS Variable Type Validation and Enforcement
- * 
+ *
  * Ensures that brand CSS variables always reference tokens, never hardcoded values.
  */
 
@@ -27,13 +27,19 @@ export function enforceBrandVarValue(cssVarName: string, value: string): string 
   const trimmed = value.trim()
 
   // If it contains a token reference anywhere in it (e.g. inside calc() or var()), allow it
-  if (trimmed.includes('var(--recursica_tokens_') || trimmed.includes('var(--tokens-') || trimmed.startsWith('var(')) {
+  if (
+    trimmed.includes('var(--recursica_tokens_') ||
+    trimmed.includes('var(--tokens-') ||
+    trimmed.startsWith('var(')
+  ) {
     return value
   }
 
   // If it's a hex/RGB value, this is an error
   if (/^#?[0-9a-f]{6}$/i.test(trimmed) || trimmed.startsWith('rgb') || trimmed.startsWith('rgba')) {
-    throw new Error(`Brand CSS variable ${cssVarName} cannot be set to hardcoded color value: ${value}. Must reference a token.`)
+    throw new Error(
+      `Brand CSS variable ${cssVarName} cannot be set to hardcoded color value: ${value}. Must reference a token.`,
+    )
   }
 
   // Special case: font-family can use direct font values with fallbacks
@@ -45,13 +51,18 @@ export function enforceBrandVarValue(cssVarName: string, value: string): string 
   }
 
   // If it's a raw value (px, number, etc), this is also an error for brand vars
-  throw new Error(`Brand CSS variable ${cssVarName} must reference a token (var(--recursica_tokens_...)), got: ${value}`)
+  throw new Error(
+    `Brand CSS variable ${cssVarName} must reference a token (var(--recursica_tokens_...)), got: ${value}`,
+  )
 }
 
 /**
  * Validates a CSS variable value based on its type
  */
-export function validateCssVarValue(cssVarName: string, value: string): { valid: boolean; error?: string } {
+export function validateCssVarValue(
+  cssVarName: string,
+  value: string,
+): { valid: boolean; error?: string } {
   if (isBrandVar(cssVarName)) {
     const trimmed = value.trim()
     // Allow var() references (token references OR other brand variable references)
@@ -78,10 +89,11 @@ export function validateCssVarValue(cssVarName: string, value: string): { valid:
       }
       // Allow shadow-color values that use color-mix() with palette, brand, or token references
       if (cssVarName.includes('_shadow-color')) {
-        if (trimmed.includes('color-mix') && (
-          trimmed.includes('var(--recursica_brand_') ||
-          trimmed.includes('var(--recursica_tokens_')
-        )) {
+        if (
+          trimmed.includes('color-mix') &&
+          (trimmed.includes('var(--recursica_brand_') ||
+            trimmed.includes('var(--recursica_tokens_'))
+        ) {
           return { valid: true }
         }
       }
@@ -106,9 +118,8 @@ export function validateCssVarValue(cssVarName: string, value: string): { valid:
     // Reject hardcoded values
     return {
       valid: false,
-      error: `Brand CSS variable ${cssVarName} must use a token reference (var(--recursica_tokens_...)), got: ${value}`
+      error: `Brand CSS variable ${cssVarName} must use a token reference (var(--recursica_tokens_...)), got: ${value}`,
     }
   }
   return { valid: true }
 }
-

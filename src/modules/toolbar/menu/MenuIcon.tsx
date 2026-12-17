@@ -12,7 +12,10 @@ export interface MenuIconProps {
 }
 
 const MenuIcon = forwardRef<HTMLButtonElement, MenuIconProps>(
-  ({ icon: Icon, active = false, onClick, title, 'aria-label': ariaLabel, className = '' }, ref) => {
+  (
+    { icon: Icon, active = false, onClick, title, 'aria-label': ariaLabel, className = '' },
+    ref,
+  ) => {
     if (!Icon) return null
 
     return (
@@ -26,10 +29,9 @@ const MenuIcon = forwardRef<HTMLButtonElement, MenuIconProps>(
         <Icon className="toolbar-icon" />
       </button>
     )
-  }
+  },
 )
 
 MenuIcon.displayName = 'MenuIcon'
 
 export default MenuIcon
-

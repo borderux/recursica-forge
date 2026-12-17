@@ -2,7 +2,8 @@
   "variants": {
     "size": {
       "icon": "arrows-out",
-      "label": "Size"
+      "label": "Size",
+      "fixedOptions": true
     }
   },
   "properties": {
@@ -24,10 +25,7 @@
           "icon": "arrows-up-down",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            8,
-            100
-          ],
+          "range": [8, 100],
           "step": 1
         },
         "properties.border-radius": {
@@ -38,10 +36,7 @@
           "icon": "pencil-line",
           "label": "Thickness",
           "propertyType": "slider",
-          "range": [
-            1,
-            30
-          ],
+          "range": [1, 30],
           "step": 1
         }
       }

@@ -8,9 +8,9 @@ describe('buildDimensionVars', () => {
       size: {
         sm: { $value: 8 },
         md: { $value: 16 },
-        lg: { $value: 24 }
-      }
-    }
+        lg: { $value: 24 },
+      },
+    },
   }
 
   const mockTheme: JsonLike = {
@@ -18,51 +18,51 @@ describe('buildDimensionVars', () => {
       dimensions: {
         sm: {
           $type: 'number',
-          $value: '{tokens.sizes.sm}'
+          $value: '{tokens.sizes.sm}',
         },
         md: {
           $type: 'number',
-          $value: '{tokens.sizes.md}'
+          $value: '{tokens.sizes.md}',
         },
         lg: {
           $type: 'number',
-          $value: '{tokens.sizes.lg}'
+          $value: '{tokens.sizes.lg}',
         },
         'border-radius': {
           default: {
             $type: 'number',
-            $value: 4
+            $value: 4,
           },
           sm: {
             $type: 'number',
-            $value: 2
+            $value: 2,
           },
           lg: {
             $type: 'number',
-            $value: 8
-          }
+            $value: 8,
+          },
         },
         spacer: {
           sm: {
             $type: 'number',
-            $value: 8
+            $value: 8,
           },
           md: {
             $type: 'number',
-            $value: 16
+            $value: 16,
           },
           lg: {
             $type: 'number',
-            $value: 24
-          }
-        }
-      }
-    }
+            $value: 24,
+          },
+        },
+      },
+    },
   }
 
   it('should generate dimension CSS variables', () => {
     const vars = buildDimensionVars(mockTokens, mockTheme, 'light')
-    
+
     expect(vars['--recursica_brand_dimensions_sm']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_md']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_lg']).toBeDefined()
@@ -70,7 +70,7 @@ describe('buildDimensionVars', () => {
 
   it('should resolve token references in dimensions', () => {
     const vars = buildDimensionVars(mockTokens, mockTheme, 'light')
-    
+
     // Should resolve token references to CSS vars
     const smVar = vars['--recursica_brand_dimensions_sm']
     expect(smVar).toContain('var(--recursica_tokens_sizes_sm)')
@@ -78,7 +78,7 @@ describe('buildDimensionVars', () => {
 
   it('should handle numeric values directly', () => {
     const vars = buildDimensionVars(mockTokens, mockTheme, 'light')
-    
+
     // border-radius values are numeric, should have px suffix
     const borderRadiusVar = vars['--recursica_brand_dimensions_border-radius_default']
     expect(borderRadiusVar).toBe('4px')
@@ -86,11 +86,11 @@ describe('buildDimensionVars', () => {
 
   it('should handle nested dimension structures', () => {
     const vars = buildDimensionVars(mockTokens, mockTheme, 'light')
-    
+
     expect(vars['--recursica_brand_dimensions_border-radius_default']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_border-radius_sm']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_border-radius_lg']).toBeDefined()
-    
+
     expect(vars['--recursica_brand_dimensions_spacer_sm']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_spacer_md']).toBeDefined()
     expect(vars['--recursica_brand_dimensions_spacer_lg']).toBeDefined()
@@ -102,12 +102,12 @@ describe('buildDimensionVars', () => {
         dimensions: {
           sm: {
             $type: 'number',
-            $value: '{brand.dimensions.md}'
-          }
-        }
-      }
+            $value: '{brand.dimensions.md}',
+          },
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithBrandRef, 'light')
     // Should resolve to CSS var reference
     const smVar = vars['--recursica_brand_dimensions_sm']
@@ -120,12 +120,12 @@ describe('buildDimensionVars', () => {
         dimensions: {
           sm: {
             $type: 'number',
-            $value: '{theme.light.dimension.sm}'
-          }
-        }
-      }
+            $value: '{theme.light.dimension.sm}',
+          },
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithLegacyRef, 'light')
     // Should resolve to CSS var reference
     const smVar = vars['--recursica_brand_dimensions_sm']
@@ -135,10 +135,10 @@ describe('buildDimensionVars', () => {
   it('should handle empty dimensions gracefully', () => {
     const emptyTheme: JsonLike = {
       brand: {
-        dimensions: {}
-      }
+        dimensions: {},
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, emptyTheme, 'light')
     expect(vars).toBeDefined()
     expect(Object.keys(vars).length).toBe(0)
@@ -149,11 +149,11 @@ describe('buildDimensionVars', () => {
       dimensions: {
         sm: {
           $type: 'number',
-          $value: 8
-        }
-      }
+          $value: 8,
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithoutBrand, 'light')
     expect(vars['--recursica_brand_dimensions_sm']).toBeDefined()
   })
@@ -164,12 +164,12 @@ describe('buildDimensionVars', () => {
         dimensions: {
           sm: {
             $type: 'number',
-            $value: '8px'
-          }
-        }
-      }
+            $value: '8px',
+          },
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithString, 'light')
     const smVar = vars['--recursica_brand_dimensions_sm']
     expect(smVar).toBe('8px')
@@ -181,12 +181,12 @@ describe('buildDimensionVars', () => {
         dimensions: {
           sm: {
             $type: 'number',
-            $value: 8
-          }
-        }
-      }
+            $value: 8,
+          },
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithNumber, 'light')
     const smVar = vars['--recursica_brand_dimensions_sm']
     expect(smVar).toBe('8px')
@@ -199,16 +199,15 @@ describe('buildDimensionVars', () => {
           $type: 'dimensions',
           sm: {
             $type: 'number',
-            $value: 8
-          }
-        }
-      }
+            $value: 8,
+          },
+        },
+      },
     }
-    
+
     const vars = buildDimensionVars(mockTokens, themeWithMetadata, 'light')
     // Should not create vars for $type
     expect(vars['--recursica_brand_dimensions_$type']).toBeUndefined()
     expect(vars['--recursica_brand_dimensions_sm']).toBeDefined()
   })
 })
-

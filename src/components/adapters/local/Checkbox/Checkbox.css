@@ -61,10 +61,18 @@
 }
 
 /* Hide icon when unchecked - Mantine keeps the SVG in the DOM, so we must explicitly hide it */
-.recursica-checkbox-root .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])+.mantine-Checkbox-icon,
-.recursica-checkbox-root.mantine-Checkbox-root .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])+.mantine-Checkbox-icon,
-.recursica-checkbox-root .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])~.mantine-Checkbox-icon,
-.recursica-checkbox-root.mantine-Checkbox-root .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])~.mantine-Checkbox-icon {
+.recursica-checkbox-root
+  .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])
+  + .mantine-Checkbox-icon,
+.recursica-checkbox-root.mantine-Checkbox-root
+  .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])
+  + .mantine-Checkbox-icon,
+.recursica-checkbox-root
+  .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])
+  ~ .mantine-Checkbox-icon,
+.recursica-checkbox-root.mantine-Checkbox-root
+  .mantine-Checkbox-input:not(:checked):not([data-checked]):not([data-indeterminate])
+  ~ .mantine-Checkbox-icon {
   opacity: 0 !important;
   visibility: hidden !important;
 }
@@ -98,8 +106,12 @@
   border-color: var(--checkbox-disabled-border-indeterminate) !important;
 }
 
-.recursica-checkbox-root .mantine-Checkbox-input:disabled[data-indeterminate] + .mantine-Checkbox-icon,
-.recursica-checkbox-root .mantine-Checkbox-input:disabled[data-indeterminate] ~ .mantine-Checkbox-icon {
+.recursica-checkbox-root
+  .mantine-Checkbox-input:disabled[data-indeterminate]
+  + .mantine-Checkbox-icon,
+.recursica-checkbox-root
+  .mantine-Checkbox-input:disabled[data-indeterminate]
+  ~ .mantine-Checkbox-icon {
   color: var(--checkbox-disabled-icon-indeterminate) !important;
   visibility: visible !important;
 }

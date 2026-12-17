@@ -8,31 +8,31 @@ import type { ComponentName } from '../../../components/registry/types'
 
 // Legacy flat property key to relative path mapping
 const LEGACY_PROP_TO_PATH: Record<string, string> = {
-  'background': 'properties.colors.background-color',
+  background: 'properties.colors.background-color',
   'background-color': 'properties.colors.background-color',
   // NOTE: no bare 'text' alias — in the current config model a top-level bare "text" entry
   // means the text-STYLE group (properties.text.*), and text COLOR is always written
   // explicitly as "properties.colors.text-color". Aliasing 'text' to the color path hijacked
   // every component's "text style" control. Colors are addressed by their dotted path.
   'text-color': 'properties.colors.text-color',
-  'icon': 'properties.colors.icon-color',
+  icon: 'properties.colors.icon-color',
   'icon-color': 'properties.colors.icon-color',
-  'border': 'properties.colors.border-color',
+  border: 'properties.colors.border-color',
   'border-color': 'properties.colors.border-color',
   'disabled-opacity': 'properties.opacity',
-  'opacity': 'properties.opacity',
-  'elevation': 'properties.elevation',
+  opacity: 'properties.opacity',
+  elevation: 'properties.elevation',
   'hover-elevation': 'properties.elevation',
   'disabled-elevation': 'properties.elevation',
-  
+
   // Dimensions and sizes
   'border-radius': 'properties.border-radius',
   'border-size': 'properties.border-size',
-  'height': 'properties.height',
+  height: 'properties.height',
   'min-width': 'properties.min-width',
   'max-label-width': 'properties.max-label-width',
   'horizontal-padding': 'properties.horizontal-padding',
-  'padding': 'properties.horizontal-padding',
+  padding: 'properties.horizontal-padding',
   'icon-size': 'properties.icon-size',
   'icon-text-gap': 'properties.icon-text-gap',
   'text-style': 'properties.text-style',
@@ -53,7 +53,7 @@ export function normalizeToolbarKey(key: string): string {
 /**
  * Resolves a standardized relative path to the fully qualified path inside recursica_ui-kit.json.
  * Automatically injects the selected layer, handles style variants, and state tabs.
- * 
+ *
  * @param componentName Component name (e.g. "Button")
  * @param relativePath Standardized path (e.g. "properties.colors.background-color")
  * @param selectedLayer Active layer (e.g. "layer-0")
@@ -66,7 +66,7 @@ export function resolveFullUIPath(
   relativePath: string,
   selectedLayer: string,
   activeVariantStyle: string | undefined,
-  activeState: string = 'base'
+  activeState: string = 'base',
 ): string[] {
   let compKey = componentName.toLowerCase().replace(/\s+/g, '-')
   if (compKey === 'checkbox-group-item') compKey = 'checkbox-item'
@@ -112,35 +112,17 @@ export function resolveFullUIPath(
         'variants',
         'states',
         activeState,
-        ...finalSegments
+        ...finalSegments,
       ]
     } else {
-      return [
-        'components',
-        compKey,
-        'variants',
-        'states',
-        activeState,
-        ...finalSegments
-      ]
+      return ['components', compKey, 'variants', 'states', activeState, ...finalSegments]
     }
   } else {
     // Base tab
     if (activeVariantStyle) {
-      return [
-        'components',
-        compKey,
-        'variants',
-        'styles',
-        activeVariantStyle,
-        ...finalSegments
-      ]
+      return ['components', compKey, 'variants', 'styles', activeVariantStyle, ...finalSegments]
     } else {
-      return [
-        'components',
-        compKey,
-        ...finalSegments
-      ]
+      return ['components', compKey, ...finalSegments]
     }
   }
 }

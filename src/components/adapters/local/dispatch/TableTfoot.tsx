@@ -21,12 +21,7 @@ export function TableTfoot({
 
   return (
     <Suspense fallback={null}>
-      <Component
-        layer={layer}
-        className={className}
-        style={style}
-        mantine={mantine}
-      >
+      <Component layer={layer} className={className} style={style} mantine={mantine}>
         {children}
       </Component>
     </Suspense>

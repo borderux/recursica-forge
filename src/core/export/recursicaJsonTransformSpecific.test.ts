@@ -13,7 +13,7 @@ describe('recursicaJsonTransform (Specific)', () => {
   const json = {
     tokens: tokensJson,
     brand: brandJson,
-    uikit: uikitJson
+    uikit: uikitJson,
   }
 
   it('returns one file with correct filename', () => {
@@ -66,7 +66,7 @@ describe('recursicaJsonTransform (Specific)', () => {
     const minimal = {
       tokens: { tokens: { colors: {}, sizes: {}, opacities: {}, font: {} } },
       brand: { brand: { modes: { light: {}, dark: {} } } },
-      uikit: { 'ui-kit': {} }
+      uikit: { 'ui-kit': {} },
     }
     const result = recursicaJsonTransform(minimal)
     expect(result).toHaveLength(1)
@@ -77,7 +77,9 @@ describe('recursicaJsonTransform (Specific)', () => {
     const result = recursicaJsonTransform(json)
     const css = result[0].contents
     expect(css).toMatch(/--recursica_brand_modes_dark_layers_layer-0_elements_interactive_tone\b/)
-    expect(css).toMatch(/--recursica_brand_modes_dark_layers_layer-0_elements_interactive_on-tone\b/)
+    expect(css).toMatch(
+      /--recursica_brand_modes_dark_layers_layer-0_elements_interactive_on-tone\b/,
+    )
   })
 
   it('throws an error if a typography group reference targets a non-existent typography set', () => {
@@ -91,16 +93,16 @@ describe('recursicaJsonTransform (Specific)', () => {
               properties: {
                 'header-style': {
                   $type: 'typography',
-                  $value: '{brand.typography.invalid-set}'
-                }
-              }
-            }
-          }
-        }
-      }
+                  $value: '{brand.typography.invalid-set}',
+                },
+              },
+            },
+          },
+        },
+      },
     }
-    
-    expect(() => recursicaJsonTransform(invalidJson as any)).toThrow(/targets non-existent var/i)
+
+    expect(() => recursicaJsonTransform(invalidJson)).toThrow(/targets non-existent var/i)
   })
 
   it('emits literal CSS keyword and numeric string values bare, not quoted (link decoration/style/weight)', () => {
@@ -126,8 +128,10 @@ describe('recursicaJsonTransform (Specific)', () => {
   describe('null string tokens', () => {
     const css = () => recursicaJsonTransform(json)[0].contents
     const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
-    const decls = (s: string) => new Set([...strip(s).matchAll(/(--recursica_[\w-]+)\s*:/g)].map(m => m[1]))
-    const refs = (s: string) => new Set([...strip(s).matchAll(/var\(\s*(--recursica_[\w-]+)/g)].map(m => m[1]))
+    const decls = (s: string) =>
+      new Set([...strip(s).matchAll(/(--recursica_[\w-]+)\s*:/g)].map((m) => m[1]))
+    const refs = (s: string) =>
+      new Set([...strip(s).matchAll(/var\(\s*(--recursica_[\w-]+)/g)].map((m) => m[1]))
 
     it('declares a null-valued string primitive as `unset`, not omitted or empty', () => {
       expect(strip(css())).toMatch(/--recursica_tokens_font_cases_original:\s*unset;/)
@@ -159,7 +163,7 @@ describe('recursicaJsonTransform (Specific)', () => {
     it('leaves no reference without a declaration', () => {
       const c = css()
       const d = decls(c)
-      const dangling = [...refs(c)].filter(r => !d.has(r))
+      const dangling = [...refs(c)].filter((r) => !d.has(r))
       expect(dangling).toEqual([])
     })
 
@@ -167,5 +171,4 @@ describe('recursicaJsonTransform (Specific)', () => {
       expect(css()).toContain('transparent')
     })
   })
-
 })

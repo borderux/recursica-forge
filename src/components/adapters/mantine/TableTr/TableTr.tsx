@@ -16,7 +16,10 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableTrProps } from '../../common/TableTr'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableTrProps>(function TableTr({ children, selected, disabled, onClick, mantine }, ref) {
+export default React.forwardRef<HTMLTableRowElement, TableTrProps>(function TableTr(
+  { children, selected, disabled, onClick, mantine },
+  ref,
+) {
   return (
     <Table.Tr ref={ref} selected={selected} disabled={disabled} onClick={onClick} {...mantine}>
       {children}
@@ -29,4 +32,4 @@ type _Wiring = AssertWired<
   typeof Table.Tr,
   'layer' | 'mantine' | 'className' | 'style'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

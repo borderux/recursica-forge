@@ -9,15 +9,18 @@ This document provides a summary of audits completed for Avatar, Button, and Swi
 ## Audit Status
 
 ### Avatar Component
+
 - ⬜ **Mantine**: not audited — no audit file was written
 
 This was marked complete here, but the file it pointed at has never existed. The rest
 of this document describes Button and Switch, which were audited.
 
 ### Button Component
+
 - ✅ **Mantine (local adapter)**: `src/components/adapters/local/Button/audit.md`
 
 ### Switch Component
+
 - ✅ **Mantine (local adapter)**: `src/components/adapters/local/Switch/audit.md`
 
 ## Toolbar Config Validation Results
@@ -25,16 +28,19 @@ of this document describes Button and Switch, which were audited.
 All toolbar configurations have been validated:
 
 ### Button
+
 - ✅ All root props represented (font-size, border-radius, elevation, max-width)
 - ✅ All variant props correctly grouped
 - ✅ All icons valid Phosphor Icons
 
 ### Switch
+
 - ✅ All root props represented (12 props total)
 - ✅ All variant props correctly grouped (thumb, track, thumb-icon, elevation)
 - ✅ All icons valid Phosphor Icons
 
 ### Avatar
+
 - ✅ All root props represented (background, border, icon-color, text, padding, elevation)
 - ✅ All variant props correctly grouped
 - ✅ All icons valid Phosphor Icons
@@ -42,15 +48,18 @@ All toolbar configurations have been validated:
 ## Key Findings
 
 ### CSS Variable Usage
+
 - ✅ All components use Recursica CSS variables with proper namespacing
 - ✅ Component-level custom properties properly scoped
 - ✅ No direct library CSS variable modification
 - ✅ Proper fallback chains implemented
 
 ### Implementation Patterns
+
 - **Mantine**: Props-based styling with CSS overrides
 
 ### Toolbar Configs
+
 - ✅ All configs follow correct schema
 - ✅ All root props from recursica_ui-kit.json represented
 - ✅ Grouped props correctly structured

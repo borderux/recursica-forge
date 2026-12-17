@@ -179,20 +179,14 @@
           "icon": "rows",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {
           "icon": "corners-out",
           "label": "Corner radius",
           "propertyType": "slider",
-          "range": [
-            0,
-            48
-          ],
+          "range": [0, 48],
           "step": 4
         }
       }
@@ -209,10 +203,7 @@
           "icon": "rows",
           "label": "Divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         }
       }
@@ -225,20 +216,14 @@
           "icon": "arrows-in-line-horizontal",
           "label": "Min width",
           "propertyType": "slider",
-          "range": [
-            100,
-            800
-          ],
+          "range": [100, 800],
           "step": 8
         },
         "properties.max-width": {
           "icon": "arrows-out-line-horizontal",
           "label": "Max width",
           "propertyType": "slider",
-          "range": [
-            200,
-            2000
-          ],
+          "range": [200, 2000],
           "step": 8
         }
       }

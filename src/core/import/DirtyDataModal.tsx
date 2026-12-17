@@ -1,6 +1,6 @@
 /**
  * Dirty Data Warning Modal Component
- * 
+ *
  * Warns users that unexported changes will be discarded when importing JSON files.
  */
 
@@ -26,11 +26,11 @@ export function DirtyDataModal({ onAcknowledge, onCancel }: DirtyDataModalProps)
       content={
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={{ margin: 0, opacity: 0.7 }}>
-            There are currently unexported changes. Importing will discard these changes. Are you sure you want to continue?
+            There are currently unexported changes. Importing will discard these changes. Are you
+            sure you want to continue?
           </p>
         </div>
       }
     />
   )
 }
-

@@ -13,34 +13,22 @@
       "group": {
         "properties.thumb-height": {
           "label": "Thumb height",
-          "range": [
-            10,
-            40
-          ],
+          "range": [10, 40],
           "step": 1
         },
         "properties.thumb-width": {
           "label": "Thumb width",
-          "range": [
-            10,
-            40
-          ],
+          "range": [10, 40],
           "step": 1
         },
         "properties.thumb-border-radius": {
           "label": "Thumb corner radius",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.thumb-icon-size": {
           "label": "Icon size",
-          "range": [
-            8,
-            24
-          ],
+          "range": [8, 24],
           "step": 1
         }
       }
@@ -51,26 +39,17 @@
       "group": {
         "properties.track-width": {
           "label": "Track width",
-          "range": [
-            40,
-            120
-          ],
+          "range": [40, 120],
           "step": 1
         },
         "properties.track-inner-padding": {
           "label": "Track inner padding",
-          "range": [
-            0,
-            10
-          ],
+          "range": [0, 10],
           "step": 1
         },
         "properties.track-border-radius": {
           "label": "Track corner radius",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         }
       }
@@ -118,10 +97,7 @@
         },
         "properties.label-max-width": {
           "label": "Max width",
-          "range": [
-            40,
-            500
-          ],
+          "range": [40, 500],
           "step": 1
         }
       }

@@ -17,10 +17,7 @@ export default function TableTbody({
   ...props
 }: TableTbodyProps) {
   return (
-    <MantineTable.Tbody
-      {...mantine}
-      {...props}
-    >
+    <MantineTable.Tbody {...mantine} {...props}>
       {children}
     </MantineTable.Tbody>
   )

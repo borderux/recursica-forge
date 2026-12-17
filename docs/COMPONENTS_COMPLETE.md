@@ -17,11 +17,9 @@ Variant axes and option names per component, from `recursica_ui-kit.json`. Varia
 
 _No variants._
 
-
 ## card
 
 _No variants._
-
 
 ## chip
 
@@ -85,11 +83,9 @@ _No variants._
 
 _No variants._
 
-
 ## accordion-item
 
 _No variants._
-
 
 ## accordion-header
 
@@ -98,7 +94,6 @@ _No variants._
 ## accordion-content
 
 _No variants._
-
 
 ## avatar
 
@@ -113,7 +108,6 @@ _No variants._
 ## pagination
 
 _No variants._
-
 
 ## label
 
@@ -181,11 +175,9 @@ _No variants._
 
 _No variants._
 
-
 ## breadcrumb
 
 _No variants._
-
 
 ## checkbox
 
@@ -217,16 +209,13 @@ _No variants._
 
 _No variants._
 
-
 ## hover-card-popover
 
 _No variants._
 
-
 ## panel
 
 _No variants._
-
 
 ## time-picker
 
@@ -250,7 +239,6 @@ _No variants._
 ## table
 
 _No variants._
-
 
 ## table-cell
 

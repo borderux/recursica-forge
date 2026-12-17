@@ -16,25 +16,21 @@ import { Radio as MantineRadio } from '@recursica/adapter-mantine-v8'
 import type { RadioButtonProps } from '../../common/RadioButton'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, RadioButtonProps>(function RadioButton({
-    checked,
-    onChange,
-    disabled,
-    label,
-    value,
-    mantine,
-}, ref) {
-    return (
-        <MantineRadio
-            checked={checked}
-            onChange={(event) => onChange(event.currentTarget.checked)}
-            disabled={disabled}
-            label={label}
-            value={value}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<HTMLInputElement, RadioButtonProps>(function RadioButton(
+  { checked, onChange, disabled, label, value, mantine },
+  ref,
+) {
+  return (
+    <MantineRadio
+      checked={checked}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+      disabled={disabled}
+      label={label}
+      value={value}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment RadioButtonProps declares a prop with no
@@ -44,8 +40,8 @@ export default React.forwardRef<any, RadioButtonProps>(function RadioButton({
 // literal `onChange={...}` attribute above already type-checks on its own. No `Rename` map
 // needed anymore — `checked` now matches the real prop name directly.
 type _Wiring = AssertWired<
-    RadioButtonProps,
-    typeof MantineRadio,
-    'layer' | 'mantine' | 'className' | 'style' | 'onChange'
+  RadioButtonProps,
+  typeof MantineRadio,
+  'layer' | 'mantine' | 'className' | 'style' | 'onChange'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

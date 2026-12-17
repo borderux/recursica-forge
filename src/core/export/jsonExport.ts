@@ -1,22 +1,30 @@
 /**
  * JSON Export Utility
- * 
+ *
  * Converts current CSS variables back to JSON structure matching
  * the original tokens.json, brand.json, and uikit.json files.
  */
 
 import { collapseLayers } from '../uikit/expandLayers'
 import { readCssVar } from '../css/readCssVar'
-import { resolveCssVarToHex } from '../compliance/layerColorStepping'
-import { buildTokenIndex } from '../resolvers/tokens'
-import type { JsonLike } from '../resolvers/tokens'
-import { cssVarToRef, TOKEN_PREFIX, unwrapVar, BRAND_PREFIX } from '../css/cssVarBuilder'
+import {
+  cloneJson,
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  isJsonPrimitive,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
+import { TOKEN_PREFIX } from '../css/cssVarBuilder'
 import tokensJson from '../../../recursica_tokens.json'
-import brandJson from '../../../recursica_brand.json'
-import uikitJson from '../../../recursica_ui-kit.json'
 import packageJson from '../../../package.json'
 import { getVarsStore } from '../store/varsStore'
-import { validateTokensJson, validateBrandJson, validateUIKitJson } from '../utils/validateJsonSchemas'
+import {
+  validateTokensJson,
+  validateBrandJson,
+  validateUIKitJson,
+} from '../utils/validateJsonSchemas'
 import {
   EXPORT_FILENAME_TOKENS,
   EXPORT_FILENAME_BRAND,
@@ -50,27 +58,26 @@ function getAllCssVars(): Record<string, string> {
   }
 
   // Also check computed styles for any we might have missed
-  const computed = getComputedStyle(root)
   const allComputed = Array.from(document.styleSheets)
-    .flatMap(sheet => {
+    .flatMap((sheet) => {
       try {
         return Array.from(sheet.cssRules)
       } catch {
         return []
       }
     })
-    .filter(rule => rule instanceof CSSStyleRule)
-    .flatMap(rule => {
+    .filter((rule) => rule instanceof CSSStyleRule)
+    .flatMap((rule) => {
       const styleRule = rule as CSSStyleRule
       return Array.from(styleRule.style)
-        .filter(prop => prop.startsWith('--recursica_'))
-        .map(prop => prop)
+        .filter((prop) => prop.startsWith('--recursica_'))
+        .map((prop) => prop)
     })
 
-  allComputed.forEach(name => allVarNames.add(name))
+  allComputed.forEach((name) => allVarNames.add(name))
 
   // Read each variable using readCssVar (checks inline first, then computed)
-  allVarNames.forEach(varName => {
+  allVarNames.forEach((varName) => {
     const value = readCssVar(varName)
     if (value) {
       vars[varName] = value
@@ -80,144 +87,43 @@ function getAllCssVars(): Record<string, string> {
   return vars
 }
 
-/**
- * Converts a CSS variable reference to a token reference string.
- * With underscore-delimited names, splitting on '_' gives correct path segments directly.
- */
-function cssVarToTokenRef(cssVar: string): string | null {
-  const varName = unwrapVar(cssVar)
-  if (!varName || !varName.startsWith(TOKEN_PREFIX)) return null
+/** `value` when it is a JSON object, otherwise undefined. */
+const asObject = (value: JsonValue | undefined): JsonObject | undefined =>
+  isJsonObject(value) ? value : undefined
 
-  // Remove prefix and split on '_' to get path segments (compound keys like 'scale-02' stay intact)
-  const rest = varName.substring(TOKEN_PREFIX.length)
-  const parts = rest.split('_')
-  return `{tokens.${parts.join('.')}}`
+/** Sets `target[key]` to `group` unless the group came out empty. */
+const setIfNotEmpty = (target: JsonObject, key: string, group: JsonObject): void => {
+  if (Object.keys(group).length > 0) target[key] = group
 }
 
-/**
- * Converts a CSS variable reference to a brand reference string.
- * With underscore-delimited names, splitting on '_' gives correct path segments directly.
- */
-function cssVarToBrandRef(cssVar: string): string | null {
-  const varName = unwrapVar(cssVar)
-  if (!varName || !varName.startsWith(BRAND_PREFIX)) return null
-
-  // Remove prefix and split on '_' to get path segments (compound keys like 'palette-1', 'on-tone' stay intact)
-  const rest = varName.substring(BRAND_PREFIX.length)
-  const parts = rest.split('_')
-  return `{brand.${parts.join('.')}}`
-}
-
-
-/**
- * Converts a CSS value to JSON value format
- */
-function cssValueToJsonValue(
-  cssValue: string,
-  type: string,
-  tokenIndex: ReturnType<typeof buildTokenIndex>
-): any {
-  if (!cssValue) return undefined
-
-  // Check if it's a token reference
-  const tokenRef = cssVarToTokenRef(cssValue)
-  if (tokenRef) return tokenRef
-
-  // Check if it's a brand reference
-  const brandRef = cssVarToBrandRef(cssValue)
-  if (brandRef) return brandRef
-
-  // Handle different types
-  switch (type) {
-    case 'color': {
-      // Try to resolve to hex
-      const hex = resolveCssVarToHex(cssValue, tokenIndex as any)
-      if (hex) return hex
-      // If it's already a hex, return it
-      if (/^#?[0-9a-f]{6}$/i.test(cssValue.trim())) {
-        const h = cssValue.trim().toLowerCase()
-        return h.startsWith('#') ? h : `#${h}`
-      }
-      return cssValue
-    }
-
-    case 'dimension': {
-      // Extract value and unit from CSS value like "16px"
-      const match = cssValue.match(/^(-?\d+(?:\.\d+)?)(px|rem|em|%)?$/)
-      if (match) {
-        const value = parseFloat(match[1])
-        const unit = match[2] || 'px'
-        return { value, unit }
-      }
-      return cssValue
-    }
-
-    case 'number': {
-      // Handle opacity values that might be normalized (0-1) or percentage (0-100)
-      const num = parseFloat(cssValue)
-      if (Number.isFinite(num)) {
-        // If it's a normalized opacity value (0-1), keep it as-is for tokens
-        // But for brand.json exports, we might need percentage format
-        return num
-      }
-      return cssValue
-    }
-
-    default:
-      return cssValue
-  }
-}
-
-/**
- * Sets a nested value in an object using a path string
- */
-function setNestedValue(obj: any, path: string, value: any): void {
-  const parts = path.split('.')
-  let current = obj
-
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i]
-    if (!current[part]) {
-      current[part] = {}
-    }
-    current = current[part]
-  }
-
-  current[parts[parts.length - 1]] = value
-}
+/** The `{ value, unit }` object a dimension token is written with. */
+type DimensionValue = { value: number; unit: JsonValue }
 
 /**
  * Exports tokens.json from current CSS variables ONLY
  * Only includes tokens that exist in the store AND have corresponding CSS variables
  */
-export function exportTokensJson(): object {
+export function exportTokensJson(): JsonObject {
   const vars = getAllCssVars()
-  const tokenIndex = buildTokenIndex(tokensJson as JsonLike)
   const store = getVarsStore()
 
   const storeState = store.getState()
 
-  const storeTokens = (storeState.tokens as any)?.tokens || {}
-  const originalTokens = tokensJson as JsonLike
+  const storeTokens = asObject(storeState.tokens.tokens) ?? {}
+  const originalTokens: JsonObject = tokensJson
 
-  // Match reference structure: colors, font, sizes, opacities (matching original order)
-  const result: any = {
-    tokens: {
-      colors: {},
-      font: {
-        sizes: {},
-        typefaces: {},
-        weights: {},
-        cases: {},
-        decorations: {},
-        'letter-spacings': {},
-        'line-heights': {},
-        styles: {}
-      },
-      sizes: {},
-      opacities: {}
-    }
-  }
+  // Output groups, assembled in the reference order (colors, font, sizes, opacities) at the end
+  let colors: JsonObject = {}
+  const fontSizes: JsonObject = {}
+  let typefaces: JsonObject = {}
+  const fontWeights: JsonObject = {}
+  const fontCases: JsonObject = {}
+  const fontDecorations: JsonObject = {}
+  const letterSpacings: JsonObject = {}
+  const lineHeights: JsonObject = {}
+  const fontStyles: JsonObject = {}
+  const sizes: JsonObject = {}
+  const opacities: JsonObject = {}
 
   // Export all tokens from store state (more reliable than CSS vars)
   // This ensures we get all tokens including dynamically created ones
@@ -225,21 +131,21 @@ export function exportTokensJson(): object {
   // Export size tokens (export as plural "sizes")
   // Store uses 'sizes' (plural) consistently
   // Filter out elevation tokens (they shouldn't be in sizes)
-  const sizeTokens = storeTokens.sizes || {}
+  const sizeTokens = asObject(storeTokens.sizes) ?? {}
 
   Object.keys(sizeTokens).forEach((key) => {
     // Skip elevation tokens - they're not part of the original sizes
     if (key.startsWith('elevation-')) return
 
-    const token = sizeTokens[key]
-    if (!token || typeof token !== 'object') return
+    const token = asObject(sizeTokens[key])
+    if (!token) return
 
     const tokenValue = token.$value
     if (tokenValue != null) {
-      let jsonValue: any
+      let jsonValue: JsonValue
       if (typeof tokenValue === 'number') {
         jsonValue = { value: tokenValue, unit: 'px' }
-      } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
+      } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
         jsonValue = tokenValue
       } else if (typeof tokenValue === 'string') {
         // Try to parse string like "10px"
@@ -253,45 +159,47 @@ export function exportTokensJson(): object {
         jsonValue = { value: Number(tokenValue) || 0, unit: 'px' }
       }
 
-      result.tokens.sizes[key] = {
+      sizes[key] = {
         $type: 'dimension',
-        $value: jsonValue
+        $value: jsonValue,
       }
     }
   })
 
   // Export colors if they exist
   // Maintain proper ordering: alias first, then 000, 050, 100-1000
-  if (storeTokens.colors) {
-    result.tokens.colors = {}
-    Object.keys(storeTokens.colors).forEach((scaleKey) => {
-      const scale = storeTokens.colors[scaleKey]
-      if (!scale || typeof scale !== 'object') return
+  const storeColors = asObject(storeTokens.colors)
+  if (storeColors) {
+    colors = {}
+    Object.keys(storeColors).forEach((scaleKey) => {
+      const scale = asObject(storeColors[scaleKey])
+      if (!scale) return
 
-      result.tokens.colors[scaleKey] = {}
+      const exportedScale: JsonObject = {}
+      colors[scaleKey] = exportedScale
 
       // Export alias: prefer live CSS var (user may have renamed), fall back to in-memory JSON
       const familyNameCssVar = `--recursica_tokens_colors_${scaleKey}_family-name`
       const liveFamilyName = vars[familyNameCssVar]
       if (liveFamilyName) {
         // Use the CSS var value (lowercase for alias field, as it's a machine-readable identifier)
-        result.tokens.colors[scaleKey].alias = liveFamilyName.toLowerCase().replace(/\s+/g, '-')
+        exportedScale.alias = liveFamilyName.toLowerCase().replace(/\s+/g, '-')
       } else if (scale.alias) {
-        result.tokens.colors[scaleKey].alias = scale.alias
+        exportedScale.alias = scale.alias
       }
 
-      if (scale.$extensions) {
-        result.tokens.colors[scaleKey].$extensions = { ...scale.$extensions }
+      const scaleExtensions = asObject(scale.$extensions)
+      if (scaleExtensions) {
+        exportedScale.$extensions = { ...scaleExtensions }
       }
       if (liveFamilyName) {
-        if (!result.tokens.colors[scaleKey].$extensions) {
-          result.tokens.colors[scaleKey].$extensions = {}
-        }
-        result.tokens.colors[scaleKey].$extensions['com.recursica.friendlyName'] = liveFamilyName
+        const extensions = asObject(exportedScale.$extensions) ?? {}
+        extensions['com.recursica.friendlyName'] = liveFamilyName
+        exportedScale.$extensions = extensions
       }
 
       // Export color levels in proper order: 000, 050, then 100-1000
-      const levelKeys = Object.keys(scale).filter(key => key !== 'alias')
+      const levelKeys = Object.keys(scale).filter((key) => key !== 'alias')
       const sortedLevels = levelKeys.sort((a, b) => {
         // Sort: 000, 050, then numeric order (100, 200, ... 1000)
         if (a === '000') return -1
@@ -307,14 +215,14 @@ export function exportTokensJson(): object {
       })
 
       sortedLevels.forEach((level) => {
-        const colorToken = scale[level]
-        if (colorToken && typeof colorToken === 'object' && colorToken.$value != null) {
+        const colorToken = asObject(scale[level])
+        if (colorToken && colorToken.$value != null) {
           // Prefer live CSS var value (source of truth) over in-memory JSON
           const cssVarName = `--recursica_tokens_colors_${scaleKey}_${level}`
           const liveValue = vars[cssVarName]
-          result.tokens.colors[scaleKey][level] = {
+          exportedScale[level] = {
             $type: 'color',
-            $value: liveValue || colorToken.$value
+            $value: liveValue || colorToken.$value,
           }
         }
       })
@@ -324,11 +232,11 @@ export function exportTokensJson(): object {
   // Export opacity tokens (export as plural "opacities")
   // Opacity values should be 0-1 (normalized), not percentage
   // Store uses 'opacities' (plural) consistently
-  const opacityTokens = storeTokens.opacities || {}
+  const opacityTokens = asObject(storeTokens.opacities) ?? {}
 
   Object.keys(opacityTokens).forEach((key) => {
-    const token = opacityTokens[key]
-    if (!token || typeof token !== 'object') return
+    const token = asObject(opacityTokens[key])
+    if (!token) return
 
     const tokenValue = token.$value
     if (tokenValue != null) {
@@ -339,11 +247,17 @@ export function exportTokensJson(): object {
       let jsonValue: number
       if (liveValue != null) {
         const num = parseFloat(liveValue)
-        jsonValue = Number.isFinite(num) ? (num <= 1 ? num : num / 100) : (typeof tokenValue === 'number' ? tokenValue : Number(tokenValue))
+        jsonValue = Number.isFinite(num)
+          ? num <= 1
+            ? num
+            : num / 100
+          : typeof tokenValue === 'number'
+            ? tokenValue
+            : Number(tokenValue)
       } else if (typeof tokenValue === 'number') {
         // Ensure it's normalized 0-1
         jsonValue = tokenValue <= 1 ? tokenValue : tokenValue / 100
-      } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
+      } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
         const num = Number(tokenValue.value)
         jsonValue = num <= 1 ? num : num / 100
       } else {
@@ -351,27 +265,28 @@ export function exportTokensJson(): object {
         jsonValue = num <= 1 ? num : num / 100
       }
 
-      result.tokens.opacities[key] = {
+      opacities[key] = {
         $type: 'number',
-        $value: jsonValue
+        $value: jsonValue,
       }
     }
   })
 
   // Export font tokens from store
-  if (storeTokens.font) {
+  const storeFont = asObject(storeTokens.font)
+  if (storeFont) {
     // Font sizes: should be $type: "dimension" with value object containing value and unit
-    const fontSizes = storeTokens.font.sizes || storeTokens.font.size || {}
-    Object.keys(fontSizes).forEach((key) => {
-      const token = fontSizes[key]
-      if (!token || typeof token !== 'object') return
+    const fontSizeTokens = asObject(storeFont.sizes || storeFont.size) ?? {}
+    Object.keys(fontSizeTokens).forEach((key) => {
+      const token = asObject(fontSizeTokens[key])
+      if (!token) return
 
       const tokenValue = token.$value
       if (tokenValue != null) {
-        let jsonValue: any
+        let jsonValue: DimensionValue
         if (typeof tokenValue === 'number') {
           jsonValue = { value: tokenValue, unit: 'px' }
-        } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
+        } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
           jsonValue = { value: Number(tokenValue.value), unit: tokenValue.unit || 'px' }
         } else if (typeof tokenValue === 'string') {
           // Try to parse string like "10px"
@@ -387,36 +302,36 @@ export function exportTokensJson(): object {
           jsonValue = { value: Number.isFinite(num) ? num : 0, unit: 'px' }
         }
 
-        if (jsonValue.value != null && Number.isFinite(jsonValue.value)) {
-          result.tokens.font.sizes[key] = {
+        if (Number.isFinite(jsonValue.value)) {
+          fontSizes[key] = {
             $type: 'dimension',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
     })
 
     // Font weights: $type: "number" with number value
-    const fontWeights = storeTokens.font.weights || storeTokens.font.weight || {}
-    Object.keys(fontWeights).forEach((key) => {
-      const token = fontWeights[key]
-      if (!token || typeof token !== 'object') return
+    const fontWeightTokens = asObject(storeFont.weights || storeFont.weight) ?? {}
+    Object.keys(fontWeightTokens).forEach((key) => {
+      const token = asObject(fontWeightTokens[key])
+      if (!token) return
 
       const tokenValue = token.$value
       if (tokenValue != null) {
         let jsonValue: number
         if (typeof tokenValue === 'number') {
           jsonValue = tokenValue
-        } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
+        } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
           jsonValue = Number(tokenValue.value)
         } else {
           jsonValue = Number(tokenValue)
         }
 
         if (Number.isFinite(jsonValue)) {
-          result.tokens.font.weights[key] = {
+          fontWeights[key] = {
             $type: 'number',
-            $value: jsonValue
+            $value: jsonValue,
           }
         }
       }
@@ -424,17 +339,19 @@ export function exportTokensJson(): object {
 
     // Font typefaces: preserve original structure with extensions from original tokens.json
     // Read from original tokens.json to preserve $extensions (Google Fonts URLs, variants)
-    const originalFont = (originalTokens as any)?.tokens?.font || {}
-    const originalTypefaces = originalFont.typefaces || {}
+    const originalFont = asObject(getJsonPath(originalTokens, ['tokens', 'font'])) ?? {}
+    const originalTypefaces = asObject(originalFont.typefaces) ?? {}
+    const storeTypefaces = asObject(storeFont.typefaces) ?? {}
+    const storeTypefacesSingular = asObject(storeFont.typeface) ?? {}
 
     // fontVariants is the authoritative flat runtime map: { 'bellota-text': [{weight, style}…] }
     // The store's per-typeface $extensions never contains variants — they are stored separately.
     // We inject them back at export time so the round-trip is lossless.
-    const fontVariantsMap: Record<string, any[]> = storeTokens.font?.fontVariants || {}
+    const fontVariantsMap = asObject(storeFont.fontVariants) ?? {}
 
-    if (Object.keys(originalTypefaces).length > 0 || Object.keys(storeTokens.font.typefaces || {}).length > 0) {
-      result.tokens.font.typefaces = {
-        $type: 'fontFamily'
+    if (Object.keys(originalTypefaces).length > 0 || Object.keys(storeTypefaces).length > 0) {
+      typefaces = {
+        $type: 'fontFamily',
       }
 
       // The store decides WHICH typefaces exist: syncFontsToTokens rebuilds this group from the
@@ -445,25 +362,25 @@ export function exportTokensJson(): object {
       // store too; the original is still read below, but only for metadata (Google Fonts URLs,
       // variants) belonging to a typeface that is still present.
       const storeTypefaceKeys = [
-        ...Object.keys(storeTokens.font.typefaces || {}),
-        ...Object.keys(storeTokens.font.typeface || {}),
-      ].filter(k => k !== '$type')
+        ...Object.keys(storeTypefaces),
+        ...Object.keys(storeTypefacesSingular),
+      ].filter((k) => k !== '$type')
 
       // Falling back to the original is only correct when the store has no typeface group at all
       // — the font list never synced. An empty group after a sync means the fonts really are gone.
       const allTypefaceKeys = new Set(
         storeTypefaceKeys.length > 0
           ? storeTypefaceKeys
-          : Object.keys(originalTypefaces).filter(k => k !== '$type')
+          : Object.keys(originalTypefaces).filter((k) => k !== '$type'),
       )
 
       allTypefaceKeys.forEach((key) => {
-        const originalTypeface = originalTypefaces[key]
-        const storeTypeface = storeTokens.font.typefaces?.[key] || storeTokens.font.typeface?.[key]
+        const originalTypeface = asObject(originalTypefaces[key])
+        const storeTypeface = asObject(storeTypefaces[key]) ?? asObject(storeTypefacesSingular[key])
 
         // Start with original structure (preserves extensions) or store entry for new fonts
-        const base = originalTypeface ? JSON.parse(JSON.stringify(originalTypeface)) : {}
-        const exportedTypeface: any = { ...base }
+        const base: JsonObject = originalTypeface ? cloneJson(originalTypeface) : {}
+        const exportedTypeface: JsonObject = { ...base }
 
         // Always use the store entry as the source of truth ($value, $type, $extensions)
         if (storeTypeface) {
@@ -475,13 +392,12 @@ export function exportTokensJson(): object {
               const parts = cleaned.split(',')
               const fontName = parts[0].trim().replace(/^["']|["']$/g, '')
               // Prefer array format (DTCG); keep original format if it was an array
-              if (Array.isArray(originalTypeface?.$value)) {
-                exportedTypeface.$value = [fontName, originalTypeface.$value[1] || 'sans-serif']
+              const originalValue = originalTypeface?.$value
+              if (Array.isArray(originalValue)) {
+                exportedTypeface.$value = [fontName, originalValue[1] || 'sans-serif']
               } else {
                 exportedTypeface.$value = [fontName, 'sans-serif']
               }
-            } else if (Array.isArray(storeValue)) {
-              exportedTypeface.$value = storeValue
             } else {
               exportedTypeface.$value = storeValue
             }
@@ -496,31 +412,38 @@ export function exportTokensJson(): object {
         // Must happen after the storeTypeface block because that block may overwrite $extensions.
         const fontNameFromValue: string = (() => {
           const v = exportedTypeface.$value
-          if (Array.isArray(v) && v.length > 0) return String(v[0]).toLowerCase()
-          if (typeof v === 'string') return v.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase()
+          if (Array.isArray(v) && typeof v[0] === 'string') return v[0].toLowerCase()
+          if (typeof v === 'string')
+            return v
+              .split(',')[0]
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .toLowerCase()
           return key.toLowerCase()
         })()
-        const runtimeVariants = fontVariantsMap[fontNameFromValue] || fontVariantsMap[key.toLowerCase()]
-        if (runtimeVariants && runtimeVariants.length > 0) {
-          if (!exportedTypeface.$extensions) exportedTypeface.$extensions = {}
-          exportedTypeface.$extensions.variants = runtimeVariants
-        } else if (!exportedTypeface.$extensions?.variants && base.$extensions?.variants) {
+        const runtimeVariants =
+          fontVariantsMap[fontNameFromValue] || fontVariantsMap[key.toLowerCase()]
+        const baseVariants = asObject(base.$extensions)?.variants
+        if (Array.isArray(runtimeVariants) && runtimeVariants.length > 0) {
+          const extensions = asObject(exportedTypeface.$extensions) ?? {}
+          extensions.variants = runtimeVariants
+          exportedTypeface.$extensions = extensions
+        } else if (!asObject(exportedTypeface.$extensions)?.variants && baseVariants) {
           // Fall back to the original JSON variants when the runtime map has no entry
-          if (!exportedTypeface.$extensions) exportedTypeface.$extensions = {}
-          exportedTypeface.$extensions.variants = base.$extensions.variants
+          const extensions = asObject(exportedTypeface.$extensions) ?? {}
+          extensions.variants = baseVariants
+          exportedTypeface.$extensions = extensions
         }
 
         if (!exportedTypeface.$type) exportedTypeface.$type = 'fontFamily'
-        result.tokens.font.typefaces[key] = exportedTypeface
+        typefaces[key] = exportedTypeface
       })
     }
 
     // Font styles: preserve from original tokens.json (not stored in store)
-    const originalStyles = originalFont.styles || {}
-    if (Object.keys(originalStyles).length > 0) {
-      Object.keys(originalStyles).forEach((key) => {
-        result.tokens.font.styles[key] = JSON.parse(JSON.stringify(originalStyles[key]))
-      })
+    const originalStyles = asObject(originalFont.styles) ?? {}
+    for (const [key, style] of Object.entries(originalStyles)) {
+      if (style !== undefined) fontStyles[key] = cloneJson(style)
     }
 
     // Font cases: $type: "string" with string value
@@ -529,37 +452,32 @@ export function exportTokensJson(): object {
     // the CSS transforms drop the var and every declaration aliasing it, leaving text-transform
     // at its initial value, which is precisely what "original" means. Contrast decorations.none
     // below, which does have a real CSS keyword.
-    const fontCases = storeTokens.font.cases || {}
+    const fontCaseTokens = asObject(storeFont.cases) ?? {}
     const caseEntries: Array<[string, string | null]> = []
 
     // Always include "original" with null
     caseEntries.push(['original', null])
 
-    Object.keys(fontCases).forEach((key) => {
+    Object.keys(fontCaseTokens).forEach((key) => {
       if (key === 'original') return // Already added
 
-      const token = fontCases[key]
-      if (!token || typeof token !== 'object') return
+      const token = asObject(fontCaseTokens[key])
+      if (!token) return
 
       const tokenValue = token.$value
       if (tokenValue != null) {
-        let jsonValue: string
-        if (typeof tokenValue === 'string') {
-          jsonValue = tokenValue
-        } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
-          jsonValue = String(tokenValue.value)
-        } else {
-          jsonValue = String(tokenValue)
-        }
+        const inner = isJsonObject(tokenValue) ? tokenValue.value : tokenValue
+        if (inner == null || !isJsonPrimitive(inner)) return
+        const jsonValue = String(inner)
 
         caseEntries.push([key, jsonValue])
       }
     })
 
     caseEntries.forEach(([key, value]) => {
-      result.tokens.font.cases[key] = {
+      fontCases[key] = {
         $type: 'string',
-        $value: value
+        $value: value,
       }
     })
 
@@ -568,135 +486,112 @@ export function exportTokensJson(): object {
     // is a real, meaningful declaration, so unlike cases.original this token does have a value
     // and must be emitted. It was previously written as null, which the CSS transforms read as
     // "emit nothing", leaving ~69 text-decoration declarations aliasing an undeclared var.
-    const fontDecorations = storeTokens.font.decorations || {}
+    const fontDecorationTokens = asObject(storeFont.decorations) ?? {}
     const decorationEntries: Array<[string, string | null]> = []
 
     // Always include "none"
     decorationEntries.push(['none', 'none'])
 
-    Object.keys(fontDecorations).forEach((key) => {
+    Object.keys(fontDecorationTokens).forEach((key) => {
       if (key === 'none') return // Already added
 
-      const token = fontDecorations[key]
-      if (!token || typeof token !== 'object') return
+      const token = asObject(fontDecorationTokens[key])
+      if (!token) return
 
       const tokenValue = token.$value
       if (tokenValue != null) {
-        let jsonValue: string
-        if (typeof tokenValue === 'string') {
-          jsonValue = tokenValue
-        } else if (typeof tokenValue === 'object' && tokenValue.value != null) {
-          jsonValue = String(tokenValue.value)
-        } else {
-          jsonValue = String(tokenValue)
-        }
+        const inner = isJsonObject(tokenValue) ? tokenValue.value : tokenValue
+        if (inner == null || !isJsonPrimitive(inner)) return
+        const jsonValue = String(inner)
 
         decorationEntries.push([key, jsonValue])
       }
     })
 
     decorationEntries.forEach(([key, value]) => {
-      result.tokens.font.decorations[key] = {
+      fontDecorations[key] = {
         $type: 'string',
-        $value: value
+        $value: value,
       }
     })
 
-    // Font letter-spacings: $type: "dimension" with {value, unit:'em'} object
-    const fontLetterSpacings = storeTokens.font['letter-spacings'] || storeTokens.font['letter-spacing'] || {}
-    Object.keys(fontLetterSpacings).forEach((key) => {
-      const token = fontLetterSpacings[key]
-      if (!token || typeof token !== 'object') return
+    // Font letter-spacings and line-heights: $type: "dimension" with {value, unit:'em'} object
+    const emDimension = (tokenValue: JsonValue): DimensionValue => {
+      if (isJsonObject(tokenValue) && tokenValue.value != null) {
+        return { value: Number(tokenValue.value), unit: tokenValue.unit || 'em' }
+      }
+      if (typeof tokenValue === 'number') return { value: tokenValue, unit: 'em' }
+      if (typeof tokenValue === 'string') {
+        const emMatch = tokenValue.match(/^(-?\d+(?:\.\d+)?)(em)?$/)
+        return emMatch
+          ? { value: parseFloat(emMatch[1]), unit: 'em' }
+          : { value: parseFloat(tokenValue) || 0, unit: 'em' }
+      }
+      return { value: 0, unit: 'em' }
+    }
 
-      const tokenValue = token.$value
-      if (tokenValue != null) {
-        let jsonValue: { value: number; unit: string }
-        if (typeof tokenValue === 'object' && tokenValue.value != null) {
-          jsonValue = { value: Number(tokenValue.value), unit: tokenValue.unit || 'em' }
-        } else if (typeof tokenValue === 'number') {
-          jsonValue = { value: tokenValue, unit: 'em' }
-        } else if (typeof tokenValue === 'string') {
-          const emMatch = tokenValue.match(/^(-?\d+(?:\.\d+)?)(em)?$/)
-          jsonValue = emMatch
-            ? { value: parseFloat(emMatch[1]), unit: 'em' }
-            : { value: parseFloat(tokenValue) || 0, unit: 'em' }
-        } else {
-          jsonValue = { value: 0, unit: 'em' }
-        }
+    const emGroups: Array<[JsonObject, JsonValue | undefined]> = [
+      [letterSpacings, storeFont['letter-spacings'] || storeFont['letter-spacing']],
+      [lineHeights, storeFont['line-heights'] || storeFont['line-height']],
+    ]
+    for (const [target, source] of emGroups) {
+      const sourceTokens = asObject(source) ?? {}
+      Object.keys(sourceTokens).forEach((key) => {
+        const token = asObject(sourceTokens[key])
+        if (!token) return
 
-        if (Number.isFinite(jsonValue.value)) {
-          result.tokens.font['letter-spacings'][key] = {
-            $type: 'dimension',
-            $value: jsonValue
+        const tokenValue = token.$value
+        if (tokenValue != null) {
+          const jsonValue = emDimension(tokenValue)
+          if (Number.isFinite(jsonValue.value)) {
+            target[key] = {
+              $type: 'dimension',
+              $value: jsonValue,
+            }
           }
         }
-      }
-    })
-
-    // Font line-heights: $type: "dimension" with {value, unit:'em'} object
-    const fontLineHeights = storeTokens.font['line-heights'] || storeTokens.font['line-height'] || {}
-    Object.keys(fontLineHeights).forEach((key) => {
-      const token = fontLineHeights[key]
-      if (!token || typeof token !== 'object') return
-
-      const tokenValue = token.$value
-      if (tokenValue != null) {
-        let jsonValue: { value: number; unit: string }
-        if (typeof tokenValue === 'object' && tokenValue.value != null) {
-          jsonValue = { value: Number(tokenValue.value), unit: tokenValue.unit || 'em' }
-        } else if (typeof tokenValue === 'number') {
-          jsonValue = { value: tokenValue, unit: 'em' }
-        } else if (typeof tokenValue === 'string') {
-          const emMatch = tokenValue.match(/^(-?\d+(?:\.\d+)?)(em)?$/)
-          jsonValue = emMatch
-            ? { value: parseFloat(emMatch[1]), unit: 'em' }
-            : { value: parseFloat(tokenValue) || 0, unit: 'em' }
-        } else {
-          jsonValue = { value: 0, unit: 'em' }
-        }
-
-        if (Number.isFinite(jsonValue.value)) {
-          result.tokens.font['line-heights'][key] = {
-            $type: 'dimension',
-            $value: jsonValue
-          }
-        }
-      }
-    })
+      })
+    }
   }
 
-  // Remove empty sections (but preserve order)
-  if (result.tokens.colors && Object.keys(result.tokens.colors).length === 0) delete result.tokens.colors
-  // Don't delete typefaces if it has $type (it's a special structure)
-  if (result.tokens.font.typefaces && !result.tokens.font.typefaces.$type && Object.keys(result.tokens.font.typefaces).length === 0) delete result.tokens.font.typefaces
-  if (Object.keys(result.tokens.font.sizes).length === 0) delete result.tokens.font.sizes
-  if (Object.keys(result.tokens.font.weights).length === 0) delete result.tokens.font.weights
-  if (Object.keys(result.tokens.font.cases).length === 0) delete result.tokens.font.cases
-  if (Object.keys(result.tokens.font.decorations).length === 0) delete result.tokens.font.decorations
-  if (Object.keys(result.tokens.font['letter-spacings']).length === 0) delete result.tokens.font['letter-spacings']
-  if (Object.keys(result.tokens.font['line-heights']).length === 0) delete result.tokens.font['line-heights']
-  if (Object.keys(result.tokens.font.styles).length === 0) delete result.tokens.font.styles
-  if (Object.keys(result.tokens.font).length === 0) delete result.tokens.font
-  if (Object.keys(result.tokens.sizes).length === 0) delete result.tokens.sizes
-  if (Object.keys(result.tokens.opacities).length === 0) delete result.tokens.opacities
+  // Empty sections are left out (order is preserved)
+  const font: JsonObject = {}
+  setIfNotEmpty(font, 'sizes', fontSizes)
+  setIfNotEmpty(font, 'typefaces', typefaces)
+  setIfNotEmpty(font, 'weights', fontWeights)
+  setIfNotEmpty(font, 'cases', fontCases)
+  setIfNotEmpty(font, 'decorations', fontDecorations)
+  setIfNotEmpty(font, 'letter-spacings', letterSpacings)
+  setIfNotEmpty(font, 'line-heights', lineHeights)
+  setIfNotEmpty(font, 'styles', fontStyles)
+
+  const tokens: JsonObject = {}
+  setIfNotEmpty(tokens, 'colors', colors)
+  setIfNotEmpty(tokens, 'font', font)
+  setIfNotEmpty(tokens, 'sizes', sizes)
+  setIfNotEmpty(tokens, 'opacities', opacities)
 
   // Per-breakpoint overrides pass through untouched. This export rebuilds the file group by
   // group, so anything it does not know about is dropped — without this the breakpoints group
   // never reached the CSS transform and no media block was emitted.
-  if (storeTokens.breakpoints && Object.keys(storeTokens.breakpoints).length > 0) {
-    result.tokens.breakpoints = JSON.parse(JSON.stringify(storeTokens.breakpoints))
+  const storeBreakpoints = asObject(storeTokens.breakpoints)
+  if (storeBreakpoints && Object.keys(storeBreakpoints).length > 0) {
+    tokens.breakpoints = cloneJson(storeBreakpoints)
   }
 
   // Add metadata with export timestamp (DTCG-compliant: $metadata → $extensions.recursica.metadata)
-  result.$extensions = {
-    'recursica.metadata': {
-      exportedAt: new Date().toISOString(),
-      version: packageJson.version
-    }
+  const result: JsonObject = {
+    tokens,
+    $extensions: {
+      'recursica.metadata': {
+        exportedAt: new Date().toISOString(),
+        version: packageJson.version,
+      },
+    },
   }
 
   // Validate the exported JSON before returning
-  validateTokensJson(result as JsonLike)
+  validateTokensJson(result)
 
   return result
 }
@@ -705,26 +600,53 @@ export function exportTokensJson(): object {
  * Normalizes brand references to use short alias format (no theme paths)
  * Converts {brand.modes.light.palettes.core-colors.black} -> {brand.palettes.black}
  */
-function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
+function normalizeBrandReferences(obj: JsonObject, stripThemes?: boolean): JsonObject
+function normalizeBrandReferences(obj: JsonValue, stripThemes?: boolean): JsonValue
+function normalizeBrandReferences(
+  obj: JsonValue | undefined,
+  stripThemes?: boolean,
+): JsonValue | undefined
+function normalizeBrandReferences(
+  obj: JsonValue | undefined,
+  stripThemes: boolean = false,
+): JsonValue | undefined {
   if (typeof obj === 'string') {
     // Normalize reference strings - convert theme paths to short aliases
     // Also fix malformed references that may have been created incorrectly
 
     let normalized = obj
       // Fix malformed: {brand.palettes.core.white} / core.black -> semantic contrast keys
-      .replace(/\{brand\.palettes\.core\.white\}/g, '{brand.palettes.core-colors.low-contrast.tone}')
-      .replace(/\{brand\.palettes\.core\.black\}/g, '{brand.palettes.core-colors.high-contrast.tone}')
+      .replace(
+        /\{brand\.palettes\.core\.white\}/g,
+        '{brand.palettes.core-colors.low-contrast.tone}',
+      )
+      .replace(
+        /\{brand\.palettes\.core\.black\}/g,
+        '{brand.palettes.core-colors.high-contrast.tone}',
+      )
       // Fix malformed references: {brand.palettes.palette.2.000.on.tone} -> {brand.palettes.palette-2.000.color.on-tone}
-      .replace(/{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.on\.tone}/g, '{brand.palettes.palette-$1.$2.color.on-tone}')
-      .replace(/{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.tone}/g, '{brand.palettes.palette-$1.$2.color.tone}')
+      .replace(
+        /{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.on\.tone}/g,
+        '{brand.palettes.palette-$1.$2.color.on-tone}',
+      )
+      .replace(
+        /{brand\.palettes\.palette\.(\d+)\.(\d{3,4})\.tone}/g,
+        '{brand.palettes.palette-$1.$2.color.tone}',
+      )
       // Fix refs missing .color: {brand.palettes.X.600.tone} -> {brand.palettes.X.600.color.tone}
-      .replace(/\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g, '{brand.palettes.$1.$2.color.tone}')
-      .replace(/\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g, '{brand.palettes.$1.$2.color.on-tone}')
+      .replace(
+        /\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
+        '{brand.palettes.$1.$2.color.tone}',
+      )
+      .replace(
+        /\{brand\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
+        '{brand.palettes.$1.$2.color.on-tone}',
+      )
       // Fix spurious .color. subgroup in core-colors refs: core-colors entries are flat
       // (alert.tone) not nested (alert.color.tone). Strip the invalid .color. intermediary.
       .replace(
         /\{(brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.[^.}]+)\.color\.(tone|on-tone|interactive)\}/g,
-        '{$1.$2}'
+        '{$1.$2}',
       )
       // Fix malformed token references: {tokens.colors.scale.01-100} -> {tokens.colors.scale-01.100}
       .replace(/{tokens\.colors\.scale\.(\d+)-(\d{3,4})}/g, '{tokens.colors.scale-$1.$2}')
@@ -734,53 +656,75 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
       .replace(
         /\{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)\}/g,
         (_, mode, leaf) => {
-          if (leaf === 'black') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
-          if (leaf === 'white') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
+          if (leaf === 'black')
+            return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
+          if (leaf === 'white')
+            return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
           return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
-        }
+        },
       )
       // Then catch the theme-agnostic form.
-      .replace(
-        /\{brand\.palettes\.core-colors\.([a-z0-9-]+)\}/g,
-        (_, leaf) => {
-          if (leaf === 'black') return '{brand.palettes.core-colors.high-contrast.tone}'
-          if (leaf === 'white') return '{brand.palettes.core-colors.low-contrast.tone}'
-          return `{brand.palettes.core-colors.${leaf}.tone}`
-        }
-      )
+      .replace(/\{brand\.palettes\.core-colors\.([a-z0-9-]+)\}/g, (_, leaf) => {
+        if (leaf === 'black') return '{brand.palettes.core-colors.high-contrast.tone}'
+        if (leaf === 'white') return '{brand.palettes.core-colors.low-contrast.tone}'
+        return `{brand.palettes.core-colors.${leaf}.tone}`
+      })
       // Fix theme-qualified palettes.core.* (no hyphen) → palettes.core-colors.*.tone
-      .replace(
-        /\{brand\.modes\.(light|dark)\.palettes\.core\.([a-z0-9-]+)\}/g,
-        (_, mode, leaf) => {
-          if (leaf === 'black') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
-          if (leaf === 'white') return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
-          return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
-        }
-      )
+      .replace(/\{brand\.modes\.(light|dark)\.palettes\.core\.([a-z0-9-]+)\}/g, (_, mode, leaf) => {
+        if (leaf === 'black')
+          return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'low-contrast' : 'high-contrast'}.tone}`
+        if (leaf === 'white')
+          return `{brand.modes.${mode}.palettes.core-colors.${mode === 'dark' ? 'high-contrast' : 'low-contrast'}.tone}`
+        return `{brand.modes.${mode}.palettes.core-colors.${leaf}.tone}`
+      })
       // Fix bare shortcut refs {brand.palettes.white} / {brand.palettes.black}
-      .replace(
-        /\{brand\.palettes\.(white|black)\}/g,
-        (_, leaf) => leaf === 'black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'
+      .replace(/\{brand\.palettes\.(white|black)\}/g, (_, leaf) =>
+        leaf === 'black'
+          ? '{brand.palettes.core-colors.high-contrast.tone}'
+          : '{brand.palettes.core-colors.low-contrast.tone}',
       )
-
 
     if (stripThemes) {
       normalized = normalized
         // Core-colors: normalize to theme-agnostic semantic keys
-        .replace(/{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g, (_, _mode, leaf, suffix) => {
-          const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
-          return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
-        })
-        .replace(/{brand\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g, (_, _mode, leaf, suffix) => {
-          const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
-          return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
-        })
+        .replace(
+          /{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
+          (_, _mode, leaf: string, suffix: string | undefined) => {
+            const sem =
+              leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
+            return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
+          },
+        )
+        .replace(
+          /{brand\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
+          (_, _mode, leaf: string, suffix: string | undefined) => {
+            const sem =
+              leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
+            return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
+          },
+        )
         // Core-black/core-white: normalize to semantic contrast keys
-        .replace(/{brand\.modes\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) => (which === 'core-black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'))
-        .replace(/{brand\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) => (which === 'core-black' ? '{brand.palettes.core-colors.high-contrast.tone}' : '{brand.palettes.core-colors.low-contrast.tone}'))
+        .replace(
+          /{brand\.modes\.(light|dark)\.palettes\.(core-white|core-black)}/g,
+          (_, _mode, which) =>
+            which === 'core-black'
+              ? '{brand.palettes.core-colors.high-contrast.tone}'
+              : '{brand.palettes.core-colors.low-contrast.tone}',
+        )
+        .replace(/{brand\.(light|dark)\.palettes\.(core-white|core-black)}/g, (_, _mode, which) =>
+          which === 'core-black'
+            ? '{brand.palettes.core-colors.high-contrast.tone}'
+            : '{brand.palettes.core-colors.low-contrast.tone}',
+        )
         // Already short form: {brand.palettes.core-black} / core-white -> semantic keys
-        .replace(/\{brand\.palettes\.core-black\}/g, '{brand.palettes.core-colors.high-contrast.tone}')
-        .replace(/\{brand\.palettes\.core-white\}/g, '{brand.palettes.core-colors.low-contrast.tone}')
+        .replace(
+          /\{brand\.palettes\.core-black\}/g,
+          '{brand.palettes.core-colors.high-contrast.tone}',
+        )
+        .replace(
+          /\{brand\.palettes\.core-white\}/g,
+          '{brand.palettes.core-colors.low-contrast.tone}',
+        )
         // Remove theme from all other palette references
         .replace(/{brand\.modes\.(light|dark)\.palettes\./g, '{brand.palettes.')
         .replace(/{brand\.(light|dark)\.palettes\./g, '{brand.palettes.')
@@ -796,8 +740,8 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
     return obj.map((item) => normalizeBrandReferences(item, stripThemes))
   }
 
-  if (obj && typeof obj === 'object') {
-    const normalized: any = {}
+  if (isJsonObject(obj)) {
+    const normalized: JsonObject = {}
     for (const key in obj) {
       normalized[key] = normalizeBrandReferences(obj[key], stripThemes)
     }
@@ -815,60 +759,72 @@ function normalizeBrandReferences(obj: any, stripThemes: boolean = false): any {
  * - {brand.modes.light.palettes.neutral.100.tone} -> {brand.palettes.neutral.100.tone}
  * - {brand.modes.light.text.emphasis.low} -> {brand.text.emphasis.low}
  */
-function normalizeUIKitBrandReferences(obj: any, currentPath: string = ''): any {
+function normalizeUIKitBrandReferences(obj: JsonObject): JsonObject
+function normalizeUIKitBrandReferences(obj: JsonValue): JsonValue
+function normalizeUIKitBrandReferences(obj: JsonValue | undefined): JsonValue | undefined
+function normalizeUIKitBrandReferences(obj: JsonValue | undefined): JsonValue | undefined {
   if (typeof obj === 'string') {
-    let normalized = obj
+    const normalized = obj
       // ── Layer element text path: cssVarToRef flattens `text.color` into `text-color` ──
       // Fix: {brand.layers.layer-N.elements.text-color} → {brand.layers.layer-N.elements.text.color}
       // Also handles theme-qualified variants that haven't been stripped yet
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.text-(color|warning|success|alert)}/g,
-        '{brand.layers.$1.elements.text.$2}')
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.text-(color|warning|success|alert)}/g,
+        '{brand.layers.$1.elements.text.$2}',
+      )
       // ── Layer element interactive path: cssVarToRef flattens `interactive.tone` into `interactive-tone` ──
       // Fix: {brand.layers.layer-N.elements.interactive-tone} → {brand.layers.layer-N.elements.interactive.tone}
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.interactive-(tone|tone-hover|on-tone|on-tone-hover)}/g,
-        '{brand.layers.$1.elements.interactive.$2}')
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.layers\.(layer-\d+)\.elements\.interactive-(tone|tone-hover|on-tone|on-tone-hover)}/g,
+        '{brand.layers.$1.elements.interactive.$2}',
+      )
       // ── Core palette path: cssVarToRef flattens `core-colors` into `core` ──
       // Fix: {brand.palettes.core.black.tone} → {brand.palettes.core-colors.high-contrast.tone}
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.palettes\.core\.([a-z0-9-]+)(?:\.(tone|on-tone))?}/g,
-        (_, leaf, suffix) => {
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core\.([a-z0-9-]+)(?:\.(tone|on-tone))?}/g,
+        (_, leaf: string, suffix: string | undefined) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}${suffix ? '.' + suffix : '.tone'}}`
-        })
+        },
+      )
       // ── Core-colors toneless: ensure `.tone` suffix and semantic keys ──
-      .replace(/{brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.([a-z0-9-]+)}/g,
-        (_, leaf) => {
+      .replace(
+        /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.([a-z0-9-]+)}/g,
+        (_, leaf: string) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}.tone}`
-        })
+        },
+      )
       // ── Core-colors spurious .color. subgroup: alert.color.tone → alert.tone ──
       .replace(
         /\{(brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.[^.}]+)\.color\.(tone|on-tone|interactive)\}/g,
-        '{$1.$2}'
+        '{$1.$2}',
       )
       // ── Palette refs missing .color. segment ──
-      .replace(/\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
-        '{brand.palettes.$1.$2.color.tone}')
-      .replace(/\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
-        '{brand.palettes.$1.$2.color.on-tone}')
+      .replace(
+        /\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.tone\}/g,
+        '{brand.palettes.$1.$2.color.tone}',
+      )
+      .replace(
+        /\{brand(?:\.modes\.(?:light|dark))?\.palettes\.(neutral|palette-\d+)\.(default|\d{3,4})\.on-tone\}/g,
+        '{brand.palettes.$1.$2.color.on-tone}',
+      )
       // ── Remove theme prefix from all brand references ──
       .replace(/{brand\.modes\.(light|dark)\./g, '{brand.')
       // ── Remove theme prefix from all ui-kit references ──
       .replace(/{ui-kit\.modes\.(light|dark)\./g, '{ui-kit.')
 
-
-
     return normalized
   }
 
   if (Array.isArray(obj)) {
-    return obj.map((item, index) => normalizeUIKitBrandReferences(item, `${currentPath}[${index}]`))
+    return obj.map((item) => normalizeUIKitBrandReferences(item))
   }
 
-  if (obj && typeof obj === 'object') {
-    const normalized: any = {}
+  if (isJsonObject(obj)) {
+    const normalized: JsonObject = {}
     for (const key in obj) {
-      const nextPath = currentPath ? `${currentPath}.${key}` : key
-      normalized[key] = normalizeUIKitBrandReferences(obj[key], nextPath)
+      normalized[key] = normalizeUIKitBrandReferences(obj[key])
     }
     return normalized
   }
@@ -886,12 +842,12 @@ const DEFAULT_PALETTE_STEP: Record<string, Record<string, string>> = {
  * Ensures each theme's neutral, palette-1, palette-2 has a default key with color.tone and color.on-tone
  * so theme-agnostic refs like {brand.palettes.palette-1.default.color.on-tone} resolve in export.
  */
-function ensurePaletteDefaults(result: any): void {
-  const modes = result?.modes
+function ensurePaletteDefaults(result: JsonObject): void {
+  const modes = asObject(result.modes)
   if (!modes) return
 
   for (const mode of ['light', 'dark'] as const) {
-    const palettes = modes[mode]?.palettes
+    const palettes = asObject(asObject(modes[mode])?.palettes)
     if (!palettes) continue
 
     const steps = DEFAULT_PALETTE_STEP[mode]
@@ -899,15 +855,17 @@ function ensurePaletteDefaults(result: any): void {
 
     for (const paletteKey of Object.keys(palettes)) {
       if (paletteKey === 'core-colors') continue
-      
-      const palette = palettes[paletteKey]
-      if (!palette || typeof palette !== 'object') continue
+
+      const palette = asObject(palettes[paletteKey])
+      if (!palette) continue
 
       let step = steps[paletteKey] || (paletteKey === 'neutral' ? '050' : '500')
-      
+
       // Ensure the step actually exists in the palette; if not, pick the closest or any available step
       if (!palette[step]) {
-        const availableSteps = Object.keys(palette).filter(k => !k.startsWith('$') && k !== 'default')
+        const availableSteps = Object.keys(palette).filter(
+          (k) => !k.startsWith('$') && k !== 'default',
+        )
         if (availableSteps.length > 0) {
           // Try to find the closest step to 500, or just pick the first one
           availableSteps.sort((a, b) => Math.abs(parseInt(a) - 500) - Math.abs(parseInt(b) - 500))
@@ -929,23 +887,33 @@ function ensurePaletteDefaults(result: any): void {
         continue
       }
 
-      const color = palette.default?.color
-      if (!color || typeof color !== 'object') {
-        palette.default = { color: { $type: 'color', tone: { $type: 'color', $value: toneRef }, 'on-tone': { $type: 'color', $value: onToneRef } } }
+      const defaultEntry = asObject(palette.default)
+      const color = asObject(defaultEntry?.color)
+      if (!defaultEntry || !color) {
+        palette.default = {
+          color: {
+            $type: 'color',
+            tone: { $type: 'color', $value: toneRef },
+            'on-tone': { $type: 'color', $value: onToneRef },
+          },
+        }
         continue
       }
 
-      if (!color.tone || typeof color.tone !== 'object') {
-        color.tone = { $type: 'color', $value: toneRef }
-      }
-      const toneValue = color.tone.$value
-      const stepMatch = typeof toneValue === 'string' ? toneValue.match(/\.(?:neutral|palette-\d+)\.(\d{3,4})\.color\.tone/) : null
+      const tone = asObject(color.tone) ?? { $type: 'color', $value: toneRef }
+      color.tone = tone
+      const toneValue = tone.$value
+      const stepMatch =
+        typeof toneValue === 'string'
+          ? toneValue.match(/\.(?:neutral|palette-\d+)\.(\d{3,4})\.color\.tone/)
+          : null
       const resolvedStep = stepMatch ? stepMatch[1] : step
 
-      if (!color['on-tone'] || typeof color['on-tone'] !== 'object') {
-        const baseRef = typeof toneValue === 'string' && toneValue.startsWith('{')
-          ? toneValue.replace(/\.color\.tone\s*\}$/, '.color.on-tone}')
-          : `{brand.modes.${mode}.palettes.${paletteKey}.${resolvedStep}.color.on-tone}`
+      if (!isJsonObject(color['on-tone'])) {
+        const baseRef =
+          typeof toneValue === 'string' && toneValue.startsWith('{')
+            ? toneValue.replace(/\.color\.tone\s*\}$/, '.color.on-tone}')
+            : `{brand.modes.${mode}.palettes.${paletteKey}.${resolvedStep}.color.on-tone}`
         color['on-tone'] = { $type: 'color', $value: baseRef }
       }
 
@@ -953,52 +921,42 @@ function ensurePaletteDefaults(result: any): void {
       // (rebuild with proper key order: $type, tone, on-tone)
       if (!color.$type || color.$type !== 'color') {
         const rebuilt = { $type: 'color', tone: color.tone, 'on-tone': color['on-tone'] }
-        palette.default.color = rebuilt
+        defaultEntry.color = rebuilt
       }
     }
   }
 }
 
-
-
 /**
  * Ensures all palette tone/on-tone tokens have the required DTCG $type: "color" property.
  * The store may not always include $type on palette tokens (especially dynamically created palettes).
  */
-function ensurePaletteTypes(result: any): void {
-  const modes = result?.modes
+function ensurePaletteTypes(result: JsonObject): void {
+  const modes = asObject(result.modes)
   if (!modes) return
 
   for (const mode of ['light', 'dark'] as const) {
-    const palettes = modes[mode]?.palettes
+    const palettes = asObject(asObject(modes[mode])?.palettes)
     if (!palettes) continue
 
     for (const paletteKey of Object.keys(palettes)) {
       if (paletteKey === 'core-colors') continue // core-colors has a different structure
-      const palette = palettes[paletteKey]
-      if (!palette || typeof palette !== 'object') continue
+      const palette = asObject(palettes[paletteKey])
+      if (!palette) continue
 
       for (const stepKey of Object.keys(palette)) {
         if (stepKey.startsWith('$')) continue // skip $type, $description, etc.
-        const step = palette[stepKey]
-        if (!step || typeof step !== 'object') continue
-
-        const color = step.color
-        if (!color || typeof color !== 'object') continue
+        const color = asObject(asObject(palette[stepKey])?.color)
+        if (!color) continue
 
         // Ensure color group $type
         if (!color.$type) {
           color.$type = 'color'
         }
 
-        // Ensure tone has $type
-        if (color.tone && typeof color.tone === 'object' && !color.tone.$type) {
-          color.tone.$type = 'color'
-        }
-
-        // Ensure on-tone has $type
-        if (color['on-tone'] && typeof color['on-tone'] === 'object' && !color['on-tone'].$type) {
-          color['on-tone'].$type = 'color'
+        // Ensure tone and on-tone have $type
+        for (const leaf of [asObject(color.tone), asObject(color['on-tone'])]) {
+          if (leaf && !leaf.$type) leaf.$type = 'color'
         }
       }
     }
@@ -1009,51 +967,55 @@ function ensurePaletteTypes(result: any): void {
  * Ensures state and text-emphasis token references have the correct type.
  * Normalizes those references and ensures `$type` is present.
  */
-function ensureStateTokenRefs(result: any): void {
-  const modes = result?.modes
+function ensureStateTokenRefs(result: JsonObject): void {
+  const modes = asObject(result.modes)
   if (!modes) return
 
   // Only stamps `$type` on actual leaf tokens (those with a `$value`); never on
   // group objects like `hover` / `focus` / `link`, which have no `$value`.
-  const setLeafType = (node: any, type: string): void => {
-    if (node && typeof node === 'object' && '$value' in node && !node.$type) {
+  const setLeafType = (node: JsonValue | undefined, type: string): void => {
+    if (isDtcgToken(node) && !node.$type) {
       node.$type = type
     }
   }
 
   for (const mode of ['light', 'dark'] as const) {
-    const modeData = modes[mode]
+    const modeData = asObject(modes[mode])
     if (!modeData) continue
 
     // 2.x states: disabled (number), hover { color, opacity }, focus { color,
     // border-size, margin, blur }, link { decoration, style, weight }, overlay
     // { color, opacity }. (1.x bare-number hover is also covered — setLeafType
     // types it only if it still carries a $value.)
-    const states = modeData.states
-    if (states && typeof states === 'object') {
+    const states = asObject(modeData.states)
+    if (states) {
       setLeafType(states.disabled, 'number')
       setLeafType(states.hover, 'number') // legacy 1.x bare-number hover only
 
-      if (states.hover && typeof states.hover === 'object') {
-        setLeafType(states.hover.color, 'color')
-        setLeafType(states.hover.opacity, 'number')
+      const hover = asObject(states.hover)
+      if (hover) {
+        setLeafType(hover.color, 'color')
+        setLeafType(hover.opacity, 'number')
       }
-      if (states.focus && typeof states.focus === 'object') {
-        setLeafType(states.focus.color, 'color')
-        for (const k of ['border-size', 'margin', 'blur']) setLeafType(states.focus[k], 'number')
+      const focus = asObject(states.focus)
+      if (focus) {
+        setLeafType(focus.color, 'color')
+        for (const k of ['border-size', 'margin', 'blur']) setLeafType(focus[k], 'number')
       }
-      if (states.link && typeof states.link === 'object') {
-        for (const k of ['decoration', 'style', 'weight']) setLeafType(states.link[k], 'string')
+      const link = asObject(states.link)
+      if (link) {
+        for (const k of ['decoration', 'style', 'weight']) setLeafType(link[k], 'string')
       }
-      if (states.overlay && typeof states.overlay === 'object') {
-        setLeafType(states.overlay.color, 'color')
-        setLeafType(states.overlay.opacity, 'number')
+      const overlay = asObject(states.overlay)
+      if (overlay) {
+        setLeafType(overlay.color, 'color')
+        setLeafType(overlay.opacity, 'number')
       }
     }
 
     // Fix text-emphasis: low, high
-    const textEmphasis = modeData['text-emphasis']
-    if (textEmphasis && typeof textEmphasis === 'object') {
+    const textEmphasis = asObject(modeData['text-emphasis'])
+    if (textEmphasis) {
       for (const emphasisKey of ['low', 'high'] as const) {
         setLeafType(textEmphasis[emphasisKey], 'number')
       }
@@ -1066,7 +1028,7 @@ function ensureStateTokenRefs(result: any): void {
  * Brand CSS var changes are tracked in recursica_css_delta and synced into state.theme
  * lazily here at export time via syncDeltaToJson.
  */
-export function exportBrandJson(): object {
+export function exportBrandJson(): JsonObject {
   const store = getVarsStore()
   const storeState = store.getState()
 
@@ -1074,22 +1036,22 @@ export function exportBrandJson(): object {
   // before reading it. Brand edits (layers, palette on-tones, compliance fixes) go
   // through trackChange (delta) but no longer eagerly update state.theme.
 
-  const theme = storeState.theme as any
+  const brand = asObject(storeState.theme.brand)
 
-  if (!theme?.brand) {
+  if (!brand) {
     return {
       brand: {},
       $extensions: {
         'recursica.metadata': {
           exportedAt: new Date().toISOString(),
-          version: packageJson.version
-        }
-      }
+          version: packageJson.version,
+        },
+      },
     }
   }
 
   // Deep clone the brand structure from store
-  const result = JSON.parse(JSON.stringify(theme.brand))
+  const result = cloneJson(brand)
 
   // Ensure each palette has default entries with both tone and on-tone
   ensurePaletteDefaults(result)
@@ -1102,22 +1064,33 @@ export function exportBrandJson(): object {
 
   // Systematically recover corrupted/missing theme prefixes from dirty data states
   // by recursively assigning the mode based on the object's parent path.
-  const restoreMissingThemes = (obj: any) => {
-    if (!obj || typeof obj !== 'object') return
-    const themesBlock = obj.modes || obj
-    if (!themesBlock || typeof themesBlock !== 'object') return
-    
-    const walkAndInjectTheme = (node: any, mode: string) => {
-      if (!node || typeof node !== 'object') return
+  const restoreMissingThemes = (obj: JsonObject) => {
+    const themesBlock = asObject(obj.modes) ?? obj
+
+    const injectTheme = (ref: string, mode: string): string =>
+      ref.startsWith('{brand.') &&
+      !ref.startsWith('{brand.modes.') &&
+      !ref.startsWith('{brand.dimensions.') &&
+      !ref.startsWith('{brand.typography.')
+        ? ref.replace('{brand.', `{brand.modes.${mode}.`)
+        : ref
+
+    const walkAndInjectTheme = (node: JsonValue | undefined, mode: string): void => {
+      if (Array.isArray(node)) {
+        node.forEach((item, index) => {
+          if (typeof item === 'string') node[index] = injectTheme(item, mode)
+          else walkAndInjectTheme(item, mode)
+        })
+        return
+      }
+      if (!isJsonObject(node)) return
       for (const key in node) {
         const val = node[key]
         if (typeof val === 'string') {
-          if (val.startsWith('{brand.') && !val.startsWith('{brand.modes.') && !val.startsWith('{brand.dimensions.') && !val.startsWith('{brand.typography.')) {
-            node[key] = val.replace('{brand.', `{brand.modes.${mode}.`)
-          }
-        } else if (typeof val === 'object') {
+          node[key] = injectTheme(val, mode)
+        } else {
           // Recover float-corrupted percentage dimensions (e.g. 0.89 -> 89)
-          if ('unit' in val && val.unit === 'percentage' && 'value' in val) {
+          if (isJsonObject(val) && val.unit === 'percentage') {
             const v = val.value
             if (typeof v === 'number' && v > 0 && v <= 1) {
               val.value = Math.round(v * 100)
@@ -1127,7 +1100,7 @@ export function exportBrandJson(): object {
         }
       }
     }
-    
+
     for (const mode of ['light', 'dark']) {
       if (themesBlock[mode]) {
         walkAndInjectTheme(themesBlock[mode], mode)
@@ -1145,56 +1118,15 @@ export function exportBrandJson(): object {
     $extensions: {
       'recursica.metadata': {
         exportedAt: new Date().toISOString(),
-        version: packageJson.version
-      }
-    }
+        version: packageJson.version,
+      },
+    },
   }
 
   // Validate the exported JSON before returning
-  validateBrandJson(exportObject as JsonLike)
+  validateBrandJson(exportObject)
 
   return exportObject
-}
-
-/**
- * Extracts numeric value from CSS value, handling var() references and calc()
- */
-function extractNumericValue(cssValue: string, tokenIndex: any): number | null {
-  // If it's a direct pixel value like "10px", extract the number
-  const pxMatch = cssValue.match(/(\d+(?:\.\d+)?)\s*px/)
-  if (pxMatch) {
-    return Number(pxMatch[1])
-  }
-
-  // If it's a calc() with var(), try to resolve the var
-  const calcVarMatch = cssValue.match(/calc\s*\(\s*(-?\d+)\s*\*\s*var\(([^)]+)\)\s*\)/)
-  if (calcVarMatch) {
-    const multiplier = Number(calcVarMatch[1])
-    const varName = calcVarMatch[2]
-    // Try to read the CSS variable value
-    const varValue = readCssVar(varName)
-    if (varValue) {
-      const pxMatch2 = varValue.match(/(\d+(?:\.\d+)?)\s*px/)
-      if (pxMatch2) {
-        return Number(pxMatch2[1]) * multiplier
-      }
-    }
-  }
-
-  // If it's a var() reference, try to resolve it
-  const varMatch = cssValue.match(/var\(([^)]+)\)/)
-  if (varMatch) {
-    const varName = varMatch[1]
-    const varValue = readCssVar(varName)
-    if (varValue) {
-      const pxMatch2 = varValue.match(/(\d+(?:\.\d+)?)\s*px/)
-      if (pxMatch2) {
-        return Number(pxMatch2[1])
-      }
-    }
-  }
-
-  return null
 }
 
 /**
@@ -1202,10 +1134,10 @@ function extractNumericValue(cssValue: string, tokenIndex: any): number | null {
  * Reads from the VarsStore to ensure all data is exported correctly
  * Similar to tokens and brand export - reads directly from store state
  */
-export function exportUIKitJson(): object {
+export function exportUIKitJson(): JsonObject {
   const store = getVarsStore()
   const storeState = store.getState()
-  const uikit = storeState.uikit as any
+  const uikit = storeState.uikit
 
   // Read directly from uikit, just like tokens export reads from storeState.tokens
   // UIKit in store may have 'ui-kit' wrapper or be the raw structure
@@ -1215,9 +1147,9 @@ export function exportUIKitJson(): object {
       $extensions: {
         'recursica.metadata': {
           exportedAt: new Date().toISOString(),
-          version: packageJson.version
-        }
-      }
+          version: packageJson.version,
+        },
+      },
     }
   }
 
@@ -1227,8 +1159,8 @@ export function exportUIKitJson(): object {
 
   // Deep clone the UIKit structure from store
   // Ensure it has the 'ui-kit' wrapper if it doesn't already
-  const uikitWithWrapper = (uikit as any)?.['ui-kit'] ? uikit : { 'ui-kit': uikit }
-  const result = JSON.parse(JSON.stringify(uikitWithWrapper))
+  const uikitWithWrapper = uikit['ui-kit'] ? uikit : { 'ui-kit': uikit }
+  const result = cloneJson(uikitWithWrapper)
 
   // Note: DOM snapshot was removed. syncDeltaToJson() above correctly flushes all delta
   // changes into state.uikit before the deep clone. Reading CSS var computed values from
@@ -1236,18 +1168,29 @@ export function exportUIKitJson(): object {
   // references when cssVarToRef couldn't reconstruct the original token path.
 
   // Map typography literal strings back to their corresponding token references targeting tokens.json
-  const walkAndConvertFonts = (obj: any) => {
-    if (!obj || typeof obj !== 'object') return
-    for (const key in obj) {
-      if (key === 'text-decoration' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
-        obj[key].$value = `{tokens.font.decorations.${obj[key].$value}}`
-      } else if (key === 'text-transform' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
-        const val = obj[key].$value === 'none' ? 'original' : obj[key].$value
-        obj[key].$value = `{tokens.font.cases.${val}}`
-      } else if (key === 'font-style' && obj[key]?.$value && typeof obj[key].$value === 'string' && !obj[key].$value.startsWith('{')) {
-        obj[key].$value = `{tokens.font.styles.${obj[key].$value}}`
-      } else if (typeof obj[key] === 'object') {
-        walkAndConvertFonts(obj[key])
+  const walkAndConvertFonts = (node: JsonValue | undefined): void => {
+    if (Array.isArray(node)) {
+      node.forEach(walkAndConvertFonts)
+      return
+    }
+    if (!isJsonObject(node)) return
+    for (const key in node) {
+      const child = node[key]
+      const literal =
+        isJsonObject(child) &&
+        typeof child.$value === 'string' &&
+        child.$value &&
+        !child.$value.startsWith('{')
+          ? child.$value
+          : undefined
+      if (isJsonObject(child) && literal && key === 'text-decoration') {
+        child.$value = `{tokens.font.decorations.${literal}}`
+      } else if (isJsonObject(child) && literal && key === 'text-transform') {
+        child.$value = `{tokens.font.cases.${literal === 'none' ? 'original' : literal}}`
+      } else if (isJsonObject(child) && literal && key === 'font-style') {
+        child.$value = `{tokens.font.styles.${literal}}`
+      } else {
+        walkAndConvertFonts(child)
       }
     }
   }
@@ -1260,20 +1203,17 @@ export function exportUIKitJson(): object {
   // matches the shape of the source rather than re-inflating it.
   const normalized = collapseLayers(normalizedFull)
 
-
-
-
   // Add metadata with export timestamp (DTCG-compliant: use $extensions.recursica.metadata)
   normalized.$extensions = {
-    ...((normalized.$extensions as Record<string, unknown>) ?? {}),
+    ...asObject(normalized.$extensions),
     'recursica.metadata': {
       exportedAt: new Date().toISOString(),
-      version: packageJson.version
-    }
+      version: packageJson.version,
+    },
   }
 
   // Validate the exported JSON before returning
-  validateUIKitJson(normalized as JsonLike)
+  validateUIKitJson(normalized)
 
   return normalized
 }
@@ -1379,7 +1319,7 @@ function parseCssVarName(varName: string): {
         layer,
         baseName,
         hasTheme: true,
-        hasLayer: true
+        hasLayer: true,
       }
     }
 
@@ -1391,7 +1331,7 @@ function parseCssVarName(varName: string): {
       layer: null,
       baseName,
       hasTheme: true,
-      hasLayer: false
+      hasLayer: false,
     }
   }
 
@@ -1409,7 +1349,7 @@ function parseCssVarName(varName: string): {
       layer,
       baseName,
       hasTheme: false,
-      hasLayer: true
+      hasLayer: true,
     }
   }
 
@@ -1419,7 +1359,7 @@ function parseCssVarName(varName: string): {
     layer: null,
     baseName: varName,
     hasTheme: false,
-    hasLayer: false
+    hasLayer: false,
   }
 }
 
@@ -1489,11 +1429,13 @@ function convertKeyHyphensToUnderscores(varName: string): string {
       'variants-styles-',
       'variants-sizes-',
       'field-',
-      'form-'
+      'form-',
     ]
 
     for (const ending of knownPathEndings) {
-      const pattern = new RegExp(`^(--recursica_ui-kit_.+?-${ending.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(.+)$`)
+      const pattern = new RegExp(
+        `^(--recursica_ui-kit_.+?-${ending.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(.+)$`,
+      )
       const match = varName.match(pattern)
       if (match) {
         const prefix = match[1]
@@ -1507,7 +1449,8 @@ function convertKeyHyphensToUnderscores(varName: string): string {
     // and convert hyphens to underscores in it
     // This handles cases like: --recursica_ui-kit_globals_icon_style
     const parts = varName.split('-')
-    if (parts.length > 4) { // At least: --, recursica, ui, kit, ...
+    if (parts.length > 4) {
+      // At least: --, recursica, ui, kit, ...
       // Keep prefix up to and including the second-to-last segment
       const prefixParts = parts.slice(0, -1)
       const lastPart = parts[parts.length - 1]
@@ -1532,9 +1475,7 @@ function convertKeyHyphensToUnderscores(varName: string): string {
 /**
  * Groups CSS variables by theme and layer for scoped export
  */
-function groupVarsByThemeAndLayer(
-  vars: Array<[string, string]>
-): {
+function groupVarsByThemeAndLayer(vars: Array<[string, string]>): {
   byTheme: Map<'light' | 'dark', Array<[string, string]>> // [baseName, value] - only vars with theme but no layer
   byLayer: Map<string, Array<[string, string]>> // [baseName, value] - only vars with layer but no theme
   byThemeAndLayer: Map<string, Map<string, Array<[string, string]>>> // [theme][layer] -> [baseName, value] - vars with both
@@ -1584,12 +1525,13 @@ function groupVarsByThemeAndLayer(
  * Exports CSS stylesheet - can export specific, scoped, or both
  * Returns an object with 'specific' and/or 'scoped' CSS strings
  */
-export function exportCssStylesheet(options: { specific?: boolean; scoped?: boolean } = { specific: true, scoped: true }): { specific?: string; scoped?: string } {
+export function exportCssStylesheet(
+  options: { specific?: boolean; scoped?: boolean } = { specific: true, scoped: true },
+): { specific?: string; scoped?: string } {
   const vars = getAllCssVars()
 
   // Filter to only --recursica_ variables
-  const allRecursicaVars = Object.entries(vars)
-    .filter(([name]) => name.startsWith('--recursica_'))
+  const allRecursicaVars = Object.entries(vars).filter(([name]) => name.startsWith('--recursica_'))
 
   // Group by category: tokens, brand, ui-kit
   const tokensVars: Array<[string, string]> = []
@@ -1671,7 +1613,7 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
       // Convert kebab-case to Title Case for display
       const displayName = componentName
         .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ')
       components.add(displayName)
     }
@@ -1684,7 +1626,7 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
       // Convert kebab-case to Title Case
       const displayFamily = family
         .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ')
       colorFamilies.add(displayFamily)
     }
@@ -1701,7 +1643,6 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
   // Group vars by theme and layer for scoped export
   const brandGrouped = groupVarsByThemeAndLayer(brandVars)
   const uikitGrouped = groupVarsByThemeAndLayer(uikitVars)
-  const tokensGrouped = groupVarsByThemeAndLayer(tokensVars)
 
   // Collect all scoped variable names to avoid duplicating them in :root
   const scopedVarNames = new Set<string>()
@@ -1944,27 +1885,43 @@ export function exportCssStylesheet(options: { specific?: boolean; scoped?: bool
  *
  * Before validation, color scale keys are compacted to sequential numbering
  */
-export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boolean; uikit?: boolean; manifest?: boolean; cssSpecific?: boolean; cssScoped?: boolean } = { tokens: true, brand: true, uikit: true }): Promise<void> {
+export async function downloadJsonFiles(
+  files: {
+    tokens?: boolean
+    brand?: boolean
+    uikit?: boolean
+    manifest?: boolean
+    cssSpecific?: boolean
+    cssScoped?: boolean
+  } = { tokens: true, brand: true, uikit: true },
+): Promise<void> {
   const rawTokens = exportTokensJson()
-  const rawBrand  = exportBrandJson()
-  const rawUikit  = exportUIKitJson()
+  const rawBrand = exportBrandJson()
+  const rawUikit = exportUIKitJson()
 
   // recursica_manifest.json travels with the other three and is assumed to share their
   // version, so every file in one export call is stamped with the same exportedAt instant
   // rather than each drifting by a few ms from its own independent Date.now().
   const exportedAt = new Date().toISOString()
+  const metadataOf = (json: JsonObject) =>
+    asObject(getJsonPath(json, ['$extensions', 'recursica.metadata']))
   for (const raw of [rawTokens, rawBrand, rawUikit]) {
-    const metadata = (raw as JsonLike)?.$extensions?.['recursica.metadata']
+    const metadata = metadataOf(raw)
     if (metadata) metadata.exportedAt = exportedAt
   }
 
-  let rawManifest: object | undefined
+  let rawManifest: JsonObject | undefined
   if (files.manifest) {
     try {
-      rawManifest = exportManifestJson(rawTokens as JsonLike, rawBrand as JsonLike, rawUikit as JsonLike)
-      ;(rawManifest as JsonLike).$extensions['recursica.metadata'].exportedAt = exportedAt
+      rawManifest = exportManifestJson(rawTokens, rawBrand, rawUikit)
+      const manifestMetadata = metadataOf(rawManifest)
+      if (!manifestMetadata) throw new Error('the manifest carries no recursica.metadata')
+      manifestMetadata.exportedAt = exportedAt
     } catch (error) {
-      throw new Error(`Cannot export manifest.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export manifest.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      )
     }
   }
 
@@ -1973,27 +1930,36 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
 
   if (files.tokens) {
     try {
-      validateTokensJson(rawTokens as JsonLike)
+      validateTokensJson(rawTokens)
     } catch (error) {
-      throw new Error(`Cannot export tokens.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export tokens.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      )
     }
     selectedFiles.push({ content: rawTokens, filename: EXPORT_FILENAME_TOKENS, isJson: true })
   }
 
   if (files.brand) {
     try {
-      validateBrandJson(rawBrand as JsonLike)
+      validateBrandJson(rawBrand)
     } catch (error) {
-      throw new Error(`Cannot export brand.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export brand.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      )
     }
     selectedFiles.push({ content: rawBrand, filename: EXPORT_FILENAME_BRAND, isJson: true })
   }
 
   if (files.uikit) {
     try {
-      validateUIKitJson(rawUikit as JsonLike)
+      validateUIKitJson(rawUikit)
     } catch (error) {
-      throw new Error(`Cannot export uikit.json: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `Cannot export uikit.json: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      )
     }
     selectedFiles.push({ content: rawUikit, filename: EXPORT_FILENAME_UIKIT, isJson: true })
   }
@@ -2054,4 +2020,3 @@ export async function downloadJsonFiles(files: { tokens?: boolean; brand?: boole
     URL.revokeObjectURL(url)
   }
 }
-

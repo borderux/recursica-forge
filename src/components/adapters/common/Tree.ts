@@ -7,6 +7,13 @@
 
 import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
+/** A tree node: `value` identifies it for selection and expansion, `label` is what renders. */
+export type TreeNode = {
+  value: string
+  label: React.ReactNode
+  children?: TreeNode[]
+}
+
 /** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
 export type TreeProps = {
   children?: React.ReactNode
@@ -15,7 +22,7 @@ export type TreeProps = {
   elevation?: string
   className?: string
   style?: React.CSSProperties
-  data?: any[]
+  data?: TreeNode[]
   selected?: string[]
   onSelect?: (selected: string[]) => void
   /** Force the hover appearance on all nodes — used by the toolbar preview when the Hover tab is active. */

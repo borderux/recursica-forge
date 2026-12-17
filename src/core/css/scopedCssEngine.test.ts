@@ -75,8 +75,12 @@ describe('scopedCssEngine', () => {
       '--recursica_ui-kit_components_badge_variants_styles_primary-color_properties_colors_background-color'
 
     // Same generic name in both blocks, each aliasing its own layer's specific var.
-    expect(layer0).toContain(`${generic}: var(--recursica_ui-kit_modes_light_components_badge_variants_styles_primary-color_properties_colors_layer-0_background-color)`)
-    expect(layer2).toContain(`${generic}: var(--recursica_ui-kit_modes_light_components_badge_variants_styles_primary-color_properties_colors_layer-2_background-color)`)
+    expect(layer0).toContain(
+      `${generic}: var(--recursica_ui-kit_modes_light_components_badge_variants_styles_primary-color_properties_colors_layer-0_background-color)`,
+    )
+    expect(layer2).toContain(
+      `${generic}: var(--recursica_ui-kit_modes_light_components_badge_variants_styles_primary-color_properties_colors_layer-2_background-color)`,
+    )
   })
 
   it('passes layer-free ui-kit properties through unchanged, in the theme block', () => {
@@ -87,10 +91,10 @@ describe('scopedCssEngine', () => {
   it('leaves brand layer names alone — consumers read the layer number in the name', () => {
     const css = generate()
     expect(block(css, '[data-recursica-theme="light"][data-recursica-layer="0"]')).toContain(
-      '--recursica_brand_layer_0_properties_surface:'
+      '--recursica_brand_layer_0_properties_surface:',
     )
     expect(block(css, '[data-recursica-theme="light"][data-recursica-layer="2"]')).toContain(
-      '--recursica_brand_layer_2_properties_surface:'
+      '--recursica_brand_layer_2_properties_surface:',
     )
     // No layer-stripped brand alias should be invented.
     expect(css).not.toContain('--recursica_brand_properties_surface:')
@@ -124,7 +128,9 @@ describe('scopedCssEngine', () => {
     })
 
     expect(el.textContent).not.toBe(before)
-    expect(el.textContent).toContain('--recursica_ui-kit_components_badge_properties_colors_novel-prop:')
+    expect(el.textContent).toContain(
+      '--recursica_ui-kit_components_badge_properties_colors_novel-prop:',
+    )
   })
 
   it('produces the layer-free shape @recursica/adapter-mantine-v8 actually reads', () => {
@@ -132,25 +138,30 @@ describe('scopedCssEngine', () => {
     // component variables it reads, and confirm none of them carry a layer segment. That is
     // the property this engine has to satisfy — emit the layer-free name, scoped by layer.
     const adapterCss = readFileSync(
-      resolve(process.cwd(), 'node_modules/@recursica/adapter-mantine-v8/dist/adapter-mantine-v8.css'),
-      'utf8'
+      resolve(
+        process.cwd(),
+        'node_modules/@recursica/adapter-mantine-v8/dist/adapter-mantine-v8.css',
+      ),
+      'utf8',
     )
     const read = [
       ...new Set(
         [...adapterCss.matchAll(/var\(\s*(--recursica_ui-kit_components_[A-Za-z0-9_-]+)/g)].map(
-          (m) => m[1]
-        )
+          (m) => m[1],
+        ),
       ),
     ]
     expect(read.length).toBeGreaterThan(100) // sanity: we really parsed the adapter CSS
 
     // The published adapter still reads Toast elevation as `..._elevation_layer-0`; Forge now
     // exports a single `elevation`, so that is an adapter-side change pending a new release.
-    const withLayer = read.filter((n) => /_layer-\d/.test(n) && !/_toast_properties_elevation_layer-\d$/.test(n))
+    const withLayer = read.filter(
+      (n) => /_layer-\d/.test(n) && !/_toast_properties_elevation_layer-\d$/.test(n),
+    )
     expect(
       withLayer,
       'Adapter reads ui-kit names containing a layer segment; the layer-stripping rule in ' +
-        'aliasesFor() needs a matching exception for these.'
+        'aliasesFor() needs a matching exception for these.',
     ).toEqual([])
 
     // Since adapter 1.6.0 the adapter reads only stable `..._properties_*` names; the variant

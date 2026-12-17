@@ -9,6 +9,8 @@
  */
 
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject, type JsonValue } from '../types/json'
+import { objectAt, unwrapValue } from '../types/json'
 
 // ─── Types ───
 
@@ -70,7 +72,7 @@ export interface StructuralMetadata {
 export function buildStructuralMetadata(
   tokens: JsonLike,
   brand: JsonLike,
-  uikit: JsonLike
+  uikit: JsonLike,
 ): StructuralMetadata {
   return {
     tokenKeys: extractTokenKeys(tokens),
@@ -82,31 +84,29 @@ export function buildStructuralMetadata(
 // ─── Token key extraction ───
 
 function extractTokenKeys(tokens: JsonLike): TokenKeys {
-  const root: any = (tokens as any)?.tokens || tokens || {}
+  const root = objectAt(tokens, 'tokens') ?? tokens
 
   // Colors
-  const colorsRoot = root.colors || root.color || {}
+  const colorsRoot = objectAt(root, 'colors') ?? objectAt(root, 'color') ?? {}
   const colorFamilies: string[] = []
   const colorAliases: Record<string, string> = {}
   const levelSet = new Set<string>()
 
-  if (colorsRoot && typeof colorsRoot === 'object') {
-    Object.keys(colorsRoot).forEach((key) => {
-      if (key.startsWith('$')) return
-      const scale = colorsRoot[key]
-      if (!scale || typeof scale !== 'object') return
-      colorFamilies.push(key)
-      if (typeof scale.alias === 'string') {
-        colorAliases[key] = scale.alias
+  Object.keys(colorsRoot).forEach((key) => {
+    if (key.startsWith('$')) return
+    const scale = colorsRoot[key]
+    if (!isJsonObject(scale)) return
+    colorFamilies.push(key)
+    if (typeof scale.alias === 'string') {
+      colorAliases[key] = scale.alias
+    }
+    Object.keys(scale).forEach((lvl) => {
+      if (lvl === 'alias' || lvl.startsWith('$')) return
+      if (/^\d{2,4}$/.test(lvl) || lvl === '000' || lvl === '1000') {
+        levelSet.add(lvl)
       }
-      Object.keys(scale).forEach((lvl) => {
-        if (lvl === 'alias' || lvl.startsWith('$')) return
-        if (/^\d{2,4}$/.test(lvl) || lvl === '000' || lvl === '1000') {
-          levelSet.add(lvl)
-        }
-      })
     })
-  }
+  })
 
   // Sort levels numerically
   const colorLevels = Array.from(levelSet).sort((a, b) => {
@@ -115,13 +115,15 @@ function extractTokenKeys(tokens: JsonLike): TokenKeys {
   })
 
   // Font tokens
-  const fontRoot = root.font || {}
-  const keysOf = (obj: any): string[] =>
+  const fontRoot = objectAt(root, 'font') ?? {}
+  const keysOf = (obj: JsonValue | undefined): string[] =>
     obj && typeof obj === 'object' ? Object.keys(obj).filter((k) => !k.startsWith('$')) : []
 
   const fontSizeKeys = keysOf(fontRoot.sizes || fontRoot.size)
   const fontWeightKeys = keysOf(fontRoot.weights || fontRoot.weight)
-  const fontTypefaceKeys = keysOf(fontRoot.typefaces || fontRoot.typeface || fontRoot.families || fontRoot.family)
+  const fontTypefaceKeys = keysOf(
+    fontRoot.typefaces || fontRoot.typeface || fontRoot.families || fontRoot.family,
+  )
   const fontLetterSpacingKeys = keysOf(fontRoot['letter-spacings'] || fontRoot['letter-spacing'])
   const fontLineHeightKeys = keysOf(fontRoot['line-heights'] || fontRoot['line-height'])
   const fontCaseKeys = keysOf(fontRoot.cases || fontRoot.case)
@@ -152,85 +154,85 @@ function extractTokenKeys(tokens: JsonLike): TokenKeys {
 // ─── Brand structure extraction ───
 
 function extractBrandStructure(brand: JsonLike): BrandStructure {
-  const root: any = (brand as any)?.brand || brand || {}
-  const modes = root.modes || root
+  const root = objectAt(brand, 'brand') ?? brand
+  const modes = objectAt(root, 'modes') ?? root
 
   // Palettes — enumerate from light mode (or first available)
-  const modePalettes = modes?.light?.palettes || modes?.Light?.palettes || {}
+  const modePalettes =
+    objectAt(modes, 'light', 'palettes') ?? objectAt(modes, 'Light', 'palettes') ?? {}
   const paletteNames: string[] = []
   const corePaletteKeys: string[] = []
 
-  if (modePalettes && typeof modePalettes === 'object') {
-    Object.keys(modePalettes).forEach((k) => {
-      if (k === 'core' || k === 'core-colors') {
-        // Extract core color keys
-        const core = modePalettes[k]
-        if (core && typeof core === 'object') {
-          const coreValue = core.$value || core
+  Object.keys(modePalettes).forEach((k) => {
+    if (k === 'core' || k === 'core-colors') {
+      // Extract core color keys
+      const core = modePalettes[k]
+      if (core && typeof core === 'object') {
+        const coreValue = unwrapValue(core)
+        if (coreValue && typeof coreValue === 'object') {
           Object.keys(coreValue).forEach((ck) => {
             if (!ck.startsWith('$')) corePaletteKeys.push(ck)
           })
         }
-      } else {
-        paletteNames.push(k)
       }
-    })
-  }
+    } else {
+      paletteNames.push(k)
+    }
+  })
 
   // Supply default core keys if none found
   if (corePaletteKeys.length === 0) {
-    corePaletteKeys.push('high-contrast', 'low-contrast', 'alert', 'warning', 'success', 'interactive')
+    corePaletteKeys.push(
+      'high-contrast',
+      'low-contrast',
+      'alert',
+      'warning',
+      'success',
+      'interactive',
+    )
   }
 
   // Layers — count from light mode
   let layerCount = 0
-  const layers = modes?.light?.layers || modes?.light?.layer || {}
-  if (layers && typeof layers === 'object') {
-    Object.keys(layers).forEach((k) => {
-      const m = k.match(/layer[- ]?(\d+)/i)
-      if (m) {
-        const n = parseInt(m[1], 10) + 1
-        if (n > layerCount) layerCount = n
-      }
-    })
-  }
+  const layers = objectAt(modes, 'light', 'layers') ?? objectAt(modes, 'light', 'layer') ?? {}
+  Object.keys(layers).forEach((k) => {
+    const m = k.match(/layer[- ]?(\d+)/i)
+    if (m) {
+      const n = parseInt(m[1], 10) + 1
+      if (n > layerCount) layerCount = n
+    }
+  })
   if (layerCount === 0) layerCount = 4 // default
 
   // Elevations — count from brand structure
   let elevationLevels = 0
-  const elevations = root.elevations || modes?.light?.elevations || {}
-  if (elevations && typeof elevations === 'object') {
-    Object.keys(elevations).forEach((k) => {
-      const m = k.match(/elevation[- ]?(\d+)/i)
-      if (m) {
-        const n = parseInt(m[1], 10) + 1
-        if (n > elevationLevels) elevationLevels = n
-      }
-    })
-  }
+  const elevations = objectAt(root, 'elevations') ?? objectAt(modes, 'light', 'elevations') ?? {}
+  Object.keys(elevations).forEach((k) => {
+    const m = k.match(/elevation[- ]?(\d+)/i)
+    if (m) {
+      const n = parseInt(m[1], 10) + 1
+      if (n > elevationLevels) elevationLevels = n
+    }
+  })
   if (elevationLevels === 0) elevationLevels = 5 // default
 
   // Typography styles
   const typographyStyles: string[] = []
-  const typography = root.typography || modes?.light?.typography || {}
-  if (typography && typeof typography === 'object') {
-    Object.keys(typography).forEach((k) => {
-      if (!k.startsWith('$')) typographyStyles.push(k)
-    })
-  }
+  const typography = objectAt(root, 'typography') ?? objectAt(modes, 'light', 'typography') ?? {}
+  Object.keys(typography).forEach((k) => {
+    if (!k.startsWith('$')) typographyStyles.push(k)
+  })
 
   // Dimensions
   const dimensionCategories: Record<string, string[]> = {}
-  const dimensions = root.dimensions || modes?.light?.dimensions || {}
-  if (dimensions && typeof dimensions === 'object') {
-    Object.keys(dimensions).forEach((cat) => {
-      if (cat.startsWith('$')) return
-      const group = dimensions[cat]
-      if (group && typeof group === 'object') {
-        dimensionCategories[cat] = Object.keys(group).filter((k) => !k.startsWith('$'))
-      }
-    })
-  }
+  const dimensions = objectAt(root, 'dimensions') ?? objectAt(modes, 'light', 'dimensions') ?? {}
+  Object.keys(dimensions).forEach((cat) => {
+    if (cat.startsWith('$')) return
+    const group = dimensions[cat]
+    if (group && typeof group === 'object') {
+      dimensionCategories[cat] = Object.keys(group).filter((k) => !k.startsWith('$'))
+    }
+  })
 
   return {
     paletteNames,
@@ -245,7 +247,7 @@ function extractBrandStructure(brand: JsonLike): BrandStructure {
 // ─── UIKit component extraction ───
 
 function extractUIKitComponents(uikit: JsonLike): string[] {
-  const root: any = (uikit as any)?.['ui-kit'] || (uikit as any)?.uikit || uikit || {}
-  const components = root.components || {}
+  const root = objectAt(uikit, 'ui-kit') ?? objectAt(uikit, 'uikit') ?? uikit
+  const components = objectAt(root, 'components') ?? {}
   return Object.keys(components).filter((k) => !k.startsWith('$'))
 }

@@ -1,11 +1,18 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Button } from '../../components/adapters/Button'
+import type { ButtonProps } from '../../components/adapters/common/Button'
+
+function toButtonSize(size: string): NonNullable<ButtonProps['size']> {
+  if (size === 'default' || size === 'small') return size
+  throw new Error(`Unknown Button size "${size}": expected default or small`)
+}
 import { getComponentCssVar, buildComponentCssVarPath } from '../../components/utils/cssVarNames'
 import { iconNameToReactComponent } from './iconUtils'
 import './ButtonPreview.css'
 
 interface ButtonPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "solid", size: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
@@ -16,36 +23,83 @@ export default function ButtonPreview({
 }: ButtonPreviewProps) {
   // Use 'style' instead of 'color' to match the new toolbar structure
   const styleVariant = selectedVariants.style || 'solid'
-  const sizeVariant = selectedVariants.size || 'default'
+  const sizeVariant = toButtonSize(selectedVariants.size || 'default')
 
   // Use the selected layer
-  const actualLayer = selectedLayer as any
+  const actualLayer = selectedLayer
 
   // Get icon size and gap CSS variables for proper sizing
-  const sizePrefix = sizeVariant === 'small' ? 'small' : 'default'
-  const iconSizeVar = getComponentCssVar('Button', 'size', `${sizePrefix}-icon`, undefined)
-  const iconGapVar = getComponentCssVar('Button', 'size', `${sizePrefix}-icon-text-gap`, undefined)
+  const iconSizeVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon`, undefined)
+  const iconGapVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon-text-gap`, undefined)
 
   // Content variant horizontal padding CSS vars (cross-variant: content × size)
   const labelPaddingVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'label', 'variants', 'sizes', sizePrefix, 'properties', 'horizontal-padding'
+    'Button',
+    'variants',
+    'content',
+    'label',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'horizontal-padding',
   )
   const iconOnlyPaddingVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'icon-only', 'variants', 'sizes', sizePrefix, 'properties', 'horizontal-padding'
+    'Button',
+    'variants',
+    'content',
+    'icon-only',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'horizontal-padding',
   )
   const iconLabelPaddingVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'icon-label', 'variants', 'sizes', sizePrefix, 'properties', 'horizontal-padding'
+    'Button',
+    'variants',
+    'content',
+    'icon-label',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'horizontal-padding',
   )
 
   // Content variant border-radius CSS vars (content × size)
   const labelBorderRadiusVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'label', 'variants', 'sizes', sizePrefix, 'properties', 'border-radius'
+    'Button',
+    'variants',
+    'content',
+    'label',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'border-radius',
   )
   const iconOnlyBorderRadiusVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'icon-only', 'variants', 'sizes', sizePrefix, 'properties', 'border-radius'
+    'Button',
+    'variants',
+    'content',
+    'icon-only',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'border-radius',
   )
   const iconLabelBorderRadiusVar = buildComponentCssVarPath(
-    'Button', 'variants', 'content', 'icon-label', 'variants', 'sizes', sizePrefix, 'properties', 'border-radius'
+    'Button',
+    'variants',
+    'content',
+    'icon-label',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'border-radius',
   )
 
   // Style overrides for each content mode
@@ -81,7 +135,8 @@ export default function ButtonPreview({
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-      }}>
+      }}
+    >
       <HammerIcon width="100%" height="100%" />
     </span>
   ) : undefined
@@ -95,8 +150,8 @@ export default function ButtonPreview({
           <>
             {/* Icon-only button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -105,8 +160,8 @@ export default function ButtonPreview({
 
             {/* Disabled icon-only button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -118,8 +173,8 @@ export default function ButtonPreview({
           <>
             {/* Label-only button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               style={labelPaddingStyle}
@@ -129,8 +184,8 @@ export default function ButtonPreview({
 
             {/* Label-only button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               style={labelPaddingStyle}
@@ -140,8 +195,8 @@ export default function ButtonPreview({
 
             {/* Disabled label-only button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               disabled
@@ -154,8 +209,8 @@ export default function ButtonPreview({
           <>
             {/* Icon + label button (leading icon) */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -166,8 +221,8 @@ export default function ButtonPreview({
 
             {/* Icon + label button (leading icon) */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               icon={leadingIcon}
@@ -178,26 +233,28 @@ export default function ButtonPreview({
 
             {/* Icon + label button (trailing icon) */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               mantine={{
-                rightSection: trailingIconElement
+                rightSection: trailingIconElement,
               }}
-              style={{
-                ...iconLabelPaddingStyle,
-                '--button-icon-text-gap': `var(${iconGapVar})`,
-                '--button-icon-size': `var(${iconSizeVar})`,
-              } as React.CSSProperties}
+              style={
+                {
+                  ...iconLabelPaddingStyle,
+                  '--button-icon-text-gap': `var(${iconGapVar})`,
+                  '--button-icon-size': `var(${iconSizeVar})`,
+                } as React.CSSProperties
+              }
             >
               Forge Hammer
             </Button>
 
             {/* Disabled icon + label button */}
             <Button
-              variant={styleVariant as any}
-              size={sizeVariant as any}
+              variant={styleVariant}
+              size={sizeVariant}
               layer={actualLayer}
               elevation={componentElevation}
               disabled
@@ -211,5 +268,3 @@ export default function ButtonPreview({
     </div>
   )
 }
-
-

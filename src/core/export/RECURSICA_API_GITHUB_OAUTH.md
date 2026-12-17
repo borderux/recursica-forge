@@ -3,6 +3,7 @@
 This guide is for app developers integrating with the **generic GitHub OAuth flow** on the Recursica server. Use it to obtain a GitHub access token in your app (e.g. Forge, or other recursica.com apps). It does not cover the plugin-specific OAuth flow.
 
 **Base URL:** Use the server’s API base URL for your environment:
+
 - **Production:** `https://api.recursica.com`
 - **Development:** `https://dev-api.recursica.com`
 
@@ -28,10 +29,10 @@ Your app's job is to: (a) start the flow by calling authorize and redirecting to
 
 **Request body:**
 
-| Field           | Required | Description |
-|-----------------|----------|-------------|
-| `app`           | Yes      | Your app's identifier (e.g. `"forge"`). Must be registered on the server. |
-| `redirect_uri`  | Yes      | Full URL of the page in your app that will receive the user after OAuth (with token or error). Must match the server's allowed patterns (e.g. `https://forge.recursica.com/auth/callback`). |
+| Field          | Required | Description                                                                                                                                                                                 |
+| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`          | Yes      | Your app's identifier (e.g. `"forge"`). Must be registered on the server.                                                                                                                   |
+| `redirect_uri` | Yes      | Full URL of the page in your app that will receive the user after OAuth (with token or error). Must match the server's allowed patterns (e.g. `https://forge.recursica.com/auth/callback`). |
 
 **Callback URL:** The server derives it from the request host. When you call `https://api.recursica.com/api/github/oauth/authorize`, the callback URL is `https://api.recursica.com/api/github/callback`; when you call `https://dev-api.recursica.com/...`, it is `https://dev-api.recursica.com/api/github/callback`. You do not send it. Register both callback URLs in your GitHub OAuth App (Settings → Developer settings → OAuth Apps → your app → Authorization callback URL).
 
@@ -41,37 +42,37 @@ Use the API base URL for your environment (prod or dev). The server derives the 
 
 ```javascript
 // Use the API base URL for your environment (e.g. from env var)
-const API_BASE = import.meta.env?.VITE_RECURSICA_API_URL ?? "https://api.recursica.com"; // dev: https://dev-api.recursica.com
-const REDIRECT_URI = "https://forge.recursica.com/auth/callback"; // your app page that will receive the user after OAuth
+const API_BASE = import.meta.env?.VITE_RECURSICA_API_URL ?? 'https://api.recursica.com' // dev: https://dev-api.recursica.com
+const REDIRECT_URI = 'https://forge.recursica.com/auth/callback' // your app page that will receive the user after OAuth
 
 const response = await fetch(`${API_BASE}/api/github/oauth/authorize`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
-    app: "forge",
+    app: 'forge',
     redirect_uri: REDIRECT_URI,
   }),
-});
+})
 
 if (!response.ok) {
   // Handle 400/500: invalid body, unknown app, redirect_uri not allowed, or app not configured
-  const err = await response.json().catch(() => ({}));
-  throw new Error(err.message ?? err.error ?? `HTTP ${response.status}`);
+  const err = await response.json().catch(() => ({}))
+  throw new Error(err.message ?? err.error ?? `HTTP ${response.status}`)
 }
 
-const { authUrl } = await response.json();
-window.location.href = authUrl;  // send user to GitHub
+const { authUrl } = await response.json()
+window.location.href = authUrl // send user to GitHub
 ```
 
 **Possible errors from the authorize call:**
 
-| Status | `error` (in JSON body) | Meaning |
-|--------|------------------------|---------|
-| 400    | `Invalid request body` | Missing or invalid `app` or `redirect_uri`. |
-| 400    | `Invalid app`          | `app` is not in the server's registry. |
-| 400    | `redirect_uri not allowed` | `redirect_uri` does not match the server's allowed pattern. |
+| Status | `error` (in JSON body)     | Meaning                                                                                                 |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 400    | `Invalid request body`     | Missing or invalid `app` or `redirect_uri`.                                                             |
+| 400    | `Invalid app`              | `app` is not in the server's registry.                                                                  |
+| 400    | `redirect_uri not allowed` | `redirect_uri` does not match the server's allowed pattern.                                             |
 | 400    | `callback_url not allowed` | The callback URL derived from the request host is not in the server's allowed list (wrong environment). |
-| 500    | `App not configured`   | Server has no GitHub OAuth credentials for this app (env not set). |
+| 500    | `App not configured`       | Server has no GitHub OAuth credentials for this app (env not set).                                      |
 
 Handle these in your UI (e.g. show a message or redirect to an error page). Do not redirect the user to GitHub if the authorize call fails.
 
@@ -109,21 +110,21 @@ On the page that serves `redirect_uri` (e.g. `/auth/callback`):
 
 ```javascript
 // On your redirect_uri page (e.g. /auth/callback)
-const params = new URLSearchParams(window.location.search);
-const accessToken = params.get("access_token");
-const error = params.get("error");
+const params = new URLSearchParams(window.location.search)
+const accessToken = params.get('access_token')
+const error = params.get('error')
 
 if (accessToken) {
   // Success: store token and send user onward
-  yourAuthStore.setGitHubToken(accessToken);
-  navigate("/dashboard");
+  yourAuthStore.setGitHubToken(accessToken)
+  navigate('/dashboard')
 } else if (error) {
   // Failure: handle error and optionally clear any partial state
-  handleOAuthError(error);
-  navigate("/auth/error");  // or show inline message
+  handleOAuthError(error)
+  navigate('/auth/error') // or show inline message
 } else {
   // No token and no error: user may have landed here without going through OAuth
-  navigate("/");
+  navigate('/')
 }
 ```
 
@@ -131,24 +132,24 @@ if (accessToken) {
 
 When the server redirects to your `redirect_uri` with `?error=...`, the value is one of:
 
-| `error` value      | Meaning |
-|--------------------|--------|
-| `access_denied`    | The user denied authorization on GitHub, or GitHub returned an error (e.g. `error` and optionally `error_description` in the callback). Treat as "user cancelled" or "GitHub denied." |
-| `exchange_failed`  | The server failed to exchange the authorization code for a token (e.g. network or GitHub API error). The user did authorize; the failure is on the server side. You can ask the user to try again. |
+| `error` value     | Meaning                                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `access_denied`   | The user denied authorization on GitHub, or GitHub returned an error (e.g. `error` and optionally `error_description` in the callback). Treat as "user cancelled" or "GitHub denied."              |
+| `exchange_failed` | The server failed to exchange the authorization code for a token (e.g. network or GitHub API error). The user did authorize; the failure is on the server side. You can ask the user to try again. |
 
 **Example error handling:**
 
 ```javascript
 function handleOAuthError(errorCode) {
   switch (errorCode) {
-    case "access_denied":
-      showMessage("GitHub sign-in was cancelled or denied. You can try again.");
-      break;
-    case "exchange_failed":
-      showMessage("We couldn't complete sign-in. Please try again.");
-      break;
+    case 'access_denied':
+      showMessage('GitHub sign-in was cancelled or denied. You can try again.')
+      break
+    case 'exchange_failed':
+      showMessage("We couldn't complete sign-in. Please try again.")
+      break
     default:
-      showMessage("Something went wrong. Please try again.");
+      showMessage('Something went wrong. Please try again.')
   }
 }
 ```
@@ -157,11 +158,11 @@ function handleOAuthError(errorCode) {
 
 ## 3. End-to-end error handling summary
 
-| Where                | What can go wrong | What to do in your app |
-|----------------------|-------------------|-------------------------|
-| **Authorize request** | 400 + body with `error` / `message` | Don't redirect to GitHub. Show message or error page; fix `app`, `redirect_uri`, or `callback_url` if invalid. |
-| **User on GitHub**   | User clicks "Cancel" or denies access | Server redirects to your `redirect_uri?error=access_denied`. On your callback page, read `error` and show "cancelled" or "denied." |
-| **After user approves** | Token exchange fails on server | Server redirects to your `redirect_uri?error=exchange_failed`. On your callback page, read `error` and show "try again" or similar. |
+| Where                   | What can go wrong                     | What to do in your app                                                                                                              |
+| ----------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Authorize request**   | 400 + body with `error` / `message`   | Don't redirect to GitHub. Show message or error page; fix `app`, `redirect_uri`, or `callback_url` if invalid.                      |
+| **User on GitHub**      | User clicks "Cancel" or denies access | Server redirects to your `redirect_uri?error=access_denied`. On your callback page, read `error` and show "cancelled" or "denied."  |
+| **After user approves** | Token exchange fails on server        | Server redirects to your `redirect_uri?error=exchange_failed`. On your callback page, read `error` and show "try again" or similar. |
 
 Always implement the callback page so that:
 
@@ -203,9 +204,9 @@ Read `access_token` → success (store token, navigate away); read `error` → s
 
 **Environment reference:**
 
-| Environment | API base URL | Callback URL (derived by server) |
-|-------------|--------------|-----------------------------------|
-| Production  | `https://api.recursica.com` | `https://api.recursica.com/api/github/callback` |
+| Environment | API base URL                    | Callback URL (derived by server)                    |
+| ----------- | ------------------------------- | --------------------------------------------------- |
+| Production  | `https://api.recursica.com`     | `https://api.recursica.com/api/github/callback`     |
 | Development | `https://dev-api.recursica.com` | `https://dev-api.recursica.com/api/github/callback` |
 
 Ensure your GitHub OAuth App has both callback URLs listed as Authorization callback URLs.

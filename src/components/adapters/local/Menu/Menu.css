@@ -19,13 +19,21 @@
   width: 100%;
 }
 
-/* Divider — rendered between items by the Menu adapter */
-.mantine-menu-divider {
-  flex-shrink: 0;
-  align-self: stretch;
+/* Divider between items. It takes the place of an element between two items: a gap above it,
+   the divider itself, then a gap below it. */
+.mantine-menu[data-dividers] > * + * {
+  position: relative;
+  margin-top: calc(var(--menu-item-gap, 0px) + var(--menu-divider-height, 1px));
+}
+
+.mantine-menu[data-dividers] > * + *::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * (var(--menu-item-gap, 0px) + var(--menu-divider-height, 1px)));
   height: var(--menu-divider-height, 1px);
   background-color: var(--menu-divider-color, #e0e0e0);
   opacity: var(--menu-divider-opacity, 1);
-  margin: 0;
-  border: none;
+  pointer-events: none;
 }

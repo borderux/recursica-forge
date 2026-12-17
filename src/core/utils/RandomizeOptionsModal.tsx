@@ -1,11 +1,11 @@
 /**
  * Randomize Options Modal Component
- * 
+ *
  * Allows users to select which sections/areas to randomize with nested checkboxes.
  * Keeps only global Tokens and Brand/Theme randomization options.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
 import { Checkbox } from '../../components/adapters/Checkbox'
@@ -96,24 +96,24 @@ function getDefaultOptions(): RandomizeOptions {
 }
 
 export function RandomizeOptionsModal({ show, onRandomize, onCancel }: RandomizeOptionsModalProps) {
-  const [options, setOptions] = useState<RandomizeOptions>(getDefaultOptions())
+  const [options, setOptions] = useState<RandomizeOptions>(getDefaultOptions)
 
   // Reset to all selected when modal opens
-  useEffect(() => {
-    if (show) {
-      setOptions(getDefaultOptions())
-    }
-  }, [show])
-
-  // Helpers to check selection status
-  const isSelected = (section: 'tokens' | 'theme', key: string): boolean => {
-    if (section === 'tokens') return (options.tokens as any)[key]
-    if (section === 'theme') return (options.theme as any)[key]
-    return false
+  const [prevShow, setPrevShow] = useState(show)
+  if (show !== prevShow) {
+    setPrevShow(show)
+    if (show) setOptions(getDefaultOptions())
   }
 
-  const areAllDescendantsSelected = (items: CheckboxItem[], section: 'tokens' | 'theme'): boolean => {
-    return items.every(item => {
+  // Helpers to check selection status
+  const isSelected = (section: string, key: string): boolean => {
+    const flags: Record<string, boolean> | undefined =
+      section === 'tokens' ? options.tokens : section === 'theme' ? options.theme : undefined
+    return flags?.[key] ?? false
+  }
+
+  const areAllDescendantsSelected = (items: CheckboxItem[], section: string): boolean => {
+    return items.every((item) => {
       const selected = isSelected(section, item.key)
       if (!selected) return false
       if (item.children) return areAllDescendantsSelected(item.children, section)
@@ -121,8 +121,8 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     })
   }
 
-  const areAnyDescendantsSelected = (items: CheckboxItem[], section: 'tokens' | 'theme'): boolean => {
-    return items.some(item => {
+  const areAnyDescendantsSelected = (items: CheckboxItem[], section: string): boolean => {
+    return items.some((item) => {
       const selected = isSelected(section, item.key)
       if (selected) return true
       if (item.children) return areAnyDescendantsSelected(item.children, section)
@@ -134,7 +134,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     if (rootKey === 'tokens') {
       if (item.key === 'tokens') {
         const newTokens = { ...options.tokens }
-        Object.keys(newTokens).forEach(k => (newTokens as any)[k] = checked)
+        Object.keys(newTokens).forEach((k) => Reflect.set(newTokens, k, checked))
         setOptions({ ...options, tokens: newTokens })
       } else {
         setOptions({ ...options, tokens: { ...options.tokens, [item.key]: checked } })
@@ -142,7 +142,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
     } else if (rootKey === 'theme') {
       if (item.key === 'theme') {
         const newTheme = { ...options.theme }
-        Object.keys(newTheme).forEach(k => (newTheme as any)[k] = checked)
+        Object.keys(newTheme).forEach((k) => Reflect.set(newTheme, k, checked))
         setOptions({ ...options, theme: newTheme })
       } else {
         setOptions({ ...options, theme: { ...options.theme, [item.key]: checked } })
@@ -161,13 +161,13 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
 
     if (item.key === rootKey) {
       if (hasChildren) {
-        const all = areAllDescendantsSelected(item.children!, rootKey as any)
-        const any = areAnyDescendantsSelected(item.children!, rootKey as any)
+        const all = areAllDescendantsSelected(item.children!, rootKey)
+        const any = areAnyDescendantsSelected(item.children!, rootKey)
         selected = all
         indeterminate = !all && any
       }
     } else {
-      selected = isSelected(rootKey as any, item.key)
+      selected = isSelected(rootKey, item.key)
     }
 
     return (
@@ -178,10 +178,12 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
             indeterminate={indeterminate}
             onChange={(checked) => handleToggle(item, rootKey, checked)}
             label={
-              <span style={{
-                fontWeight: hasChildren ? 600 : 'inherit',
-                fontSize: '14px'
-              }}>
+              <span
+                style={{
+                  fontWeight: hasChildren ? 600 : 'inherit',
+                  fontSize: '14px',
+                }}
+              >
                 {item.label}
               </span>
             }
@@ -191,7 +193,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
 
         {hasChildren && (
           <div style={{ marginTop: '4px' }}>
-            {item.children!.map(child => renderCheckbox(child, rootKey, level + 1))}
+            {item.children!.map((child) => renderCheckbox(child, rootKey, level + 1))}
           </div>
         )}
       </div>
@@ -211,14 +213,16 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
       scrollable={true}
       content={
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '12px',
-            paddingBottom: '8px',
-            borderBottom: '1px solid var(--modal-border-color)'
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '12px',
+              paddingBottom: '8px',
+              borderBottom: '1px solid var(--modal-border-color)',
+            }}
+          >
             <label style={{ fontWeight: 700 }}>Select Options</label>
             <div style={{ display: 'flex', gap: '16px' }}>
               <Button
@@ -226,8 +230,24 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
                 size="small"
                 onClick={() => {
                   setOptions({
-                    tokens: { colors: true, sizes: true, opacities: true, fontSizes: true, letterSpacing: true, lineHeights: true },
-                    theme: { coreProperties: true, corePropertyElements: true, type: true, palettes: true, elevations: true, dimensions: true, layers: true, overlay: true }
+                    tokens: {
+                      colors: true,
+                      sizes: true,
+                      opacities: true,
+                      fontSizes: true,
+                      letterSpacing: true,
+                      lineHeights: true,
+                    },
+                    theme: {
+                      coreProperties: true,
+                      corePropertyElements: true,
+                      type: true,
+                      palettes: true,
+                      elevations: true,
+                      dimensions: true,
+                      layers: true,
+                      overlay: true,
+                    },
                   })
                 }}
               >
@@ -238,8 +258,24 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
                 size="small"
                 onClick={() => {
                   setOptions({
-                    tokens: { colors: false, sizes: false, opacities: false, fontSizes: false, letterSpacing: false, lineHeights: false },
-                    theme: { coreProperties: false, corePropertyElements: false, type: false, palettes: false, elevations: false, dimensions: false, layers: false, overlay: false }
+                    tokens: {
+                      colors: false,
+                      sizes: false,
+                      opacities: false,
+                      fontSizes: false,
+                      letterSpacing: false,
+                      lineHeights: false,
+                    },
+                    theme: {
+                      coreProperties: false,
+                      corePropertyElements: false,
+                      type: false,
+                      palettes: false,
+                      elevations: false,
+                      dimensions: false,
+                      layers: false,
+                      overlay: false,
+                    },
                   })
                 }}
               >
@@ -249,7 +285,7 @@ export function RandomizeOptionsModal({ show, onRandomize, onCancel }: Randomize
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {OPTIONS_STRUCTURE.map(item => renderCheckbox(item, item.key, 0))}
+            {OPTIONS_STRUCTURE.map((item) => renderCheckbox(item, item.key, 0))}
           </div>
         </div>
       }

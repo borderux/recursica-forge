@@ -9,22 +9,22 @@ import type { ReactNode } from 'react'
 import type { LibrarySpecificProps } from '../../registry/types'
 
 export type StepperStepData = {
-    label: string
-    description?: string
-    icon?: ReactNode
-    loading?: boolean
-    allowStepSelect?: boolean
+  label: string
+  description?: string
+  icon?: ReactNode
+  loading?: boolean
+  allowStepSelect?: boolean
 }
 
 /** Public prop interface. What consumer/demo code uses — identical across every UI kit. */
 export type StepperProps = {
-    active: number
-    onStepClick?: (step: number) => void
-    orientation?: 'horizontal' | 'vertical'
-    size?: 'large' | 'small'
-    layer?: string
-    children?: ReactNode
-    steps?: StepperStepData[]
-    className?: string
-    style?: React.CSSProperties
+  active: number
+  onStepClick?: (step: number) => void
+  orientation?: 'horizontal' | 'vertical'
+  size?: 'large' | 'small'
+  layer?: string
+  children?: ReactNode
+  steps?: StepperStepData[]
+  className?: string
+  style?: React.CSSProperties
 } & LibrarySpecificProps

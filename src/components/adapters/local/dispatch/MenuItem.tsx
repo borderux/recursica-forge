@@ -1,6 +1,6 @@
 /**
  * MenuItem Component Adapter
- * 
+ *
  * Unified MenuItem component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */
@@ -78,27 +78,25 @@ export function MenuItem({
           ...style,
         }}
       >
-        {leadingIcon && leadingIconType !== 'none' && (
-          <span>{leadingIcon}</span>
-        )}
+        {leadingIcon && leadingIconType !== 'none' && <span>{leadingIcon}</span>}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span>{children}</span>
           {supportingText && (
-            <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>
-              {supportingText}
-            </span>
+            <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>{supportingText}</span>
           )}
         </div>
         {trailingIcon && <span>{trailingIcon}</span>}
         {divider === 'bottom' && (
-          <div style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: '1px',
-            background: '#e0e0e0',
-          }} />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: '1px',
+              background: '#e0e0e0',
+            }}
+          />
         )}
       </button>
     )
@@ -130,4 +128,3 @@ export function MenuItem({
     </Suspense>
   )
 }
-

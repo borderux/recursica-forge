@@ -23,4 +23,6 @@ function SharedTableTbody(props: TableTbodyProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TableTbody = (isLocalAdapter ? LocalTableTbody : SharedTableTbody) as typeof SharedTableTbody
+export const TableTbody = (
+  isLocalAdapter ? LocalTableTbody : SharedTableTbody
+) as typeof SharedTableTbody

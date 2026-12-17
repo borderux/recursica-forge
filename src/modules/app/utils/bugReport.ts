@@ -1,6 +1,6 @@
 /**
  * Bug Report Utility
- * 
+ *
  * Captures console logs and opens GitHub issue creation page with pre-filled data.
  */
 
@@ -8,7 +8,7 @@ interface ConsoleLog {
   level: 'log' | 'warn' | 'error' | 'info' | 'debug'
   message: string
   timestamp: number
-  args: any[]
+  args: unknown[]
 }
 
 // Store console logs
@@ -34,27 +34,31 @@ function interceptConsole() {
   const originalDebug = console.debug
 
   const captureLog = (level: ConsoleLog['level'], originalFn: typeof console.log) => {
-    return (...args: any[]) => {
+    return (...args: unknown[]) => {
       // Filter out known noisy logs
-      const message = args.map(arg => String(arg)).join(' ')
-      if (message.includes('Download the React DevTools') ||
+      const message = args.map((arg) => String(arg)).join(' ')
+      if (
+        message.includes('Download the React DevTools') ||
         message.includes('React Router Future Flag Warning') ||
-        message.includes('A listener indicated an asynchronous response')) {
+        message.includes('A listener indicated an asynchronous response')
+      ) {
         return
       }
 
       consoleLogs.push({
         level,
-        message: args.map(arg => {
-          if (typeof arg === 'object') {
-            try {
-              return JSON.stringify(arg, null, 2)
-            } catch {
-              return String(arg)
+        message: args
+          .map((arg) => {
+            if (typeof arg === 'object' && arg !== null) {
+              try {
+                return JSON.stringify(arg, null, 2)
+              } catch {
+                return Object.prototype.toString.call(arg)
+              }
             }
-          }
-          return String(arg)
-        }).join(' '),
+            return String(arg)
+          })
+          .join(' '),
         timestamp: Date.now(),
         args,
       })

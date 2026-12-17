@@ -20,7 +20,7 @@
  *     'layer' | 'elevation' | 'mantine',        // Forge-internal / documented drops
  *     { helpText: 'assistiveText'; errorText: 'error' }                  // declared renames
  *   >
- *   const _wiringCheck: _Wiring = true
+ *   void (true satisfies _Wiring)
  *
  * - A prop passed straight through UNCHANGED (same name, no translation in code): list
  *   nothing extra, let the check compare it directly against the real prop of the same name.
@@ -49,14 +49,22 @@ type RealPropsOf<C> = C extends ComponentType<infer P> ? P : never
  *  renames rather than passing through unchanged. */
 type RenameMap<ForgeProps> = Partial<Record<keyof ForgeProps, string>>
 
-type CheckKey<ForgeProps, RealProps, K extends keyof ForgeProps, R extends RenameMap<ForgeProps>> =
-  K extends keyof R
-    ? R[K] extends keyof RealProps
-      ? [ForgeProps[K]] extends [RealProps[R[K]]] ? never : K // renamed to a real field, but the type doesn't match
-      : K // renamed to a name the real component doesn't actually have
-    : K extends keyof RealProps
-      ? [ForgeProps[K]] extends [RealProps[K]] ? never : K // same name, but the type doesn't match
-      : K // no real field under this name at all
+type CheckKey<
+  ForgeProps,
+  RealProps,
+  K extends keyof ForgeProps,
+  R extends RenameMap<ForgeProps>,
+> = K extends keyof R
+  ? R[K] extends keyof RealProps
+    ? [ForgeProps[K]] extends [RealProps[R[K]]]
+      ? never
+      : K // renamed to a real field, but the type doesn't match
+    : K // renamed to a name the real component doesn't actually have
+  : K extends keyof RealProps
+    ? [ForgeProps[K]] extends [RealProps[K]]
+      ? never
+      : K // same name, but the type doesn't match
+    : K // no real field under this name at all
 
 type UnwiredKeys<ForgeProps, RealProps, R extends RenameMap<ForgeProps>> = {
   [K in keyof ForgeProps]-?: CheckKey<ForgeProps, RealProps, K, R>
@@ -65,14 +73,15 @@ type UnwiredKeys<ForgeProps, RealProps, R extends RenameMap<ForgeProps>> = {
 /**
  * Resolves to `true` if every prop in `ForgeProps` (other than those in `Ignore`) has a real,
  * type-compatible home on `RealComponent` — directly, or via `Rename`. Otherwise resolves to
- * the union of offending prop names, which fails the `const _wiringCheck: _Wiring = true`
+ * the union of offending prop names, which fails the `void (true satisfies _Wiring)`
  * assignment with those names spelled out in the compiler error.
  */
 export type AssertWired<
   ForgeProps,
   RealComponent,
   Ignore extends string = never,
-  Rename extends RenameMap<ForgeProps> = {},
-> = Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore> extends never
-  ? true
-  : Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore>
+  Rename extends RenameMap<ForgeProps> = Record<never, string>,
+> =
+  Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore> extends never
+    ? true
+    : Exclude<UnwiredKeys<ForgeProps, RealPropsOf<RealComponent>, Rename>, Ignore>

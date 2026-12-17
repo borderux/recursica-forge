@@ -1,11 +1,10 @@
 /**
  * Component Registry Types
- * 
+ *
  * Defines the types for the component adapter system that allows
  * rendering components from the local or the published Mantine adapter.
  */
 
-import { ReactNode, ComponentType } from 'react'
 import type { UiKit } from '../../modules/uikit/UiKitContext'
 
 export type { UiKit }
@@ -85,17 +84,6 @@ export type ComponentName =
 
 export type ComponentLayer = 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 
-export interface ComponentRegistry {
-  [componentName: string]: ComponentType<any>
-}
-
-export interface UiKitPlugin {
-  name: UiKit
-  components: ComponentRegistry
-  ThemeProvider: ComponentType<{ children: ReactNode }>
-}
-
 export interface LibrarySpecificProps {
-  mantine?: Record<string, any>
+  mantine?: Record<string, unknown>
 }
-

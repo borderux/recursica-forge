@@ -19,7 +19,12 @@ import { Slider as LocalSlider } from './local/dispatch/Slider'
 // call sites keep working — the types now live in common/Slider.ts.
 export type { SliderProps } from './common/Slider'
 
-function SharedSlider({ showInput, showMinMaxInput = false, disabled = false, ...props }: SliderProps) {
+function SharedSlider({
+  showInput,
+  showMinMaxInput = false,
+  disabled = false,
+  ...props
+}: SliderProps) {
   const Component = useComponent('Slider')
 
   // showMinMaxInput is a master toggle when showInput isn't given explicitly.

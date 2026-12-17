@@ -1,12 +1,15 @@
 # Pull Request Checks
 #
-# Purpose: Validates that pull requests pass tests and build successfully.
+# Purpose: Validates that pull requests are linted, formatted, tested and build successfully.
 #
 # This workflow runs on every pull request to ensure:
-# 1. All tests pass (npm run test)
-# 2. The application builds successfully (npm run build)
+# 1. ESLint reports no problems (npm run lint)
+# 2. Every file is formatted with Prettier (npm run format:check)
+# 3. All tests pass (npm run test)
+# 4. The application builds successfully (npm run build)
 #
-# If either step fails, the PR check will fail and block merging.
+# The pre-commit hook runs the first two on staged files, but a hook can be skipped, so CI checks
+# the whole codebase. If any step fails, the PR check will fail and block merging.
 #
 # Note: This workflow skips running on PRs titled "Version Packages" (created by changesets),
 # as those PRs are automatically generated and will be validated when merged.
@@ -34,16 +37,22 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check Formatting
+        run: npm run format:check
 
       - name: Run Tests
         run: npm run test -- --run

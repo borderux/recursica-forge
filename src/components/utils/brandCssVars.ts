@@ -1,28 +1,29 @@
 /**
  * Utilities for generating Brand CSS variable names
- * 
+ *
  * These utilities centralize the construction of brand-level CSS variables
  * (typography, state, elevation) to ensure consistency across components.
  */
 
 import { readCssVar } from '../../core/css/readCssVar'
-import { brandTypography, genericState, elevation as elevationVar } from '../../core/css/cssVarBuilder'
+import {
+  brandTypography,
+  genericState,
+  elevation as elevationVar,
+} from '../../core/css/cssVarBuilder'
 
 /**
  * Generates CSS variable name for brand typography properties
- * 
+ *
  * @example
  * getBrandTypographyCssVar('caption', 'font-size')
  * => '--recursica_brand_typography_caption-font-size'
- * 
+ *
  * @example
  * getBrandTypographyCssVar('button', 'font-weight')
  * => '--recursica_brand_typography_button_font-weight'
  */
-export function getBrandTypographyCssVar(
-  style: string,
-  property: string
-): string {
+export function getBrandTypographyCssVar(style: string, property: string): string {
   const normalizedStyle = style.replace(/\./g, '-').replace(/\s+/g, '-').toLowerCase()
   const normalizedProperty = property.replace(/\./g, '-').replace(/\s+/g, '-').toLowerCase()
   return brandTypography(normalizedStyle, normalizedProperty)
@@ -31,15 +32,12 @@ export function getBrandTypographyCssVar(
 /**
  * Generates CSS variable name for brand state properties.
  * Returns the **generic** (scoped) name — the CSS cascade resolves the theme.
- * 
+ *
  * @example
  * getBrandStateCssVar('light', 'disabled')
  * => '--recursica_brand_states_disabled'
  */
-export function getBrandStateCssVar(
-  _mode: 'light' | 'dark',
-  state: string
-): string {
+export function getBrandStateCssVar(_mode: 'light' | 'dark', state: string): string {
   const normalizedState = state.replace(/\./g, '-').replace(/\s+/g, '-').toLowerCase()
   return genericState(normalizedState)
 }
@@ -50,7 +48,7 @@ export function getBrandStateCssVar(
  */
 export function getElevationBoxShadow(
   mode: 'light' | 'dark',
-  elevation: string | undefined
+  elevation: string | undefined,
 ): string | undefined {
   if (!elevation || elevation === 'elevation-0') {
     return undefined
@@ -70,10 +68,10 @@ export function getElevationBoxShadow(
 
 /**
  * Parses elevation value from recursica_ui-kit.json or prop value
- * 
+ *
  * Handles both direct elevation values (e.g., "elevation-1") and
  * brand references (e.g., "{brand.modes.light.elevations.elevation-4}")
- * 
+ *
  * @param elevationValue - Elevation value from recursica_ui-kit.json or prop
  * @returns Parsed elevation level (e.g., "elevation-1") or undefined
  */
@@ -98,12 +96,15 @@ export function parseElevationValue(elevationValue: string | undefined): string 
 
 /**
  * Extracts mode information from elevation token reference or CSS variable name
- * 
+ *
  * @param elevationValue - Elevation value that may contain a token reference
  * @param cssVarName - Optional CSS variable name (e.g., "--recursica_ui-kit_modes_dark_components_toast_properties_elevation_layer-1")
  * @returns Mode ('light' | 'dark') if found in token reference or CSS variable name, undefined otherwise
  */
-export function extractElevationMode(elevationValue: string | undefined, cssVarName?: string): 'light' | 'dark' | undefined {
+export function extractElevationMode(
+  elevationValue: string | undefined,
+  cssVarName?: string,
+): 'light' | 'dark' | undefined {
   if (!elevationValue && !cssVarName) {
     return undefined
   }
@@ -134,7 +135,7 @@ export function extractElevationMode(elevationValue: string | undefined, cssVarN
  */
 export function getLayerElevationBoxShadow(
   mode: 'light' | 'dark',
-  layer: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
+  layer: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3',
 ): string | undefined {
   // First, try reading the layer's elevation sub-properties directly
   const layerNum = layer.replace('layer-', '')
@@ -165,4 +166,3 @@ export function getLayerElevationBoxShadow(
   const elevation = layerElevationMap[layer]
   return getElevationBoxShadow(mode, elevation)
 }
-

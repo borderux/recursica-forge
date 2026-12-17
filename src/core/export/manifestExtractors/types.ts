@@ -1,10 +1,10 @@
-import type { JsonLike } from '../../resolvers/tokens'
+import type { JsonObject, JsonValue } from '../../types/json'
 
 /** The three source trees a manifest extractor can read from, keyed by their root export name. */
-export interface ManifestSources {
-  tokens: JsonLike
-  brand: JsonLike
-  'ui-kit': JsonLike
+export type ManifestSources = {
+  tokens: JsonObject
+  brand: JsonObject
+  'ui-kit': JsonObject
 }
 
 /** A path of keys into a ManifestSources tree, e.g. ['ui-kit', 'components', 'pagination', ...]. */
@@ -23,5 +23,5 @@ export interface ManifestExtractor {
    * Optional reshaping applied to each picked value before it lands in the manifest. A deliberate
    * exception to the verbatim rule; must be pure so validation can re-apply it to the source value.
    */
-  transform?: (value: unknown, path: ManifestPath) => unknown
+  transform?: (value: JsonValue, path: ManifestPath) => JsonValue
 }

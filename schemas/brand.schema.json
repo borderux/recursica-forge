@@ -45,9 +45,24 @@
           "type": "object",
           "required": ["tone", "on-tone", "interactive"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "interactive": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "interactive": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         },
@@ -55,9 +70,24 @@
           "type": "object",
           "required": ["tone", "on-tone", "interactive"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "interactive": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "interactive": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         },
@@ -65,9 +95,24 @@
           "type": "object",
           "required": ["tone", "on-tone", "interactive"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "interactive": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "interactive": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         },
@@ -75,9 +120,24 @@
           "type": "object",
           "required": ["tone", "on-tone", "interactive"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "interactive": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "interactive": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         },
@@ -85,9 +145,24 @@
           "type": "object",
           "required": ["tone", "on-tone", "interactive"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "interactive": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "interactive": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         },
@@ -95,8 +170,18 @@
           "type": "object",
           "required": ["tone", "on-tone"],
           "properties": {
-            "tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false },
-            "on-tone": { "type": "object", "required": ["$value"], "properties": { "$value": { "type": "string" } }, "additionalProperties": false }
+            "tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            },
+            "on-tone": {
+              "type": "object",
+              "required": ["$value"],
+              "properties": { "$value": { "type": "string" } },
+              "additionalProperties": false
+            }
           },
           "additionalProperties": false
         }
@@ -267,10 +352,7 @@
               "required": ["value", "unit"],
               "properties": {
                 "value": {
-                  "oneOf": [
-                    { "type": "number" },
-                    { "type": "string" }
-                  ]
+                  "oneOf": [{ "type": "number" }, { "type": "string" }]
                 },
                 "unit": { "type": "string" }
               },
@@ -694,4 +776,3 @@
     }
   }
 }
-

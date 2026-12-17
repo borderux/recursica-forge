@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { useEffect } from 'react'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
-import { UiKitProvider, useUiKit } from '../../../modules/uikit/UiKitContext'
-import { ThemeModeProvider } from '../../../modules/theme/ThemeModeContext'
+import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
+import { useUiKit } from '../../../modules/uikit/UiKitContext'
+import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Button } from '../Button'
-import { itDom, describeDom } from '../../../test-utils/conditionalTests'
+import { itDom } from '../../../test-utils/conditionalTests'
 
 // Helper component to switch kits
 function KitSwitcher({ kit }: { kit: 'mantine' }) {
@@ -32,10 +33,10 @@ describe('Button Integration', () => {
               <Button>Test Button</Button>
             </UnifiedThemeProvider>
           </ThemeModeProvider>
-        </UiKitProvider>
+        </UiKitProvider>,
       )
       // Give time for kit switching and component initialization
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
     })
     return result!
   }
@@ -43,14 +44,19 @@ describe('Button Integration', () => {
   // Helper to wait for button component to load (not Suspense fallback)
   // Note: waitFor already uses act() internally, so we don't wrap it
   const waitForButton = async (container: HTMLElement, expectedText?: string) => {
-    return await waitFor(() => {
-      const btn = container.querySelector('button')
-      if (!btn) throw new Error('Button not found')
-      if (expectedText && !btn.textContent?.includes(expectedText)) {
-        throw new Error(`Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`)
-      }
-      return btn
-    }, { timeout: 20000 }) // Increased timeout for full test suite runs
+    return await waitFor(
+      () => {
+        const btn = container.querySelector('button')
+        if (!btn) throw new Error('Button not found')
+        if (expectedText && !btn.textContent?.includes(expectedText)) {
+          throw new Error(
+            `Button text mismatch: expected "${expectedText}", got "${btn.textContent}"`,
+          )
+        }
+        return btn
+      },
+      { timeout: 20000 },
+    ) // Increased timeout for full test suite runs
   }
 
   it('renders Mantine button when Mantine is selected', async () => {
@@ -86,11 +92,11 @@ describe('Button Integration', () => {
                       </Button>
                     </UnifiedThemeProvider>
                   </ThemeModeProvider>
-                </UiKitProvider>
+                </UiKitProvider>,
               )
               container = result.container
               unmount = result.unmount
-              await new Promise(resolve => setTimeout(resolve, 0))
+              await new Promise((resolve) => setTimeout(resolve, 0))
             })
 
             const button = await waitForButton(container!, `${variant} ${size}`)
@@ -101,7 +107,7 @@ describe('Button Integration', () => {
             await act(async () => {
               unmount!()
               // Small delay to allow cleanup
-              await new Promise(resolve => setTimeout(resolve, 10))
+              await new Promise((resolve) => setTimeout(resolve, 10))
             })
           }
         }
@@ -122,11 +128,11 @@ describe('Button Integration', () => {
                 <Button disabled>Disabled</Button>
               </UnifiedThemeProvider>
             </ThemeModeProvider>
-          </UiKitProvider>
+          </UiKitProvider>,
         )
         container = result.container
         unmount = result.unmount
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
       const button = await waitForButton(container!, 'Disabled')
@@ -139,7 +145,11 @@ describe('Button Integration', () => {
   })
 
   itDom.skip('handles icon prop consistently across libraries', async () => {
-    const TestIcon = () => <svg data-testid="icon"><circle /></svg>
+    const TestIcon = () => (
+      <svg data-testid="icon">
+        <circle />
+      </svg>
+    )
 
     for (const kit of ['mantine'] as const) {
       let container: HTMLElement
@@ -153,11 +163,11 @@ describe('Button Integration', () => {
                 <Button icon={<TestIcon />}>With Icon</Button>
               </UnifiedThemeProvider>
             </ThemeModeProvider>
-          </UiKitProvider>
+          </UiKitProvider>,
         )
         container = result.container
         unmount = result.unmount
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
       await waitForButton(container!, 'With Icon')
@@ -167,11 +177,14 @@ describe('Button Integration', () => {
       // Icons may render differently
       // Note: waitFor already uses act() internally, so we don't wrap it
       try {
-        await waitFor(() => {
-          expect(screen.getByTestId('icon')).toBeInTheDocument()
-        }, { timeout: 3000 })
+        await waitFor(
+          () => {
+            expect(screen.getByTestId('icon')).toBeInTheDocument()
+          },
+          { timeout: 3000 },
+        )
       } catch (error) {
-        // If icon not found, check if it's rendered in a different way 
+        // If icon not found, check if it's rendered in a different way
         // For now, just verify the button rendered successfully
         const button = container!.querySelector('button')
         if (button && button.textContent?.includes('With Icon')) {
@@ -188,4 +201,3 @@ describe('Button Integration', () => {
     }
   })
 })
-
