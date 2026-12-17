@@ -9,6 +9,14 @@ import Dropdown from '../toolbar/menu/dropdown/Dropdown'
 import { Label } from '../../components/adapters/Label'
 import './OverlayTokenPicker.css'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes } from '../../core/types/brand'
+import {
+  ensureObject,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
 import {
   tokenOpacity,
   paletteCore,
@@ -23,13 +31,20 @@ interface OverlayTokenPickerProps {
   onClose: () => void
 }
 
-/** Returns the theme's `modes.<modeKey>.states.overlay` object, creating any missing levels. */
-function ensureOverlayState(modes: any, modeKey: string): any {
-  if (!modes[modeKey]) modes[modeKey] = {}
-  if (!modes[modeKey].states) modes[modeKey].states = {}
-  if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-  return modes[modeKey].states.overlay
+/** The object holding `light` / `dark` in a theme copy: `brand.modes`, or the legacy shape. */
+function themeCopyModes(themeCopy: JsonObject): JsonObject {
+  const root = objectAt(themeCopy, 'brand') ?? themeCopy
+  return objectAt(root, 'modes') ?? root
 }
+
+/** Returns the theme's `modes.<modeKey>.states.overlay` object, creating any missing levels. */
+function ensureOverlayState(modes: JsonObject, modeKey: string): JsonObject {
+  return ensureObject(ensureObject(ensureObject(modes, modeKey), 'states'), 'overlay')
+}
+
+/** The opacity token group, under its current or legacy name. */
+const opacityTokens = (tokensJson: JsonValue | undefined) =>
+  objectAt(tokensJson, 'tokens', 'opacities') ?? objectAt(tokensJson, 'tokens', 'opacity') ?? {}
 
 export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTokenPickerProps) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
@@ -42,11 +57,11 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
   // Get opacity tokens and build dropdown options
   const opacityOptions = useMemo(() => {
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = opacityTokens(tokensJson)
     const list: Array<{ key: string; label: string; tokenName: string }> = Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         const percentage = Math.round((num <= 1 ? num : num / 100) * 100)
         const label = k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' ')
@@ -60,8 +75,8 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       .filter((it) => Number.isFinite(it.value)) // Filter by value, not key
       .map(({ value, ...rest }) => rest) // Remove value from final objects
     list.sort((a, b) => {
-      const aVal = src[a.key]?.$value
-      const bVal = src[b.key]?.$value
+      const aVal = objectAt(src, a.key)?.$value
+      const bVal = objectAt(src, b.key)?.$value
       const aNum = typeof aVal === 'number' ? aVal : Number(aVal)
       const bNum = typeof bVal === 'number' ? bVal : Number(bVal)
       return aNum - bNum
@@ -85,11 +100,9 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       const resolvedNum = parseFloat(resolvedValue)
       if (!isNaN(resolvedNum)) {
         const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-        const src =
-          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-        for (const [key, val] of Object.entries(src)) {
+        for (const [key, val] of Object.entries(opacityTokens(tokensJson))) {
           if (key.startsWith('$')) continue
-          const v = (val as any)?.$value
+          const v = isJsonObject(val) ? val.$value : undefined
           const num = typeof v === 'number' ? v : Number(v)
           const tokenNormalized = num <= 1 ? num : num / 100
           if (Math.abs(tokenNormalized - normalized) < 0.01) {
@@ -110,11 +123,9 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       const resolvedNum = parseFloat(resolvedValue)
       if (!isNaN(resolvedNum)) {
         const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-        const src =
-          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-        for (const [key, val] of Object.entries(src)) {
+        for (const [key, val] of Object.entries(opacityTokens(tokensJson))) {
           if (key.startsWith('$')) continue
-          const v = (val as any)?.$value
+          const v = isJsonObject(val) ? val.$value : undefined
           const num = typeof v === 'number' ? v : Number(v)
           const tokenNormalized = num <= 1 ? num : num / 100
           if (Math.abs(tokenNormalized - normalized) < 0.01) {
@@ -142,8 +153,7 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       if (themeJson) {
         try {
           const themeCopy = getVarsStore().getLatestThemeCopy()
-          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-          const modes = root?.modes || root
+          const modes = themeCopyModes(themeCopy)
 
           ensureOverlayState(modes, modeLower).opacity = {
             $type: 'number',
@@ -161,16 +171,17 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
   // Get core colors
   const coreColors = useMemo(() => {
     const colors: Array<{ key: string; cssVar: string; label: string }> = []
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    const coreColorsRaw: any =
-      modes?.[modeLower]?.palettes?.['core-colors'] || modes?.[modeLower]?.palettes?.core || {}
-    const coreColorsObj: any = coreColorsRaw?.$value || coreColorsRaw || {}
+    const modes = brandModes(themeJson)
+    const coreColorsRaw =
+      objectAt(modes, modeLower, 'palettes', 'core-colors') ??
+      objectAt(modes, modeLower, 'palettes', 'core') ??
+      {}
+    const coreColorsObj = objectAt(coreColorsRaw, '$value') ?? coreColorsRaw
 
     // Add interactive color (flat structure: tone directly under interactive)
-    if (coreColorsObj?.interactive) {
-      const interactive = coreColorsObj.interactive
-      if (interactive.tone) {
+    if (coreColorsObj.interactive) {
+      const interactive = objectAt(coreColorsObj, 'interactive')
+      if (interactive?.tone) {
         colors.push({
           key: 'interactive',
           cssVar: paletteCore(modeLower, 'interactive-tone'),
@@ -198,9 +209,9 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
   const paletteKeys = useMemo(() => {
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
     const staticPalettes: string[] = []
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    const lightPal: any = modes?.light?.palettes || modes?.light?.palette || {}
+    const modes = brandModes(themeJson)
+    const lightPal =
+      objectAt(modes, 'light', 'palettes') ?? objectAt(modes, 'light', 'palette') ?? {}
     Object.keys(lightPal).forEach((k) => {
       if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
         staticPalettes.push(k)
@@ -211,14 +222,14 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
   const paletteLevels = useMemo(() => {
     const levels: Record<string, string[]> = {}
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
+    const modes = brandModes(themeJson)
+    const modePal =
+      objectAt(modes, modeLower, 'palettes') ?? objectAt(modes, modeLower, 'palette') ?? {}
 
     paletteKeys.forEach((pk) => {
-      const palette: any = modePal[pk]
+      const palette = objectAt(modePal, pk)
       if (palette) {
-        const $value = palette.$value || palette
+        const $value = objectAt(palette, '$value') ?? palette
         const keys = Object.keys($value).filter((k) => !k.startsWith('$'))
         levels[pk] = keys
       }
@@ -254,8 +265,7 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       if (themeJson) {
         try {
           const themeCopy = getVarsStore().getLatestThemeCopy()
-          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-          const modes = root?.modes || root
+          const modes = themeCopyModes(themeCopy)
           const overlay = ensureOverlayState(modes, modeLower)
 
           // Handle interactive colors
@@ -303,8 +313,7 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
       if (themeJson) {
         try {
           const themeCopy = getVarsStore().getLatestThemeCopy()
-          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-          const modes = root?.modes || root
+          const modes = themeCopyModes(themeCopy)
           const cssLevel = level === 'primary' ? 'default' : level
 
           ensureOverlayState(modes, modeLower).color = {
@@ -408,9 +417,7 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
               <button
                 onClick={(e) => {
                   e.stopPropagation()
-                  if ((window as any).openOpacityPicker) {
-                    ;(window as any).openOpacityPicker(e.currentTarget, overlayOpacityVar)
-                  }
+                  window.openOpacityPicker?.(e.currentTarget, overlayOpacityVar)
                 }}
                 style={{
                   width: '100%',
@@ -450,12 +457,15 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
                 if (themeJson) {
                   const themeCopy = getVarsStore().getLatestThemeCopy()
-                  const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                  const modes = root?.modes || root
-                  const modeKey = modeLower
+                  const overlay = objectAt(
+                    themeCopyModes(themeCopy),
+                    modeLower,
+                    'states',
+                    'overlay',
+                  )
 
-                  if (modes[modeKey]?.states?.overlay) {
-                    delete modes[modeKey].states.overlay.color
+                  if (overlay) {
+                    delete overlay.color
                     getVarsStore().setThemeSilent(themeCopy)
                   }
                 }

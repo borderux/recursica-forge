@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Textarea } from '../../components/adapters/Textarea'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface TextareaPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
 }
 
 export default function TextareaPreview({ selectedVariants, selectedLayer }: TextareaPreviewProps) {
@@ -64,7 +65,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   defaultValue="The obsidian gauntlets require three coats of moonstone lacquer before the rune inscription can begin. Each coat must dry under starlight for at least one full cycle."
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Textarea
                   label="Expedition Log"
@@ -72,7 +73,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   helpText="Include any unusual sightings or ore deposits"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -87,7 +88,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   errorText="Incomplete enchantment — missing rune sequence"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Textarea
                   label="Expedition Log"
@@ -95,7 +96,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   errorText="Log entry cannot be empty"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -109,7 +110,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="disabled"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Textarea
                   label="Expedition Log"
@@ -117,7 +118,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="disabled"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -131,7 +132,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="focus"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Textarea
                   label="Expedition Log"
@@ -139,7 +140,7 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="focus"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -153,9 +154,9 @@ export default function TextareaPreview({ selectedVariants, selectedLayer }: Tex
                   label="Forge Notes"
                   placeholder="Describe the enchantment process..."
                   defaultValue="The obsidian gauntlets require three coats of moonstone lacquer."
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

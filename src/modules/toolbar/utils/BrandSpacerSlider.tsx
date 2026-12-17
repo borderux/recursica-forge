@@ -11,6 +11,8 @@ import { updateCssVar } from '../../../core/css/updateCssVar'
 import { useVars } from '../../vars/VarsContext'
 import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import TokenSlider from '../../forms/TokenSlider'
+import { brandRoot } from '../../../core/types/brand'
+import { objectAt } from '../../../core/types/json'
 
 interface BrandSpacerSliderProps {
   targetCssVar: string
@@ -31,9 +33,8 @@ export default function BrandSpacerSlider({
   const tokens = (() => {
     const options: Array<{ name: string; value: number; label: string }> = []
 
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    const dimensions = root?.dimensions || {}
-    const spacers = dimensions?.spacers || dimensions?.spacer || {}
+    const dimensions = objectAt(brandRoot(theme), 'dimensions')
+    const spacers = objectAt(dimensions, 'spacers') ?? objectAt(dimensions, 'spacer') ?? {}
 
     // Collect spacer dimensions (xs, sm, md, lg, xl, default)
     Object.keys(spacers).forEach((spacerKey) => {

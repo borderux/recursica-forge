@@ -20,13 +20,13 @@ function kebabToPascal(kebab: string): string {
 /**
  * Recursively extract all icon names from a toolbar config object
  */
-function extractIconsFromConfig(config: any, iconSet: Set<string> = new Set()): Set<string> {
+function extractIconsFromConfig(config: unknown, iconSet: Set<string> = new Set()): Set<string> {
   if (typeof config !== 'object' || config === null) {
     return iconSet
   }
 
   // Check if this object has an "icon" property
-  if (typeof config.icon === 'string' && config.icon) {
+  if ('icon' in config && typeof config.icon === 'string' && config.icon) {
     iconSet.add(config.icon)
   }
 
@@ -54,7 +54,7 @@ function getIconNamesFromToolbarConfigs(configsDir: string): string[] {
       const filePath = join(configsDir, file)
       try {
         const content = readFileSync(filePath, 'utf-8')
-        const config = JSON.parse(content)
+        const config: unknown = JSON.parse(content)
         extractIconsFromConfig(config, iconSet)
       } catch (error) {
         console.warn(`⚠️  Error reading ${file}:`, error)

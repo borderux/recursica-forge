@@ -64,7 +64,10 @@ const TABLE_PARTS = new Set<ComponentName>([
   'TableFooter',
 ])
 
-export function useComponent<T = any>(componentName: ComponentName): React.ComponentType<T> {
+/** Props as a dispatcher passes them: Forge's prop vocabulary, plus the `mantine` escape hatch. */
+export type DispatchedProps = Record<string, unknown>
+
+export function useComponent(componentName: ComponentName) {
   const { kit } = useUiKit()
   // The Mantine shell renders either the local adapter or the real published one (fixed per page load).
   const adapter = kit === 'mantine' && isLocalAdapter ? 'local' : kit
@@ -74,11 +77,11 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
     if (!Component) {
       // Ignore whatever props/children a dispatcher passes through — there's no real
       // component underneath to receive them, just the "not implemented" box.
-      const Fallback = React.forwardRef<unknown, any>(() =>
+      const Fallback = React.forwardRef<unknown, DispatchedProps>(() =>
         React.createElement(NoAdapterImplementation, { componentName }),
       )
       Fallback.displayName = `NoAdapterImplementation(${componentName})`
-      return Fallback as unknown as React.ComponentType<T>
+      return Fallback
     }
 
     // Return a wrapper that adapts Forge's props for the active adapter before passing them on.
@@ -86,14 +89,14 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
     // forwardRef is required: the real adapter's components are forwardRef/polymorphic and
     // callers do pass refs through the dispatchers. A plain function component would drop
     // them and warn ("Function components cannot be given refs").
-    const Wrapper = React.forwardRef<unknown, any>((props, ref) => {
+    const Wrapper = React.forwardRef<unknown, DispatchedProps>((props, ref) => {
       const { mantine, ...rest } = props
 
       if (adapter === 'local') {
         // Local adapter keeps the original contract: its own implementations take Forge's props
         // as-is, plus the `mantine` pass-through object.
-        const localProps: any = mantine !== undefined ? { ...rest, mantine } : rest
-        return React.createElement(Component as any, { ...localProps, ref })
+        const localProps = mantine !== undefined ? { ...rest, mantine } : rest
+        return React.createElement(Component, { ...localProps, ref })
       }
 
       // Mantine is now the real published adapter (@recursica/adapter-mantine-v8), whose prop
@@ -113,7 +116,7 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
       // which is how `overStyled` and raw Mantine props reach it. It was previously dropped
       // here, so the escape hatch silently did nothing on the real adapter.
       const mantineRest = applyPropContract(componentName, rest)
-      const element = React.createElement(Component as any, {
+      const element = React.createElement(Component, {
         ...mantineRest,
         ...(mantine !== undefined ? { mantine } : {}),
         ref,
@@ -139,11 +142,11 @@ export function useComponent<T = any>(componentName: ComponentName): React.Compo
     // component and render the underlying component directly, silently skipping this
     // wrapper's body — which would defeat the prop translation, ref forwarding and
     // error boundary above.
-    for (const key of Object.keys(Component)) {
+    for (const [key, value] of Object.entries(Component)) {
       if (REACT_INTERNAL_KEYS.has(key)) continue
-      ;(Wrapper as any)[key] = (Component as any)[key]
+      Object.assign(Wrapper, { [key]: value })
     }
 
-    return Wrapper as unknown as React.ComponentType<T>
+    return Wrapper
   }, [adapter, componentName])
 }

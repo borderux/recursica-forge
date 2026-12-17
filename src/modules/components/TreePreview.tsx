@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Tree } from '../../components/adapters/Tree'
+import { Tree, type TreeProps } from '../../components/adapters/Tree'
+import type { ComponentLayer } from '../../components/registry/types'
 
 export function TreePreview({
   data,
   layer,
   forceHover,
 }: {
-  data: any
-  layer: any
+  data: TreeProps['data']
+  layer: ComponentLayer
   forceHover?: boolean
 }) {
   const [selected, setSelected] = useState<string[]>([])

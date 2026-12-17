@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Breadcrumb } from '../../components/adapters/Breadcrumb'
 import type { BreadcrumbItem } from '../../components/adapters/Breadcrumb'
 
 interface BreadcrumbPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "interactive" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for breadcrumb, but kept for consistency
 }
 
@@ -23,12 +24,7 @@ export default function BreadcrumbPreview({ selectedLayer }: BreadcrumbPreviewPr
   return (
     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
       {/* Chevron separator with home icon */}
-      <Breadcrumb
-        items={items}
-        separator="chevron"
-        showHomeIcon={true}
-        layer={selectedLayer as any}
-      />
+      <Breadcrumb items={items} separator="chevron" showHomeIcon={true} layer={selectedLayer} />
     </div>
   )
 }

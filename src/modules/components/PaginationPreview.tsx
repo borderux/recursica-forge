@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Pagination Preview Component
  *
@@ -11,7 +12,7 @@ import { h2Style } from './typographyStyles'
 
 interface PaginationPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -42,7 +43,7 @@ export default function PaginationPreview({ selectedLayer }: PaginationPreviewPr
           siblings={1}
           boundaries={1}
           withEdges={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
         />
       </div>
 
@@ -62,7 +63,7 @@ export default function PaginationPreview({ selectedLayer }: PaginationPreviewPr
           siblings={1}
           boundaries={1}
           withEdges={true}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
         />
       </div>
     </div>

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { useVars } from '../vars/VarsContext'
+import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../core/types/json'
+import { brandRoot } from '../../core/types/brand'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { tokenFont, parseBrandCssVar } from '../../core/css/cssVarBuilder'
@@ -65,13 +67,12 @@ export default function DimensionTokenSelector({
 
       // For font-size or text-size props, only collect font size tokens from tokens.font.size
       if (propNameLower === 'font-size' || propNameLower === 'text-size') {
-        const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-        const fontSizes = tokensRoot?.font?.size || {}
+        const fontSizes = objectAt(tokensFromVars, 'tokens', 'font', 'size') ?? {}
 
         // Collect font size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
         Object.keys(fontSizes).forEach((sizeKey) => {
           const sizeValue = fontSizes[sizeKey]
-          if (sizeValue && typeof sizeValue === 'object' && '$value' in sizeValue) {
+          if (isDtcgToken(sizeValue)) {
             const cssVar = tokenFont('sizes', sizeKey)
             const cssValue = readCssVar(cssVar)
 
@@ -128,14 +129,13 @@ export default function DimensionTokenSelector({
         propNameLower === 'vertical-margin' ||
         propNameLower === 'icon-text-gap'
       ) {
-        const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-        const dimensions = root?.dimensions || {}
-        const general = dimensions?.general || {}
+        const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
+        const general = objectAt(dimensions, 'general') ?? {}
 
         // Collect general dimensions (none, xs, sm, md, lg, xl, default)
         Object.keys(general).forEach((generalKey) => {
           const generalValue = general[generalKey]
-          if (generalValue && typeof generalValue === 'object' && '$value' in generalValue) {
+          if (isDtcgToken(generalValue)) {
             const cssVar = `--recursica_brand_dimensions_general_${generalKey}`
             const cssValue = readCssVar(cssVar)
 
@@ -182,14 +182,13 @@ export default function DimensionTokenSelector({
 
       // For icon or icon-size prop, collect icon dimensions AND general dimensions
       if (propNameLower === 'icon' || propNameLower === 'icon-size') {
-        const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-        const dimensions = root?.dimensions || {}
-        const icons = dimensions?.icons || dimensions?.icon || {}
+        const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
+        const icons = objectAt(dimensions, 'icons') ?? objectAt(dimensions, 'icon') ?? {}
 
         // Collect icon dimensions (xs, sm, default, lg) - ONLY icon tokens for icon-size
         Object.keys(icons).forEach((iconKey) => {
           const iconValue = icons[iconKey]
-          if (iconValue && typeof iconValue === 'object' && '$value' in iconValue) {
+          if (isDtcgToken(iconValue)) {
             const cssVar = `--recursica_brand_dimensions_icons_${iconKey}`
             const cssValue = readCssVar(cssVar)
 
@@ -242,18 +241,14 @@ export default function DimensionTokenSelector({
         propNameLower === 'gutter' ||
         propNameLower === 'vertical-padding'
       ) {
-        const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-        const dimensions = root?.dimensions || {}
+        const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
         const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
 
         // Collect general dimensions
-        if (dimensions.general && typeof dimensions.general === 'object') {
+        const general = objectAt(dimensions, 'general')
+        if (general) {
           generalDims.forEach((dim) => {
-            if (
-              dimensions.general[dim] &&
-              typeof dimensions.general[dim] === 'object' &&
-              '$value' in dimensions.general[dim]
-            ) {
+            if (isDtcgToken(general[dim])) {
               const cssVar = `--recursica_brand_dimensions_general_${dim}`
               const cssValue = readCssVar(cssVar)
               if (cssValue) {
@@ -303,14 +298,13 @@ export default function DimensionTokenSelector({
         propNameLower === 'track-border-radius' ||
         propNameLower === 'border-radius'
       ) {
-        const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-        const dimensions = root?.dimensions || {}
-        const borderRadius = dimensions['border-radius'] || {}
+        const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
+        const borderRadius = objectAt(dimensions, 'border-radius') ?? {}
 
         // Collect border-radius dimensions (none, sm, default, lg, xl)
         Object.keys(borderRadius).forEach((radiusKey) => {
           const radiusValue = borderRadius[radiusKey]
-          if (radiusValue && typeof radiusValue === 'object' && '$value' in radiusValue) {
+          if (isDtcgToken(radiusValue)) {
             const cssVar = `--recursica_brand_dimensions_border-radii_${radiusKey}`
             const cssValue = readCssVar(cssVar)
 
@@ -361,12 +355,11 @@ export default function DimensionTokenSelector({
       }
 
       // For other props, collect dimension tokens from theme
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
+      const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
 
       // Helper to recursively collect dimension options
-      const collectDimensions = (obj: any, prefix: string[] = []) => {
-        if (!obj || typeof obj !== 'object') return
+      const collectDimensions = (obj: JsonValue | undefined, prefix: string[] = []) => {
+        if (!isJsonObject(obj)) return
 
         Object.keys(obj).forEach((key) => {
           if (key.startsWith('$')) return
@@ -375,7 +368,7 @@ export default function DimensionTokenSelector({
           const value = obj[key]
 
           // If this is a dimension value object
-          if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
+          if (isDtcgToken(value) && '$type' in value) {
             const cssVar = `--recursica_brand_dimensions_${currentPath.join('-')}`
             const cssValue = readCssVar(cssVar)
 
@@ -437,13 +430,10 @@ export default function DimensionTokenSelector({
           propNameLower === 'vertical-padding'
         ) {
           const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
-          if (dimensions.general && typeof dimensions.general === 'object') {
+          const general = objectAt(dimensions, 'general')
+          if (general) {
             generalDims.forEach((dim) => {
-              if (
-                dimensions.general[dim] &&
-                typeof dimensions.general[dim] === 'object' &&
-                '$value' in dimensions.general[dim]
-              ) {
+              if (isDtcgToken(general[dim])) {
                 const cssVar = `--recursica_brand_dimensions_general_${dim}`
                 const cssValue = readCssVar(cssVar)
                 if (cssValue) {
@@ -459,13 +449,10 @@ export default function DimensionTokenSelector({
         } else {
           // For other props, collect general dimensions
           const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
-          if (dimensions.general && typeof dimensions.general === 'object') {
+          const general = objectAt(dimensions, 'general')
+          if (general) {
             generalDims.forEach((dim) => {
-              if (
-                dimensions.general[dim] &&
-                typeof dimensions.general[dim] === 'object' &&
-                '$value' in dimensions.general[dim]
-              ) {
+              if (isDtcgToken(general[dim])) {
                 const cssVar = `--recursica_brand_dimensions_general_${dim}`
                 const cssValue = readCssVar(cssVar)
                 if (cssValue) {

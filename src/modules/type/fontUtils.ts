@@ -1,7 +1,9 @@
 /**
  * Utility functions for handling custom fonts
  */
-import { getStoredFonts } from '../../core/store/fontStore'
+import { getStoredFonts, getWindowFontUrlMap } from '../../core/store/fontStore'
+import { getJsonPath, objectAt, type JsonValue } from '../../core/types/json'
+import { fontRootOf, typefacesOf } from '../tokens/font/fontTokenRoot'
 
 /**
  * Cache mapping user-friendly font names to actual CSS font-family names
@@ -555,10 +557,7 @@ export async function ensureFontLoaded(fontName: string, fontUrl?: string): Prom
 
     // Check if there's a custom URL for this font from token extensions
     // Try both fontUrlMap and window.__fontUrlMap (populated synchronously in constructor)
-    const windowMap =
-      typeof window !== 'undefined'
-        ? ((window as any).__fontUrlMap as Map<string, string> | undefined)
-        : undefined
+    const windowMap = typeof window !== 'undefined' ? window.__fontUrlMap : undefined
     const customUrl =
       fontUrl ||
       fontUrlMap.get(cleanName) ||
@@ -629,17 +628,16 @@ export async function ensureFontLoaded(fontName: string, fontUrl?: string): Prom
  * This ensures fontUrlMap is populated before recomputeAndApplyAll tries to load fonts
  * This function can be called synchronously and will populate the map immediately
  */
-export function populateFontUrlMapFromTokens(tokens: any): void {
+export function populateFontUrlMapFromTokens(tokens: JsonValue): void {
   try {
     // Don't clear - we want to preserve any existing entries
     // fontUrlMap.clear()
-    const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-    const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
+    const typefaces = typefacesOf(fontRootOf(tokens))
 
-    Object.entries(typefaces).forEach(([, rec]: [string, any]) => {
+    Object.values(typefaces).forEach((rec) => {
       // Handle array values (e.g., ["Lexend", "sans-serif"]) - take first element
       let val = ''
-      const rawValue = rec?.$value
+      const rawValue = objectAt(rec)?.$value
       if (Array.isArray(rawValue) && rawValue.length > 0) {
         val = typeof rawValue[0] === 'string' ? rawValue[0].trim() : ''
       } else if (typeof rawValue === 'string') {
@@ -650,8 +648,7 @@ export function populateFontUrlMapFromTokens(tokens: any): void {
         const cleanVal = val.replace(/^["']|["']$/g, '')
         // Check if there's a Google Fonts URL in extensions
         // Access com.google.fonts as a single key (not nested properties)
-        const googleFontsExt = rec?.$extensions?.['com.google.fonts']
-        const url = googleFontsExt?.url
+        const url = getJsonPath(rec, ['$extensions', 'com.google.fonts', 'url'])
         if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
           // Store the URL mapping for this font name (use clean value for consistent lookup)
           fontUrlMap.set(cleanVal, url)
@@ -661,10 +658,7 @@ export function populateFontUrlMapFromTokens(tokens: any): void {
 
           // Also populate window.__fontUrlMap for synchronous access
           if (typeof window !== 'undefined') {
-            if (!(window as any).__fontUrlMap) {
-              ;(window as any).__fontUrlMap = new Map<string, string>()
-            }
-            const urlMap = (window as any).__fontUrlMap as Map<string, string>
+            const urlMap = getWindowFontUrlMap()
             urlMap.set(cleanVal, url)
             if (val !== cleanVal) {
               urlMap.set(val, url)
@@ -693,10 +687,7 @@ export function setFontUrl(fontName: string, url: string): void {
 
   // Also update window.__fontUrlMap
   if (typeof window !== 'undefined') {
-    if (!(window as any).__fontUrlMap) {
-      ;(window as any).__fontUrlMap = new Map<string, string>()
-    }
-    const urlMap = (window as any).__fontUrlMap as Map<string, string>
+    const urlMap = getWindowFontUrlMap()
     urlMap.set(cleanName, url)
     if (fontName.trim() !== cleanName) {
       urlMap.set(fontName.trim(), url)
@@ -718,10 +709,7 @@ export async function loadFontsFromStore(): Promise<void> {
         fontUrlMap.set(cleanVal, font.url)
         fontUrlMap.set(font.family, font.url)
         if (typeof window !== 'undefined') {
-          if (!(window as any).__fontUrlMap) {
-            ;(window as any).__fontUrlMap = new Map<string, string>()
-          }
-          const urlMap = (window as any).__fontUrlMap as Map<string, string>
+          const urlMap = getWindowFontUrlMap()
           urlMap.set(cleanVal, font.url)
           urlMap.set(font.family, font.url)
         }

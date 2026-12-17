@@ -2,6 +2,14 @@ import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { useVars } from '../vars/VarsContext'
+import {
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonValue,
+} from '../../core/types/json'
+import { brandRoot } from '../../core/types/brand'
 import { toSentenceCase } from '../toolbar/utils/componentToolbarUtils'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
@@ -21,22 +29,16 @@ interface TypeStyleToken {
 }
 
 /** Type styles from the theme JSON whose font-size CSS var has been generated, smallest first. */
-function readTypeStyleTokens(theme: unknown): TypeStyleToken[] {
+function readTypeStyleTokens(theme: JsonValue | undefined): TypeStyleToken[] {
   const options: TypeStyleToken[] = []
-  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-  const typography = root?.typography || {}
+  const typography = objectAt(brandRoot(theme), 'typography') ?? {}
 
   // Collect all type styles (body, body-small, button, caption, etc.)
   Object.keys(typography).forEach((styleName) => {
     if (styleName.startsWith('$')) return
 
     const styleValue = typography[styleName]
-    if (
-      styleValue &&
-      typeof styleValue === 'object' &&
-      '$type' in styleValue &&
-      styleValue.$type === 'typography'
-    ) {
+    if (isJsonObject(styleValue) && styleValue.$type === 'typography') {
       // Create CSS var reference for this style's font-size
       const cssVar = `--recursica_brand_typography_${styleName}-font-size`
       const cssValue = readCssVar(cssVar)
@@ -132,7 +134,7 @@ function findTokenForStyle(
 /** The type style token the target CSS var currently points at. */
 function readSelectedToken(
   targetCssVar: string,
-  theme: unknown,
+  theme: JsonValue | undefined,
   typeStyleTokens: TypeStyleToken[],
 ): string | undefined {
   // Try reading the CSS var (may be null if reset)
@@ -148,10 +150,15 @@ function readSelectedToken(
     const propMatch = targetCssVar.match(/components-label-properties-([^-]+)/)
     if (propMatch) {
       const propName = propMatch[1]
-      const uikitRoot: any = (theme as any)?.['ui-kit'] || (theme as any)
-      const propValue = uikitRoot?.components?.label?.properties?.[propName]
+      const uikitRoot = objectAt(theme, 'ui-kit') ?? objectAt(theme)
+      const propValue = getJsonPath(uikitRoot, ['components', 'label', 'properties', propName])
 
-      if (propValue?.$type === 'typography' && propValue?.$value) {
+      if (
+        isDtcgToken(propValue) &&
+        propValue.$type === 'typography' &&
+        typeof propValue.$value === 'string' &&
+        propValue.$value
+      ) {
         // Extract typography style name from default value (e.g., "{brand.typography.caption}" -> "body-small")
         const defaultStyleName = extractTypeStyleName(propValue.$value, targetCssVar)
         const matchingToken = defaultStyleName

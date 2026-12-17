@@ -16,6 +16,7 @@ import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brand
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Accordion.css'
+import { passThroughStyle, passThroughStyles } from '../mantinePassThrough'
 
 export default function Accordion({
   items,
@@ -286,16 +287,17 @@ export default function Accordion({
     }
     // Merge with mantine?.styles, ensuring our control styles override any existing ones
     // We spread mantine?.styles first, then override with our control styles
+    const passThrough = passThroughStyles(mantine?.styles)
     return {
-      ...(mantine?.styles || {}),
+      ...passThrough,
       root: {
-        ...(mantine?.styles?.root || {}),
+        ...passThrough?.root,
         border: `var(--accordion-border-size, 1px) solid var(--accordion-border)`,
         borderRadius: `var(--accordion-border-radius)`,
         background: `var(--accordion-bg)`,
       },
       item: {
-        ...(mantine?.styles?.item || {}),
+        ...passThrough?.item,
         border: 'none',
         borderTop: 'none',
         borderBottom: 'none',
@@ -303,7 +305,7 @@ export default function Accordion({
         borderRight: 'none',
       },
       control: {
-        ...(mantine?.styles?.control || {}),
+        ...passThrough?.control,
         ...controlStyles, // Our styles come last to ensure they override
       },
     }
@@ -435,7 +437,7 @@ export default function Accordion({
             {...(item.disabled ? { 'data-disabled': true } : {})}
             style={{
               boxShadow: itemElevationBoxShadow,
-              ...(mantine?.itemStyle || {}),
+              ...passThroughStyle(mantine?.itemStyle),
             }}
           >
             <MantineAccordion.Control

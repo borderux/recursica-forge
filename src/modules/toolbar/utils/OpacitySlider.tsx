@@ -13,6 +13,8 @@ import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 import { getGlobalRefControl } from '../../../core/css/globalRefInterceptor'
+import { isJsonObject, objectAt } from '../../../core/types/json'
+import { tokenOpacities } from '../../pickers/themeModes'
 
 interface OpacitySliderProps {
   targetCssVar: string
@@ -37,15 +39,14 @@ export default function OpacitySlider({
   // Get available opacity tokens
   const opacityTokens = useMemo(() => {
     // Try opacities (plural) first, fallback to opacity (singular) for backwards compatibility
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = tokenOpacities(tokensJson)
     const list: Array<{ name: string; value: number; label: string; key: string }> = Object.keys(
       src,
     )
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         return {
           key: k,

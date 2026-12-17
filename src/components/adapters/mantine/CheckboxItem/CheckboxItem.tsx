@@ -14,12 +14,16 @@ import type { CheckboxItemProps, CheckboxItemWiringProps } from '../../common/Ch
 import { useSelectionItem } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CheckboxItemProps>(function CheckboxItem(
+export default React.forwardRef<HTMLInputElement, CheckboxItemProps>(function CheckboxItem(
   { value, checked, onChange, indeterminate, disabled, label, mantine },
   ref,
 ) {
   // Inside a CheckboxGroup, Mantine's Checkbox.Group derives checked from `value`.
-  const selection = useSelectionItem('CheckboxItem', 'CheckboxGroup', { value, checked, onChange })
+  const selection = useSelectionItem('CheckboxItem', 'CheckboxGroup', {
+    value,
+    checked,
+    onChange,
+  })
   return (
     <MantineCheckbox
       value={selection.inGroup ? selection.value : undefined}

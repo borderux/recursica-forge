@@ -3,6 +3,15 @@
  * it exports only its component.
  */
 
+import { brandRoot } from '../../core/types/brand'
+import {
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
 import { TYPE_PROPS, overrideRef, type TypeProp } from './breakpointTypography'
 
 export const DEFAULT_GRID = 'default'
@@ -41,13 +50,15 @@ export const edgeOf = (g: Grid): number | null => g.maxWidth ?? g.minWidth ?? nu
  * 0, each next one starts just past the one below it, and a breakpoint above the base has no
  * ceiling at all. Run after any edge changes.
  */
-export function imputeRanges(brand: any): void {
-  const group = brand?.['layout-grids']
+export function imputeRanges(brand: JsonObject): void {
+  const group = objectAt(brand, 'layout-grids')
   if (!group) return
   const entries = Object.keys(group)
     .filter((k) => !k.startsWith('$') && k !== DEFAULT_GRID)
-    .map((name) => ({ name, node: group[name] }))
-    .filter((e) => e.node && typeof e.node === 'object')
+    .flatMap((name) => {
+      const node = objectAt(group, name)
+      return node ? [{ name, node }] : []
+    })
 
   const ceilings = entries
     .filter((e) => e.node['max-width'] != null)
@@ -104,38 +115,41 @@ export const rangeLabel = (g: Grid): string => {
 const directionOf = (g: Grid): 'down' | 'base' | 'up' =>
   g.name === DEFAULT_GRID ? 'base' : g.maxWidth != null ? 'down' : 'up'
 
-const unwrap = (node: any) =>
-  node && typeof node === 'object' && '$value' in node ? node.$value : node
-const numOf = (node: any, fallback: number) => {
+type Node = JsonValue | undefined
+
+const unwrap = (node: Node) => (isDtcgToken(node) ? node.$value : node)
+const numOf = (node: Node, fallback: number) => {
   const n = Number(unwrap(node))
   return Number.isFinite(n) ? n : fallback
 }
-const numOrNull = (node: any) => {
+const numOrNull = (node: Node) => {
   const n = Number(unwrap(node))
   return Number.isFinite(n) ? n : null
 }
-const refOf = (node: any) => (typeof unwrap(node) === 'string' ? String(unwrap(node)) : '')
+const refOf = (node: Node) => {
+  const value = unwrap(node)
+  return typeof value === 'string' ? value : ''
+}
 
 /** The spacing scale gutters and margins sit on, smallest first. */
-export function readSizeScale(tokensJson: any): SizeToken[] {
-  const sizes = tokensJson?.tokens?.sizes ?? tokensJson?.sizes ?? {}
+export function readSizeScale(tokensJson: Node): SizeToken[] {
+  const sizes = objectAt(tokensJson, 'tokens', 'sizes') ?? objectAt(tokensJson, 'sizes') ?? {}
   return Object.keys(sizes)
     .filter((k) => !k.startsWith('$'))
     .map((key) => {
       const raw = unwrap(sizes[key])
-      const px = raw && typeof raw === 'object' && 'value' in raw ? Number(raw.value) : Number(raw)
+      const px = isJsonObject(raw) && 'value' in raw ? Number(raw.value) : Number(raw)
       return { ref: `{tokens.sizes.${key}}`, key, px: Number.isFinite(px) ? px : 0 }
     })
     .sort((a, b) => a.px - b.px)
 }
 
-export function readGrids(themeJson: any): Grid[] {
-  const brand = themeJson?.brand ?? themeJson
-  const group = brand?.['layout-grids'] ?? {}
+export function readGrids(themeJson: Node): Grid[] {
+  const group = objectAt(brandRoot(themeJson), 'layout-grids') ?? {}
   const grids: Grid[] = Object.keys(group)
     .filter((k) => !k.startsWith('$'))
     .map((name) => {
-      const g = group[name] ?? {}
+      const g = objectAt(group, name) ?? {}
       const legacy = refOf(g[LEGACY_GUTTER])
       const base = name === DEFAULT_GRID
       return {
@@ -214,16 +228,22 @@ export const slugOf = (name: string) =>
 const titleCase = (key: string) =>
   key.replace(/[-_]+/g, ' ').replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1))
 
+/** The element a custom style records in its `$extensions`, if any. */
+const elementOf = (style: Node): string | undefined => {
+  const element = getJsonPath(style, ['$extensions', ELEMENT_EXT, 'element'])
+  return typeof element === 'string' ? element : undefined
+}
+
 /** The brand's own typography styles, known ones first, anything custom after. */
-export function readStyles(themeJson: any): Style[] {
-  const typography = (themeJson?.brand ?? themeJson)?.typography ?? {}
+export function readStyles(themeJson: Node): Style[] {
+  const typography = objectAt(brandRoot(themeJson), 'typography') ?? {}
   return Object.keys(typography)
     .filter((k) => !k.startsWith('$'))
     .map((key) => ({
       key,
       label: KNOWN[key]?.label ?? titleCase(key),
       prefix: key,
-      tag: KNOWN[key]?.tag ?? typography[key]?.$extensions?.[ELEMENT_EXT]?.element ?? 'p',
+      tag: KNOWN[key]?.tag ?? elementOf(typography[key]) ?? 'p',
     }))
     .sort((a, b) => {
       const ai = KNOWN_ORDER.indexOf(a.key)
@@ -243,7 +263,16 @@ const refToVar = (ref: string) =>
     .join('_')})`
 
 /** Which CSS property each typography sub-property drives. */
-const CSS_PROP: Record<TypeProp, keyof React.CSSProperties> = {
+type TypeCssProp =
+  | 'fontFamily'
+  | 'fontSize'
+  | 'fontWeight'
+  | 'letterSpacing'
+  | 'lineHeight'
+  | 'fontStyle'
+  | 'textDecoration'
+  | 'textTransform'
+const CSS_PROP: Record<TypeProp, TypeCssProp> = {
   fontFamily: 'fontFamily',
   fontSize: 'fontSize',
   fontWeight: 'fontWeight',
@@ -261,24 +290,24 @@ const CSS_PROP: Record<TypeProp, keyof React.CSSProperties> = {
  */
 export const styleOf = (
   prefix: string,
-  opts?: { themeJson?: any; breakpoint?: string; styleKey?: string },
+  opts?: { themeJson?: Node; breakpoint?: string; styleKey?: string },
 ): React.CSSProperties => {
   const base: React.CSSProperties = {
     fontFamily: `var(--recursica_brand_typography_${prefix}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${prefix}-font-size, 16px)`,
-    fontWeight: `var(--recursica_brand_typography_${prefix}-font-weight, 400)` as any,
-    fontStyle: `var(--recursica_brand_typography_${prefix}-font-style, normal)` as any,
+    fontWeight: `var(--recursica_brand_typography_${prefix}-font-weight, 400)`,
+    fontStyle: `var(--recursica_brand_typography_${prefix}-font-style, normal)`,
     letterSpacing: `var(--recursica_brand_typography_${prefix}-font-letter-spacing, 0)`,
-    lineHeight: `var(--recursica_brand_typography_${prefix}-line-height, normal)` as any,
-    textDecoration: `var(--recursica_brand_typography_${prefix}-text-decoration, none)` as any,
-    textTransform: `var(--recursica_brand_typography_${prefix}-text-transform, none)` as any,
+    lineHeight: `var(--recursica_brand_typography_${prefix}-line-height, normal)`,
+    textDecoration: `var(--recursica_brand_typography_${prefix}-text-decoration, none)`,
+    textTransform: `var(--recursica_brand_typography_${prefix}-text-transform, none)`,
     margin: 0,
   }
   const { themeJson, breakpoint, styleKey } = opts ?? {}
   if (!themeJson || !breakpoint || !styleKey || breakpoint === DEFAULT_GRID) return base
   for (const p of TYPE_PROPS) {
     const ref = overrideRef(themeJson, breakpoint, styleKey, p.key)
-    if (ref) (base as any)[CSS_PROP[p.key]] = refToVar(ref)
+    if (ref) base[CSS_PROP[p.key]] = refToVar(ref)
   }
   return base
 }

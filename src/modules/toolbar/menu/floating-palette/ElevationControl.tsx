@@ -37,12 +37,8 @@ export default function ElevationControl({
   }
 
   // Get track and thumb elevation values for Switch
-  const thumbElevationVar = isSwitch
-    ? getComponentLevelCssVar('Switch' as any, 'thumb-elevation')
-    : null
-  const trackElevationVar = isSwitch
-    ? getComponentLevelCssVar('Switch' as any, 'track-elevation')
-    : null
+  const thumbElevationVar = isSwitch ? getComponentLevelCssVar('Switch', 'thumb-elevation') : null
+  const trackElevationVar = isSwitch ? getComponentLevelCssVar('Switch', 'track-elevation') : null
 
   const currentThumbElevation = thumbElevationVar
     ? (() => {

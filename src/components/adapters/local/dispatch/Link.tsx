@@ -501,7 +501,7 @@ function getLinkStyles(
   styles.letterSpacing = `var(${letterSpacingVar})`
   styles.lineHeight = `var(${lineHeightVar})`
   styles.fontWeight = `var(${fontWeightVar})`
-  styles.fontStyle = fontStyleVar ? ((readCssVar(fontStyleVar) || 'normal') as any) : 'normal'
+  styles.fontStyle = fontStyleVar ? readCssVar(fontStyleVar) || 'normal' : 'normal'
 
   const textDecorationValue = textDecorationVar
     ? readCssVar(textDecorationVar) || 'underline'
@@ -513,7 +513,7 @@ function getLinkStyles(
     styles.textDecoration = 'none'
   } else {
     // If underline prop is hover or undefined, respect the CSS variable
-    styles.textDecoration = (textDecorationValue || 'underline') as any
+    styles.textDecoration = textDecorationValue || 'underline'
   }
 
   // Don't apply emphasis opacity - colors are already defined in variants
@@ -521,12 +521,12 @@ function getLinkStyles(
   return styles
 }
 
-function mapLinkProps(props: LinkProps): any {
+function mapLinkProps(props: LinkProps): LinkProps {
   const { mantine, title, inlineStyle, ...rest } = props
 
   // Base props that work across libraries
   // Map 'inlineStyle' to 'style' for library adapters
-  const baseProps: any = {
+  const baseProps: LinkProps = {
     ...rest,
     title: title,
     style: inlineStyle,

@@ -58,7 +58,10 @@ import {
 } from '../toolbar/utils/componentToolbarUtils'
 import VariantSwitch from '../toolbar/menu/dropdown/VariantSwitch'
 import { extractBraceContent, parseTokenReference } from '../../core/utils/tokenReferenceParser'
-import type { ComponentName } from '../../components/registry/types'
+import type { ComponentLayer, ComponentName } from '../../components/registry/types'
+import { isComponentLayer } from './componentLayer'
+import { getJsonPath, objectAt } from '../../core/types/json'
+import { brandModes, brandRoot } from '../../core/types/brand'
 import { layerProperty, genericLayerProperty, layerText } from '../../core/css/cssVarBuilder'
 
 /**
@@ -69,12 +72,12 @@ function readUrlSelection(
   search: string,
   defaults: Record<string, string>,
   structure: ReturnType<typeof parseComponentStructure> | null,
-): { variants: Record<string, string>; layer: string } {
+): { variants: Record<string, string>; layer: ComponentLayer } {
   const variants = { ...defaults }
-  let layer = 'layer-0'
+  let layer: ComponentLayer = 'layer-0'
   const params = new URLSearchParams(search)
   const layerParam = params.get('layer')
-  if (layerParam && /^layer-\d+$/.test(layerParam)) {
+  if (layerParam && isComponentLayer(layerParam)) {
     layer = layerParam
   }
   if (structure) {
@@ -142,7 +145,7 @@ export default function ComponentDetailPage() {
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(
     () => readUrlSelection(location.search, getInitialVariants, componentStructure).variants,
   )
-  const [selectedLayer, setSelectedLayer] = useState<string>(
+  const [selectedLayer, setSelectedLayer] = useState<ComponentLayer>(
     () => readUrlSelection(location.search, getInitialVariants, componentStructure).layer,
   )
   const [activeState, setActiveState] = useState<string>('base')
@@ -229,17 +232,17 @@ export default function ComponentDetailPage() {
     if (!component) return undefined
     let elevationLevel: string | null = null
 
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    const modes = root?.modes || root
+    const root = brandRoot(theme)
+    const modes = brandModes(theme)
 
     // Read the actual elevation reference for ALL layers (including layer 0)
-    const layerSpec: any =
-      modes?.[mode]?.layers?.[`layer-${layerNum}`] ||
-      modes?.[mode]?.layer?.[`layer-${layerNum}`] ||
-      root?.[mode]?.layers?.[`layer-${layerNum}`] ||
-      root?.[mode]?.layer?.[`layer-${layerNum}`] ||
-      {}
-    const v: any = layerSpec?.properties?.elevation?.$value
+    const layerKey = `layer-${layerNum}`
+    const layerSpec =
+      objectAt(modes, mode, 'layers', layerKey) ??
+      objectAt(modes, mode, 'layer', layerKey) ??
+      objectAt(root, mode, 'layers', layerKey) ??
+      objectAt(root, mode, 'layer', layerKey)
+    const v = getJsonPath(layerSpec, ['properties', 'elevation', '$value'])
     if (typeof v === 'string') {
       // Use centralized parser to extract elevation name
       const braceContent = extractBraceContent(v)
@@ -509,11 +512,7 @@ export default function ComponentDetailPage() {
                     componentElevation={componentElevation}
                   />
                 ) : component.name === 'Toast' ? (
-                  <ToastPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    selectedAltLayer={null}
-                  />
+                  <ToastPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Badge' ? (
                   <BadgePreview
                     selectedVariants={selectedVariants}
@@ -524,7 +523,6 @@ export default function ComponentDetailPage() {
                   <ChipPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    selectedAltLayer={null}
                     activeState={previewState}
                     componentElevation={componentElevation}
                   />
@@ -755,7 +753,7 @@ export default function ComponentDetailPage() {
                       justifyContent: 'flex-start',
                     }}
                   >
-                    {component.render?.(new Set([selectedLayer as any]), previewState) || (
+                    {component.render?.(new Set([selectedLayer]), previewState) || (
                       <div>No preview available</div>
                     )}
                   </div>
@@ -769,7 +767,7 @@ export default function ComponentDetailPage() {
                     }}
                   >
                     {component.render?.(
-                      new Set([selectedLayer as any]),
+                      new Set([selectedLayer]),
                       previewState,
                       selectedVariants,
                     ) || <div>No preview available</div>}
@@ -802,7 +800,9 @@ export default function ComponentDetailPage() {
             onVariantChange={(prop, variant) => {
               setSelectedVariants((prev) => ({ ...prev, [prop]: variant }))
             }}
-            onLayerChange={setSelectedLayer}
+            onLayerChange={(layer) => {
+              if (isComponentLayer(layer)) setSelectedLayer(layer)
+            }}
             onActiveStateChange={handleActiveStateChange}
           />
         </div>

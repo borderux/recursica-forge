@@ -10,6 +10,8 @@ import {
   PaletteScaleLowEmphasis,
 } from './PaletteScale'
 import PaletteColorSelector from './PaletteColorSelector'
+import { buildPaletteThemeIndex } from './paletteThemeIndex'
+import { isJsonObject, objectAt } from '../../core/types/json'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import {
@@ -70,7 +72,7 @@ export default function PaletteGrid({
   // The palette scales below read CSS vars during render, so re-render on every CSS var change
   useCssVarsRevision()
   const families = useMemo(() => {
-    const fams = new Set<string>(Object.keys((tokensJson as any)?.tokens?.colors || {}))
+    const fams = new Set<string>(Object.keys(objectAt(tokensJson, 'tokens', 'colors') ?? {}))
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -80,29 +82,13 @@ export default function PaletteGrid({
     })
     return list
   }, [tokensJson])
-  const themeIndex = useMemo(() => {
-    const out: Record<string, { value: any }> = {}
-    const visit = (node: any, prefix: string, mode: 'Light' | 'Dark') => {
-      if (!node || typeof node !== 'object') return
-      if (Object.prototype.hasOwnProperty.call(node, '$value')) {
-        out[`${mode}::${prefix}`] = { value: (node as any)['$value'] }
-        return
-      }
-      Object.keys(node).forEach((k) => visit((node as any)[k], prefix ? `${prefix}/${k}` : k, mode))
-    }
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    // Canonical structure: brand.modes.light.palettes → prefix 'palette' (singular, DTCG path)
-    if (modes?.light?.palettes) visit(modes.light.palettes, 'palette', 'Light')
-    if (modes?.dark?.palettes) visit(modes.dark.palettes, 'palette', 'Dark')
-    return out
-  }, [themeJson])
+  const themeIndex = useMemo(() => buildPaletteThemeIndex(themeJson), [themeJson])
   const detectFamilyFromTheme = useMemo(() => {
     // Try to detect the actual family from theme JSON by checking a few levels
     const checkLevels = ['200', '500', '400', '300']
     for (const lvl of checkLevels) {
       const toneName = `palette/${paletteKey}/${lvl}/color/tone`
-      const toneRaw = (themeIndex as any)[`${mode}::${toneName}`]?.value
+      const toneRaw = themeIndex[`${mode}::${toneName}`]?.value
       if (typeof toneRaw === 'string') {
         // Use centralized parser to check for token references
         const tokenIndex = buildTokenIndex(tokensJson)
@@ -152,13 +138,13 @@ export default function PaletteGrid({
     // 'palettes/pk/default/color/tone'. Singular 'palette' prefix is kept as fallback
     // for any JSON using the old key name.
     const entry =
-      (themeIndex as any)[`${mode}::palettes/${paletteKey}/default/color/tone`] ??
-      (themeIndex as any)[`${mode}::palette/${paletteKey}/default/color/tone`] ??
-      (themeIndex as any)[`${mode}::palettes/${paletteKey}/default/tone`] ??
-      (themeIndex as any)[`${mode}::palette/${paletteKey}/default/tone`]
+      themeIndex[`${mode}::palettes/${paletteKey}/default/color/tone`] ??
+      themeIndex[`${mode}::palette/${paletteKey}/default/color/tone`] ??
+      themeIndex[`${mode}::palettes/${paletteKey}/default/tone`] ??
+      themeIndex[`${mode}::palette/${paletteKey}/default/tone`]
     const ref = entry?.value
     // Figma variable ref: { name: 'palettes/palette-1/400/color/tone' }
-    const name: string | undefined = typeof ref === 'object' ? ref?.name : undefined
+    const name = isJsonObject(ref) && typeof ref.name === 'string' ? ref.name : undefined
     if (name && /\/\d{3}\//.test(name)) {
       const m = name.match(/\/(\d{3})\//)
       if (m) return m[1]
@@ -245,9 +231,9 @@ export default function PaletteGrid({
         isResettingRef.current = false
       }, 200)
     }
-    window.addEventListener('paletteReset', handleReset as any)
+    window.addEventListener('paletteReset', handleReset)
     return () => {
-      window.removeEventListener('paletteReset', handleReset as any)
+      window.removeEventListener('paletteReset', handleReset)
       clearTimeout(timer)
     }
   }, [])

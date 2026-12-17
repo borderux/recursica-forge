@@ -13,6 +13,8 @@ import { useVars } from '../../vars/VarsContext'
 import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
+import { brandRoot } from '../../../core/types/brand'
+import { objectAt } from '../../../core/types/json'
 
 interface BrandBorderRadiusSliderProps {
   targetCssVar: string
@@ -41,9 +43,7 @@ export default function BrandBorderRadiusSlider({
 
   // Build tokens list from border radius brand tokens
   const options: Array<{ name: string; value: number; label: string }> = []
-  const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-  const dimensions = root?.dimensions || {}
-  const borderRadius = dimensions?.['border-radii'] || {}
+  const borderRadius = objectAt(brandRoot(theme), 'dimensions', 'border-radii') ?? {}
 
   // Collect border radius dimensions
   Object.keys(borderRadius).forEach((radiusKey) => {

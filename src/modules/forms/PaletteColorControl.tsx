@@ -16,6 +16,8 @@ import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { ColorTriggerControl } from './ColorTriggerControl'
 import { getGlobalRefControl } from '../../core/css/globalRefInterceptor'
+import { objectAt } from '../../core/types/json'
+import { brandModes } from '../../core/types/brand'
 import './PaletteColorControl.css'
 
 type PaletteColorControlProps = {
@@ -79,10 +81,10 @@ export default function PaletteColorControl({
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
     const staticPalettes: string[] = []
     const modeLower = mode.toLowerCase()
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
     // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const modes = root?.modes || root
-    const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
+    const modes = brandModes(themeJson)
+    const modePal =
+      objectAt(modes, modeLower, 'palettes') ?? objectAt(modes, modeLower, 'palette') ?? {}
     Object.keys(modePal).forEach((k) => {
       if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
         staticPalettes.push(k)
@@ -95,11 +97,10 @@ export default function PaletteColorControl({
     const levelsByPalette: Record<string, string[]> = {}
     const modeLower = mode.toLowerCase()
     paletteKeys.forEach((pk) => {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const paletteData: any =
-        modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk]
+      const modes = brandModes(themeJson)
+      const paletteData =
+        objectAt(modes, modeLower, 'palettes', pk) ?? objectAt(modes, modeLower, 'palette', pk)
       if (paletteData) {
         const levels = Object.keys(paletteData).filter((k) => /^(\d{2,4}|000|1000)$/.test(k))
         levels.sort((a, b) => {
@@ -539,8 +540,8 @@ export default function PaletteColorControl({
     // Use the same resolveCssVarToHex function as ButtonPreview
     // This function handles var() references recursively, including layer variables
     // that reference palette variables
-    const currentHex = resolveCssVarToHex(currentColorValue, tokenIndex as any)
-    const contrastHex = resolveCssVarToHex(contrastColorValue, tokenIndex as any)
+    const currentHex = resolveCssVarToHex(currentColorValue, tokenIndex)
+    const contrastHex = resolveCssVarToHex(contrastColorValue, tokenIndex)
 
     if (!currentHex || !contrastHex) {
       return null
@@ -572,14 +573,9 @@ export default function PaletteColorControl({
       // If multiple CSS vars are provided, pass them all to the picker
       const cssVarsToUpdate =
         targetCssVars && targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      ;(window as any).openPalettePicker(
-        el,
-        targetCssVar,
-        cssVarsToUpdate,
-        undefined,
-        undefined,
-        onSelectProp,
-      )
+      const openPalettePicker = window.openPalettePicker
+      if (!openPalettePicker) throw new Error('PaletteSwatchPicker is not mounted')
+      openPalettePicker(el, targetCssVar, cssVarsToUpdate, undefined, undefined, onSelectProp)
     } catch (err) {
       console.error('Failed to open palette picker:', err)
     }
@@ -609,9 +605,9 @@ export default function PaletteColorControl({
   // Get highest layer number for background (same as PaletteSwatchPicker)
   const highestLayerNum = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const modes = root?.modes || root
-      const layersData: any = modes?.[modeLower]?.layers || modes?.[modeLower]?.layer || {}
+      const modes = brandModes(themeJson)
+      const layersData =
+        objectAt(modes, modeLower, 'layers') ?? objectAt(modes, modeLower, 'layer') ?? {}
       const layerKeys = Object.keys(layersData)
         .filter((key) => /^layer-\d+$/.test(key))
         .sort((a, b) => {

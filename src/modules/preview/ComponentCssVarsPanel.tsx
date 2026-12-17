@@ -8,6 +8,7 @@ import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
 import { Button } from '../../components/adapters/Button'
 import uikitJson from '../../../recursica_ui-kit.json'
+import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../core/types/json'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { toCssVarName } from '../../components/utils/cssVarNames'
@@ -18,45 +19,42 @@ import {
 } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
 
+interface ComponentCssVar {
+  path: string
+  cssVar: string
+  value: JsonValue | undefined
+  type: string
+}
+
 /**
  * Extracts all CSS variables for a component from recursica_ui-kit.json
  */
-function getComponentCssVars(
-  componentName: string,
-  mode: 'light' | 'dark',
-): Array<{ path: string; cssVar: string; value: any; type: string }> {
+function getComponentCssVars(componentName: string, mode: 'light' | 'dark'): ComponentCssVar[] {
   const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
-  const uikitRoot: any = uikitJson
-  const components = uikitRoot?.['ui-kit']?.components || {}
-  const component = components[componentKey]
+  const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
   if (!component) return []
 
-  const vars: Array<{ path: string; cssVar: string; value: any; type: string }> = []
+  const vars: ComponentCssVar[] = []
 
-  function traverse(obj: any, prefix: string[]): void {
-    if (obj == null || typeof obj !== 'object') return
+  function traverse(obj: JsonValue | undefined, prefix: string[]): void {
+    if (!isJsonObject(obj)) return
 
     Object.entries(obj).forEach(([key, value]) => {
       if (key.startsWith('$')) return
 
       const currentPath = [...prefix, key]
 
-      if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
+      if (isDtcgToken(value) && typeof value.$type === 'string') {
         // Build the path: components.button.color.layer-0.background-solid
         const fullPath = ['components', componentKey, ...currentPath].join('.')
         const cssVar = toCssVarName(fullPath, mode)
-        const type = (value as any).$type
-        const rawValue = (value as any).$value
+        const type = value.$type
+        const rawValue = value.$value
 
         // Handle dimension type: extract value and unit
-        let extractedValue: any = rawValue
-        if (
-          type === 'dimension' &&
-          rawValue &&
-          typeof rawValue === 'object' &&
-          'value' in rawValue
-        ) {
+        let extractedValue: JsonValue | undefined = rawValue
+        if (type === 'dimension' && isJsonObject(rawValue) && 'value' in rawValue) {
           // For dimension type, extract the value (which may be a number or token reference)
           extractedValue = rawValue.value
         }
@@ -195,13 +193,12 @@ export default function ComponentCssVarsPanel({
   // Get available size tokens for sliders (exclude elevation tokens - those are only in brand, not tokens)
   const availableSizeTokens = useMemo(() => {
     const tokens: Array<{ name: string; value: number; label: string }> = []
-    const src: any = (tokensJson as any)?.tokens?.size || {}
+    const src = objectAt(tokensJson, 'tokens', 'size') ?? {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) {
           const baseLabel = k.replace('-', '.')

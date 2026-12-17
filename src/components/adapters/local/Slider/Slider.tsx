@@ -213,18 +213,18 @@ export default function Slider({
     return calculatedMarks
   }, [type, min, max, step])
 
-  const handleChange = (val: number | number[]) => {
+  const handleChange = (val: number | [number, number]) => {
     if (isRange && Array.isArray(val)) {
-      onChange(val as [number, number])
+      onChange(val)
     } else if (!isRange && typeof val === 'number') {
       onChange(val)
     }
   }
 
-  const handleChangeEnd = (val: number | number[]) => {
+  const handleChangeEnd = (val: number | [number, number]) => {
     if (onChangeCommitted) {
       if (isRange && Array.isArray(val)) {
-        onChangeCommitted(val as [number, number])
+        onChangeCommitted(val)
       } else if (!isRange && typeof val === 'number') {
         onChangeCommitted(val)
       }
@@ -492,134 +492,131 @@ export default function Slider({
           readOnly={readOnly}
           layer="layer-0"
           disableTopBottomMargin={true}
-          style={
-            {
-              width: `var(${inputWidthVar}, 60px)`,
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'background-color',
-              )]: `var(${inputBackgroundVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'text-color',
-              )]: `var(${inputTextVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'border-color',
-              )]: `var(${inputBorderColorVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'border-size',
-              )]: `var(${inputBorderSizeVar})`,
-              [getComponentLevelCssVar('TextField', 'border-radius')]:
-                `var(${inputBorderRadiusVar})`,
-              [getComponentLevelCssVar('TextField', 'min-height')]: `var(${inputHeightVar})`,
-              [getComponentLevelCssVar('TextField', 'vertical-padding')]:
-                `var(${inputPaddingVerticalVar})`,
-              [getComponentLevelCssVar('TextField', 'horizontal-padding')]:
-                `var(${inputPaddingLeftVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-size')]:
-                `var(${inputTextFontSizeVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-family')]:
-                `var(${inputTextFontFamilyVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-weight')]:
-                `var(${inputTextFontWeightVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'letter-spacing')]:
-                `var(${inputTextLetterSpacingVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'line-height')]:
-                `var(${inputTextLineHeightVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'text-decoration')]:
-                `var(${inputTextTextDecorationVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'text-transform')]:
-                `var(${inputTextTextTransformVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-style')]:
-                `var(${inputTextFontStyleVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'background-color',
-              )]: `var(${inputBackgroundVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'text-color',
-              )]: `var(${inputTextVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'border-color',
-              )]: `var(${inputBorderColorVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'border-size',
-              )]: `var(${inputBorderSizeVar})`,
-              [getComponentLevelCssVar('NumberInput', 'border-radius')]:
-                `var(${inputBorderRadiusVar})`,
-              [getComponentLevelCssVar('NumberInput', 'min-height')]: `var(${inputHeightVar})`,
-              [getComponentLevelCssVar('NumberInput', 'vertical-padding')]:
-                `var(${inputPaddingVerticalVar})`,
-              [getComponentLevelCssVar('NumberInput', 'horizontal-padding')]:
-                `var(${inputPaddingLeftVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-size')]:
-                `var(${inputTextFontSizeVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-family')]:
-                `var(${inputTextFontFamilyVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-weight')]:
-                `var(${inputTextFontWeightVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'letter-spacing')]:
-                `var(${inputTextLetterSpacingVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'line-height')]:
-                `var(${inputTextLineHeightVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'text-decoration')]:
-                `var(${inputTextTextDecorationVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'text-transform')]:
-                `var(${inputTextTextTransformVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-style')]:
-                `var(${inputTextFontStyleVar})`,
-            } as any
-          }
+          style={{
+            width: `var(${inputWidthVar}, 60px)`,
+            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'background-color',
+            )]: `var(${inputBackgroundVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'text-color',
+            )]: `var(${inputTextVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'border-color',
+            )]: `var(${inputBorderColorVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'border-size',
+            )]: `var(${inputBorderSizeVar})`,
+            [getComponentLevelCssVar('TextField', 'border-radius')]: `var(${inputBorderRadiusVar})`,
+            [getComponentLevelCssVar('TextField', 'min-height')]: `var(${inputHeightVar})`,
+            [getComponentLevelCssVar('TextField', 'vertical-padding')]:
+              `var(${inputPaddingVerticalVar})`,
+            [getComponentLevelCssVar('TextField', 'horizontal-padding')]:
+              `var(${inputPaddingLeftVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-size')]:
+              `var(${inputTextFontSizeVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-family')]:
+              `var(${inputTextFontFamilyVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-weight')]:
+              `var(${inputTextFontWeightVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'letter-spacing')]:
+              `var(${inputTextLetterSpacingVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'line-height')]:
+              `var(${inputTextLineHeightVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'text-decoration')]:
+              `var(${inputTextTextDecorationVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'text-transform')]:
+              `var(${inputTextTextTransformVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-style')]:
+              `var(${inputTextFontStyleVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'background-color',
+            )]: `var(${inputBackgroundVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'text-color',
+            )]: `var(${inputTextVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'border-color',
+            )]: `var(${inputBorderColorVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'border-size',
+            )]: `var(${inputBorderSizeVar})`,
+            [getComponentLevelCssVar('NumberInput', 'border-radius')]:
+              `var(${inputBorderRadiusVar})`,
+            [getComponentLevelCssVar('NumberInput', 'min-height')]: `var(${inputHeightVar})`,
+            [getComponentLevelCssVar('NumberInput', 'vertical-padding')]:
+              `var(${inputPaddingVerticalVar})`,
+            [getComponentLevelCssVar('NumberInput', 'horizontal-padding')]:
+              `var(${inputPaddingLeftVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-size')]:
+              `var(${inputTextFontSizeVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-family')]:
+              `var(${inputTextFontFamilyVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-weight')]:
+              `var(${inputTextFontWeightVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'letter-spacing')]:
+              `var(${inputTextLetterSpacingVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'line-height')]:
+              `var(${inputTextLineHeightVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'text-decoration')]:
+              `var(${inputTextTextDecorationVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'text-transform')]:
+              `var(${inputTextTextTransformVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-style')]:
+              `var(${inputTextFontStyleVar})`,
+          }}
         />
       )}
 
@@ -672,8 +669,8 @@ export default function Slider({
         {isRange ? (
           <MantineRangeSlider
             value={value as [number, number]}
-            onChange={handleChange as any}
-            onChangeEnd={handleChangeEnd as any}
+            onChange={handleChange}
+            onChangeEnd={handleChangeEnd}
             min={min}
             max={max}
             step={step}
@@ -709,8 +706,8 @@ export default function Slider({
         ) : (
           <MantineSlider
             value={singleValue}
-            onChange={handleChange as any}
-            onChangeEnd={handleChangeEnd as any}
+            onChange={handleChange}
+            onChangeEnd={handleChangeEnd}
             min={min}
             max={max}
             step={step}
@@ -870,134 +867,131 @@ export default function Slider({
           readOnly={readOnly}
           layer="layer-0"
           disableTopBottomMargin={true}
-          style={
-            {
-              width: `var(${inputWidthVar}, 60px)`,
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'background-color',
-              )]: `var(${inputBackgroundVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'text-color',
-              )]: `var(${inputTextVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'border-color',
-              )]: `var(${inputBorderColorVar})`,
-              [buildComponentCssVarPath(
-                'TextField',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'border-size',
-              )]: `var(${inputBorderSizeVar})`,
-              [getComponentLevelCssVar('TextField', 'border-radius')]:
-                `var(${inputBorderRadiusVar})`,
-              [getComponentLevelCssVar('TextField', 'min-height')]: `var(${inputHeightVar})`,
-              [getComponentLevelCssVar('TextField', 'vertical-padding')]:
-                `var(${inputPaddingVerticalVar})`,
-              [getComponentLevelCssVar('TextField', 'horizontal-padding')]:
-                `var(${inputPaddingLeftVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-size')]:
-                `var(${inputTextFontSizeVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-family')]:
-                `var(${inputTextFontFamilyVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-weight')]:
-                `var(${inputTextFontWeightVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'letter-spacing')]:
-                `var(${inputTextLetterSpacingVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'line-height')]:
-                `var(${inputTextLineHeightVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'text-decoration')]:
-                `var(${inputTextTextDecorationVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'text-transform')]:
-                `var(${inputTextTextTransformVar})`,
-              [getComponentTextCssVar('TextField', 'text', 'font-style')]:
-                `var(${inputTextFontStyleVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'background-color',
-              )]: `var(${inputBackgroundVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'text-color',
-              )]: `var(${inputTextVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'colors',
-                'layer-0',
-                'border-color',
-              )]: `var(${inputBorderColorVar})`,
-              [buildComponentCssVarPath(
-                'NumberInput',
-                'variants',
-                'states',
-                targetState,
-                'properties',
-                'border-size',
-              )]: `var(${inputBorderSizeVar})`,
-              [getComponentLevelCssVar('NumberInput', 'border-radius')]:
-                `var(${inputBorderRadiusVar})`,
-              [getComponentLevelCssVar('NumberInput', 'min-height')]: `var(${inputHeightVar})`,
-              [getComponentLevelCssVar('NumberInput', 'vertical-padding')]:
-                `var(${inputPaddingVerticalVar})`,
-              [getComponentLevelCssVar('NumberInput', 'horizontal-padding')]:
-                `var(${inputPaddingLeftVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-size')]:
-                `var(${inputTextFontSizeVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-family')]:
-                `var(${inputTextFontFamilyVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-weight')]:
-                `var(${inputTextFontWeightVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'letter-spacing')]:
-                `var(${inputTextLetterSpacingVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'line-height')]:
-                `var(${inputTextLineHeightVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'text-decoration')]:
-                `var(${inputTextTextDecorationVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'text-transform')]:
-                `var(${inputTextTextTransformVar})`,
-              [getComponentTextCssVar('NumberInput', 'text', 'font-style')]:
-                `var(${inputTextFontStyleVar})`,
-            } as any
-          }
+          style={{
+            width: `var(${inputWidthVar}, 60px)`,
+            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'background-color',
+            )]: `var(${inputBackgroundVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'text-color',
+            )]: `var(${inputTextVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'border-color',
+            )]: `var(${inputBorderColorVar})`,
+            [buildComponentCssVarPath(
+              'TextField',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'border-size',
+            )]: `var(${inputBorderSizeVar})`,
+            [getComponentLevelCssVar('TextField', 'border-radius')]: `var(${inputBorderRadiusVar})`,
+            [getComponentLevelCssVar('TextField', 'min-height')]: `var(${inputHeightVar})`,
+            [getComponentLevelCssVar('TextField', 'vertical-padding')]:
+              `var(${inputPaddingVerticalVar})`,
+            [getComponentLevelCssVar('TextField', 'horizontal-padding')]:
+              `var(${inputPaddingLeftVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-size')]:
+              `var(${inputTextFontSizeVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-family')]:
+              `var(${inputTextFontFamilyVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-weight')]:
+              `var(${inputTextFontWeightVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'letter-spacing')]:
+              `var(${inputTextLetterSpacingVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'line-height')]:
+              `var(${inputTextLineHeightVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'text-decoration')]:
+              `var(${inputTextTextDecorationVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'text-transform')]:
+              `var(${inputTextTextTransformVar})`,
+            [getComponentTextCssVar('TextField', 'text', 'font-style')]:
+              `var(${inputTextFontStyleVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'background-color',
+            )]: `var(${inputBackgroundVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'text-color',
+            )]: `var(${inputTextVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'colors',
+              'layer-0',
+              'border-color',
+            )]: `var(${inputBorderColorVar})`,
+            [buildComponentCssVarPath(
+              'NumberInput',
+              'variants',
+              'states',
+              targetState,
+              'properties',
+              'border-size',
+            )]: `var(${inputBorderSizeVar})`,
+            [getComponentLevelCssVar('NumberInput', 'border-radius')]:
+              `var(${inputBorderRadiusVar})`,
+            [getComponentLevelCssVar('NumberInput', 'min-height')]: `var(${inputHeightVar})`,
+            [getComponentLevelCssVar('NumberInput', 'vertical-padding')]:
+              `var(${inputPaddingVerticalVar})`,
+            [getComponentLevelCssVar('NumberInput', 'horizontal-padding')]:
+              `var(${inputPaddingLeftVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-size')]:
+              `var(${inputTextFontSizeVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-family')]:
+              `var(${inputTextFontFamilyVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-weight')]:
+              `var(${inputTextFontWeightVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'letter-spacing')]:
+              `var(${inputTextLetterSpacingVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'line-height')]:
+              `var(${inputTextLineHeightVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'text-decoration')]:
+              `var(${inputTextTextDecorationVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'text-transform')]:
+              `var(${inputTextTextTransformVar})`,
+            [getComponentTextCssVar('NumberInput', 'text', 'font-style')]:
+              `var(${inputTextFontStyleVar})`,
+          }}
         />
       )}
       {showValueLabel && !showInput && label && (

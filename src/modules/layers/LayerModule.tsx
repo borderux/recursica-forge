@@ -1,15 +1,17 @@
 import { useVars } from '../vars/VarsContext'
-import { readOverrides } from '../theme/tokenOverrides'
 import { readCssVar } from '../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import { getJsonPath, objectAt } from '../../core/types/json'
+import { readChoices } from '../type/typeChoices'
 
 type LayerModuleProps = {
   level?: number | string
   title?: string
   className?: string
-  children?: any
+  children?: React.ReactNode
   onSelect?: () => void
   isSelected?: boolean
 }
@@ -22,7 +24,7 @@ export default function LayerModule({
   onSelect,
   isSelected,
 }: LayerModuleProps) {
-  const { tokens, theme } = useVars()
+  const { theme } = useVars()
   const { mode } = useThemeMode()
   // Re-render on CSS var changes; the elevation and type styles below are read from them
   useCssVarsRevision()
@@ -49,18 +51,18 @@ export default function LayerModule({
     }
 
     // Fallback to theme JSON
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
+    const root = brandRoot(theme)
     // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-    const modes = root?.modes || root
+    const modes = brandModes(theme)
 
     // For regular layers
-    const layerSpec: any =
-      modes?.[mode]?.layers?.[`layer-${layerId}`] ||
-      modes?.[mode]?.layer?.[`layer-${layerId}`] ||
-      root?.[mode]?.layers?.[`layer-${layerId}`] ||
-      root?.[mode]?.layer?.[`layer-${layerId}`] ||
-      {}
-    const v: any = layerSpec?.properties?.elevation?.$value
+    const layerKey = `layer-${layerId}`
+    const layerSpec =
+      objectAt(modes, mode, 'layers', layerKey) ??
+      objectAt(modes, mode, 'layer', layerKey) ??
+      objectAt(root, mode, 'layers', layerKey) ??
+      objectAt(root, mode, 'layer', layerKey)
+    const v = getJsonPath(layerSpec, ['properties', 'elevation', '$value'])
     if (typeof v === 'string') {
       // Match both old format (brand.light.elevations.elevation-X) and new format (brand.modes.light.elevations.elevation-X)
       const m = v.match(/elevations?\.(elevation-(\d+))/i)
@@ -75,126 +77,22 @@ export default function LayerModule({
   })()
   const cssVarBoxShadow = `var(--recursica_brand_elevations_elevation-${elevationLevel}_x-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_y-axis, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_blur, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_spread, 0px) var(--recursica_brand_elevations_elevation-${elevationLevel}_shadow-color, var(--recursica_tokens_colors_scale-02_1000))`
 
-  type Style = React.CSSProperties
   const pxOrUndefined = (value?: string) => {
     if (!value) return undefined
     if (/px$|em$|rem$|%$/.test(value)) return value
     if (!Number.isNaN(Number(value))) return `${value}px`
     return value
   }
-  // --- Contrast helpers pulled from contrastUtil ---
-  // Parse selected surface binding from theme (e.g., {brand.light.palettes.palette-1.500.color.tone})
-  // Surface binding helpers no longer used; layer vars already carry accessible choices
-  type ThemeRecord = { name: string; mode?: string; value?: any }
-  const getThemeEntry = (
-    prefix: string,
-    prop: 'size' | 'font-family' | 'letter-spacing' | 'weight' | 'weight-normal' | 'line-height',
-  ): ThemeRecord | undefined => {
-    const map: Record<string, string> = {
-      'subtitle-1': 'subtitle',
-      'subtitle-2': 'subtitle-small',
-      'body-1': 'body',
-      'body-2': 'body-small',
-    }
-    const key = `[modes][Light][font/${map[prefix] || prefix}/${prop}]`
-    const rec: any = (theme as any).RecursicaBrand
-    return rec ? (rec[key] as ThemeRecord | undefined) : undefined
-  }
-  const resolveThemeValue = (
-    ref: any,
-    overrides: Record<string, any>,
-  ): string | number | undefined => {
-    if (ref == null) return undefined
-    if (typeof ref === 'string' || typeof ref === 'number') return ref
-    if (typeof ref === 'object') {
-      const coll = (ref as any).collection
-      const name = (ref as any).name
-      if (coll === 'Tokens') {
-        if (Object.prototype.hasOwnProperty.call(overrides, name)) return overrides[name]
-        const entry = Object.values(tokens as Record<string, any>).find(
-          (e: any) => e && e.name === name,
-        )
-        return entry ? (entry as any).value : undefined
-      }
-      if (coll === 'Theme') {
-        const rec: any = (theme as any).RecursicaBrand
-        const entry = rec ? (rec[name] as ThemeRecord | undefined) : undefined
-        if (!entry) return undefined
-        return resolveThemeValue(entry.value, overrides)
-      }
-    }
-    return undefined
-  }
-  const buildTypeStyle = (prefix: string): Style => {
-    const overrides = readOverrides() as Record<string, any>
-    const familyRec = getThemeEntry(prefix, 'font-family')
-    const sizeRec = getThemeEntry(prefix, 'size')
-    const spacingRec = getThemeEntry(prefix, 'letter-spacing')
-    const weightRec = getThemeEntry(prefix, 'weight') || getThemeEntry(prefix, 'weight-normal')
-    const base: any = {
-      fontFamily: (() => {
-        const v = resolveThemeValue(familyRec?.value, overrides)
-        return typeof v === 'string' && v
-          ? v
-          : readCssVar(`--recursica_brand_typography_${prefix}-font-family`) || undefined
-      })(),
-      fontSize: (() => {
-        const v = resolveThemeValue(sizeRec?.value, overrides)
-        return typeof v === 'number' || typeof v === 'string'
-          ? pxOrUndefined(String(v))
-          : pxOrUndefined(readCssVar(`--recursica_brand_typography_${prefix}-font-size`))
-      })(),
-      fontWeight: (() => {
-        const v = resolveThemeValue(weightRec?.value, overrides)
-        return typeof v === 'number' || typeof v === 'string'
-          ? (v as any)
-          : ((readCssVar(`--recursica_brand_typography_${prefix}-font-weight`) || 400) as any)
-      })(),
-      letterSpacing: (() => {
-        const v = resolveThemeValue(spacingRec?.value, overrides)
-        if (typeof v === 'number') return `${v}em`
-        if (typeof v === 'string') return v
-        return readCssVar(`--recursica_brand_typography_${prefix}-font-letter-spacing`)
-      })(),
-      lineHeight: (() => {
-        const rec = getThemeEntry(prefix, 'line-height')
-        const v = resolveThemeValue(rec?.value, overrides)
-        return typeof v === 'number' || typeof v === 'string'
-          ? (v as any)
-          : (readCssVar(`--recursica_brand_typography_${prefix}-line-height`) as any)
-      })(),
+  const buildTypeStyle = (prefix: string): React.CSSProperties => {
+    const typeVar = (prop: string) => readCssVar(`--recursica_brand_typography_${prefix}-${prop}`)
+    return {
+      fontFamily: readChoices()[prefix]?.family || typeVar('font-family') || undefined,
+      fontSize: pxOrUndefined(typeVar('font-size')),
+      fontWeight: typeVar('font-weight') || 400,
+      letterSpacing: typeVar('font-letter-spacing'),
+      lineHeight: typeVar('line-height'),
       margin: '0 0 12px 0',
     }
-    const raw = localStorage.getItem('recursica_type_token_choices')
-    if (raw) {
-      const choices = JSON.parse(raw || '{}') || {}
-      const c = choices[prefix]
-      if (c) {
-        if (c.family) base.fontFamily = c.family
-        if (c.size) {
-          const entry = Object.values(tokens as Record<string, any>).find(
-            (e: any) => e && e.name === `font/size/${c.size}`,
-          )
-          const val = entry ? (entry as any).value : undefined
-          if (val != null) base.fontSize = pxOrUndefined(String(val))
-        }
-        if (c.weight) {
-          const entry = Object.values(tokens as Record<string, any>).find(
-            (e: any) => e && e.name === `font/weight/${c.weight}`,
-          )
-          const val = entry ? (entry as any).value : undefined
-          if (val != null) base.fontWeight = val as any
-        }
-        if (c.spacing) {
-          const entry = Object.values(tokens as Record<string, any>).find(
-            (e: any) => e && e.name === `font/letter-spacing/${c.spacing}`,
-          )
-          const val = entry ? (entry as any).value : undefined
-          if (val != null) base.letterSpacing = typeof val === 'number' ? `${val}em` : val
-        }
-      }
-    }
-    return base
   }
   const headingStyle = buildTypeStyle('h3')
   const bodyStyle = buildTypeStyle('body-1')
@@ -237,66 +135,66 @@ export default function LayerModule({
               />
             </div>
           ) : title ? (
-            <h3 style={{ ...(headingStyle as any), fontWeight: 700 }}>{title}</h3>
+            <h3 style={{ ...headingStyle, fontWeight: 700 }}>{title}</h3>
           ) : null}
           {
             <>
               <p
                 style={{
-                  ...(bodyStyle as any),
-                  color: `var(${brandTextBase}color)` as any,
-                  opacity: `var(${brandTextBase}high-emphasis)` as any,
+                  ...bodyStyle,
+                  color: `var(${brandTextBase}color)`,
+                  opacity: `var(${brandTextBase}high-emphasis)`,
                 }}
               >
                 High Emphasis Text / Icon
               </p>
               <p
                 style={{
-                  ...(bodyStyle as any),
-                  color: `var(${brandTextBase}color)` as any,
-                  opacity: `var(${brandTextBase}low-emphasis)` as any,
+                  ...bodyStyle,
+                  color: `var(${brandTextBase}color)`,
+                  opacity: `var(${brandTextBase}low-emphasis)`,
                 }}
               >
                 Low Emphasis Text / Icon
               </p>
               <p
                 style={{
-                  ...(bodyStyle as any),
-                  color: `var(${brandInterBase}color)` as any,
-                  opacity: `var(${brandInterBase}high-emphasis)` as any,
+                  ...bodyStyle,
+                  color: `var(${brandInterBase}color)`,
+                  opacity: `var(${brandInterBase}high-emphasis)`,
                 }}
               >
                 Interactive (Link / Button)
               </p>
               <p
                 style={{
-                  ...(bodyStyle as any),
-                  color: `var(${brandInterBase}color)` as any,
-                  opacity: `var(--recursica_brand_states_disabled)` as any,
+                  ...bodyStyle,
+                  color: `var(${brandInterBase}color)`,
+                  opacity: `var(--recursica_brand_states_disabled)`,
                 }}
               >
                 Disabled Interactive
               </p>
               <p
                 style={{
-                  color: `var(${brandTextBase}alert)` as any,
-                  opacity: `var(${brandTextBase}high-emphasis)` as any,
+                  color: `var(${brandTextBase}alert)`,
+                  opacity: `var(${brandTextBase}high-emphasis)`,
                 }}
               >
                 Alert
               </p>
               <p
                 style={{
-                  color: `var(${brandTextBase}warning)` as any,
-                  opacity: `var(${brandTextBase}high-emphasis)` as any,
+                  color: `var(${brandTextBase}warning)`,
+                  opacity: `var(${brandTextBase}high-emphasis)`,
                 }}
               >
                 Warning
               </p>
               <p
                 style={{
-                  color: `var(${brandTextBase}success)` as any,
-                  opacity: `var(${brandTextBase}high-emphasis)` as any,
+                  color: `var(${brandTextBase}success)`,
+                  opacity: `var(${brandTextBase}high-emphasis)`,
                 }}
               >
                 Success

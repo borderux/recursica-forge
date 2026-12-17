@@ -7,8 +7,8 @@ import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 
 interface Diff {
   path: string
-  before: any
-  after: any
+  before: unknown
+  after: unknown
   changed?: boolean
 }
 
@@ -23,7 +23,7 @@ const getChangedCount = (diffs: Diff[]) => {
 }
 
 // Formatting helper to highlight differences from the first point of divergence
-const renderHighlightedValue = (val: any, other: any) => {
+const renderHighlightedValue = (val: unknown, other: unknown) => {
   const s = val === null ? 'null' : String(val)
   const o = other === null ? 'null' : String(other)
 

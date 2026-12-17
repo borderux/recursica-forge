@@ -13,6 +13,32 @@ import {
   setElevationColorMirror,
 } from '../../core/elevation/elevationModeScope'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import {
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonValue,
+} from '../../core/types/json'
+
+/**
+ * An elevation's shadow opacity as 0-1. The brand stores it as a percentage (0-100), either as a
+ * `{ value, unit }` token or a bare number; a missing value reads as 0.84.
+ */
+function opacityOf(opRaw: JsonValue | undefined): number {
+  if (isDtcgToken(opRaw)) {
+    const ov = opRaw.$value
+    if (isJsonObject(ov) && 'value' in ov) {
+      const raw = typeof ov.value === 'number' ? ov.value : Number(ov.value)
+      return ov.unit === 'percentage' ? raw / 100 : raw
+    }
+    if (typeof ov === 'number') return ov > 1 ? ov / 100 : ov
+    return 0.84
+  }
+  if (typeof opRaw === 'number') return opRaw > 1 ? opRaw / 100 : opRaw
+  return 0.84
+}
 
 export default function ElevationsPage() {
   const { tokens: tokensJson, theme, elevation, updateElevation, updateToken } = useVars()
@@ -31,13 +57,12 @@ export default function ElevationsPage() {
   // Extract token lists for UI (values are resolved via CSS vars)
   const availableSizeTokens = useMemo(() => {
     const tokens: Array<{ name: string; value: number; label: string }> = []
-    const src: any = (tokensJson as any)?.tokens?.size || {}
+    const src = objectAt(tokensJson, 'tokens', 'size') ?? {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) {
           const baseLabel = k.replace('-', '.')
@@ -59,40 +84,27 @@ export default function ElevationsPage() {
     elevationKey: string,
   ): { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number } => {
     try {
-      const brand: any = (theme as any)?.brand || (theme as any)
-      const modes = brand?.modes || brand
-      const elevations: any = modes?.[mode]?.elevations || brand?.[mode]?.elevations || {}
-      const node: any = elevations[elevationKey]?.['$value'] || {}
-      const toNum = (ref?: any): number => {
-        if (ref && typeof ref === 'object' && '$value' in ref) {
+      const elevations =
+        objectAt(brandModes(theme), mode, 'elevations') ??
+        objectAt(brandRoot(theme), mode, 'elevations') ??
+        {}
+      const node = objectAt(elevations, elevationKey, '$value') ?? {}
+      const toNum = (ref: JsonValue | undefined): number => {
+        if (isDtcgToken(ref)) {
           const val = ref.$value
-          if (val && typeof val === 'object' && 'value' in val)
+          if (isJsonObject(val) && 'value' in val)
             return typeof val.value === 'number' ? val.value : Number(val.value) || 0
           if (typeof val === 'number') return val
         }
         if (typeof ref === 'number') return ref
         return 0
       }
-      // Opacity: stored as percentage (0-100) in brand JSON — normalise to 0-1
-      const opRaw = node?.opacity
-      let opacityNorm = 0.84
-      if (opRaw && typeof opRaw === 'object' && '$value' in opRaw) {
-        const ov = opRaw.$value
-        if (ov && typeof ov === 'object' && 'value' in ov) {
-          const raw = typeof ov.value === 'number' ? ov.value : Number(ov.value)
-          opacityNorm = ov.unit === 'percentage' ? raw / 100 : raw
-        } else if (typeof ov === 'number') {
-          opacityNorm = ov > 1 ? ov / 100 : ov
-        }
-      } else if (typeof opRaw === 'number') {
-        opacityNorm = opRaw > 1 ? opRaw / 100 : opRaw
-      }
       return {
-        blur: toNum(node?.blur),
-        spread: toNum(node?.spread),
-        offsetX: toNum(node?.x),
-        offsetY: toNum(node?.y),
-        opacity: opacityNorm,
+        blur: toNum(node.blur),
+        spread: toNum(node.spread),
+        offsetX: toNum(node.x),
+        offsetY: toNum(node.y),
+        opacity: opacityOf(node.opacity),
       }
     } catch {
       return { blur: 0, spread: 0, offsetX: 0, offsetY: 0, opacity: 0.84 }
@@ -260,16 +272,15 @@ export default function ElevationsPage() {
 
   // Revert selected levels to theme defaults
   const revertSelected = (levels: Set<number>) => {
-    const pristineBrand: any = getVarsStore().getPristineBrand()
-    const pristineThemes = pristineBrand?.brand?.modes || pristineBrand?.modes || pristineBrand
+    const pristineThemes = brandModes(getVarsStore().getPristineBrand())
     // Read the color ref from the PRISTINE brand JSON to avoid reading back user-mutated values
-    const pristineElevations: any = pristineThemes?.[mode]?.elevations || {}
+    const pristineElevations = objectAt(pristineThemes, mode, 'elevations') ?? {}
 
-    const toNumeric = (ref?: any): number => {
+    const toNumeric = (ref: JsonValue | undefined): number => {
       // Handle new structure: { $value: { value: number, unit: "px" }, $type: "number" }
-      if (ref && typeof ref === 'object' && '$value' in ref) {
+      if (isDtcgToken(ref)) {
         const val = ref.$value
-        if (val && typeof val === 'object' && 'value' in val) {
+        if (isJsonObject(val) && 'value' in val) {
           return typeof val.value === 'number' ? val.value : Number(val.value) || 0
         }
         // Fallback: try to parse as number directly
@@ -288,8 +299,8 @@ export default function ElevationsPage() {
       return 0
     }
 
-    const parseColorToken = (s?: any): string | undefined => {
-      const v: string | undefined = typeof s === 'string' ? s : (s?.['$value'] as any)
+    const parseColorToken = (s: JsonValue | undefined): string | undefined => {
+      const v = isJsonObject(s) ? s.$value : s
       if (!v) return undefined
       const parsed = parseTokenReference(v, {})
       if (
@@ -318,35 +329,23 @@ export default function ElevationsPage() {
       }
 
       // Read base directions from PRISTINE elevation-1 so they are not affected by user edits
-      const pristineBase: any = pristineElevations['elevation-1']?.['$value'] || {}
-      const baseX = Number(pristineBase?.['x-direction']?.['$value'] ?? 1)
-      const baseY = Number(pristineBase?.['y-direction']?.['$value'] ?? 1)
+      const pristineBase = objectAt(pristineElevations, 'elevation-1', '$value')
+      const baseX = Number(getJsonPath(pristineBase, ['x-direction', '$value']) ?? 1)
+      const baseY = Number(getJsonPath(pristineBase, ['y-direction', '$value']) ?? 1)
 
       levels.forEach((lvl) => {
         const key = `elevation-${lvl}`
         // ALL defaults come from the pristine (unedited) brand JSON
-        const pristineNode: any = pristineElevations[key]?.['$value'] || {}
+        const pristineNode = objectAt(pristineElevations, key, '$value') ?? {}
 
         // Get default values from PRISTINE theme (not the user-mutated one)
-        const defaultBlur = toNumeric(pristineNode?.blur)
-        const defaultSpread = toNumeric(pristineNode?.spread)
-        const defaultOffsetX = toNumeric(pristineNode?.x)
-        const defaultOffsetY = toNumeric(pristineNode?.y)
+        const defaultBlur = toNumeric(pristineNode.blur)
+        const defaultSpread = toNumeric(pristineNode.spread)
+        const defaultOffsetX = toNumeric(pristineNode.x)
+        const defaultOffsetY = toNumeric(pristineNode.y)
 
         // Restore opacity from PRISTINE node
-        const opRaw = pristineNode?.opacity
-        let defaultOpacity = 0.84
-        if (opRaw && typeof opRaw === 'object' && '$value' in opRaw) {
-          const ov = opRaw.$value
-          if (ov && typeof ov === 'object' && 'value' in ov) {
-            const raw = typeof ov.value === 'number' ? ov.value : Number(ov.value)
-            defaultOpacity = ov.unit === 'percentage' ? raw / 100 : raw
-          } else if (typeof ov === 'number') {
-            defaultOpacity = ov > 1 ? ov / 100 : ov
-          }
-        } else if (typeof opRaw === 'number') {
-          defaultOpacity = opRaw > 1 ? opRaw / 100 : opRaw
-        }
+        const defaultOpacity = opacityOf(pristineNode.opacity)
 
         // Restore control to pristine defaults (all 5 properties atomically)
         next.controls[mode] = {
@@ -374,7 +373,7 @@ export default function ElevationsPage() {
         updateToken(offsetYTokenName, defaultOffsetY)
 
         // Update color tokens from pristine node
-        const colorToken = parseColorToken(pristineNode?.color)
+        const colorToken = parseColorToken(pristineNode.color)
         if (colorToken) {
           next.colorTokens = { ...next.colorTokens, [key]: colorToken }
         } else {
@@ -383,7 +382,8 @@ export default function ElevationsPage() {
         }
 
         // Restore palette selection from PRISTINE brand JSON
-        const colorRefRaw = pristineNode?.color?.['$value'] ?? pristineNode?.color
+        const colorNode = pristineNode.color
+        const colorRefRaw = (isJsonObject(colorNode) ? colorNode.$value : undefined) ?? colorNode
         const colorRefStr: string | undefined =
           typeof colorRefRaw === 'string' ? colorRefRaw : undefined
         const parsedColorRef = colorRefStr
@@ -399,9 +399,13 @@ export default function ElevationsPage() {
             // Resolve 'primary' via palette's primary-level field
             let level = rawLevel
             if (level === 'primary' || level === 'default') {
-              const brand: any = (theme as any)?.brand || (theme as any)
-              const modes2 = brand?.modes || brand
-              const primaryLevel = modes2?.light?.palettes?.[paletteKey]?.['primary-level']?.$value
+              const primaryLevel = getJsonPath(brandModes(theme), [
+                'light',
+                'palettes',
+                paletteKey,
+                'primary-level',
+                '$value',
+              ])
               level = typeof primaryLevel === 'string' ? primaryLevel : '500'
             }
             restoredPaletteSel = { paletteKey, level }
@@ -430,8 +434,8 @@ export default function ElevationsPage() {
 
         // Restore directions from PRISTINE node
         if (!next.directions[mode]) next.directions[mode] = {}
-        const xraw = Number(pristineNode?.['x-direction']?.['$value'] ?? baseX)
-        const yraw = Number(pristineNode?.['y-direction']?.['$value'] ?? baseY)
+        const xraw = Number(getJsonPath(pristineNode, ['x-direction', '$value']) ?? baseX)
+        const yraw = Number(getJsonPath(pristineNode, ['y-direction', '$value']) ?? baseY)
         next.directions[mode] = {
           ...next.directions[mode],
           [key]: { x: xraw >= 0 ? 'right' : 'left', y: yraw >= 0 ? 'down' : 'up' },

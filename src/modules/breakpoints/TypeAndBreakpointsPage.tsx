@@ -12,10 +12,11 @@
  * `brand.breakpoints.<name>.typography.<style>`.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getVarsStore } from '../../core/store/varsStore'
+import { ensureObject, objectAt, type JsonObject } from '../../core/types/json'
 import { genericLayerProperty, genericLayerText, paletteCore } from '../../core/css/cssVarBuilder'
 import { Checkbox } from '../../components/adapters/Checkbox'
 import { Button } from '../../components/adapters/Button'
@@ -110,9 +111,9 @@ export default function TypeAndBreakpointsPage() {
   const grid = grids.find((g) => g.name === selectedBp) ?? grids[0]
   const isDefault = !grid || grid.name === DEFAULT_GRID
 
-  const commitTheme = (mutate: (brand: any) => void) => {
+  const commitTheme = (mutate: (brand: JsonObject) => void) => {
     const next = getVarsStore().getLatestThemeCopy()
-    mutate(next.brand ?? next)
+    mutate(objectAt(next, 'brand') ?? next)
     setTheme(next)
   }
 
@@ -122,8 +123,8 @@ export default function TypeAndBreakpointsPage() {
     const clampEdge = (v: number) => Math.min(Math.max(v, floor), ceiling)
 
     commitTheme((brand) => {
-      if (!brand['layout-grids']) brand['layout-grids'] = {}
-      const entry = { ...(brand['layout-grids'][name] ?? {}) }
+      const layoutGrids = ensureObject(brand, 'layout-grids')
+      const entry: JsonObject = { ...objectAt(layoutGrids, name) }
       // The base grid is what applies when no breakpoint does, so it never carries a width —
       // clear one left behind by an older brand.
       if (name === DEFAULT_GRID) {
@@ -148,7 +149,7 @@ export default function TypeAndBreakpointsPage() {
       if (patch.columnGutter !== undefined)
         entry['column-gutter'] = { $type: 'number', $value: patch.columnGutter }
       if (patch.margin !== undefined) entry.margin = { $type: 'number', $value: patch.margin }
-      brand['layout-grids'][name] = entry
+      layoutGrids[name] = entry
       // Moving one edge moves the neighbour's imputed bound with it, so the ladder stays
       // contiguous — no gaps, no overlaps.
       imputeRanges(brand)
@@ -183,8 +184,7 @@ export default function TypeAndBreakpointsPage() {
     // The width given is the breakpoint's edge; the other bound is imputed from its neighbours.
     const up = width >= DESKTOP_WIDTH
     commitTheme((brand) => {
-      if (!brand['layout-grids']) brand['layout-grids'] = {}
-      brand['layout-grids'][name] = {
+      ensureObject(brand, 'layout-grids')[name] = {
         [up ? 'min-width' : 'max-width']: { $type: 'number', $value: width },
         columns: {
           $type: 'number',
@@ -232,15 +232,15 @@ export default function TypeAndBreakpointsPage() {
     if (!name || name === DEFAULT_GRID || name === from || grids.some((g) => g.name === name))
       return
     commitTheme((brand) => {
-      const rekey = (group: any) => {
+      const rekey = (group: JsonObject | undefined) => {
         if (!group?.[from]) return
         const rebuilt: Record<string, unknown> = {}
         for (const [key, value] of Object.entries(group)) rebuilt[key === from ? name : key] = value
         for (const key of Object.keys(group)) delete group[key]
         Object.assign(group, rebuilt)
       }
-      rekey(brand['layout-grids'])
-      rekey(brand.breakpoints)
+      rekey(objectAt(brand, 'layout-grids'))
+      rekey(objectAt(brand, 'breakpoints'))
     })
     setSelectedBp(name)
     setRenaming(null)
@@ -248,9 +248,13 @@ export default function TypeAndBreakpointsPage() {
 
   const removeBreakpoint = (name: string) => {
     commitTheme((brand) => {
-      delete brand['layout-grids']?.[name]
-      delete brand.breakpoints?.[name]
-      if (brand.breakpoints && Object.keys(brand.breakpoints).length === 0) delete brand.breakpoints
+      const layoutGrids = objectAt(brand, 'layout-grids')
+      if (layoutGrids) delete layoutGrids[name]
+      const breakpoints = objectAt(brand, 'breakpoints')
+      if (breakpoints) {
+        delete breakpoints[name]
+        if (Object.keys(breakpoints).length === 0) delete brand.breakpoints
+      }
     })
     setSelectedBp(DEFAULT_GRID)
     setGridPanelOpen(false)
@@ -278,11 +282,17 @@ export default function TypeAndBreakpointsPage() {
     commitTheme((brand) => {
       // Start from the style that already uses this element, so the new one is a sane variant of it.
       const sibling = Object.keys(KNOWN).find((k) => KNOWN[k].tag === newStyleTag)
-      const source = brand.typography?.[sibling ?? 'body'] ?? brand.typography?.[styles[0]?.key]
-      if (!source) return
-      const next = JSON.parse(JSON.stringify(source))
-      next.$extensions = { ...(next.$extensions ?? {}), [ELEMENT_EXT]: { element: newStyleTag } }
-      brand.typography[key] = next
+      const typography = objectAt(brand, 'typography')
+      const source =
+        objectAt(typography, sibling ?? 'body') ??
+        (styles[0] ? objectAt(typography, styles[0].key) : undefined)
+      if (!typography || !source) return
+      const next = structuredClone(source)
+      next.$extensions = {
+        ...objectAt(next, '$extensions'),
+        [ELEMENT_EXT]: { element: newStyleTag },
+      }
+      typography[key] = next
     })
     setStyleModalOpen(false)
     setNewStyle('')
@@ -559,26 +569,19 @@ export default function TypeAndBreakpointsPage() {
                 }}
               >
                 <div onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    checked={checked}
-                    onChange={(c: any) => select(typeof c === 'boolean' ? c : !!c?.target?.checked)}
-                    layer="layer-1"
-                  />
+                  <Checkbox checked={checked} onChange={select} layer="layer-1" />
                 </div>
-                {(() => {
-                  const Tag = s.tag as any
-                  return (
-                    <Tag
-                      style={styleOf(s.prefix, {
-                        themeJson,
-                        breakpoint: selectedBp,
-                        styleKey: s.key,
-                      })}
-                    >
-                      {s.label} – {sample}
-                    </Tag>
-                  )
-                })()}
+                {createElement(
+                  s.tag,
+                  {
+                    style: styleOf(s.prefix, {
+                      themeJson,
+                      breakpoint: selectedBp,
+                      styleKey: s.key,
+                    }),
+                  },
+                  `${s.label} – ${sample}`,
+                )}
               </div>
             )
           })}
@@ -600,9 +603,7 @@ export default function TypeAndBreakpointsPage() {
         {sampleOpen && (
           <Textarea
             value={sampleDraft}
-            onChange={(e: any) =>
-              setSampleDraft(typeof e === 'string' ? e : (e?.target?.value ?? ''))
-            }
+            onChange={(e) => setSampleDraft(e.target.value)}
             layer="layer-1"
             disableTopBottomMargin
           />
@@ -627,7 +628,7 @@ export default function TypeAndBreakpointsPage() {
           <TextField
             label="Name"
             value={renameTo}
-            onChange={(e: any) => setRenameTo(typeof e === 'string' ? e : (e?.target?.value ?? ''))}
+            onChange={(e) => setRenameTo(e.target.value)}
             layer="layer-1"
           />
         )}
@@ -673,9 +674,7 @@ export default function TypeAndBreakpointsPage() {
               placeholder="e.g. mobile"
               errorText={nameConflict ? `${nameConflict} already exists` : undefined}
               value={newName}
-              onChange={(e: any) =>
-                setNewName(typeof e === 'string' ? e : (e?.target?.value ?? ''))
-              }
+              onChange={(e) => setNewName(e.target.value)}
               layer="layer-1"
             />
             <TextField
@@ -687,10 +686,7 @@ export default function TypeAndBreakpointsPage() {
                   : undefined
               }
               value={newWidth}
-              onChange={(e: any) => {
-                const raw = typeof e === 'string' ? e : (e?.target?.value ?? '')
-                setNewWidth(raw.replace(/[^0-9]/g, ''))
-              }}
+              onChange={(e) => setNewWidth(e.target.value.replace(/[^0-9]/g, ''))}
               layer="layer-1"
             />
           </>
@@ -715,9 +711,7 @@ export default function TypeAndBreakpointsPage() {
               label="Name"
               placeholder="e.g. lead"
               value={newStyle}
-              onChange={(e: any) =>
-                setNewStyle(typeof e === 'string' ? e : (e?.target?.value ?? ''))
-              }
+              onChange={(e) => setNewStyle(e.target.value)}
               layer="layer-1"
             />
             <Dropdown

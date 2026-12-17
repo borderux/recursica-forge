@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState } from 'react'
 import { FileUpload, FileUploadItem } from '../../components/adapters/FileUpload'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface FileUploadPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
 }
 
 export default function FileUploadPreview({
@@ -89,7 +90,7 @@ export default function FileUploadPreview({
                   onRemove={handleRemove}
                   layout={layoutVariant}
                   state="default"
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <FileUpload
                   label="Empty State"
@@ -97,7 +98,7 @@ export default function FileUploadPreview({
                   onUpload={handleUpload}
                   layout={layoutVariant}
                   state="default"
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -110,7 +111,7 @@ export default function FileUploadPreview({
                 onUpload={handleUpload}
                 layout={layoutVariant}
                 state="error"
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -120,7 +121,7 @@ export default function FileUploadPreview({
                 files={files}
                 layout={layoutVariant}
                 state="disabled"
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -130,7 +131,7 @@ export default function FileUploadPreview({
                 files={[]}
                 layout={layoutVariant}
                 state="focus"
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -143,9 +144,9 @@ export default function FileUploadPreview({
                   label="Upload Files"
                   files={[]}
                   onUpload={() => {}}
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

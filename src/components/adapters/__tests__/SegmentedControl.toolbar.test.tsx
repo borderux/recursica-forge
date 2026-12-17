@@ -33,24 +33,11 @@ describe.skip('SegmentedControl Toolbar Props Integration', { timeout: 60000 }, 
     document.documentElement.style.cssText = ''
     // Clear any pending timers
     vi.clearAllTimers()
-    // Remove any existing event listeners that might interfere
-    const newWindow = window as any
-    if (newWindow._cssVarListeners) {
-      newWindow._cssVarListeners.forEach((listener: any) => {
-        window.removeEventListener('cssVarsUpdated', listener)
-        window.removeEventListener('cssVarsReset', listener)
-      })
-      newWindow._cssVarListeners = []
-    }
   })
 
   afterEach(async () => {
     // Clean up after each test
     document.documentElement.style.cssText = ''
-    // Disconnect any MutationObservers
-    const observers = (window as any)._mutationObservers || []
-    observers.forEach((obs: MutationObserver) => obs.disconnect())
-    ;(window as any)._mutationObservers = []
     // Wait a tick to allow cleanup to complete
     await new Promise((resolve) => setTimeout(resolve, 10))
   })

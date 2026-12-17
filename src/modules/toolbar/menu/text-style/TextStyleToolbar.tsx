@@ -25,6 +25,15 @@ import { getVarsStore } from '../../../../core/store/varsStore'
 import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import './TextStyleToolbar.css'
+import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
+import { brandRoot } from '../../../../core/types/brand'
+import {
+  isJsonObject,
+  objectAt,
+  unwrapValue,
+  type JsonObject,
+  type JsonValue,
+} from '../../../../core/types/json'
 
 // Reverse mapping from CSS resolved values to segmented control option values.
 // Tokens store CSS-native values (e.g. "capitalize") but the segmented control
@@ -41,11 +50,109 @@ function readOptionValue(cssVar: string, fallback: string): string {
   return CSS_TO_OPTION_VALUE[cleaned] || cleaned
 }
 
+/** The live store's ui-kit component for `componentName` (kebab-cased), if it exists. */
+function liveUikitComponent(componentName: string): JsonObject | undefined {
+  const uikitStore = getVarsStore().getState().uikit
+  const components =
+    objectAt(uikitStore, 'ui-kit', 'components') ?? objectAt(uikitStore, 'components') ?? {}
+  let key = componentName.toLowerCase().replace(/\s+/g, '-')
+  if (key === 'hover-card-/-popover') key = 'hover-card-popover'
+  return objectAt(components, key)
+}
+
+/** Whether a variant node defines `properties[textElementName]`. */
+function hasTextElement(variant: JsonValue | undefined, textElementName: string): boolean {
+  return objectAt(variant, 'properties')?.[textElementName] !== undefined
+}
+
+/** A `tokens.font` group by its plural key, or the legacy singular one. */
+function tokenFontGroup(tokens: JsonValue, plural: string, singular: string): JsonObject {
+  const tokensRoot = objectAt(tokens, 'tokens')
+  return objectAt(tokensRoot, 'font', plural) ?? objectAt(tokensRoot, 'font', singular) ?? {}
+}
+
+/** Keys a font variant list references through `field`, or undefined when there is no list. */
+function variantRefKeys(
+  variants: JsonValue | undefined,
+  field: 'weight' | 'style',
+  pattern: RegExp,
+): Set<string> | null | undefined {
+  if (!Array.isArray(variants) || variants.length === 0) return undefined
+  const keys = new Set<string>()
+  variants.forEach((variant) => {
+    if (!isJsonObject(variant)) return
+    const ref = variant[field]
+    if (typeof ref !== 'string') return
+    // Extract the key from a token reference like {tokens.font.weights.regular}
+    const match = ref.match(pattern)
+    if (match && match[1]) {
+      keys.add(match[1])
+    }
+  })
+  return keys.size > 0 ? keys : null
+}
+
+/**
+ * The weight or style keys available for a font (lower-cased, unquoted name), read from
+ * `tokens.font.fontVariants` or, for the older structure, the matching typeface's
+ * `$extensions` variants.
+ */
+function fontVariantKeys(
+  cleanFontName: string,
+  field: 'weight' | 'style',
+  pattern: RegExp,
+): Set<string> | null {
+  const tokens = getVarsStore().getState().tokens
+  const fontRoot = objectAt(tokens, 'tokens', 'font') ?? objectAt(tokens, 'font') ?? {}
+
+  // Check fontVariants structure first (newer structure)
+  const fromFontVariants = variantRefKeys(
+    objectAt(fontRoot, 'fontVariants')?.[cleanFontName],
+    field,
+    pattern,
+  )
+  if (fromFontVariants !== undefined) return fromFontVariants
+
+  // Fallback: check $extensions.variants in typefaces (older structure)
+  const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
+  for (const [key, typeface] of Object.entries(typefaces)) {
+    if (key.startsWith('$') || !isJsonObject(typeface)) continue
+
+    const value = typeface.$value
+    let typefaceFontName = ''
+
+    // Extract font name from value
+    if (Array.isArray(value) && value.length > 0) {
+      typefaceFontName =
+        typeof value[0] === 'string'
+          ? value[0]
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .toLowerCase()
+          : ''
+    } else if (typeof value === 'string') {
+      typefaceFontName = value
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase()
+    }
+
+    // Check if this typeface matches our font
+    if (typefaceFontName === cleanFontName) {
+      const extensions = objectAt(typeface, '$extensions')
+      const variants = objectAt(extensions, 'com.google.fonts')?.variants || extensions?.variants
+      const keys = variantRefKeys(variants, field, pattern)
+      if (keys !== undefined) return keys
+    }
+  }
+  return null
+}
+
 interface TextStyleToolbarProps {
-  componentName: string
+  componentName: ComponentName
   textElementName: string // e.g., "text", "header-text", "content-text"
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   onClose?: () => void
   allowedProps?: string[]
 }
@@ -76,15 +183,11 @@ export default function TextStyleToolbar({
   // size variants (like Button) now works automatically without code changes here.
   const hasSizeSpecificText = useMemo(() => {
     try {
-      const uikitStore = getVarsStore().getState().uikit as any
-      const components = uikitStore?.['ui-kit']?.components || uikitStore?.components || {}
-      let key = componentName.toLowerCase().replace(/\s+/g, '-')
-      if (key === 'hover-card-/-popover') key = 'hover-card-popover'
-      const comp = components[key]
+      const comp = liveUikitComponent(componentName)
       if (!comp) return false
       // Check if textElementName appears inside any size variant's properties
-      const sizes = comp?.variants?.sizes || {}
-      return Object.values(sizes).some((sv: any) => sv?.properties?.[textElementName] !== undefined)
+      const sizes = objectAt(comp, 'variants', 'sizes') ?? {}
+      return Object.values(sizes).some((sv) => hasTextElement(sv, textElementName))
     } catch {
       return false
     }
@@ -104,12 +207,8 @@ export default function TextStyleToolbar({
   // live uikit so any such component works without a hardcoded allowlist.
   const hasSelectionStateText = useMemo(() => {
     try {
-      const uikitStore = getVarsStore().getState().uikit as any
-      const components = uikitStore?.['ui-kit']?.components || uikitStore?.components || {}
-      let key = componentName.toLowerCase().replace(/\s+/g, '-')
-      if (key === 'hover-card-/-popover') key = 'hover-card-popover'
-      const sel = components[key]?.variants?.['selection-states'] || {}
-      return Object.values(sel).some((sv: any) => sv?.properties?.[textElementName] !== undefined)
+      const sel = objectAt(liveUikitComponent(componentName), 'variants', 'selection-states') ?? {}
+      return Object.values(sel).some((sv) => hasTextElement(sv, textElementName))
     } catch {
       return false
     }
@@ -121,14 +220,10 @@ export default function TextStyleToolbar({
   // selection-state nested inside a style. Detected from the live uikit.
   const hasStyleSelectionStateText = useMemo(() => {
     try {
-      const uikitStore = getVarsStore().getState().uikit as any
-      const components = uikitStore?.['ui-kit']?.components || uikitStore?.components || {}
-      let key = componentName.toLowerCase().replace(/\s+/g, '-')
-      if (key === 'hover-card-/-popover') key = 'hover-card-popover'
-      const styles = components[key]?.variants?.styles || {}
-      return Object.values(styles).some((sv: any) => {
-        const sel = sv?.variants?.['selection-states'] || {}
-        return Object.values(sel).some((st: any) => st?.properties?.[textElementName] !== undefined)
+      const styles = objectAt(liveUikitComponent(componentName), 'variants', 'styles') ?? {}
+      return Object.values(styles).some((sv) => {
+        const sel = objectAt(sv, 'variants', 'selection-states') ?? {}
+        return Object.values(sel).some((st) => hasTextElement(st, textElementName))
       })
     } catch {
       return false
@@ -142,7 +237,7 @@ export default function TextStyleToolbar({
   const textVar = (sub: string) =>
     hasStyleSelectionStateText && styleValue && selectionStateValue
       ? buildComponentCssVarPath(
-          componentName as any,
+          componentName,
           'variants',
           'styles',
           styleValue,
@@ -155,7 +250,7 @@ export default function TextStyleToolbar({
         )
       : hasSelectionStateText && selectionStateValue
         ? buildComponentCssVarPath(
-            componentName as any,
+            componentName,
             'variants',
             'selection-states',
             selectionStateValue,
@@ -163,7 +258,7 @@ export default function TextStyleToolbar({
             textElementName,
             sub,
           )
-        : getComponentTextCssVar(componentName as any, textElementName, sub, sizeVariant)
+        : getComponentTextCssVar(componentName, textElementName, sub, sizeVariant)
 
   // Get CSS variables for all text properties
   // Use size variant if available (for components like Avatar where text properties are per size variant)
@@ -175,7 +270,7 @@ export default function TextStyleToolbar({
   // State-dependent text properties: route through state variant path when applicable
   const fontWeightVar = hasStateSpecificText
     ? buildComponentCssVarPath(
-        componentName as any,
+        componentName,
         'variants',
         'states',
         selectedState,
@@ -186,7 +281,7 @@ export default function TextStyleToolbar({
     : textVar('font-weight')
   const textDecorationVar = hasStateSpecificText
     ? buildComponentCssVarPath(
-        componentName as any,
+        componentName,
         'variants',
         'states',
         selectedState,
@@ -197,7 +292,7 @@ export default function TextStyleToolbar({
     : textVar('text-decoration')
   const textTransformVar = hasStateSpecificText
     ? buildComponentCssVarPath(
-        componentName as any,
+        componentName,
         'variants',
         'states',
         selectedState,
@@ -208,7 +303,7 @@ export default function TextStyleToolbar({
     : textVar('text-transform')
   const fontStyleVar = hasStateSpecificText
     ? buildComponentCssVarPath(
-        componentName as any,
+        componentName,
         'variants',
         'states',
         selectedState,
@@ -233,24 +328,21 @@ export default function TextStyleToolbar({
     const options: Array<{ label: string; cssVar: string; value: string }> = []
 
     try {
-      const brandRoot: any = (theme as any)?.brand || theme || {}
-      const brandFonts = brandRoot?.fonts || {}
-      const tokensRoot: any = (tokensFromVars as any)?.tokens || tokensFromVars || {}
-      const typefaces: any = tokensRoot?.font?.typefaces || {}
+      const brandFonts = objectAt(brandRoot(theme), 'fonts') ?? {}
+      const tokensRoot = objectAt(tokensFromVars, 'tokens') ?? tokensFromVars
+      const typefaces = objectAt(tokensRoot, 'font', 'typefaces') ?? {}
 
       Object.keys(brandFonts).forEach((key) => {
         if (key.startsWith('$')) return
 
-        const brandEntry = brandFonts[key]
-        const aliasValue = brandEntry?.$value || brandEntry
+        const aliasValue = unwrapValue(brandFonts[key])
         if (!aliasValue || typeof aliasValue !== 'string') return
 
         // Resolve the alias {tokens.font.typefaces.slug} → actual font name
         const slugMatch = String(aliasValue).match(/\{tokens\.font\.typefaces\.([^}]+)\}/)
         if (!slugMatch) return
         const slug = slugMatch[1]
-        const typefaceEntry = typefaces[slug]
-        const raw = typefaceEntry?.$value
+        const raw = objectAt(typefaces, slug)?.$value
 
         let fontName = ''
         if (Array.isArray(raw) && raw.length > 0) {
@@ -289,77 +381,11 @@ export default function TextStyleToolbar({
         .trim()
         .replace(/^["']|["']$/g, '')
         .toLowerCase()
-      const store = getVarsStore()
-      const state = store.getState()
-      const tokens = state.tokens as any
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-
-      // Check fontVariants structure first (newer structure)
-      const fontVariants = fontRoot.fontVariants || {}
-      const variants = fontVariants[cleanFontName]
-
-      if (variants && Array.isArray(variants) && variants.length > 0) {
-        const weightKeys = new Set<string>()
-        variants.forEach((variant: any) => {
-          if (variant && typeof variant === 'object' && typeof variant.weight === 'string') {
-            // Extract weight key from token reference like {tokens.font.weights.regular}
-            const weightMatch = variant.weight.match(/\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i)
-            if (weightMatch && weightMatch[1]) {
-              weightKeys.add(weightMatch[1])
-            }
-          }
-        })
-        return weightKeys.size > 0 ? weightKeys : null
-      }
-
-      // Fallback: check $extensions.variants in typefaces (older structure)
-      const typefaces = fontRoot?.typefaces || fontRoot?.typeface || {}
-      for (const [key, typefaceDef] of Object.entries(typefaces)) {
-        if (key.startsWith('$')) continue
-
-        const typeface = typefaceDef as any
-        const value = typeface?.$value
-        let typefaceFontName = ''
-
-        // Extract font name from value
-        if (Array.isArray(value) && value.length > 0) {
-          typefaceFontName =
-            typeof value[0] === 'string'
-              ? value[0]
-                  .trim()
-                  .replace(/^["']|["']$/g, '')
-                  .toLowerCase()
-              : ''
-        } else if (typeof value === 'string') {
-          typefaceFontName = value
-            .trim()
-            .replace(/^["']|["']$/g, '')
-            .toLowerCase()
-        }
-
-        // Check if this typeface matches our font
-        if (typefaceFontName === cleanFontName) {
-          const extensions = typeface?.$extensions
-          const googleFontsExt = extensions?.['com.google.fonts']
-          const variants = googleFontsExt?.variants || extensions?.variants
-
-          if (variants && Array.isArray(variants) && variants.length > 0) {
-            const weightKeys = new Set<string>()
-            variants.forEach((variant: any) => {
-              if (variant && typeof variant === 'object' && typeof variant.weight === 'string') {
-                // Extract weight key from token reference like {tokens.font.weights.regular}
-                const weightMatch = variant.weight.match(
-                  /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
-                )
-                if (weightMatch && weightMatch[1]) {
-                  weightKeys.add(weightMatch[1])
-                }
-              }
-            })
-            return weightKeys.size > 0 ? weightKeys : null
-          }
-        }
-      }
+      return fontVariantKeys(
+        cleanFontName,
+        'weight',
+        /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
+      )
     } catch (error) {
       console.error('Error getting available weights for font:', error)
     }
@@ -376,77 +402,7 @@ export default function TextStyleToolbar({
         .trim()
         .replace(/^["']|["']$/g, '')
         .toLowerCase()
-      const store = getVarsStore()
-      const state = store.getState()
-      const tokens = state.tokens as any
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-
-      // Check fontVariants structure first (newer structure)
-      const fontVariants = fontRoot.fontVariants || {}
-      const variants = fontVariants[cleanFontName]
-
-      if (variants && Array.isArray(variants) && variants.length > 0) {
-        const styleKeys = new Set<string>()
-        variants.forEach((variant: any) => {
-          if (variant && typeof variant === 'object' && typeof variant.style === 'string') {
-            // Extract style key from token reference like {tokens.font.styles.normal} or {tokens.font.styles.italic}
-            const styleMatch = variant.style.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
-            if (styleMatch && styleMatch[1]) {
-              styleKeys.add(styleMatch[1])
-            }
-          }
-        })
-        return styleKeys.size > 0 ? styleKeys : null
-      }
-
-      // Fallback: check $extensions.variants in typefaces (older structure)
-      const typefaces = fontRoot?.typefaces || fontRoot?.typeface || {}
-      for (const [key, typefaceDef] of Object.entries(typefaces)) {
-        if (key.startsWith('$')) continue
-
-        const typeface = typefaceDef as any
-        const value = typeface?.$value
-        let typefaceFontName = ''
-
-        // Extract font name from value
-        if (Array.isArray(value) && value.length > 0) {
-          typefaceFontName =
-            typeof value[0] === 'string'
-              ? value[0]
-                  .trim()
-                  .replace(/^["']|["']$/g, '')
-                  .toLowerCase()
-              : ''
-        } else if (typeof value === 'string') {
-          typefaceFontName = value
-            .trim()
-            .replace(/^["']|["']$/g, '')
-            .toLowerCase()
-        }
-
-        // Check if this typeface matches our font
-        if (typefaceFontName === cleanFontName) {
-          const extensions = typeface?.$extensions
-          const googleFontsExt = extensions?.['com.google.fonts']
-          const variants = googleFontsExt?.variants || extensions?.variants
-
-          if (variants && Array.isArray(variants) && variants.length > 0) {
-            const styleKeys = new Set<string>()
-            variants.forEach((variant: any) => {
-              if (variant && typeof variant === 'object' && typeof variant.style === 'string') {
-                // Extract style key from token reference like {tokens.font.styles.normal} or {tokens.font.styles.italic}
-                const styleMatch = variant.style.match(
-                  /\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i,
-                )
-                if (styleMatch && styleMatch[1]) {
-                  styleKeys.add(styleMatch[1])
-                }
-              }
-            })
-            return styleKeys.size > 0 ? styleKeys : null
-          }
-        }
-      }
+      return fontVariantKeys(cleanFontName, 'style', /\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
     } catch (error) {
       console.error('Error getting available styles for font:', error)
     }
@@ -459,8 +415,7 @@ export default function TextStyleToolbar({
     const options: Array<{ label: string; cssVar: string; value: number }> = []
 
     try {
-      const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-      const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
+      const weights = tokenFontGroup(tokensFromVars, 'weights', 'weight')
 
       // Get available weight keys for the current font
       let availableWeightKeys: Set<string> | null = null
@@ -487,7 +442,7 @@ export default function TextStyleToolbar({
 
         const weightValue = weights[key]
         const weightNum =
-          typeof weightValue === 'object' && weightValue?.$value
+          isJsonObject(weightValue) && weightValue.$value
             ? typeof weightValue.$value === 'number'
               ? weightValue.$value
               : Number(weightValue.$value)
@@ -522,19 +477,17 @@ export default function TextStyleToolbar({
     const foundKeys = new Set<string>()
 
     try {
-      const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-      const spacings =
-        tokensRoot?.font?.['letter-spacings'] || tokensRoot?.font?.['letter-spacing'] || {}
+      const spacings = tokenFontGroup(tokensFromVars, 'letter-spacings', 'letter-spacing')
 
       Object.keys(spacings).forEach((key) => {
         if (key.startsWith('$')) return
 
         const spacingValue = spacings[key]
-        const rawSpacingVal = spacingValue?.$value
+        const rawSpacingVal = isJsonObject(spacingValue) ? spacingValue.$value : undefined
         const spacingNum = (() => {
           if (rawSpacingVal !== undefined && rawSpacingVal !== null) {
             if (
-              typeof rawSpacingVal === 'object' &&
+              isJsonObject(rawSpacingVal) &&
               Object.prototype.hasOwnProperty.call(rawSpacingVal, 'value')
             ) {
               return typeof rawSpacingVal.value === 'number'
@@ -590,18 +543,17 @@ export default function TextStyleToolbar({
     const options: Array<{ label: string; cssVar: string; value: number }> = []
 
     try {
-      const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-      const heights = tokensRoot?.font?.['line-heights'] || tokensRoot?.font?.['line-height'] || {}
+      const heights = tokenFontGroup(tokensFromVars, 'line-heights', 'line-height')
 
       Object.keys(heights).forEach((key) => {
         if (key.startsWith('$')) return
 
         const heightValue = heights[key]
-        const rawHeightVal = heightValue?.$value
+        const rawHeightVal = isJsonObject(heightValue) ? heightValue.$value : undefined
         const heightNum = (() => {
           if (rawHeightVal !== undefined && rawHeightVal !== null) {
             if (
-              typeof rawHeightVal === 'object' &&
+              isJsonObject(rawHeightVal) &&
               Object.prototype.hasOwnProperty.call(rawHeightVal, 'value')
             ) {
               return typeof rawHeightVal.value === 'number'
@@ -637,8 +589,7 @@ export default function TextStyleToolbar({
     const options: Array<{ label: string; cssVar: string; sizeKey: string; fontSize: number }> = []
 
     try {
-      const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-      const sizes = tokensRoot?.font?.sizes || tokensRoot?.font?.size || {}
+      const sizes = tokenFontGroup(tokensFromVars, 'sizes', 'size')
 
       Object.keys(sizes).forEach((sizeKey) => {
         if (sizeKey.startsWith('$')) return
@@ -1278,8 +1229,7 @@ export default function TextStyleToolbar({
           // If current weight is not available, switch to first available weight
           if (currentWeightKey && !availableWeightKeys.has(currentWeightKey)) {
             // Find the first available weight token
-            const tokensRoot: any = (tokensFromVars as any)?.tokens || {}
-            const weights = tokensRoot?.font?.weights || tokensRoot?.font?.weight || {}
+            const weights = tokenFontGroup(tokensFromVars, 'weights', 'weight')
 
             // Get all available weights sorted by value
             const availableWeights: Array<{ key: string; cssVar: string; value: number }> = []
@@ -1289,7 +1239,7 @@ export default function TextStyleToolbar({
 
               const weightValue = weights[key]
               const weightNum =
-                typeof weightValue === 'object' && weightValue?.$value
+                isJsonObject(weightValue) && weightValue.$value
                   ? typeof weightValue.$value === 'number'
                     ? weightValue.$value
                     : Number(weightValue.$value)
@@ -1315,7 +1265,7 @@ export default function TextStyleToolbar({
               if (currentWeightKey) {
                 const currentWeightValue = weights[currentWeightKey]
                 const currentWeightNum =
-                  typeof currentWeightValue === 'object' && currentWeightValue?.$value
+                  isJsonObject(currentWeightValue) && currentWeightValue.$value
                     ? typeof currentWeightValue.$value === 'number'
                       ? currentWeightValue.$value
                       : Number(currentWeightValue.$value)
@@ -1570,7 +1520,7 @@ export default function TextStyleToolbar({
             max={fontSizes.length - 1}
             step={1}
             type="discrete"
-            layer={(selectedLayer as any) || 'layer-0'}
+            layer={selectedLayer}
             layout="stacked"
             showInput={false}
             showValueLabel={true}
@@ -1642,7 +1592,7 @@ export default function TextStyleToolbar({
                 max={fontWeights.length - 1}
                 step={1}
                 type="discrete"
-                layer={(selectedLayer as any) || 'layer-0'}
+                layer={selectedLayer}
                 layout="stacked"
                 showInput={false}
                 showValueLabel={true}
@@ -1694,7 +1644,7 @@ export default function TextStyleToolbar({
                 max={letterSpacings.length - 1}
                 step={1}
                 type="discrete"
-                layer={(selectedLayer as any) || 'layer-0'}
+                layer={selectedLayer}
                 layout="stacked"
                 showInput={false}
                 showValueLabel={true}
@@ -1746,7 +1696,7 @@ export default function TextStyleToolbar({
                 max={lineHeights.length - 1}
                 step={1}
                 type="discrete"
-                layer={(selectedLayer as any) || 'layer-0'}
+                layer={selectedLayer}
                 layout="stacked"
                 showInput={false}
                 showValueLabel={true}

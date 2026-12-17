@@ -210,26 +210,24 @@ export default function Panel({
           }}
         >
           <HeadingTag
-            style={
-              {
-                color: 'var(--panel-title-color)',
-                fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
-                fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
-                fontWeight: `var(--recursica_brand_typography_${headerStyleValue}-font-weight)`,
-                letterSpacing: `var(--recursica_brand_typography_${headerStyleValue}-font-letter-spacing)`,
-                lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
-                fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
-                textDecoration: 'none',
-                textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
-                flex: 1,
-                minWidth: 0,
-                overflow: 'clip',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                paddingBottom: '0.15em',
-                margin: 0,
-              } as any
-            }
+            style={{
+              color: 'var(--panel-title-color)',
+              fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
+              fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
+              fontWeight: `var(--recursica_brand_typography_${headerStyleValue}-font-weight)`,
+              letterSpacing: `var(--recursica_brand_typography_${headerStyleValue}-font-letter-spacing)`,
+              lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
+              fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
+              textDecoration: 'none',
+              textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
+              flex: 1,
+              minWidth: 0,
+              overflow: 'clip',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              paddingBottom: '0.15em',
+              margin: 0,
+            }}
           >
             {title}
           </HeadingTag>
@@ -259,8 +257,7 @@ export default function Panel({
           lineHeight: `var(--recursica_brand_typography_${contentStyleValue}-line-height)`,
           fontStyle: `var(--recursica_brand_typography_${contentStyleValue}-font-style)`,
           textDecoration: 'none',
-          textTransform:
-            `var(--recursica_brand_typography_${contentStyleValue}-text-transform)` as any,
+          textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
         }}
       >
         {children}

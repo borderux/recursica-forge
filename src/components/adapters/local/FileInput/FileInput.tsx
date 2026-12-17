@@ -364,7 +364,7 @@ export default function FileInput({
               letterSpacing: `var(${valueLetterSpacingVar})`,
               lineHeight: 'normal',
               textDecoration: `var(${valueTextDecorationVar})`,
-              textTransform: `var(${valueTextTransformVar})` as any,
+              textTransform: `var(${valueTextTransformVar})`,
               fontStyle: `var(${valueFontStyleVar})`,
               color: value ? `var(${textVar})` : `var(${textVar})`,
               opacity: value ? 1 : `var(${placeholderOpacityVar})`,

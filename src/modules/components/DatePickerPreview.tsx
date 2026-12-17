@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { DatePicker } from '../../components/adapters/DatePicker'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface DatePickerPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for DatePicker, but kept for consistency
 }
 
@@ -66,7 +67,7 @@ export default function DatePickerPreview({
                   defaultValue={exampleDate}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <DatePicker
                   label="Label"
@@ -74,7 +75,7 @@ export default function DatePickerPreview({
                   helpText="Help message"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -89,7 +90,7 @@ export default function DatePickerPreview({
                   errorText="This date is in the past, change it!"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <DatePicker
                   label="Label"
@@ -97,7 +98,7 @@ export default function DatePickerPreview({
                   errorText="Error message"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -110,7 +111,7 @@ export default function DatePickerPreview({
                 defaultValue={exampleDate}
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -121,7 +122,7 @@ export default function DatePickerPreview({
                 placeholder="MM / DD / YY"
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -133,9 +134,9 @@ export default function DatePickerPreview({
                 <DatePicker
                   label="Label"
                   placeholder="MM / DD / YY"
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

@@ -30,7 +30,7 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableCellProps } from '../../common/TableCell'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableCellProps>(function TableCell(
+export default React.forwardRef<HTMLTableCellElement, TableCellProps>(function TableCell(
   { children, isHeader, variant, disabled, colSpan, mantine },
   ref,
 ) {

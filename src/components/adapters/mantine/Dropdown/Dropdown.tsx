@@ -36,7 +36,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { DropdownAdapterProps } from '../../common/Dropdown'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, DropdownAdapterProps>(function Dropdown(
+export default React.forwardRef<HTMLInputElement, DropdownAdapterProps>(function Dropdown(
   {
     items,
     value,

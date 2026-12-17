@@ -13,6 +13,8 @@ import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVar, useCssVarsRevision } from '../../../hooks/useCssVar'
 import './SegmentedControl.css'
+import { passThroughStyles } from '../mantinePassThrough'
+import type { CssVarStyle } from '../../../utils/cssVarStyle'
 
 export default function SegmentedControl({
   items,
@@ -665,7 +667,7 @@ export default function SegmentedControl({
         // Disable transitions to prevent flash
         transition: 'none',
         ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
-        ...mantine?.styles?.root,
+        ...passThroughStyles(mantine?.styles)?.root,
       },
       control: {
         // DO NOT set border: 'none' here — inline styles override CSS !important rules.
@@ -681,7 +683,7 @@ export default function SegmentedControl({
         width: fullWidth && isVertical ? '100%' : 'auto',
         // Disable transitions to prevent flash
         transition: 'none',
-        ...mantine?.styles?.control,
+        ...passThroughStyles(mantine?.styles)?.control,
       },
       // Apply elevation to the control element when selected, not the indicator
       // We'll use CSS to apply this since Mantine's structure makes it complex
@@ -691,7 +693,7 @@ export default function SegmentedControl({
         justifyContent: 'center',
         flexGrow: 1, // Always fill the button area for full clickability
         width: '100%', // Always fill the button width for full clickability
-        ...mantine?.styles?.label,
+        ...passThroughStyles(mantine?.styles)?.label,
       },
       indicator: {
         // Hide Mantine's indicator completely - we apply selected background directly to control element
@@ -706,10 +708,10 @@ export default function SegmentedControl({
         borderBottom: 'none',
         boxShadow: 'none',
         background: 'transparent',
-        ...mantine?.styles?.indicator,
+        ...passThroughStyles(mantine?.styles)?.indicator,
       },
-      ...mantine?.styles,
-    },
+      ...passThroughStyles(mantine?.styles),
+    } satisfies Record<string, CssVarStyle>,
     style: {
       ...style,
     },

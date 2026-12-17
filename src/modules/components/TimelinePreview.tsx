@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Timeline Preview Component
  *
@@ -23,7 +24,7 @@ import { getTypographyStyle } from './typographyStyles'
 
 interface TimelinePreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 

@@ -16,7 +16,7 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableTrProps } from '../../common/TableTr'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableTrProps>(function TableTr(
+export default React.forwardRef<HTMLTableRowElement, TableTrProps>(function TableTr(
   { children, selected, disabled, onClick, mantine },
   ref,
 ) {

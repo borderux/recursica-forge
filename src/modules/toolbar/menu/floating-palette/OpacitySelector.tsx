@@ -6,6 +6,7 @@ import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { token } from '../../../../core/css/cssVarBuilder'
 import { Menu } from '../../../../components/adapters/Menu'
 import { MenuItem } from '../../../../components/adapters/MenuItem'
+import { isJsonObject, objectAt } from '../../../../core/types/json'
 
 interface OpacitySelectorProps {
   targetCssVar: string
@@ -20,12 +21,11 @@ export default function OpacitySelector({ targetCssVar, label }: OpacitySelector
 
   // Get available opacity tokens
   const opacityTokens = useMemo(() => {
-    const src = (tokensJson as any)?.tokens?.opacity || {}
+    const src = objectAt(tokensJson, 'tokens', 'opacity') ?? {}
     const list: Array<{ name: string; value: number; label: string }> = Object.keys(src).map(
       (k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         return {
           name: `opacity/${k}`,

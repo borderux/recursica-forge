@@ -31,7 +31,7 @@ import { AutoComplete as MantineAutocomplete } from '@recursica/adapter-mantine-
 import type { AutocompleteProps } from '../../common/Autocomplete'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AutocompleteProps>(function Autocomplete(
+export default React.forwardRef<HTMLInputElement, AutocompleteProps>(function Autocomplete(
   {
     items,
     value,

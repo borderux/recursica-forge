@@ -22,7 +22,7 @@ import { useTabsContext } from '../../common/tabsContext'
 import type { TabsListProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsListProps>(function TabsList(
+export default React.forwardRef<HTMLDivElement, TabsListProps>(function TabsList(
   { children, style, className },
   ref,
 ) {

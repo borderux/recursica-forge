@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Accordion } from '../../components/adapters/Accordion'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface AccordionItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -41,7 +42,7 @@ export default function AccordionItemPreview({ selectedLayer }: AccordionItemPre
               icon: undefined,
             },
           ]}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           allowMultiple={false}
         />
       </div>

@@ -24,7 +24,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TextareaProps } from '../../common/Textarea'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TextareaProps>(function Textarea(
+export default React.forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
   {
     value,
     defaultValue,

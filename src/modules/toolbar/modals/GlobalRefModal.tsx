@@ -188,21 +188,13 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   }, [otherComponents])
 
   // Store the initial value of the global variable from the UIKit JSON when the modal opens
-  const [initialGlobalDtcgValue, setInitialGlobalDtcgValue] = useState<any>(null)
+  const [initialGlobalDtcgValue, setInitialGlobalDtcgValue] = useState<JsonValue>(null)
 
   if (!isOpen && initialGlobalDtcgValue !== null) {
     setInitialGlobalDtcgValue(null)
   } else if (isOpen && conflict?.globalRefPath && uikit && initialGlobalDtcgValue === null) {
-    const path = conflict.globalRefPath.split('.')
-    let node: any = uikit
-    for (const seg of path) {
-      if (node && typeof node === 'object') node = node[seg]
-      else {
-        node = undefined
-        break
-      }
-    }
-    if (node && typeof node === 'object' && node.$value !== undefined && node.$value !== null) {
+    const node = getJsonPath(uikit, conflict.globalRefPath)
+    if (isJsonObject(node) && node.$value !== undefined && node.$value !== null) {
       setInitialGlobalDtcgValue(node.$value)
     }
   }
@@ -228,22 +220,13 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   const handleOverride = () => {
     let resolvedValue = ''
     if (conflict.originalDtcgRef && uikit) {
-      const globalPath = conflict.originalDtcgRef.slice(1, -1).split('.')
-      let node: any = uikit
-      for (const seg of globalPath) {
-        if (node && typeof node === 'object') {
-          node = node[seg]
-        } else {
-          node = undefined
-          break
-        }
-      }
-      if (node && typeof node === 'object') {
+      const node = getJsonPath(uikit, conflict.originalDtcgRef.slice(1, -1))
+      if (isJsonObject(node)) {
         const rawVal = node.$value ?? ''
-        if (rawVal && typeof rawVal === 'object') {
-          resolvedValue = `${(rawVal as any).value}${(rawVal as any).unit || ''}`
+        if (isJsonObject(rawVal)) {
+          resolvedValue = `${rawVal.value}${rawVal.unit || ''}`
         } else {
-          resolvedValue = rawVal
+          resolvedValue = String(rawVal)
         }
       }
     }
@@ -265,40 +248,29 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
     onClose()
   }
 
-  const getValueFromUikit = (uikitJson: any, pathStr: string) => {
+  const getValueFromUikit = (uikitJson: JsonValue, pathStr: string) => {
     if (!uikitJson || !pathStr) return null
-    const path = pathStr.split('.')
-    let node: any = uikitJson
-    for (const seg of path) {
-      if (node && typeof node === 'object') {
-        node = node[seg]
-      } else {
-        node = undefined
-        break
-      }
-    }
-    if (node && typeof node === 'object' && node.$value !== undefined) {
+    const node = getJsonPath(uikitJson, pathStr)
+    if (isJsonObject(node) && node.$value !== undefined) {
       return node.$value
     }
     return node
   }
 
-  const performReset = (rawDtcgValue: any) => {
+  const performReset = (rawDtcgValue: JsonValue) => {
     if (!conflict.globalCssVarName) return
 
-    let restoreValue = rawDtcgValue
+    let restoreValue: string
     if (
-      typeof restoreValue === 'string' &&
-      restoreValue.startsWith('{') &&
-      restoreValue.endsWith('}')
+      typeof rawDtcgValue === 'string' &&
+      rawDtcgValue.startsWith('{') &&
+      rawDtcgValue.endsWith('}')
     ) {
-      restoreValue = `var(--recursica_${restoreValue.slice(1, -1).replace(/\./g, '_')})`
-    } else if (
-      typeof restoreValue === 'object' &&
-      restoreValue !== null &&
-      'value' in restoreValue
-    ) {
-      restoreValue = `${restoreValue.value}${restoreValue.unit || ''}`
+      restoreValue = `var(--recursica_${rawDtcgValue.slice(1, -1).replace(/\./g, '_')})`
+    } else if (isJsonObject(rawDtcgValue) && 'value' in rawDtcgValue) {
+      restoreValue = `${rawDtcgValue.value}${rawDtcgValue.unit || ''}`
+    } else {
+      restoreValue = String(rawDtcgValue)
     }
 
     updateCssVar(conflict.globalCssVarName, restoreValue)
@@ -457,9 +429,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
     ) {
       const isPixelValue =
         (typeof initialGlobalDtcgValue === 'string' && initialGlobalDtcgValue.endsWith('px')) ||
-        (typeof initialGlobalDtcgValue === 'object' &&
-          initialGlobalDtcgValue !== null &&
-          initialGlobalDtcgValue.unit === 'px')
+        (isJsonObject(initialGlobalDtcgValue) && initialGlobalDtcgValue.unit === 'px')
 
       if (isPixelValue) {
         // Derive a sensible px range: widths/heights need a large ceiling; other dimensions
@@ -470,8 +440,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
             return m ? parseFloat(m[1]) : 0
           }
           if (
-            initialGlobalDtcgValue &&
-            typeof initialGlobalDtcgValue === 'object' &&
+            isJsonObject(initialGlobalDtcgValue) &&
             typeof initialGlobalDtcgValue.value === 'number'
           ) {
             return initialGlobalDtcgValue.value
@@ -499,7 +468,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
         <BrandDimensionSliderInline
           targetCssVar={conflict.globalCssVarName}
           label={simpleLabel}
-          dimensionCategory={dimensionCategory as any}
+          dimensionCategory={dimensionCategory}
         />
       )
     }

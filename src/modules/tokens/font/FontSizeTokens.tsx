@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
+import { getJsonPath, isJsonObject, objectAt } from '../../../core/types/json'
 
 const order = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'] as const
 
@@ -15,16 +16,18 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
     // Support both plural (sizes) and singular (size) for backwards compatibility
-    const src: any =
-      (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
+    const src =
+      objectAt(tokensJson, 'tokens', 'font', 'sizes') ??
+      objectAt(tokensJson, 'tokens', 'font', 'size') ??
+      {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$'))
       .forEach((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num =
           typeof v === 'number'
             ? v
-            : typeof v === 'object' && v && typeof v.value === 'number'
+            : isJsonObject(v) && typeof v.value === 'number'
               ? v.value
               : Number(v)
         if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
@@ -37,7 +40,7 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   const items = useMemo(() => {
     const weight = (n: string) => {
       const key = n.replace('font/size/', '')
-      const idx = order.indexOf(key as any)
+      const idx = order.findIndex((o) => o === key)
       return idx === -1 ? Number.POSITIVE_INFINITY : idx
     }
     return flattened.slice().sort((a, b) => weight(a.name) - weight(b.name))
@@ -47,12 +50,12 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     const key = name.replace('font/size/', '')
     try {
       const v =
-        (tokensJson as any)?.tokens?.font?.sizes?.[key]?.$value ||
-        (tokensJson as any)?.tokens?.font?.size?.[key]?.$value
+        getJsonPath(tokensJson, ['tokens', 'font', 'sizes', key, '$value']) ||
+        getJsonPath(tokensJson, ['tokens', 'font', 'size', key, '$value'])
       const num =
         typeof v === 'number'
           ? v
-          : typeof v === 'object' && v && typeof v.value === 'number'
+          : isJsonObject(v) && typeof v.value === 'number'
             ? v.value
             : Number(v)
       return Number.isFinite(num) ? num : 16
@@ -80,7 +83,7 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     // Process all sizes from items (which includes all sizes in the data)
     items.forEach((it) => {
       const keyName = it.name.replace('font/size/', '')
-      const idx = order.indexOf(keyName as any)
+      const idx = order.findIndex((o) => o === keyName)
 
       if (keyName === 'md') {
         updates[it.name] = def

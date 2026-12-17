@@ -22,7 +22,7 @@ import { genericLayerText, genericElevation } from '../../core/css/cssVarBuilder
 
 interface HoverCardPopoverPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -30,7 +30,7 @@ export default function HoverCardPopoverPreview({
   selectedLayer,
   componentElevation,
 }: HoverCardPopoverPreviewProps) {
-  const layer = selectedLayer as ComponentLayer
+  const layer = selectedLayer
   const [popoverOpen, setPopoverOpen] = useState(false)
 
   useCssVarsRevision()
@@ -122,7 +122,7 @@ export default function HoverCardPopoverPreview({
     lineHeight: `var(${lineHeightVar})`,
     fontStyle: `var(${fontStyleVar})`,
     textDecoration: `var(${textDecorationVar})`,
-    textTransform: `var(${textTransformVar})` as any,
+    textTransform: `var(${textTransformVar})`,
     filter: `drop-shadow(${shadowParams})`,
     position: 'relative',
     overflow: 'visible',

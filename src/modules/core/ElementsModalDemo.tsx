@@ -18,6 +18,26 @@ import {
   paletteCore,
 } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
+import {
+  ensureObject,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonValue,
+} from '../../core/types/json'
+
+type OpacityThemePath = 'text-emphasis-high' | 'text-emphasis-low' | 'state-disabled'
+
+/** Where each opacity setting lives under a brand mode: `[group, leaf]`. */
+const THEME_JSON_TARGETS: Record<OpacityThemePath, [string, string]> = {
+  'text-emphasis-high': ['text-emphasis', 'high'],
+  'text-emphasis-low': ['text-emphasis', 'low'],
+  'state-disabled': ['states', 'disabled'],
+}
+
+/** The opacity token group, under its current or legacy name. */
+const opacityTokens = (tokensJson: JsonValue | undefined) =>
+  objectAt(tokensJson, 'tokens', 'opacities') ?? objectAt(tokensJson, 'tokens', 'opacity') ?? {}
 
 export default function ElementsModalDemo() {
   const { mode } = useThemeMode()
@@ -27,43 +47,24 @@ export default function ElementsModalDemo() {
   useCssVarsRevision()
 
   // Helper to persist an opacity token reference to the theme JSON (updates BOTH modes)
-  const persistToThemeJson = (
-    path: 'text-emphasis-high' | 'text-emphasis-low' | 'state-disabled',
-    tokenKey: string,
-  ) => {
+  const persistToThemeJson = (path: OpacityThemePath, tokenKey: string) => {
     if (!theme) return
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
+    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+    const modes = objectAt(root, 'modes') ?? root
     const newValue = `{tokens.opacities.${tokenKey}}`
+    const [groupKey, leafKey] = THEME_JSON_TARGETS[path]
 
     // Update both modes
     for (const mk of ['light', 'dark']) {
-      if (!modes[mk]) continue
-      if (path === 'text-emphasis-high') {
-        if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
-        const te = modes[mk]['text-emphasis']
-        if (te.high && typeof te.high === 'object' && '$value' in te.high) {
-          te.high.$value = newValue
-        } else {
-          te.high = { $type: 'number', $value: newValue }
-        }
-      } else if (path === 'text-emphasis-low') {
-        if (!modes[mk]['text-emphasis']) modes[mk]['text-emphasis'] = {}
-        const te = modes[mk]['text-emphasis']
-        if (te.low && typeof te.low === 'object' && '$value' in te.low) {
-          te.low.$value = newValue
-        } else {
-          te.low = { $type: 'number', $value: newValue }
-        }
-      } else if (path === 'state-disabled') {
-        if (!modes[mk].states) modes[mk].states = {}
-        const st = modes[mk].states
-        if (st.disabled && typeof st.disabled === 'object' && '$value' in st.disabled) {
-          st.disabled.$value = newValue
-        } else {
-          st.disabled = { $type: 'number', $value: newValue }
-        }
+      const modeNode = objectAt(modes, mk)
+      if (!modeNode) continue
+      const group = ensureObject(modeNode, groupKey)
+      const leaf = group[leafKey]
+      if (isDtcgToken(leaf)) {
+        leaf.$value = newValue
+      } else {
+        group[leafKey] = { $type: 'number', $value: newValue }
       }
     }
 
@@ -74,11 +75,11 @@ export default function ElementsModalDemo() {
 
   // Get opacity tokens and build dropdown options
   const opacityOptions = useMemo(() => {
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = opacityTokens(tokensJson)
     const list: Array<{ key: string; label: string; tokenName: string }> = Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         const percentage = Math.round((num <= 1 ? num : num / 100) * 100)
         const label = k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' ')
@@ -92,8 +93,8 @@ export default function ElementsModalDemo() {
       .filter((it) => Number.isFinite(it.value)) // Filter by value, not key
       .map(({ value, ...rest }) => rest) // Remove value from final objects
     list.sort((a, b) => {
-      const aVal = src[a.key]?.$value
-      const bVal = src[b.key]?.$value
+      const aVal = objectAt(src, a.key)?.$value
+      const bVal = objectAt(src, b.key)?.$value
       const aNum = typeof aVal === 'number' ? aVal : Number(aVal)
       const bNum = typeof bVal === 'number' ? bVal : Number(bVal)
       return aNum - bNum
@@ -120,11 +121,9 @@ export default function ElementsModalDemo() {
       const resolvedNum = parseFloat(resolvedValue)
       if (!isNaN(resolvedNum)) {
         const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
-        const src =
-          (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-        for (const [key, val] of Object.entries(src)) {
+        for (const [key, val] of Object.entries(opacityTokens(tokensJson))) {
           if (key.startsWith('$')) continue
-          const v = (val as any)?.$value
+          const v = isJsonObject(val) ? val.$value : undefined
           const num = typeof v === 'number' ? v : Number(v)
           const tokenNormalized = num <= 1 ? num : num / 100
           if (Math.abs(tokenNormalized - normalized) < 0.01) {
@@ -204,10 +203,10 @@ export default function ElementsModalDemo() {
             size="small"
             icon={PencilIcon ? <PencilIcon /> : undefined}
             onClick={() => {
-              if (editOverlayButtonRef.current && (window as any).openPalettePicker) {
+              if (editOverlayButtonRef.current && window.openPalettePicker) {
                 const overlayColorVar = state(modeLower, 'overlay', 'color')
                 const overlayOpacityVar = state(modeLower, 'overlay', 'opacity')
-                ;(window as any).openPalettePicker(
+                window.openPalettePicker(
                   editOverlayButtonRef.current,
                   overlayColorVar,
                   undefined,

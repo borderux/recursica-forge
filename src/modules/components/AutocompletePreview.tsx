@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Autocomplete } from '../../components/adapters/Autocomplete'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface AutocompletePreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -97,7 +98,7 @@ export default function AutocompletePreview({
                   leadingIcon={SearchIcon ? <SearchIcon /> : undefined}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Autocomplete
                   label="Selected Tool"
@@ -106,7 +107,7 @@ export default function AutocompletePreview({
                   defaultValue="Forge Hammer"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -121,7 +122,7 @@ export default function AutocompletePreview({
                 errorText="A goblin must choose a tool"
                 state="error"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -133,7 +134,7 @@ export default function AutocompletePreview({
                 items={items}
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -145,7 +146,7 @@ export default function AutocompletePreview({
                 items={items}
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -159,9 +160,9 @@ export default function AutocompletePreview({
                   placeholder="Search goblin forge tools..."
                   items={items}
                   leadingIcon={SearchIcon ? <SearchIcon /> : undefined}
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

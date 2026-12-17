@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useEffect } from 'react'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface SegmentedControlItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -118,7 +119,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue1}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
@@ -134,7 +135,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue2}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
@@ -150,7 +151,7 @@ export default function SegmentedControlItemPreview({
           onChange={setSelectedValue3}
           orientation="horizontal"
           fullWidth={false}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           showLabel={false}
           componentNameForCssVars="SegmentedControlItem"

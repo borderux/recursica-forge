@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useMemo } from 'react'
 import { FileInput } from '../../components/adapters/FileInput'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface FileInputPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -71,7 +72,7 @@ export default function FileInputPreview({
                   placeholder="Select a file..."
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <FileInput
                   label="Multiple Files"
@@ -80,7 +81,7 @@ export default function FileInputPreview({
                   value={mockFiles}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -91,7 +92,7 @@ export default function FileInputPreview({
                 errorText="A file is required"
                 state="error"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -100,7 +101,7 @@ export default function FileInputPreview({
                 label="Disabled State"
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -109,7 +110,7 @@ export default function FileInputPreview({
                 label="Focus State"
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -120,9 +121,9 @@ export default function FileInputPreview({
               state !== 'focus' && (
                 <FileInput
                   label="File Input"
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

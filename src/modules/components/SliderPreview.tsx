@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState } from 'react'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
@@ -7,14 +8,14 @@ import { SpeakerLow, SpeakerHigh } from '@phosphor-icons/react'
 
 interface SliderPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
 }
 
 export default function SliderPreview({ selectedVariants, selectedLayer }: SliderPreviewProps) {
   const { mode } = useThemeMode()
 
   // Determine the actual layer to use
-  const actualLayer = selectedLayer as any
+  const actualLayer = selectedLayer
 
   // Determine the selected state variant
   const selectedState = (selectedVariants?.states || 'default') as

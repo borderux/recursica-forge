@@ -1,31 +1,21 @@
-import { useMemo } from 'react'
+import type { ComponentLayer } from '../../components/registry/types'
 import { Toast } from '../../components/adapters/Toast'
 import { Button } from '../../components/adapters/Button'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface ToastPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "default" }
-  selectedLayer: string // e.g., "layer-0"
-  selectedAltLayer: string | null // e.g., "high-contrast" or null
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
 export default function ToastPreview({
   selectedVariants,
   selectedLayer,
-  selectedAltLayer,
   componentElevation,
 }: ToastPreviewProps) {
   // Use 'style' instead of 'color' to match the new toolbar structure
   const styleVariant = (selectedVariants.style || 'default') as 'default' | 'success' | 'error'
-
-  // Determine the actual layer to use
-  const actualLayer = useMemo(() => {
-    if (selectedAltLayer) {
-      return `layer-alternative-${selectedAltLayer}` as any
-    }
-    return selectedLayer as any
-  }, [selectedAltLayer, selectedLayer])
 
   // Icon components for success and error variants
   const CheckIcon = iconNameToReactComponent('check')
@@ -46,7 +36,7 @@ export default function ToastPreview({
     >
       <Toast
         variant={styleVariant}
-        layer={actualLayer}
+        layer={selectedLayer}
         elevation={componentElevation}
         icon={
           styleVariant === 'success' ? (
@@ -72,7 +62,7 @@ export default function ToastPreview({
       </Toast>
       <Toast
         variant={styleVariant}
-        layer={actualLayer}
+        layer={selectedLayer}
         elevation={componentElevation}
         icon={
           styleVariant === 'success' ? (
@@ -91,7 +81,7 @@ export default function ToastPreview({
         }
         onClose={() => {}}
         action={
-          <Button variant="text" size="small" layer={actualLayer} onClick={() => {}}>
+          <Button variant="text" size="small" layer={selectedLayer} onClick={() => {}}>
             Undo
           </Button>
         }

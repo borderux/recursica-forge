@@ -168,7 +168,7 @@ export function buildComponentCssVarPath(component: ComponentName, ...args: stri
  */
 export function getComponentCssVar(
   component: ComponentName,
-  category: 'colors' | 'size',
+  category: 'colors' | 'color' | 'size',
   property: string,
   layer?: ComponentLayer,
 ): string {
@@ -179,7 +179,7 @@ export function getComponentCssVar(
   }
 
   // Normalize 'color' (singular) to 'colors' (plural) for backward compatibility
-  if (category === ('color' as any)) {
+  if (category === 'color') {
     category = 'colors'
   }
 

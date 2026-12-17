@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { NumberInput } from '../../components/adapters/NumberInput'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface NumberInputPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
 }
 
 export default function NumberInputPreview({
@@ -67,7 +68,7 @@ export default function NumberInputPreview({
                   leadingIcon={StarIcon ? <StarIcon /> : <span>⭐</span>}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   min={0}
                   max={100}
                   step={1}
@@ -79,7 +80,7 @@ export default function NumberInputPreview({
                   trailingIcon={StarIcon ? <StarIcon /> : <span>⭐</span>}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   min={0}
                   step={0.01}
                 />
@@ -97,7 +98,7 @@ export default function NumberInputPreview({
                   leadingIcon={WarningIcon ? <WarningIcon /> : <span>⚠</span>}
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   min={0}
                   max={120}
                 />
@@ -108,7 +109,7 @@ export default function NumberInputPreview({
                   trailingIcon={WarningIcon ? <WarningIcon /> : <span>⚠</span>}
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   min={0}
                 />
               </>
@@ -122,7 +123,7 @@ export default function NumberInputPreview({
                 defaultValue={0}
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -133,7 +134,7 @@ export default function NumberInputPreview({
                 placeholder="Enter amount"
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
                 min={0}
                 step={1}
               />
@@ -149,9 +150,9 @@ export default function NumberInputPreview({
                   placeholder="Enter quantity"
                   defaultValue={42}
                   leadingIcon={StarIcon ? <StarIcon /> : <span>⭐</span>}
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                   min={0}
                   max={100}
                   step={1}

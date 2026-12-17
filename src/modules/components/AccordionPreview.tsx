@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useCallback, useState } from 'react'
 import { Accordion } from '../../components/adapters/Accordion'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface AccordionPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -62,7 +63,7 @@ export default function AccordionPreview({ selectedLayer }: AccordionPreviewProp
     <div style={{ width: '100%', maxWidth: 520 }}>
       <Accordion
         items={items}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
         allowMultiple={allowMultiple}
         onToggle={handleToggle}
       />

@@ -27,6 +27,15 @@ import { Badge } from '../../../components/adapters/Badge'
 import { Modal } from '../../../components/adapters/Modal'
 import { Dropdown, DropdownItem } from '../../../components/adapters/Dropdown'
 import { getLayerElevationBoxShadow } from '../../../components/utils/brandCssVars'
+import {
+  ensureObject,
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../../core/types/json'
+import { fontRootOf, typefacesOf } from './fontTokenRoot'
 
 type FamilyRow = { name: string; value: string; position: number }
 
@@ -129,9 +138,10 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
       }
 
       // Fallback to tokensJson if no overrides exist
-      const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-      const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
-      return Object.keys(typefaces).filter((k) => !k.startsWith('$') && typefaces[k]?.$value).length
+      const typefaces = typefacesOf(fontRootOf(tokensJson))
+      return Object.keys(typefaces).filter(
+        (k) => !k.startsWith('$') && objectAt(typefaces, k)?.$value,
+      ).length
     } catch {
       return 0
     }
@@ -154,12 +164,11 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
       })
     } else {
       // No overrides - fall back to tokens JSON
-      const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-      const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
+      const typefaces = typefacesOf(fontRootOf(tokensJson))
       Object.keys(typefaces)
         .filter((k) => !k.startsWith('$'))
         .forEach((k) => {
-          const val = typefaces[k]?.$value
+          const val = objectAt(typefaces, k)?.$value
           if (typeof val === 'string' && val.trim()) {
             existing.push(val.trim())
           }
@@ -260,18 +269,16 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
             try {
               const store = getVarsStore()
               const state = store.getState()
-              const tokens = state.tokens as any
-              const fontRoot = tokens?.tokens?.font || tokens?.font || {}
+              const tokens = state.tokens
+              const fontRoot = fontRootOf(tokens)
 
               // Store variants by font name, not sequence
-              if (!fontRoot.fontVariants) {
-                fontRoot.fontVariants = {}
-              }
+              const fontVariants = ensureObject(fontRoot, 'fontVariants')
 
               if (variants.length > 0) {
-                fontRoot.fontVariants[cleanFontName.toLowerCase()] = variants
+                fontVariants[cleanFontName.toLowerCase()] = variants
               } else {
-                delete fontRoot.fontVariants[cleanFontName.toLowerCase()]
+                delete fontVariants[cleanFontName.toLowerCase()]
               }
 
               store.setTokensSilent(tokens)
@@ -401,8 +408,8 @@ export default function FontFamiliesTokens() {
 
   useEffect(() => {
     const handler = (ev: Event) => {
-      const detail: any = (ev as CustomEvent).detail
-      if (!detail) return
+      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+      if (!isJsonObject(detail)) return
       const { all, reset } = detail
       if (all && typeof all === 'object') {
         if (reset) {
@@ -451,18 +458,16 @@ export default function FontFamiliesTokens() {
       .toLowerCase()
     const store = getVarsStore()
     const state = store.getState()
-    const tokens = state.tokens as any
-    const fontRoot = tokens?.tokens?.font || tokens?.font || {}
+    const fontRoot = fontRootOf(state.tokens)
 
     // Check new fontVariants structure
-    const fontVariants = fontRoot.fontVariants || {}
-    const variants = fontVariants[cleanFontName]
+    const variants = objectAt(fontRoot, 'fontVariants')?.[cleanFontName]
 
     if (variants && Array.isArray(variants) && variants.length > 0) {
       // Resolve token references in variants to get weight and style keys
       const resolvedVariants: Array<{ weight: string; style: string }> = []
-      variants.forEach((variant: any) => {
-        if (variant && typeof variant === 'object') {
+      variants.forEach((variant) => {
+        if (isJsonObject(variant)) {
           let weight = ''
           let style = ''
 
@@ -497,26 +502,23 @@ export default function FontFamiliesTokens() {
     try {
       const store = getVarsStore()
       const state = store.getState()
-      const tokens = JSON.parse(JSON.stringify(state.tokens)) as any // Deep clone
-      const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-      const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
+      const tokens = JSON.parse(JSON.stringify(state.tokens)) as JsonObject // Deep clone
+      const fontRoot = fontRootOf(tokens)
+      const typefaces = typefacesOf(fontRoot)
 
       let needsMigration = false
-      const migrations: Array<{ fontName: string; variants: any[] }> = []
+      const migrations: Array<{ fontName: string; variants: JsonValue[] }> = []
 
       // Check for variants in old structure
       for (const key of Object.keys(typefaces).filter((k) => !k.startsWith('$'))) {
-        const def = typefaces[key]
+        const def = objectAt(typefaces, key)
         if (!def) continue
 
-        if (
-          def?.$extensions?.variants &&
-          Array.isArray(def.$extensions.variants) &&
-          def.$extensions.variants.length > 0
-        ) {
+        const oldVariants = objectAt(def, '$extensions')?.variants
+        if (Array.isArray(oldVariants) && oldVariants.length > 0) {
           // Get the font value
           let fontValue = ''
-          const rawValue = def?.$value
+          const rawValue = def.$value
           if (Array.isArray(rawValue) && rawValue.length > 0) {
             fontValue =
               typeof rawValue[0] === 'string' ? rawValue[0].trim().replace(/^["']|["']$/g, '') : ''
@@ -527,9 +529,9 @@ export default function FontFamiliesTokens() {
           if (fontValue) {
             const cleanFontName = fontValue.toLowerCase()
             // Check if already migrated
-            const fontVariants = fontRoot.fontVariants || {}
+            const fontVariants = objectAt(fontRoot, 'fontVariants') ?? {}
             if (!fontVariants[cleanFontName]) {
-              migrations.push({ fontName: cleanFontName, variants: def.$extensions.variants })
+              migrations.push({ fontName: cleanFontName, variants: oldVariants })
               needsMigration = true
             }
           }
@@ -538,22 +540,20 @@ export default function FontFamiliesTokens() {
 
       // Perform migration if needed
       if (needsMigration) {
-        if (!fontRoot.fontVariants) {
-          fontRoot.fontVariants = {}
-        }
+        const fontVariants = ensureObject(fontRoot, 'fontVariants')
 
         migrations.forEach(({ fontName, variants }) => {
-          fontRoot.fontVariants[fontName] = variants
+          fontVariants[fontName] = variants
         })
 
         // Remove variants from old locations
         migrations.forEach(({ fontName }) => {
           for (const key of Object.keys(typefaces).filter((k) => !k.startsWith('$'))) {
-            const def = typefaces[key]
+            const def = objectAt(typefaces, key)
             if (!def) continue
 
             let fontValue = ''
-            const rawValue = def?.$value
+            const rawValue = def.$value
             if (Array.isArray(rawValue) && rawValue.length > 0) {
               fontValue =
                 typeof rawValue[0] === 'string'
@@ -563,8 +563,9 @@ export default function FontFamiliesTokens() {
               fontValue = rawValue.trim().replace(/^["']|["']$/g, '')
             }
 
-            if (fontValue && fontValue.toLowerCase() === fontName && def?.$extensions?.variants) {
-              delete def.$extensions.variants
+            const extensions = objectAt(def, '$extensions')
+            if (fontValue && fontValue.toLowerCase() === fontName && extensions?.variants) {
+              delete extensions.variants
             }
           }
         })
@@ -585,8 +586,7 @@ export default function FontFamiliesTokens() {
 
   // Get all available styles from tokens
   const getAllStyles = (): string[] => {
-    const fontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-    const styles: any = fontRoot?.styles || {}
+    const styles = objectAt(fontRootOf(tokensJson), 'styles') ?? {}
     return Object.keys(styles).filter((k) => !k.startsWith('$'))
   }
 
@@ -677,14 +677,14 @@ export default function FontFamiliesTokens() {
     saveStoredFonts(fonts)
 
     // Clean up fontVariants for the deleted font before store.deleteFont rewrites tokens
-    const tokens = JSON.parse(JSON.stringify(store.getState().tokens)) as any
-    const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-    if (fontRoot.fontVariants) {
+    const tokens = JSON.parse(JSON.stringify(store.getState().tokens)) as JsonObject
+    const fontVariants = objectAt(fontRootOf(tokens), 'fontVariants')
+    if (fontVariants) {
       const deletedFamilyName = deletedFont.family
         .trim()
         .replace(/^["']|["']$/g, '')
         .toLowerCase()
-      delete fontRoot.fontVariants[deletedFamilyName]
+      delete fontVariants[deletedFamilyName]
       store.setTokensSilent(tokens)
     }
 
@@ -876,18 +876,15 @@ export default function FontFamiliesTokens() {
                   {(availableVariants[r.name] || []).map((variant) => {
                     // Get the actual style value from tokens (e.g., "normal" or "italic")
                     let fontStyle = 'normal'
-                    const fontRoot: any =
-                      (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-                    const styles: any = fontRoot?.styles || {}
-                    const styleDef = styles[variant.style]
+                    const fontRoot = fontRootOf(tokensJson)
+                    const styleDef = objectAt(fontRoot, 'styles', variant.style)
                     if (styleDef?.$value && typeof styleDef.$value === 'string') {
                       fontStyle = styleDef.$value
                     }
 
                     // Get the actual weight value from tokens (numeric value like 400, 700, 900)
                     let fontWeight: number | string
-                    const weights: any = fontRoot?.weights || {}
-                    const weightDef = weights[variant.weight]
+                    const weightDef = objectAt(fontRoot, 'weights', variant.weight)
                     if (weightDef?.$value && typeof weightDef.$value === 'number') {
                       fontWeight = weightDef.$value
                     } else {
@@ -1040,17 +1037,15 @@ export default function FontFamiliesTokens() {
           currentUrl={(() => {
             if (!editModalRow) return undefined
             try {
-              const fontRoot: any =
-                (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-              const typefaces: any = fontRoot?.typefaces || fontRoot?.typeface || {}
+              const typefaces = typefacesOf(fontRootOf(tokensJson))
               // Look up by slug derived from family name (typefaces are slug-keyed)
               const familyName = editModalRow.value?.trim().replace(/^["']|["']$/g, '') || ''
               const slug = familyName
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-+|-+$/g, '')
-              const typefaceDef = typefaces[slug]
-              return typefaceDef?.$extensions?.['com.google.fonts']?.url
+              const url = getJsonPath(typefaces, [slug, '$extensions', 'com.google.fonts', 'url'])
+              return typeof url === 'string' ? url : undefined
             } catch {
               return undefined
             }
@@ -1115,9 +1110,9 @@ export default function FontFamiliesTokens() {
               // Re-read from store: if a sequence swap ran above, syncFontsToTokens() has
               // already updated this.state.tokens.  We must work from the fresh state so that
               // setTokensSilent below doesn't revert the sequence change.
-              const tokens = store.getState().tokens as any
-              const fontRoot = tokens?.tokens?.font || tokens?.font || {}
-              const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
+              const tokens = store.getState().tokens
+              const fontRoot = fontRootOf(tokens)
+              const typefaces = typefacesOf(fontRoot)
               // Typefaces are slug-keyed (e.g., "bellota-text"), not sequence-keyed (e.g., "secondary")
               const familyName = editModalRow?.value?.trim().replace(/^["']|["']$/g, '') || ''
               const fontSlug =
@@ -1125,17 +1120,13 @@ export default function FontFamiliesTokens() {
                   .toLowerCase()
                   .replace(/[^a-z0-9]+/g, '-')
                   .replace(/^-+|-+$/g, '') || key
-              if (typefaces[fontSlug]) {
-                if (!typefaces[fontSlug].$extensions) {
-                  typefaces[fontSlug].$extensions = {}
-                }
+              const typefaceDef = objectAt(typefaces, fontSlug)
+              if (typefaceDef) {
+                const extensions = ensureObject(typefaceDef, '$extensions')
 
                 // Only update URL if provided (custom fonts don't have URLs)
                 if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
-                  if (!typefaces[fontSlug].$extensions['com.google.fonts']) {
-                    typefaces[fontSlug].$extensions['com.google.fonts'] = {}
-                  }
-                  typefaces[fontSlug].$extensions['com.google.fonts'].url = url
+                  ensureObject(extensions, 'com.google.fonts').url = url
                 }
 
                 // Store variants by font name, not sequence
@@ -1147,14 +1138,12 @@ export default function FontFamiliesTokens() {
                     .toLowerCase()
 
                   // Update variants in the tokens object before saving
-                  if (!fontRoot.fontVariants) {
-                    fontRoot.fontVariants = {}
-                  }
+                  const fontVariants = ensureObject(fontRoot, 'fontVariants')
 
                   if (variants && variants.length > 0) {
-                    fontRoot.fontVariants[cleanFontName] = variants
+                    fontVariants[cleanFontName] = variants
                   } else {
-                    delete fontRoot.fontVariants[cleanFontName]
+                    delete fontVariants[cleanFontName]
                   }
                 }
 

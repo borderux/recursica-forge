@@ -6,6 +6,22 @@ import { Dropdown } from '../../../components/adapters/Dropdown'
 import { Modal } from '../../../components/adapters/Modal'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { sanitizeGoogleFontsUrl } from '../../type/fontUtils'
+import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../../core/types/json'
+import { fontRootOf, typefacesOf } from './fontTokenRoot'
+
+type FontVariant = { weight: string; style: string }
+
+function isFontVariant(value: JsonValue): value is FontVariant {
+  return isJsonObject(value) && typeof value.weight === 'string' && typeof value.style === 'string'
+}
+
+/** The non-empty variant list stored under `fontVariants[fontKey]`, else null. */
+function storedVariants(fontRoot: JsonObject, fontKey: string): FontVariant[] | null {
+  const variants = objectAt(fontRoot, 'fontVariants')?.[fontKey]
+  if (!Array.isArray(variants)) return null
+  const parsed = variants.filter(isFontVariant)
+  return parsed.length > 0 ? parsed : null
+}
 
 export type EditFontVariantsModalProps = {
   open: boolean
@@ -149,18 +165,10 @@ export function EditFontVariantsModal({
       // Try store state first (most up-to-date)
       const store = getVarsStore()
       const state = store.getState()
-      const storeTokens = state.tokens as any
-      const storeFontRoot = storeTokens?.tokens?.font || storeTokens?.font || {}
+      const storeFontRoot = fontRootOf(state.tokens)
 
       // Check new fontVariants structure
-      const fontVariants = storeFontRoot.fontVariants || {}
-      const variants = fontVariants[cleanFontName]
-
-      if (variants && Array.isArray(variants) && variants.length > 0) {
-        return variants
-      }
-
-      return null
+      return storedVariants(storeFontRoot, cleanFontName)
     } catch {
       return null
     }
@@ -175,23 +183,22 @@ export function EditFontVariantsModal({
       // Try store state first (most up-to-date)
       const store = getVarsStore()
       const state = store.getState()
-      const storeTokens = state.tokens as any
-      const storeFontRoot = storeTokens?.tokens?.font || storeTokens?.font || {}
-      const storeTypefaces = storeFontRoot.typefaces || storeFontRoot.typeface || {}
+      const storeFontRoot = fontRootOf(state.tokens)
+      const storeTypefaces = typefacesOf(storeFontRoot)
 
       // Also check tokensJson as fallback
-      const jsonFontRoot: any = (tokensJson as any)?.tokens?.font || (tokensJson as any)?.font || {}
-      const jsonTypefaces: any = jsonFontRoot?.typefaces || jsonFontRoot?.typeface || {}
+      const jsonFontRoot = fontRootOf(tokensJson)
+      const jsonTypefaces = typefacesOf(jsonFontRoot)
 
       // Combine both sources (store takes precedence)
-      const allTypefaces = { ...jsonTypefaces, ...storeTypefaces }
+      const allTypefaces: JsonObject = { ...jsonTypefaces, ...storeTypefaces }
       const typefaceDef = allTypefaces[sequence]
 
       if (!typefaceDef) return null
 
       // Get the font value
       let fontValue = ''
-      const rawValue = typefaceDef?.$value
+      const rawValue = isJsonObject(typefaceDef) ? typefaceDef.$value : undefined
       if (Array.isArray(rawValue) && rawValue.length > 0) {
         fontValue =
           typeof rawValue[0] === 'string' ? rawValue[0].trim().replace(/^["']|["']$/g, '') : ''
@@ -202,9 +209,7 @@ export function EditFontVariantsModal({
       // Look up variants by font name (not sequence)
       if (fontValue && fontName && fontValue.toLowerCase() === fontName.toLowerCase()) {
         const cleanFontName = fontValue.toLowerCase()
-        const fontVariants = storeFontRoot.fontVariants || {}
-        const variants = fontVariants[cleanFontName]
-        return variants && Array.isArray(variants) && variants.length > 0 ? variants : null
+        return storedVariants(storeFontRoot, cleanFontName)
       }
 
       return null

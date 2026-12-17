@@ -11,10 +11,11 @@ import { parseComponentStructure } from '../../utils/componentToolbarUtils'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import './TopBottomMarginToolbar.css'
 import { genericLayerText } from '../../../../core/css/cssVarBuilder'
+import type { ComponentLayer } from '../../../../components/registry/types'
 
 interface TopBottomMarginToolbarProps {
   componentName: string
-  selectedLayer: string
+  selectedLayer: ComponentLayer
 }
 
 export default function TopBottomMarginToolbar({
@@ -54,7 +55,7 @@ export default function TopBottomMarginToolbar({
                 targetCssVar={marginProp.cssVar}
                 label={layoutLabel}
                 dimensionCategory="general"
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             </div>
           )

@@ -44,7 +44,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TimePickerProps } from '../../common/TimePicker'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TimePickerProps>(function TimePicker(
+export default React.forwardRef<HTMLDivElement, TimePickerProps>(function TimePicker(
   {
     value,
     defaultValue,

@@ -12,6 +12,8 @@ import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 import { getGlobalRefControl } from '../../../core/css/globalRefInterceptor'
+import { brandRoot } from '../../../core/types/brand'
+import { objectAt } from '../../../core/types/json'
 
 // Helper to format label from key
 function formatDimensionLabel(key: string): string {
@@ -74,9 +76,8 @@ export default function BrandDimensionSliderInline({
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const dimensionCategoryData = dimensions[dimensionCategory] || {}
+      const dimensionCategoryData =
+        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
 
       // Collect dimension tokens
       Object.keys(dimensionCategoryData).forEach((dimensionKey) => {

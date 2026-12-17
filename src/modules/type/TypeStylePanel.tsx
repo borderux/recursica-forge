@@ -32,6 +32,14 @@ import {
   typeOfToken,
   writeTypeOverride,
 } from '../breakpoints/breakpointTypography'
+import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../core/types/json'
+import { brandRoot } from '../../core/types/brand'
+import { fontRootOf, typefacesOf } from '../tokens/font/fontTokenRoot'
+
+/** The object entries of a stored variant list, or null when the value is not a list. */
+function variantObjects(value: JsonValue | undefined): JsonObject[] | null {
+  return Array.isArray(value) ? value.filter(isJsonObject) : null
+}
 
 function toTitleCase(label: string): string {
   return (label || '')
@@ -175,11 +183,11 @@ export default function TypeStylePanel({
   }
 
   // Helper to extract numeric value from token
-  const getTokenValue = (tokenRec: any): number | undefined => {
+  const getTokenValue = (tokenRec: JsonValue | undefined): number | undefined => {
     if (!tokenRec) return undefined
-    const value = tokenRec.$value
+    const value = objectAt(tokenRec)?.$value
     if (typeof value === 'number') return value
-    if (value && typeof value === 'object' && typeof value.value === 'number') {
+    if (isJsonObject(value) && typeof value.value === 'number') {
       return value.value
     }
     return undefined
@@ -190,8 +198,10 @@ export default function TypeStylePanel({
     const out: Array<{ short: string; label: string; value?: number }> = []
     // Check both plural and singular forms
     const fontSizes =
-      (tokens as any)?.tokens?.font?.sizes || (tokens as any)?.tokens?.font?.size || {}
-    Object.entries(fontSizes).forEach(([k, rec]: [string, any]) => {
+      objectAt(tokens, 'tokens', 'font', 'sizes') ??
+      objectAt(tokens, 'tokens', 'font', 'size') ??
+      {}
+    Object.entries(fontSizes).forEach(([k, rec]) => {
       const value = getTokenValue(rec)
       out.push({ short: k, label: toTitleCase(k), value })
     })
@@ -201,12 +211,10 @@ export default function TypeStylePanel({
   // Shared helper: resolve font variants array for a given font-family CSS var.
   // Returns null when no variant data exists (all weights/styles allowed).
   // ---------------------------------------------------------------------------
-  const getVariantsForFontCssVar = (
-    cssVar: string,
-  ): Array<{ weight: string; style: string }> | null => {
+  const getVariantsForFontCssVar = (cssVar: string): JsonObject[] | null => {
     try {
-      const fontRoot = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
-      const fontVariants = fontRoot.fontVariants || {}
+      const fontRoot = fontRootOf(tokens)
+      const fontVariants = objectAt(fontRoot, 'fontVariants') ?? {}
 
       // Fully resolve the CSS variable value to a font-family string
       let cssValue = readVarResolved(cssVar) || readVar(cssVar) || ''
@@ -222,15 +230,14 @@ export default function TypeStylePanel({
       if (!fontNameMatch) return null
       const cleanFontName = fontNameMatch[1].trim().toLowerCase()
 
-      let variants: Array<{ weight: string; style: string }> | null =
-        fontVariants[cleanFontName] || null
+      let variants = variantObjects(fontVariants[cleanFontName])
 
       // Fallback to older $extensions structure
       if (!variants || variants.length === 0) {
-        const typefaces = fontRoot.typefaces || fontRoot.typeface || {}
+        const typefaces = typefacesOf(fontRoot)
         for (const [key, typefaceDef] of Object.entries(typefaces)) {
           if (key.startsWith('$')) continue
-          const typeface = typefaceDef as any
+          const typeface = objectAt(typefaceDef)
           const value = typeface?.$value
           let typefaceFontName = ''
           if (Array.isArray(value) && value.length > 0) {
@@ -248,8 +255,10 @@ export default function TypeStylePanel({
               .toLowerCase()
           }
           if (typefaceFontName === cleanFontName) {
-            const exts = typeface?.$extensions
-            variants = exts?.['com.google.fonts']?.variants || exts?.variants || null
+            const exts = objectAt(typeface, '$extensions')
+            variants = variantObjects(
+              objectAt(exts, 'com.google.fonts')?.variants || exts?.variants,
+            )
             break
           }
         }
@@ -264,7 +273,9 @@ export default function TypeStylePanel({
   const weightOptions = (() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
     const fontWeights =
-      (tokens as any)?.tokens?.font?.weights || (tokens as any)?.tokens?.font?.weight || {}
+      objectAt(tokens, 'tokens', 'font', 'weights') ??
+      objectAt(tokens, 'tokens', 'font', 'weight') ??
+      {}
 
     let allowedWeightKeys: Set<string> | null = null
 
@@ -281,7 +292,7 @@ export default function TypeStylePanel({
           hasFontsWithVariants = true
           const fontWeightKeys = new Set<string>()
           variants.forEach((variant) => {
-            if (variant && typeof variant.weight === 'string') {
+            if (typeof variant.weight === 'string') {
               const weightMatch = variant.weight.match(
                 /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
               )
@@ -305,7 +316,7 @@ export default function TypeStylePanel({
       if (hasFontsWithVariants) allowedWeightKeys = intersectingWeights
     }
 
-    Object.entries(fontWeights).forEach(([k, rec]: [string, any]) => {
+    Object.entries(fontWeights).forEach(([k, rec]) => {
       if (allowedWeightKeys && !allowedWeightKeys.has(k)) return
       const value = getTokenValue(rec)
       out.push({ short: k, label: toTitleCase(k), value })
@@ -321,8 +332,7 @@ export default function TypeStylePanel({
   const availableFontStyles = ((): Set<string> => {
     if (!open || selectedPrefixes.length === 0) return new Set(['normal', 'italic'])
     try {
-      const fontRoot = (tokens as any)?.tokens?.font || (tokens as any)?.font || {}
-      const styles: any = fontRoot?.styles || {}
+      const styles = objectAt(fontRootOf(tokens), 'styles') ?? {}
 
       const stylesSets: Set<string>[] = []
 
@@ -333,11 +343,14 @@ export default function TypeStylePanel({
 
         const fontStyleValues = new Set<string>()
         variants.forEach((variant) => {
-          if (!variant?.style) return
-          const styleMatch = variant.style.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
+          const variantStyle = variant.style
+          if (typeof variantStyle !== 'string' || !variantStyle) return
+          const styleMatch = variantStyle.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
           if (styleMatch?.[1]) {
-            const styleDef = styles[styleMatch[1]]
-            fontStyleValues.add(styleDef?.$value || styleMatch[1])
+            const styleValue = objectAt(styles, styleMatch[1])?.$value
+            fontStyleValues.add(
+              typeof styleValue === 'string' && styleValue ? styleValue : styleMatch[1],
+            )
           }
         })
         if (fontStyleValues.size > 0) stylesSets.push(fontStyleValues)
@@ -361,10 +374,10 @@ export default function TypeStylePanel({
     const out: Array<{ short: string; label: string; value?: number }> = []
     // Check both plural and singular forms
     const letterSpacings =
-      (tokens as any)?.tokens?.font?.['letter-spacings'] ||
-      (tokens as any)?.tokens?.font?.['letter-spacing'] ||
+      objectAt(tokens, 'tokens', 'font', 'letter-spacings') ??
+      objectAt(tokens, 'tokens', 'font', 'letter-spacing') ??
       {}
-    Object.entries(letterSpacings).forEach(([k, rec]: [string, any]) => {
+    Object.entries(letterSpacings).forEach(([k, rec]) => {
       const value = getTokenValue(rec)
       out.push({ short: k, label: toTitleCase(k), value })
     })
@@ -374,10 +387,10 @@ export default function TypeStylePanel({
     const out: Array<{ short: string; label: string; value?: number }> = []
     // Check both plural and singular forms
     const lineHeights =
-      (tokens as any)?.tokens?.font?.['line-heights'] ||
-      (tokens as any)?.tokens?.font?.['line-height'] ||
+      objectAt(tokens, 'tokens', 'font', 'line-heights') ??
+      objectAt(tokens, 'tokens', 'font', 'line-height') ??
       {}
-    Object.entries(lineHeights).forEach(([k, rec]: [string, any]) => {
+    Object.entries(lineHeights).forEach(([k, rec]) => {
       const value = getTokenValue(rec)
       out.push({ short: k, label: toTitleCase(k), value })
     })
@@ -452,11 +465,11 @@ export default function TypeStylePanel({
       'octonary',
     ]
 
-    const brandRoot: any = (theme as any)?.brand || theme || {}
-    const brandFonts: any = brandRoot?.fonts || {}
+    const brandFonts = objectAt(brandRoot(theme), 'fonts') ?? {}
 
     TOKEN_ORDER.forEach((key) => {
-      if (!brandFonts[key] || brandFonts[key].$value === undefined) return
+      const fontDef = brandFonts[key]
+      if (!fontDef || objectAt(fontDef)?.$value === undefined) return
 
       // Resolve the actual CSS font-family string via the live CSS var
       const cssVar = `--recursica_brand_fonts_${key}`
@@ -611,7 +624,7 @@ export default function TypeStylePanel({
             const entry = CSS_PROP_TO_TYPE_PROP[property]
             const next = getVarsStore().getLatestThemeCopy()
             writeTypeOverride(
-              next.brand ?? next,
+              objectAt(next, 'brand') ?? next,
               breakpoint!,
               prefixToCssVarName(prefix),
               entry.key,
@@ -673,7 +686,7 @@ export default function TypeStylePanel({
       const next = getVarsStore().getLatestThemeCopy()
       selectedPrefixes.forEach((prefix) => {
         writeTypeOverride(
-          next.brand ?? next,
+          objectAt(next, 'brand') ?? next,
           breakpoint!,
           prefixToCssVarName(prefix),
           entry.key,
@@ -755,7 +768,7 @@ export default function TypeStylePanel({
       const entry = CSS_PROP_TO_TYPE_PROP[cssProp]
       if (!entry) return
       const next = getVarsStore().getLatestThemeCopy()
-      const brand = next.brand ?? next
+      const brand = objectAt(next, 'brand') ?? next
       selectedPrefixes.forEach((prefix) => {
         const style = prefixToCssVarName(prefix)
         const ref = inheritedRef(theme, style, entry.key)
@@ -781,7 +794,7 @@ export default function TypeStylePanel({
       selectedPrefixes.forEach((prefix) => {
         TYPE_PROPS.forEach((prop) => {
           writeTypeOverride(
-            next.brand ?? next,
+            objectAt(next, 'brand') ?? next,
             breakpoint!,
             prefixToCssVarName(prefix),
             prop.key,

@@ -17,7 +17,7 @@ import { AssistiveElement as MantineAssistiveElement } from '@recursica/adapter-
 import type { AssistiveElementProps } from '../../common/AssistiveElement'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AssistiveElementProps>(function AssistiveElement(
+export default React.forwardRef<HTMLDivElement, AssistiveElementProps>(function AssistiveElement(
   { text, variant, id, mantine },
   ref,
 ) {

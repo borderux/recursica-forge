@@ -23,12 +23,13 @@ import { Slider } from '../../../../components/adapters/Slider'
 import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { useVars } from '../../../vars/VarsContext'
 import './IconGroupToolbar.css'
+import type { ComponentLayer } from '../../../../components/registry/types'
 
 interface IconGroupToolbarProps {
   componentName: string
   prop: ComponentProp // The parent "icon" prop
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
   config?: {
     includeColors?: boolean // Whether to include icon color controls

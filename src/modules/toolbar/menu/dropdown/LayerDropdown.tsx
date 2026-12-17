@@ -3,6 +3,8 @@ import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { useVars } from '../../../vars/VarsContext'
 import './Dropdown.css'
+import { brandModes } from '../../../../core/types/brand'
+import { objectAt } from '../../../../core/types/json'
 
 interface LayerDropdownProps {
   selected: string
@@ -51,10 +53,8 @@ export default function LayerDropdown({
 
   // Dynamically get all available layers from theme
   const layers = useMemo(() => {
-    const t: any = theme
-    const themeRoot: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
-    const modes = themeRoot?.modes || themeRoot
-    const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
+    const modes = brandModes(theme)
+    const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
     const layerKeys = Object.keys(layersData)
       .filter((key) => /^layer-\d+$/.test(key))
       .sort((a, b) => {

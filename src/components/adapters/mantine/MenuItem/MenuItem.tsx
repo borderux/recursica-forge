@@ -35,7 +35,7 @@ import { Menu } from '@recursica/adapter-mantine-v8'
 import type { MenuItemProps } from '../../common/MenuItem'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, MenuItemProps>(function MenuItem(
+export default React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(
   { children, leadingIcon, trailingIcon, selected, disabled, onClick, mantine },
   ref,
 ) {

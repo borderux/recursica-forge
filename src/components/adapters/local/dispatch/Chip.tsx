@@ -244,9 +244,9 @@ function getChipStyles(
   styles.fontWeight = fontWeightVar ? `var(${fontWeightVar})` : undefined
   styles.letterSpacing = letterSpacingVar ? `var(${letterSpacingVar})` : undefined
   styles.lineHeight = lineHeightVar ? `var(${lineHeightVar})` : undefined
-  styles.textDecoration = textDecorationVar ? (`var(${textDecorationVar})` as any) : 'none'
-  styles.textTransform = textTransformVar ? (`var(${textTransformVar})` as any) : 'none'
-  styles.fontStyle = fontStyleVar ? (`var(${fontStyleVar})` as any) : 'normal'
+  styles.textDecoration = textDecorationVar ? `var(${textDecorationVar})` : 'none'
+  styles.textTransform = textTransformVar ? `var(${textTransformVar})` : 'none'
+  styles.fontStyle = fontStyleVar ? `var(${fontStyleVar})` : 'normal'
 
   // Apply size styles - height and width are derived from content and padding
   styles.paddingLeft = `var(${horizontalPaddingVar})`
@@ -265,10 +265,12 @@ function getChipStyles(
   return styles
 }
 
-function mapChipProps(props: ChipProps & { elevation?: string }): any {
+function mapChipProps(
+  props: ChipProps & { elevation?: string },
+): ChipProps & { elevation?: string } {
   const { mantine, ...rest } = props
 
-  const baseProps: any = {
+  const baseProps: ChipProps & { elevation?: string } = {
     ...rest,
   }
 

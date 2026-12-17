@@ -17,6 +17,7 @@ import { getElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './Chip.css'
+import { passThroughClassNames, passThroughStyles } from '../mantinePassThrough'
 
 export default function Chip({
   children,
@@ -285,7 +286,7 @@ export default function Chip({
       return elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}
     })(),
 
-    ...mantine?.styles?.root,
+    ...passThroughStyles(mantine?.styles)?.root,
     ...style,
   }
 
@@ -308,7 +309,7 @@ export default function Chip({
           color: leadingIconColorVar ? `var(${leadingIconColorVar})` : `var(${chipIconColorVar})`,
         }
       : {}),
-    ...mantine?.styles?.leftSection,
+    ...passThroughStyles(mantine?.styles)?.leftSection,
   }
 
   return (
@@ -318,28 +319,28 @@ export default function Chip({
       key={`chip-${layer}`}
       type={isButton ? 'button' : undefined}
       onClick={onClick}
-      className={`recursica-chip-root ${mantine?.classNames?.root || ''} ${className || ''}`.trim()}
+      className={`recursica-chip-root ${passThroughClassNames(mantine?.classNames)?.root || ''} ${className || ''}`.trim()}
       style={rootStyles as React.CSSProperties}
       {...props}
     >
       {leftSectionContent && (
         <span
-          className={`recursica-chip-left-section ${mantine?.classNames?.leftSection || ''}`.trim()}
+          className={`recursica-chip-left-section ${passThroughClassNames(mantine?.classNames)?.leftSection || ''}`.trim()}
           style={leftSectionStyles as React.CSSProperties}
         >
           {leftSectionContent}
         </span>
       )}
       <span
-        className={`recursica-chip-label ${mantine?.classNames?.label || ''}`.trim()}
-        style={{ padding: '0.15em 0', ...mantine?.styles?.label }}
+        className={`recursica-chip-label ${passThroughClassNames(mantine?.classNames)?.label || ''}`.trim()}
+        style={{ padding: '0.15em 0', ...passThroughStyles(mantine?.styles)?.label }}
       >
         {children}
       </span>
       {deleteIcon && (
         <span
-          className={`recursica-chip-right-section ${mantine?.classNames?.rightSection || ''}`.trim()}
-          style={mantine?.styles?.rightSection}
+          className={`recursica-chip-right-section ${passThroughClassNames(mantine?.classNames)?.rightSection || ''}`.trim()}
+          style={passThroughStyles(mantine?.styles)?.rightSection}
         >
           {deleteIcon}
         </span>

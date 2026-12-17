@@ -10,7 +10,7 @@ import { readCssVar, readRawCssVar } from '../../core/css/readCssVar'
 import type { ComponentLayer } from '../../components/registry/types'
 
 interface CardPreviewProps {
-  selectedLayer: string
+  selectedLayer: ComponentLayer
 }
 
 // ─── Goblin-themed content ───────────────────────────────────────────────────
@@ -34,7 +34,7 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
   // Listen for CSS variable updates to force re-render
   useEffect(() => {
     const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
+    window.addEventListener('cssVarsUpdated', handler)
 
     const observer = new MutationObserver(() => {
       setUpdateKey((k) => k + 1)
@@ -45,12 +45,12 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
     })
 
     return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
+      window.removeEventListener('cssVarsUpdated', handler)
       observer.disconnect()
     }
   }, [])
 
-  const containerLayer = selectedLayer as ComponentLayer
+  const containerLayer = selectedLayer
 
   // The card always sits one layer above its container (used for child Badge/Button layer props)
   const cardLayer = getCardElevationLayer(containerLayer)
@@ -110,7 +110,7 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
 
   // ─── Shared styles ───────────────────────────────────────────────────────
 
-  const headerStyle = {
+  const headerStyle: React.CSSProperties = {
     color: `var(${titleColorVar})`,
     fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
@@ -119,7 +119,7 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
     lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
     fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)` as any,
+    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
     display: 'block',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -128,7 +128,7 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
     minWidth: 0,
     flex: 1,
     margin: 0,
-  } as any
+  }
 
   const rawContentStyleValue = readRawCssVar(contentStyleVar) || 'body'
   let contentStyleValue = 'body'
@@ -143,7 +143,7 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
     contentStyleValue = rawContentStyleValue
   }
 
-  const bodyStyle = {
+  const bodyStyle: React.CSSProperties = {
     color: `var(${contentColorVar})`,
     fontFamily: `var(--recursica_brand_typography_${contentStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${contentStyleValue}-font-size)`,
@@ -152,8 +152,8 @@ export default function CardPreview({ selectedLayer }: CardPreviewProps) {
     letterSpacing: `var(--recursica_brand_typography_${contentStyleValue}-font-letter-spacing)`,
     fontStyle: `var(--recursica_brand_typography_${contentStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)` as any,
-  } as React.CSSProperties
+    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
+  }
 
   // Card container base style — uses UIKit per-layer CSS vars
   const cardBase: React.CSSProperties = {

@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useMemo } from 'react'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface SegmentedControlPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", size: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
@@ -136,7 +137,7 @@ export default function SegmentedControlPreview({
           onChange={setSelectedValue1}
           orientation={orientationVariant}
           fullWidth={fillWidth}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
         />
       </div>
@@ -149,7 +150,7 @@ export default function SegmentedControlPreview({
           onChange={setSelectedValue2}
           orientation={orientationVariant}
           fullWidth={fillWidth}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
         />
       </div>
@@ -162,7 +163,7 @@ export default function SegmentedControlPreview({
           onChange={setSelectedValue3}
           orientation={orientationVariant}
           fullWidth={fillWidth}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           elevation={componentElevation}
           showLabel={false}
         />

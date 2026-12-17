@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Stepper Preview Component
  *
@@ -12,7 +13,7 @@ import { Button } from '../../components/adapters/Button'
 
 interface StepperPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -80,7 +81,7 @@ export default function StepperPreview({ selectedVariants, selectedLayer }: Step
         <Button
           variant="outline"
           size="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           onClick={prevStep}
           disabled={active === 0}
         >
@@ -89,7 +90,7 @@ export default function StepperPreview({ selectedVariants, selectedLayer }: Step
         <Button
           variant="outline"
           size="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           onClick={nextStep}
           disabled={active >= STEPS.length}
         >

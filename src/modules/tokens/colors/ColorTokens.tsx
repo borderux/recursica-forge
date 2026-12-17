@@ -29,6 +29,15 @@ import {
   setFamilyNameByAlias,
   renameFamilyName,
 } from '../../../core/utils/familyNames'
+import { brandModes, brandRoot } from '../../../core/types/brand'
+import {
+  ensureObject,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../../core/types/json'
 
 type TokenEntry = {
   name: string
@@ -37,6 +46,20 @@ type TokenEntry = {
 }
 
 type ModeName = 'Mode 1' | 'Mode 2' | string
+
+/** The tokens group: `t.tokens` when it holds colors or fonts, otherwise the document itself. */
+function resolveTokensRoot(t: JsonValue): JsonValue {
+  const inner = objectAt(t, 'tokens')
+  return inner && (inner.colors || inner.font) ? inner : t
+}
+
+function cloneTokens(tokens: JsonObject): JsonObject {
+  return JSON.parse(JSON.stringify(tokens)) as JsonObject
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isJsonObject(value) && Object.values(value).every((v) => typeof v === 'string')
+}
 
 // Export AddButton component for use in header
 export function AddColorScaleButton() {
@@ -109,11 +132,11 @@ export function AddColorScaleButton() {
     const store = getVarsStore()
     const currentState = store.getState()
     const currentTokens = currentState.tokens
-    const nextTokens = JSON.parse(JSON.stringify(currentTokens)) as any
-    const tokensRoot = (nextTokens as any)?.tokens || nextTokens || {}
+    const nextTokens = cloneTokens(currentTokens)
+    const tokensRoot = objectAt(nextTokens, 'tokens') ?? nextTokens
 
     // Find the next available scale number
-    const colorsRoot = tokensRoot?.colors || (tokensRoot.colors = {})
+    const colorsRoot = ensureObject(tokensRoot, 'colors')
     let scaleNumber = 1
     while (colorsRoot[`scale-${String(scaleNumber).padStart(2, '0')}`]) {
       scaleNumber++
@@ -202,9 +225,10 @@ export default function ColorTokens() {
   const [prevLocationState, setPrevLocationState] = useState<unknown>(null)
   if (location.state !== prevLocationState) {
     setPrevLocationState(location.state)
-    const state = location.state as any
-    if (state?.openScale) {
-      setPendingOpenScale(state.openScale)
+    const navState: unknown = location.state
+    const openScale = isJsonObject(navState) ? objectAt(navState, 'openScale') : undefined
+    if (openScale && typeof openScale.family === 'string' && typeof openScale.level === 'string') {
+      setPendingOpenScale({ family: openScale.family, level: openScale.level })
     }
   }
 
@@ -219,10 +243,9 @@ export default function ColorTokens() {
     // because data-scale-family uses the alias, not the scale key.
     let family = rawFamily
     if (rawFamily.startsWith('scale-')) {
-      const colorsRoot: any = (tokensJson as any)?.tokens?.colors || {}
-      const scale = colorsRoot[rawFamily]
-      if (scale?.alias && typeof scale.alias === 'string') {
-        family = scale.alias
+      const alias = objectAt(tokensJson, 'tokens', 'colors', rawFamily)?.alias
+      if (alias && typeof alias === 'string') {
+        family = alias
       }
     }
 
@@ -275,8 +298,8 @@ export default function ColorTokens() {
   useEffect(() => {
     const onNames = (ev: Event) => {
       try {
-        const detail: any = (ev as CustomEvent).detail
-        if (detail && typeof detail === 'object') {
+        const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+        if (isStringRecord(detail)) {
           setFamilyNames(detail)
           return
         }
@@ -285,44 +308,35 @@ export default function ColorTokens() {
         setFamilyNames({})
       }
     }
-    window.addEventListener('familyNamesChanged', onNames as any)
-    return () => window.removeEventListener('familyNamesChanged', onNames as any)
+    window.addEventListener('familyNamesChanged', onNames)
+    return () => window.removeEventListener('familyNamesChanged', onNames)
   }, [tokensJson])
 
   // Build flat tokens list
   const flatTokens: TokenEntry[] = useMemo(() => {
     const list: TokenEntry[] = []
-    const coerce = (v: any): any => {
+    const coerce = (v: JsonValue | undefined): JsonValue | undefined => {
       if (v == null) return undefined
       if (typeof v === 'string' || typeof v === 'number') return v
-      if (typeof v === 'object') {
-        if ('$value' in v) return coerce((v as any)['$value'])
-        if ('value' in v) return (v as any).value
-        if ('hex' in v) return (v as any).hex
+      if (isJsonObject(v)) {
+        if ('$value' in v) return coerce(v.$value)
+        if ('value' in v) return v.value
+        if ('hex' in v) return v.hex
       }
       return undefined
     }
-    const push = (name: string, type: string, value: any) => {
+    const push = (name: string, type: string, value: JsonValue) => {
       const v = coerce(value)
       if (typeof v === 'string' || typeof v === 'number') list.push({ name, type, value: v })
     }
-    const resolveRoot = (t: any) =>
-      t &&
-      typeof t === 'object' &&
-      t.tokens &&
-      typeof t.tokens === 'object' &&
-      (t.tokens.colors || t.tokens.font)
-        ? t.tokens
-        : t
-    const t: any = resolveRoot(tokensJson)
 
     // Process new scale structure (colors.scale-XX.level)
-    const colorsRoot = t?.colors || {}
-    if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
+    const colorsRoot = objectAt(resolveTokensRoot(tokensJson), 'colors')
+    if (colorsRoot) {
       Object.keys(colorsRoot).forEach((scaleKey) => {
         if (!scaleKey || !scaleKey.startsWith('scale-')) return
         const scale = colorsRoot[scaleKey]
-        if (!scale || typeof scale !== 'object' || Array.isArray(scale)) return
+        if (!isJsonObject(scale)) return
 
         const alias = scale.alias // Get the alias (e.g., "cornflower", "gray")
         const familyName = alias && typeof alias === 'string' ? alias : scaleKey
@@ -334,7 +348,7 @@ export default function ColorTokens() {
           if (!/^(\d{2,4}|000|050)$/.test(lvl)) return
 
           const levelObj = scale[lvl]
-          if (levelObj && typeof levelObj === 'object' && '$value' in levelObj) {
+          if (isDtcgToken(levelObj)) {
             // Use alias-based token name for display (e.g., colors/cornflower/100)
             // Also support scale-based name for backwards compatibility
             push(`colors/${familyName}/${lvl}`, 'color', levelObj.$value)
@@ -378,7 +392,7 @@ export default function ColorTokens() {
       if (!/^\d+$/.test(rawLevel)) return
       const level =
         rawLevel.length === 2 ? `0${rawLevel}` : rawLevel.length === 1 ? `00${rawLevel}` : rawLevel
-      const mode: ModeName = (entry as any).mode || 'Mode 1'
+      const mode: ModeName = 'Mode 1'
       if (!byMode[mode]) byMode[mode] = {}
       if (!byMode[mode][family]) byMode[mode][family] = []
       byMode[mode][family].push({ level, entry })
@@ -401,7 +415,7 @@ export default function ColorTokens() {
       if (!byMode[mode]) byMode[mode] = {}
       if (!byMode[mode][family]) byMode[mode][family] = []
       if (!byMode[mode][family].some((l) => l.level === level)) {
-        byMode[mode][family].push({ level, entry: { name, value: String(values[name]) } as any })
+        byMode[mode][family].push({ level, entry: { name, value: String(values[name]) } })
       }
     })
     const levelToNum = (lvl: string) => Number(lvl)
@@ -429,7 +443,7 @@ export default function ColorTokens() {
         if (next[fam] && String(next[fam]).trim()) continue
         const levels = byMode[fam] || []
         const five =
-          levels.find((l: any) => l.level === '500') ||
+          levels.find((l) => l.level === '500') ||
           levels[Math.floor(levels.length / 2)] ||
           levels[0]
         const hex = five?.entry?.value as string | undefined
@@ -549,10 +563,10 @@ export default function ColorTokens() {
     const store = getVarsStore()
     const currentState = store.getState()
     const currentTokens = currentState.tokens
-    const nextTokens = JSON.parse(JSON.stringify(currentTokens)) as any
-    const tokensRoot = (nextTokens as any)?.tokens || nextTokens || {}
+    const nextTokens = cloneTokens(currentTokens)
+    const tokensRoot = objectAt(nextTokens, 'tokens') ?? nextTokens
 
-    const colorsRoot = tokensRoot?.colors || (tokensRoot.colors = {})
+    const colorsRoot = ensureObject(tokensRoot, 'colors')
     const existingNums = Object.keys(colorsRoot)
       .filter((k) => k.startsWith('scale-'))
       .map((k) => parseInt(k.replace('scale-', ''), 10))
@@ -602,14 +616,13 @@ export default function ColorTokens() {
     if (typeof document === 'undefined')
       return new Map<string, Array<{ label: string; url: string; targetMode?: 'Light' | 'Dark' }>>()
 
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
+    const colorsRoot = objectAt(tokensJson, 'tokens', 'colors') ?? {}
 
     // Build a map from scale key -> alias (e.g., 'scale-04' -> 'yellow-gold')
     const scaleToAlias = new Map<string, string>()
     for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
       if (!scaleKey.startsWith('scale-')) continue
-      const alias = (scale as any)?.alias
+      const alias = objectAt(scale)?.alias
       if (alias && typeof alias === 'string') {
         scaleToAlias.set(scaleKey, alias.trim())
       }
@@ -703,23 +716,24 @@ export default function ColorTokens() {
       familyMap.get(key)!.add(mode)
     }
 
-    const root: any = (liveTheme as any)?.brand ? (liveTheme as any).brand : liveTheme
-    const modes = root?.modes || root
+    const root = brandRoot(liveTheme)
+    const modes = brandModes(liveTheme)
 
     for (const mode of ['light', 'dark'] as const) {
-      const modePalettes: any = modes?.[mode]?.palettes || root?.[mode]?.palettes || {}
+      const modePalettes =
+        objectAt(modes, mode, 'palettes') ?? objectAt(root, mode, 'palettes') ?? {}
       const paletteKeys = Object.keys(modePalettes)
 
       paletteKeys.forEach((pk) => {
         const paletteData = modePalettes[pk]
-        if (!paletteData || typeof paletteData !== 'object') return
+        if (!isJsonObject(paletteData)) return
 
         if (pk === 'core' || pk === 'core-colors') {
           // For core-colors, check each sub-key by reading CSS vars
           Object.keys(paletteData).forEach((subKey) => {
             if (subKey.startsWith('$')) return
             const subData = paletteData[subKey]
-            if (!subData || typeof subData !== 'object') return
+            if (!isJsonObject(subData)) return
             const subLabel = coreColorLabels[subKey] || subKey
 
             // Introspect the data structure to discover tone CSS var names.
@@ -734,7 +748,7 @@ export default function ColorTokens() {
               Object.keys(subData).forEach((stateKey) => {
                 if (stateKey.startsWith('$')) return
                 const stateData = subData[stateKey]
-                if (stateData && typeof stateData === 'object' && 'tone' in stateData) {
+                if (isJsonObject(stateData) && 'tone' in stateData) {
                   toneVarNames.push(paletteCore(mode, subKey, stateKey, 'tone'))
                 }
               })
@@ -801,20 +815,14 @@ export default function ColorTokens() {
   // Count total color scales (excluding deleted ones)
   const totalColorScales = useMemo(() => {
     try {
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
       // Check new format (colors) - count scales by their aliases
-      const colorsRoot: any = tokensRoot?.colors || {}
+      const colorsRoot = objectAt(tokensJson, 'tokens', 'colors') ?? {}
       const scaleAliases = new Set<string>()
       Object.keys(colorsRoot).forEach((key) => {
         if (key.startsWith('scale-')) {
-          const scale = colorsRoot[key]
-          if (
-            scale &&
-            typeof scale === 'object' &&
-            scale.alias &&
-            typeof scale.alias === 'string'
-          ) {
-            const alias = scale.alias.trim()
+          const scaleAlias = objectAt(colorsRoot, key)?.alias
+          if (scaleAlias && typeof scaleAlias === 'string') {
+            const alias = scaleAlias.trim()
             if (alias) {
               scaleAliases.add(alias)
             }
@@ -835,14 +843,12 @@ export default function ColorTokens() {
 
   const performDeleteFamily = (family: string) => {
     // Find the scale key for this alias
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
+    const colorsRoot = objectAt(tokensJson, 'tokens', 'colors') ?? {}
     let scaleKeyToDelete: string | null = null
 
     Object.keys(colorsRoot).forEach((scaleKey) => {
       if (!scaleKey.startsWith('scale-')) return
-      const scale = colorsRoot[scaleKey]
-      if (scale && typeof scale === 'object' && scale.alias === family) {
+      if (objectAt(colorsRoot, scaleKey)?.alias === family) {
         scaleKeyToDelete = scaleKey
       }
     })
@@ -861,28 +867,17 @@ export default function ColorTokens() {
     // Always persist the display name to JSON so it survives reloads
     const store = getVarsStore()
     const currentTokens = store.getState().tokens
-    const nextTokens = JSON.parse(JSON.stringify(currentTokens)) as any
-    const resolveRoot = (t: any) =>
-      t &&
-      typeof t === 'object' &&
-      t.tokens &&
-      typeof t.tokens === 'object' &&
-      (t.tokens.colors || t.tokens.font)
-        ? t.tokens
-        : t
-    const tokensRoot = resolveRoot(nextTokens)
-    const colorsRoot = tokensRoot?.colors || {}
+    const nextTokens = cloneTokens(currentTokens)
+    const colorsRoot = objectAt(resolveTokensRoot(nextTokens), 'colors') ?? {}
 
     const scaleKey = Object.keys(colorsRoot).find(
-      (k) => k.startsWith('scale-') && (colorsRoot[k]?.alias === family || k === family),
+      (k) => k.startsWith('scale-') && (objectAt(colorsRoot, k)?.alias === family || k === family),
     )
+    const scaleObj = scaleKey ? objectAt(colorsRoot, scaleKey) : undefined
 
     let tokensUpdated = false
-    if (scaleKey) {
-      if (!colorsRoot[scaleKey].$extensions) {
-        colorsRoot[scaleKey].$extensions = {}
-      }
-      colorsRoot[scaleKey].$extensions['com.recursica.friendlyName'] = v
+    if (scaleObj) {
+      ensureObject(scaleObj, '$extensions')['com.recursica.friendlyName'] = v
       tokensUpdated = true
     }
 
@@ -912,8 +907,8 @@ export default function ColorTokens() {
       updatedFamilyNames[family] = v
       setFamilyNames(updatedFamilyNames)
 
-      if (scaleKey) {
-        colorsRoot[scaleKey].alias = newFamilySlug
+      if (scaleObj) {
+        scaleObj.alias = newFamilySlug
       }
 
       if (tokensUpdated) {
@@ -955,20 +950,10 @@ export default function ColorTokens() {
 
   // Helper function to get scale key for a family alias
   const getScaleKeyForFamily = (familyAlias: string): string | null => {
-    const resolveRoot = (t: any) =>
-      t &&
-      typeof t === 'object' &&
-      t.tokens &&
-      typeof t.tokens === 'object' &&
-      (t.tokens.colors || t.tokens.font)
-        ? t.tokens
-        : t
-    const tokensRoot: any = resolveRoot(tokensJson)
-    const colorsRoot: any = tokensRoot?.colors || {}
+    const colorsRoot = objectAt(resolveTokensRoot(tokensJson), 'colors') ?? {}
     for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
       if (!scaleKey.startsWith('scale-')) continue
-      const scaleObj = scale as any
-      if (scaleObj?.alias === familyAlias) {
+      if (objectAt(scale)?.alias === familyAlias) {
         return scaleKey
       }
     }

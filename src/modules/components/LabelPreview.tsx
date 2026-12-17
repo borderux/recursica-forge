@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { TextField } from '../../components/adapters/TextField'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
@@ -5,7 +6,7 @@ import { h2Style } from './typographyStyles'
 
 interface LabelPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", layout: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for Label, but kept for consistency
 }
 
@@ -33,7 +34,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           placeholder="Input field"
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           editIcon={true}
           editIconGap={24}
           disableTopBottomMargin
@@ -43,7 +44,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           placeholder="Input field"
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           editIcon={true}
           disableTopBottomMargin
         />
@@ -53,7 +54,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           required
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           disableTopBottomMargin
         />
         <TextField
@@ -62,7 +63,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           optional
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           disableTopBottomMargin
         />
       </div>
@@ -76,7 +77,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           labelAlign="right"
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           editIcon={true}
           disableTopBottomMargin
         />
@@ -87,7 +88,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           labelAlign="right"
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           disableTopBottomMargin
         />
         <TextField
@@ -97,7 +98,7 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
           labelAlign="right"
           layout={layoutVariant}
           labelSize={sizeVariant}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           disableTopBottomMargin
         />
       </div>

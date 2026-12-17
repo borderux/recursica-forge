@@ -15,13 +15,12 @@ import {
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import './Label.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 function isButtonOrHasClick(node: React.ReactNode): boolean {
-  if (!React.isValidElement(node)) return false
+  if (!React.isValidElement<{ onClick?: unknown; children?: React.ReactNode }>(node)) return false
 
-  const props = node.props as any
-  if (!props) return false
-
+  const props = node.props
   if (props.onClick !== undefined) return true
 
   const type = node.type
@@ -30,15 +29,15 @@ function isButtonOrHasClick(node: React.ReactNode): boolean {
     (typeof type === 'function' &&
       (type.name === 'Button' ||
         type.name === 'MantineButton' ||
-        (type as any).displayName === 'Button' ||
-        (type as any).displayName === 'MantineButton'))
+        ('displayName' in type &&
+          (type.displayName === 'Button' || type.displayName === 'MantineButton'))))
   ) {
     return true
   }
 
   if (props.children) {
     if (Array.isArray(props.children)) {
-      return props.children.some((child: any) => isButtonOrHasClick(child))
+      return props.children.some((child) => isButtonOrHasClick(child))
     }
     return isButtonOrHasClick(props.children)
   }
@@ -221,25 +220,25 @@ export default function Label({
         fontSize: `var(${labelFontSizeVar})`,
         fontFamily: `var(${labelFontFamilyVar})`,
         fontWeight: `var(${labelFontWeightVar})`,
-        fontStyle: labelFontStyleVar ? (`var(${labelFontStyleVar})` as any) : 'normal',
+        fontStyle: labelFontStyleVar ? `var(${labelFontStyleVar})` : 'normal',
         letterSpacing: labelLetterSpacingVar ? `var(${labelLetterSpacingVar})` : undefined,
         lineHeight: `var(${labelLineHeightVar})`,
-        textDecoration: labelTextDecorationVar ? (`var(${labelTextDecorationVar})` as any) : 'none',
-        textTransform: labelTextTransformVar ? (`var(${labelTextTransformVar})` as any) : 'none',
+        textDecoration: labelTextDecorationVar ? `var(${labelTextDecorationVar})` : 'none',
+        textTransform: labelTextTransformVar ? `var(${labelTextTransformVar})` : 'none',
         textAlign: align,
         opacity: `var(${highEmphasisOpacityVar})`,
         ...layoutStyles,
         ...style,
-        ...mantine?.style,
+        ...passThroughStyle(mantine?.style),
         // Ensure minHeight from layout takes precedence over style props UNLESS a minHeight is explicitly provided
         ...(layout === 'stacked' && stackedMinHeightVar
           ? {
-              minHeight: (style as any)?.minHeight || `var(${stackedMinHeightVar})`,
+              minHeight: style?.minHeight || `var(${stackedMinHeightVar})`,
             }
           : {}),
         ...(layout === 'side-by-side' && minHeightVar
           ? {
-              minHeight: (style as any)?.minHeight || `var(${minHeightVar})`,
+              minHeight: style?.minHeight || `var(${minHeightVar})`,
             }
           : {}),
       }}
@@ -282,17 +281,15 @@ export default function Label({
               fontSize: `var(${optionalFontSizeVar})`,
               fontFamily: `var(${optionalFontFamilyVar})`,
               fontWeight: `var(${optionalFontWeightVar})`,
-              fontStyle: optionalFontStyleVar ? (`var(${optionalFontStyleVar})` as any) : 'normal',
+              fontStyle: optionalFontStyleVar ? `var(${optionalFontStyleVar})` : 'normal',
               letterSpacing: optionalLetterSpacingVar
                 ? `var(${optionalLetterSpacingVar})`
                 : undefined,
               lineHeight: `var(${optionalLineHeightVar})`,
               textDecoration: optionalTextDecorationVar
-                ? (`var(${optionalTextDecorationVar})` as any)
+                ? `var(${optionalTextDecorationVar})`
                 : 'none',
-              textTransform: optionalTextTransformVar
-                ? (`var(${optionalTextTransformVar})` as any)
-                : 'none',
+              textTransform: optionalTextTransformVar ? `var(${optionalTextTransformVar})` : 'none',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',

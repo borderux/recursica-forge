@@ -10,12 +10,13 @@ import { ComponentProp, parseComponentStructure } from '../../utils/componentToo
 import { useVars } from '../../../vars/VarsContext'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
 import './BackgroundToolbar.css'
+import type { ComponentLayer } from '../../../../components/registry/types'
 
 interface BackgroundToolbarProps {
   componentName: string
   prop: ComponentProp // The "background-color" prop
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   config?: {
     includeSelected?: boolean // Whether to include selected-background control
     includeTextColor?: boolean // Whether to include text-color control

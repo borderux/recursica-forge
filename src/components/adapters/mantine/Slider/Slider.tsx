@@ -83,7 +83,7 @@ import type { AssertWired } from '../../common/wiringCheck'
 // guarding against a pathological wide-range/fine-step slider silently flooding the track.
 const MAX_DISCRETE_MARKS = 50
 
-export default React.forwardRef<any, SliderProps>(function Slider(
+export default React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   {
     value,
     onChange,
@@ -118,7 +118,9 @@ export default React.forwardRef<any, SliderProps>(function Slider(
     if (type !== 'discrete' || resolvedStep <= 0) return undefined
     const count = Math.round((resolvedMax - resolvedMin) / resolvedStep)
     if (!Number.isFinite(count) || count <= 0 || count > MAX_DISCRETE_MARKS) return undefined
-    return Array.from({ length: count + 1 }, (_, i) => ({ value: resolvedMin + i * resolvedStep }))
+    return Array.from({ length: count + 1 }, (_, i) => ({
+      value: resolvedMin + i * resolvedStep,
+    }))
   }, [type, resolvedMin, resolvedMax, resolvedStep])
 
   return (

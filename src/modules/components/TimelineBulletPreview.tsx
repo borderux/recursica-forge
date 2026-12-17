@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Timeline Bullet Preview Component
  *
@@ -17,7 +18,7 @@ import { iconNameToReactComponent } from './iconUtils'
 
 interface TimelineBulletPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 

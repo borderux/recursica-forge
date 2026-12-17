@@ -26,7 +26,7 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableHeaderProps } from '../../common/TableHeader'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableHeaderProps>(function TableHeader(
+export default React.forwardRef<HTMLTableCellElement, TableHeaderProps>(function TableHeader(
   { children, sorted, disabled, onClick, mantine },
   ref,
 ) {

@@ -12,10 +12,11 @@ import { parseElevationValue } from '../../../utils/brandCssVars'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
+import type { ButtonProps as CommonButtonProps } from '../../common/Button'
 
 export type ButtonProps = {
   children?: React.ReactNode
-  variant?: 'solid' | 'outline' | 'text'
+  variant?: CommonButtonProps['variant']
   size?: 'default' | 'small'
   layer?: ComponentLayer
   elevation?: string // e.g., "elevation-0", "elevation-1", etc.
@@ -28,7 +29,7 @@ export type ButtonProps = {
   title?: string
 } & LibrarySpecificProps
 
-export const Button = React.forwardRef<any, ButtonProps>((props, ref) => {
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>((props, ref) => {
   const {
     children,
     variant = 'solid',
@@ -97,12 +98,12 @@ export const Button = React.forwardRef<any, ButtonProps>((props, ref) => {
   )
 })
 
-function mapButtonProps(props: ButtonProps & { elevation?: string }): any {
+function mapButtonProps(props: ButtonProps): ButtonProps {
   const { mantine, title, ...rest } = props
 
   // Base props that work across libraries
   // Include variant, size, layer, and elevation so library adapters can use them
-  const baseProps: any = {
+  const baseProps: ButtonProps = {
     ...rest,
     disabled: props.disabled,
     title: title,

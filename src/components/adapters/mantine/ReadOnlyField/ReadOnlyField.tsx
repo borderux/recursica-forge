@@ -25,7 +25,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { ReadOnlyFieldProps } from '../../common/ReadOnlyField'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ReadOnlyFieldProps>(function ReadOnlyField(
+export default React.forwardRef<HTMLDivElement, ReadOnlyFieldProps>(function ReadOnlyField(
   { value, label, layout, layer, required, optional, labelAlign, labelSize, id, editIcon, mantine },
   ref,
 ) {

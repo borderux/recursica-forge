@@ -90,16 +90,16 @@ export function Toast({
     mantine,
   })
 
-  const C = Component as React.ComponentType<any>
-
   return (
     <Suspense fallback={<span />}>
-      <C {...libraryProps}>{children}</C>
+      <Component {...libraryProps}>{children}</Component>
     </Suspense>
   )
 }
 
-function mapToastProps(props: ToastProps & { elevation?: string }): any {
+function mapToastProps(
+  props: ToastProps & { elevation?: string },
+): ToastProps & { elevation?: string } {
   const { mantine, ...rest } = props
   return {
     ...rest,

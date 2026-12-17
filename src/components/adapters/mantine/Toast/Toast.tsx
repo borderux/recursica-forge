@@ -16,7 +16,7 @@ import { Toast as MantineToast } from '@recursica/adapter-mantine-v8'
 import type { ToastProps } from '../../common/Toast'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ToastProps>(function Toast(
+export default React.forwardRef<HTMLDivElement, ToastProps>(function Toast(
   { children, variant, icon, onClose, mantine },
   ref,
 ) {

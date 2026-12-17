@@ -184,10 +184,11 @@ import {
 } from '@radix-ui/react-icons'
 
 // Wrapper to normalize Radix icon props (Radix uses width/height, not size)
-function createRadixIconWrapper(RadixIcon: React.ComponentType<any>): IconComponent {
+function createRadixIconWrapper(RadixIcon: typeof UnderlineIcon): IconComponent {
   return ({ size, style, ...props }) => {
-    const width = size || props.width || 16
-    const height = size || props.height || 16
+    const dimension = typeof size === 'number' || typeof size === 'string' ? size : undefined
+    const width = dimension || props.width || 16
+    const height = dimension || props.height || 16
     return React.createElement(RadixIcon, {
       width,
       height,
@@ -203,25 +204,26 @@ const SlashIcon: IconComponent = ({ style, ...props }) => {
 }
 
 // Text T with slash icon (custom combination)
-const TextTSlashIcon: IconComponent = ({ style, size = 16, ...props }) => {
+const TextTSlashIcon: IconComponent = ({ style, size, ...props }) => {
+  const iconSize = typeof size === 'number' ? size : 16
   return React.createElement('div', {
     style: {
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
       position: 'relative',
-      width: size,
-      height: size,
+      width: iconSize,
+      height: iconSize,
       ...style
     },
     ...props
   }, [
-    React.createElement(TextT, { key: 'text-t', size, style: { opacity: 0.5 } }),
+    React.createElement(TextT, { key: 'text-t', size: iconSize, style: { opacity: 0.5 } }),
     React.createElement('span', {
       key: 'slash',
       style: {
         position: 'absolute',
-        fontSize: `${(size as number) * 0.8}px`,
+        fontSize: `${iconSize * 0.8}px`,
         fontWeight: 'bold',
         transform: 'rotate(-15deg)',
         color: 'currentColor',
@@ -236,7 +238,7 @@ export type IconComponent = React.ComponentType<{
   style?: React.CSSProperties
   width?: number | string
   height?: number | string
-  [key: string]: any
+  [key: string]: unknown
 }>
 
 // Map of icon names (kebab-case) to Phosphor icon components

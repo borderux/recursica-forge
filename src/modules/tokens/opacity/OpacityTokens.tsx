@@ -1,11 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { readOverrides, setOverride, writeOverrides } from '../../theme/tokenOverrides'
+import {
+  readOverrides,
+  setOverride,
+  writeOverrides,
+  type TokenOverrides,
+} from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import OpacityPickerOverlay from '../../pickers/OpacityPickerOverlay'
 import { Slider } from '../../../components/adapters/Slider'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
+import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../../core/types/json'
+
+/** The opacity group, under its plural name or the legacy singular one. */
+function opacitySource(doc: JsonValue): JsonObject {
+  return objectAt(doc, 'tokens', 'opacities') ?? objectAt(doc, 'tokens', 'opacity') ?? {}
+}
 
 function toTitleCase(label: string): string {
   return (label || '')
@@ -19,12 +30,11 @@ export default function OpacityTokens() {
   // Store original values from JSON import
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    const src: any =
-      (tokensImport as any)?.tokens?.opacities || (tokensImport as any)?.tokens?.opacity || {}
+    const src = opacitySource(tokensImport)
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) map[`opacities/${k}`] = num
       })
@@ -34,12 +44,11 @@ export default function OpacityTokens() {
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
     // Support both plural (opacities) and singular (opacity) for backwards compatibility
-    const src: any =
-      (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = opacitySource(tokensJson)
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) list.push({ name: `opacities/${k}`, value: num })
       })
@@ -51,13 +60,13 @@ export default function OpacityTokens() {
 
   // Clear local slider values when the overrides are reset
   useEffect(() => {
-    const handler = (ev: CustomEvent) => {
-      if (ev.detail?.reset) {
+    const handler = (ev: Event) => {
+      if (ev instanceof CustomEvent && isJsonObject(ev.detail) && ev.detail.reset) {
         setSliderValues({})
       }
     }
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    return () => window.removeEventListener('tokenOverridesChanged', handler as any)
+    window.addEventListener('tokenOverridesChanged', handler)
+    return () => window.removeEventListener('tokenOverridesChanged', handler)
   }, [])
   const overrides = readOverrides()
 
@@ -74,7 +83,7 @@ export default function OpacityTokens() {
     return flattened
   }, [flattened])
 
-  const toPctNumber = (v: any) => {
+  const toPctNumber = (v: number | string) => {
     const n = typeof v === 'number' ? v : parseFloat(v)
     if (!Number.isFinite(n)) return 0
     return n <= 1 ? Math.round(n * 100) : Math.round(n)
@@ -97,7 +106,7 @@ export default function OpacityTokens() {
 
     // Remove all opacity overrides that aren't in the original JSON
     const all = readOverrides()
-    const updated: Record<string, any> = {}
+    const updated: TokenOverrides = {}
 
     // Keep all non-opacity overrides
     Object.keys(all).forEach((k) => {
@@ -155,14 +164,12 @@ export default function OpacityTokens() {
             const label = toTitleCase(rawName)
             // Read current value from store (tokensJson) first, then fall back to overrides, then original value
             const storeValue = (() => {
-              const src: any =
-                (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
-              const v = src[rawName]?.$value
+              const v = objectAt(opacitySource(tokensJson), rawName)?.$value
               const num = typeof v === 'number' ? v : Number(v)
               if (Number.isFinite(num)) return num
               return null
             })()
-            const currentRaw = storeValue ?? (overrides as any)[it.name] ?? it.value
+            const currentRaw = storeValue ?? overrides[it.name] ?? it.value
             // Use local slider value if dragging, otherwise use store/override value
             const current = sliderValues[it.name] ?? toPctNumber(currentRaw)
             const isDisabled = rawName === 'invisible' || rawName === 'solid'

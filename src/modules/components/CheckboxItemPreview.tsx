@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useEffect } from 'react'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
 
 interface CheckboxItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   activeState?: string
   componentElevation?: string
 }
@@ -72,7 +73,7 @@ export default function CheckboxItemPreview({
         indeterminate={isIndeterminate}
         disabled={isDisabled}
         onChange={setChecked}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
       />
     </div>
   )

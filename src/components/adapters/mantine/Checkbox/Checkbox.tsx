@@ -14,7 +14,7 @@ import { Checkbox as MantineCheckbox } from '@recursica/adapter-mantine-v8'
 import type { CheckboxProps } from '../../common/Checkbox'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CheckboxProps>(function Checkbox(
+export default React.forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   { checked, indeterminate, onChange, disabled, label, mantine },
   ref,
 ) {

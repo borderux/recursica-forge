@@ -15,6 +15,9 @@ import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import { Label } from '../../components/adapters/Label'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes } from '../../core/types/brand'
+import { ensureObject, isJsonObject, objectAt } from '../../core/types/json'
+import { themeModesForEdit, tokenOpacities } from './themeModes'
 import {
   tokenOpacity,
   parseBrandCssVar,
@@ -137,9 +140,9 @@ export default function PaletteSwatchPicker({
   const paletteKeys = useMemo(() => {
     const dynamic = palettes?.dynamic?.map((p) => p.key) || []
     const staticPalettes: string[] = []
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    const modePal: any = modes?.[modeLower]?.palettes || modes?.[modeLower]?.palette || {}
+    const modes = brandModes(themeJson)
+    const modePal =
+      objectAt(modes, modeLower, 'palettes') ?? objectAt(modes, modeLower, 'palette') ?? {}
     Object.keys(modePal).forEach((k) => {
       if (k !== 'core' && k !== 'core-colors' && !dynamic.includes(k)) {
         staticPalettes.push(k)
@@ -150,11 +153,11 @@ export default function PaletteSwatchPicker({
 
   // Get opacity tokens and build dropdown options
   const opacityOptions = useMemo(() => {
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = tokenOpacities(tokensJson)
     const list: Array<{ key: string; label: string }> = Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         const percentage = Math.round((num <= 1 ? num : num / 100) * 100)
         const label = k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' ')
@@ -179,12 +182,11 @@ export default function PaletteSwatchPicker({
     if (resolvedValue) {
       // Fallback: match by value if direct reference not found
       const val = parseFloat(resolvedValue)
-      const src =
-        (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+      const src = tokenOpacities(tokensJson)
       for (const [k, v] of Object.entries(src)) {
         if (k.startsWith('$')) continue
-        const vVal = (v as any).$value
-        const vNum = typeof vVal === 'number' ? vVal : parseFloat(vVal)
+        const vVal = isJsonObject(v) ? v.$value : undefined
+        const vNum = typeof vVal === 'number' ? vVal : parseFloat(String(vVal))
         if (Math.abs(vNum - val) < 0.01 || Math.abs(vNum / 100 - val) < 0.01) {
           return k
         }
@@ -211,10 +213,12 @@ export default function PaletteSwatchPicker({
   const findFirstPaletteMatchForHex = (hex: string): { pk: string; level: string } | null => {
     const norm = hex.trim().toLowerCase()
     if (!/^#[0-9a-f]{6}$/i.test(norm)) return null
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
+    const modes = brandModes(themeJson)
     for (const pk of paletteKeys) {
-      const pal: any = modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
+      const pal =
+        objectAt(modes, modeLower, 'palettes', pk) ??
+        objectAt(modes, modeLower, 'palette', pk) ??
+        {}
       const levels = Object.keys(pal).filter((k) => /^\d+$/.test(k))
       for (const level of levels) {
         const h = readCssVarResolved(buildPaletteCssVar(pk, level))
@@ -367,7 +371,7 @@ export default function PaletteSwatchPicker({
   }
 
   useEffect(() => {
-    ;(window as any).openPalettePicker = (
+    window.openPalettePicker = (
       el: HTMLElement,
       cssVar: string,
       cssVarsArray?: string[],
@@ -450,16 +454,16 @@ export default function PaletteSwatchPicker({
 
               if (themeJson) {
                 const themeCopy = getVarsStore().getLatestThemeCopy()
-                const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                const modes = root?.modes || root
+                const modes = themeModesForEdit(themeCopy)
                 const isDark = targetOpacityCssVar.includes('-dark-')
                 const modeKey = isDark ? 'dark' : 'light'
 
-                if (!modes[modeKey]) modes[modeKey] = {}
-                if (!modes[modeKey].states) modes[modeKey].states = {}
-                if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
+                const overlay = ensureObject(
+                  ensureObject(ensureObject(modes, modeKey), 'states'),
+                  'overlay',
+                )
 
-                modes[modeKey].states.overlay.opacity = {
+                overlay.opacity = {
                   $type: 'number',
                   $value: `{tokens.opacities.${val}}`,
                 }
@@ -496,14 +500,14 @@ export default function PaletteSwatchPicker({
 
                 if (isOverlay && themeJson) {
                   const themeCopy = getVarsStore().getLatestThemeCopy()
-                  const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                  const modes = root?.modes || root
+                  const modes = themeModesForEdit(themeCopy)
                   const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                   const modeKey = isDark ? 'dark' : 'light'
-                  if (!modes[modeKey]) modes[modeKey] = {}
-                  if (!modes[modeKey].states) modes[modeKey].states = {}
-                  if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                  modes[modeKey].states.overlay.color = {
+                  const overlay = ensureObject(
+                    ensureObject(ensureObject(modes, modeKey), 'states'),
+                    'overlay',
+                  )
+                  overlay.color = {
                     $type: 'color',
                     $value: null,
                   }
@@ -594,12 +598,11 @@ export default function PaletteSwatchPicker({
             onToneCssVar: string
           }[] = []
 
-          const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-          const modes = root?.modes || root
-          const coreColors: any = modes?.[modeLower]?.palettes?.['core-colors'] || {}
+          const modes = brandModes(themeJson)
+          const coreColors = objectAt(modes, modeLower, 'palettes', 'core-colors') ?? {}
 
           coreColorNames.forEach((name) => {
-            if (coreColors[name] && coreColors[name].tone) {
+            if (objectAt(coreColors, name)?.tone) {
               const cssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_tone`
               const onToneCssVar = `--recursica_brand_modes_${modeLower}_palettes_core-colors_${name}_on-tone`
               coreSwatches.push({
@@ -682,14 +685,14 @@ export default function PaletteSwatchPicker({
 
                         if (isOverlay && themeJson) {
                           const themeCopy = getVarsStore().getLatestThemeCopy()
-                          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                          const modes = root?.modes || root
+                          const modes = themeModesForEdit(themeCopy)
                           const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                           const modeKey = isDark ? 'dark' : 'light'
-                          if (!modes[modeKey]) modes[modeKey] = {}
-                          if (!modes[modeKey].states) modes[modeKey].states = {}
-                          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                          modes[modeKey].states.overlay.color = {
+                          const overlay = ensureObject(
+                            ensureObject(ensureObject(modes, modeKey), 'states'),
+                            'overlay',
+                          )
+                          overlay.color = {
                             $type: 'color',
                             $value: `{brand.modes.${modeKey}.palettes.core-colors.${s.key}.tone}`,
                           }
@@ -749,10 +752,11 @@ export default function PaletteSwatchPicker({
 
         {paletteKeys.map((pk) => {
           const swatches: { key: string; label: string; cssVar: string }[] = []
-          const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-          const modes = root?.modes || root
-          const pal: any =
-            modes?.[modeLower]?.palettes?.[pk] || modes?.[modeLower]?.palette?.[pk] || {}
+          const modes = brandModes(themeJson)
+          const pal =
+            objectAt(modes, modeLower, 'palettes', pk) ??
+            objectAt(modes, modeLower, 'palette', pk) ??
+            {}
 
           // Get keys and sort them: 1000 on the left to 000 on the right
           const keys = Object.keys(pal).filter((k) => /^\d+$/.test(k))
@@ -824,14 +828,14 @@ export default function PaletteSwatchPicker({
 
                         if (isOverlay && themeJson) {
                           const themeCopy = getVarsStore().getLatestThemeCopy()
-                          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                          const modes = root?.modes || root
+                          const modes = themeModesForEdit(themeCopy)
                           const isDark = cssVarsToUpdate.some((v) => v.includes('-dark-'))
                           const modeKey = isDark ? 'dark' : 'light'
-                          if (!modes[modeKey]) modes[modeKey] = {}
-                          if (!modes[modeKey].states) modes[modeKey].states = {}
-                          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-                          modes[modeKey].states.overlay.color = {
+                          const overlay = ensureObject(
+                            ensureObject(ensureObject(modes, modeKey), 'states'),
+                            'overlay',
+                          )
+                          overlay.color = {
                             $type: 'color',
                             $value: `{brand.modes.${modeKey}.palettes.${pk}.${s.key}.tone}`,
                           }

@@ -1,8 +1,9 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Badge } from '../../components/adapters/Badge'
 
 interface BadgePreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "primary-color" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
@@ -28,10 +29,10 @@ export default function BadgePreview({ selectedVariants, selectedLayer }: BadgeP
         padding: 24,
       }}
     >
-      <Badge variant={styleVariant} layer={selectedLayer as any}>
+      <Badge variant={styleVariant} layer={selectedLayer}>
         {getVariantLabel(styleVariant)}
       </Badge>
-      <Badge variant={styleVariant} layer={selectedLayer as any}>
+      <Badge variant={styleVariant} layer={selectedLayer}>
         99
       </Badge>
     </div>

@@ -1,10 +1,11 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { TimePicker } from '../../components/adapters/TimePicker'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface TimePickerPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for TimePicker, but kept for consistency
 }
 
@@ -63,7 +64,7 @@ export default function TimePickerPreview({
                   period="AM"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TimePicker
                   label="Raid ends"
@@ -72,7 +73,7 @@ export default function TimePickerPreview({
                   period="PM"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -87,7 +88,7 @@ export default function TimePickerPreview({
                   period="AM"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TimePicker
                   label="Brew finish"
@@ -96,7 +97,7 @@ export default function TimePickerPreview({
                   period="PM"
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -109,7 +110,7 @@ export default function TimePickerPreview({
                 period="AM"
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -121,7 +122,7 @@ export default function TimePickerPreview({
                 period="AM"
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -132,10 +133,10 @@ export default function TimePickerPreview({
               state !== 'focus' && (
                 <TimePicker
                   label="Goblin market hours"
-                  state={state as any}
+                  state={state}
                   period="AM"
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

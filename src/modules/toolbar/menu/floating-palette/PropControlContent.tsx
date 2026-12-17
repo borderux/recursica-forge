@@ -20,7 +20,7 @@ import PaletteColorControl from '../../../forms/PaletteColorControl'
 import DimensionTokenSelector from '../../../components/DimensionTokenSelector'
 import { useVars } from '../../../vars/VarsContext'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
-import type { ComponentName } from '../../../../components/registry/types'
+import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import OpacitySlider from '../../utils/OpacitySlider'
@@ -39,6 +39,8 @@ import { Dropdown } from '../../../../components/adapters/Dropdown'
 import uikitJson from '../../../../../recursica_ui-kit.json'
 import { parseBrandCssVar } from '../../../../core/css/cssVarBuilder'
 import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
+import { brandModes, brandRoot } from '../../../../core/types/brand'
+import { getJsonPath, isJsonObject, objectAt, type JsonValue } from '../../../../core/types/json'
 import './PropControl.css'
 
 // Path segments that mark a prop as belonging to a nested "group" (e.g. a switch's
@@ -232,7 +234,7 @@ function DropdownFromCssVar({
   cssVars: string[]
   label: string
   options: Array<string | { label: string; value: string; icon?: string }>
-  layer?: any
+  layer?: ComponentLayer
   defaultValue?: string
 }) {
   const { uikit } = useVars()
@@ -280,7 +282,7 @@ function DropdownFromCssVar({
           )
         }}
         label={label}
-        layer={layer as any}
+        layer={layer}
         layout="stacked"
         disableTopBottomMargin={true}
         editIcon={globalRef.editIcon}
@@ -312,9 +314,7 @@ function TypographySliderInline({
   const buildTokens = () => {
     const options: Array<{ name: string; label: string; fontSize: number; sizeKey: string }> = []
 
-    const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-    const dimensions = root?.dimensions || {}
-    const textSizes = dimensions['text-size'] || {}
+    const textSizes = objectAt(brandRoot(theme), 'dimensions', 'text-size') ?? {}
 
     // Collect all text-size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
     Object.keys(textSizes).forEach((sizeKey) => {
@@ -687,7 +687,7 @@ interface PropControlContentProps {
   prop: ComponentProp
   componentName: ComponentName
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   customCssVars?: string[]
 }
 
@@ -703,9 +703,11 @@ export default function PropControlContent({
 
   const elevationOptions = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const modes = root?.modes || root
-      const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
+      const root = brandRoot(themeJson)
+      const elev =
+        objectAt(brandModes(themeJson), mode, 'elevations') ??
+        objectAt(root, mode, 'elevations') ??
+        {}
       const names = Object.keys(elev)
         .filter((k) => /^elevation-\d+$/.test(k))
         .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
@@ -1005,7 +1007,7 @@ export default function PropControlContent({
             primaryVar={primaryVar}
             cssVars={cssVars}
             label={label}
-            options={configWithControl.options as any}
+            options={configWithControl.options}
           />
         )
       } else {
@@ -1156,7 +1158,7 @@ export default function PropControlContent({
             targetCssVars={cssVars.length > 0 ? cssVars : undefined}
             label={label}
             dimensionCategory={dimensionCategory}
-            layer={selectedLayer as any}
+            layer={selectedLayer}
           />
         )
       }
@@ -1173,7 +1175,7 @@ export default function PropControlContent({
             targetCssVars={cssVars.length > 0 ? cssVars : undefined}
             label={label}
             dimensionCategory="general"
-            layer={selectedLayer as any}
+            layer={selectedLayer}
           />
         )
       }
@@ -1217,7 +1219,7 @@ export default function PropControlContent({
           label={label}
           elevationOptions={elevationOptions}
           mode={mode}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
         />
       )
     }
@@ -1300,36 +1302,33 @@ export default function PropControlContent({
       (() => {
         // Fallback: Check recursica_ui-kit.json structure directly
         try {
-          const uikitRoot: any = uikitJson
-          const components = uikitRoot?.['ui-kit']?.components || {}
+          const uikitRoot: JsonValue = uikitJson
+          const components = objectAt(uikitRoot, 'ui-kit', 'components') ?? {}
           let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
           if (componentKey === 'switchitem') componentKey = 'switch-item'
           if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-          const component = components[componentKey]
+          const component = objectAt(components, componentKey)
 
           // Try multiple paths to find the text property group
           // Path 1: component.properties.text (component-level)
-          let textPropertyGroup = component?.properties?.[propNameLower]
+          let textPropertyGroup = getJsonPath(component, ['properties', propNameLower])
 
           // Path 2: If not found, check if it's nested under variants (like Button has text under variants.sizes.default.properties.text)
           if (!textPropertyGroup && component?.variants) {
             // Check all size variants for text property groups
-            const sizes = component.variants.sizes
+            const sizes = objectAt(component, 'variants', 'sizes')
             if (sizes) {
               for (const sizeKey in sizes) {
-                if (sizes[sizeKey]?.properties?.[propNameLower]) {
-                  textPropertyGroup = sizes[sizeKey].properties[propNameLower]
+                const sizeGroup = getJsonPath(sizes, [sizeKey, 'properties', propNameLower])
+                if (sizeGroup) {
+                  textPropertyGroup = sizeGroup
                   break
                 }
               }
             }
           }
 
-          if (
-            textPropertyGroup &&
-            typeof textPropertyGroup === 'object' &&
-            !('$type' in textPropertyGroup)
-          ) {
+          if (isJsonObject(textPropertyGroup) && !('$type' in textPropertyGroup)) {
             // This is an object (not a value), check if it has text properties
             const textPropertyNames = [
               'font-family',
@@ -1341,8 +1340,9 @@ export default function PropControlContent({
               'text-transform',
               'font-style',
             ]
+            const group = textPropertyGroup
             const hasTextProps = textPropertyNames.some(
-              (textPropName) => textPropertyGroup[textPropName] !== undefined,
+              (textPropName) => group[textPropName] !== undefined,
             )
 
             return hasTextProps

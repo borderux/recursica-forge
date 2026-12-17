@@ -20,6 +20,13 @@ import {
   REF_WORKAROUND_IDS,
   type RefWorkaroundId,
 } from '../core/utils/validateJsonSchemas'
+import {
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../core/types/json'
 
 describe('JSON Schema Validation', () => {
   const ajv = new Ajv({ allErrors: true, strict: false })
@@ -162,36 +169,34 @@ describe('JSON Schema Validation', () => {
 
     it('should have gray color family', () => {
       // Support both old format (tokens.color.gray) and new format (tokens.colors with scales)
-      const hasOldFormat = false
-      const hasNewFormat =
-        tokensJson.tokens?.colors && Object.keys(tokensJson.tokens.colors).length > 0
-      expect(hasOldFormat || hasNewFormat).toBeTruthy()
+      const scales = objectAt(tokensJson, 'tokens', 'colors')
+      expect(scales && Object.keys(scales).length > 0).toBeTruthy()
 
-      if (hasOldFormat) {
-        expect(tokensJson.tokens.color.gray?.['000']).toBeDefined()
-        expect(tokensJson.tokens.color.gray?.['1000']).toBeDefined()
-      } else if (hasNewFormat) {
-        // Check that at least one scale exists with color levels
-        const firstScale = Object.values(tokensJson.tokens.colors)[0] as any
-        expect(firstScale).toBeDefined()
-        expect(firstScale?.['000'] || firstScale?.['1000']).toBeDefined()
-      }
+      // Check that at least one scale exists with color levels
+      const firstScale = objectAt(Object.values(scales ?? {})[0])
+      expect(firstScale).toBeDefined()
+      expect(firstScale?.['000'] || firstScale?.['1000']).toBeDefined()
     })
 
     it('should have valid color hex values', () => {
       // Support both old format (tokens.color.gray) and new format (tokens.colors with scales)
-      const gray = tokensJson.tokens?.colors?.gray
+      const scales = objectAt(tokensJson, 'tokens', 'colors')
+      const gray = objectAt(scales, 'gray')
       if (gray) {
-        Object.values(gray).forEach((entry: any) => {
-          if (entry?.$value) {
+        Object.values(gray).forEach((entry) => {
+          if (isJsonObject(entry) && entry.$value) {
             expect(entry.$value).toMatch(/^#[0-9a-fA-F]{6}$/i)
           }
         })
-      } else if (tokensJson.tokens?.colors) {
+      } else if (scales) {
         // Check new format with scales
-        Object.values(tokensJson.tokens.colors).forEach((scale: any) => {
-          Object.values(scale).forEach((entry: any) => {
-            if (entry?.$value && typeof entry.$value === 'string' && entry.$value.startsWith('#')) {
+        Object.values(scales).forEach((scale) => {
+          Object.values(objectAt(scale) ?? {}).forEach((entry) => {
+            if (
+              isJsonObject(entry) &&
+              typeof entry.$value === 'string' &&
+              entry.$value.startsWith('#')
+            ) {
               expect(entry.$value).toMatch(/^#[0-9a-fA-F]{6}$/i)
             }
           })
@@ -246,7 +251,7 @@ describe('JSON Schema Validation', () => {
 
     it('should validate JSON structure changes', () => {
       // Ensure structure is consistent
-      const globals = uikitJson['ui-kit']?.globals
+      const globals = objectAt(uikitJson, 'ui-kit', 'globals')
       expect(globals).toBeDefined()
       expect(typeof globals).toBe('object')
 
@@ -519,7 +524,7 @@ describe('JSON Schema Validation', () => {
 
 describe('DTCG reference validation', () => {
   it('should pass validateReferences on seed JSON with default work-arounds', () => {
-    const results = validateReferences(brandJson as any, tokensJson as any, uikitJson as any)
+    const results = validateReferences(brandJson, tokensJson, uikitJson)
     const invalid = results.filter((r) => !r.valid)
     expect(invalid).toHaveLength(0)
   })
@@ -557,32 +562,27 @@ describe('DTCG reference validation', () => {
     const tokens = { tokens: { colors: { gray: { '500': { $type: 'color', $value: '#888' } } } } }
     const uikit = { 'ui-kit': {} }
     expect(() =>
-      validateReferences(
-        brandWithGroupRef as any,
-        tokens as any,
-        uikit as any,
-        new Set<RefWorkaroundId>([]),
-      ),
+      validateReferences(brandWithGroupRef, tokens, uikit, new Set<RefWorkaroundId>([])),
     ).toThrow(/Reference targets a group|Reference target does not exist/)
   })
 })
 
 describe('DTCG structural compliance (validateDtcgStructure)', () => {
   it('should pass on the seed brand JSON', () => {
-    expect(() => validateDtcgStructure(brandJson as any, 'recursica_brand.json')).not.toThrow()
+    expect(() => validateDtcgStructure(brandJson, 'recursica_brand.json')).not.toThrow()
   })
 
   it('should pass on the seed tokens JSON', () => {
-    expect(() => validateDtcgStructure(tokensJson as any, 'recursica_tokens.json')).not.toThrow()
+    expect(() => validateDtcgStructure(tokensJson, 'recursica_tokens.json')).not.toThrow()
   })
 
   it('should pass on the seed ui-kit JSON', () => {
-    expect(() => validateDtcgStructure(uikitJson as any, 'recursica_ui-kit.json')).not.toThrow()
+    expect(() => validateDtcgStructure(uikitJson, 'recursica_ui-kit.json')).not.toThrow()
   })
 
   it('should throw when $metadata is used at root level', () => {
     const bad = { brand: {}, $metadata: { exportedAt: '2026-01-01', version: '1.0.0' } }
-    expect(() => validateDtcgStructure(bad as any, 'test.json')).toThrow(/unknown-\$-key/)
+    expect(() => validateDtcgStructure(bad, 'test.json')).toThrow(/unknown-\$-key/)
   })
 
   it('should throw when $type is a non-standard value like "elevation"', () => {
@@ -591,7 +591,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
         layer: { elevation: { $type: 'elevation', $value: '{brand.elevations.elevation-0}' } },
       },
     }
-    expect(() => validateDtcgStructure(bad as any, 'test.json')).toThrow(/non-standard-\$type/)
+    expect(() => validateDtcgStructure(bad, 'test.json')).toThrow(/non-standard-\$type/)
   })
 
   it('should throw when $type is "boxShadow" (non-standard; should be "shadow")', () => {
@@ -600,7 +600,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
         modes: { light: { elevations: { 'elevation-0': { $type: 'boxShadow', $value: {} } } } },
       },
     }
-    expect(() => validateDtcgStructure(bad as any, 'test.json')).toThrow(/non-standard-\$type/)
+    expect(() => validateDtcgStructure(bad, 'test.json')).toThrow(/non-standard-\$type/)
   })
 
   it('should accept $type:"shadow" with $extensions.recursica.type:"boxShadow"', () => {
@@ -619,7 +619,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
         },
       },
     }
-    expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+    expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
   })
 
   it('should accept tokens with no $type (elevation via $extensions.recursica.type)', () => {
@@ -633,7 +633,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
         },
       },
     }
-    expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+    expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
   })
 
   it('should accept $extensions.recursica.metadata as a replacement for $metadata', () => {
@@ -641,7 +641,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
       brand: {},
       $extensions: { 'recursica.metadata': { exportedAt: '2026-01-01', version: '1.0.0' } },
     }
-    expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+    expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
   })
 
   describe('dimension validation', () => {
@@ -649,7 +649,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
       const valid = {
         tokens: { sizes: { test: { $type: 'dimension', $value: { value: 200, unit: 'px' } } } },
       }
-      expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+      expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
     })
 
     it('should accept dimension token with valid brace reference', () => {
@@ -658,17 +658,17 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
           sizes: { test: { $type: 'dimension', $value: '{brand.dimensions.general.sm}' } },
         },
       }
-      expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+      expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
     })
 
     it('should accept dimension token with null value', () => {
       const valid = { tokens: { sizes: { test: { $type: 'dimension', $value: null } } } }
-      expect(() => validateDtcgStructure(valid as any, 'test.json')).not.toThrow()
+      expect(() => validateDtcgStructure(valid, 'test.json')).not.toThrow()
     })
 
     it('should reject dimension token with raw value-unit string', () => {
       const invalid = { tokens: { sizes: { test: { $type: 'dimension', $value: '200px' } } } }
-      expect(() => validateDtcgStructure(invalid as any, 'test.json')).toThrow(
+      expect(() => validateDtcgStructure(invalid, 'test.json')).toThrow(
         /type is "dimension" but value is not an object/,
       )
     })
@@ -677,7 +677,7 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
       const invalid = {
         tokens: { sizes: { test: { $type: 'dimension', $value: { value: 200 } } } },
       }
-      expect(() => validateDtcgStructure(invalid as any, 'test.json')).toThrow(
+      expect(() => validateDtcgStructure(invalid, 'test.json')).toThrow(
         /type is "dimension" but value is not an object/,
       )
     })
@@ -686,10 +686,10 @@ describe('DTCG structural compliance (validateDtcgStructure)', () => {
 
 describe('validateUIKitSinglePropOwner', () => {
   const dim = (value: string) => ({ $type: 'dimension', $value: { value, unit: 'px' } })
-  const wrap = (button: unknown) => ({ 'ui-kit': { components: { button } } })
+  const wrap = (button: JsonObject) => ({ 'ui-kit': { components: { button } } })
 
   it('should pass on seed ui-kit JSON', () => {
-    expect(() => validateUIKitSinglePropOwner(uikitJson as any)).not.toThrow()
+    expect(() => validateUIKitSinglePropOwner(uikitJson)).not.toThrow()
   })
 
   it('should reject the same property under sizes and content', () => {
@@ -701,7 +701,7 @@ describe('validateUIKitSinglePropOwner', () => {
         },
       },
     })
-    expect(() => validateUIKitSinglePropOwner(uikit as any)).toThrow(/"min-width".*one owner/)
+    expect(() => validateUIKitSinglePropOwner(uikit)).toThrow(/"min-width".*one owner/)
   })
 
   it('should reject a property defined on the component root and a variant', () => {
@@ -709,7 +709,7 @@ describe('validateUIKitSinglePropOwner', () => {
       properties: { elevation: dim('1') },
       variants: { styles: { solid: { properties: { elevation: dim('2') } } } },
     })
-    expect(() => validateUIKitSinglePropOwner(uikit as any)).toThrow(/"elevation"/)
+    expect(() => validateUIKitSinglePropOwner(uikit)).toThrow(/"elevation"/)
   })
 
   it('should allow the same property under different values of one dimension', () => {
@@ -721,7 +721,7 @@ describe('validateUIKitSinglePropOwner', () => {
         },
       },
     })
-    expect(() => validateUIKitSinglePropOwner(uikit as any)).not.toThrow()
+    expect(() => validateUIKitSinglePropOwner(uikit)).not.toThrow()
   })
 
   it('should allow a state to override its base', () => {
@@ -735,17 +735,17 @@ describe('validateUIKitSinglePropOwner', () => {
         },
       },
     })
-    expect(() => validateUIKitSinglePropOwner(uikit as any)).not.toThrow()
+    expect(() => validateUIKitSinglePropOwner(uikit)).not.toThrow()
   })
 })
 
 describe('validateUIKitStateNames', () => {
-  const wrap = (states: Record<string, unknown>) => ({
+  const wrap = (states: JsonObject) => ({
     'ui-kit': { components: { button: { variants: { states } } } },
   })
 
   it('should pass on seed ui-kit JSON', () => {
-    expect(() => validateUIKitStateNames(uikitJson as any)).not.toThrow()
+    expect(() => validateUIKitStateNames(uikitJson)).not.toThrow()
   })
 
   it('should list states from lowest to highest priority', () => {
@@ -754,11 +754,11 @@ describe('validateUIKitStateNames', () => {
 
   it('should accept every defined state', () => {
     const states = Object.fromEntries(UIKIT_STATE_PRIORITY.map((s) => [s, { properties: {} }]))
-    expect(() => validateUIKitStateNames(wrap(states) as any)).not.toThrow()
+    expect(() => validateUIKitStateNames(wrap(states))).not.toThrow()
   })
 
   it('should reject an undefined state name', () => {
-    expect(() => validateUIKitStateNames(wrap({ disabld: { properties: {} } }) as any)).toThrow(
+    expect(() => validateUIKitStateNames(wrap({ disabld: { properties: {} } }))).toThrow(
       /"disabld" is not a defined state/,
     )
   })
@@ -775,9 +775,7 @@ describe('validateUIKitStateNames', () => {
         },
       },
     }
-    expect(() => validateUIKitStateNames(uikit as any)).toThrow(
-      /styles\.solid\.variants\.states\.hover/,
-    )
+    expect(() => validateUIKitStateNames(uikit)).toThrow(/styles\.solid\.variants\.states\.hover/)
   })
 
   it('should not check selection-states values', () => {
@@ -788,7 +786,7 @@ describe('validateUIKitStateNames', () => {
         },
       },
     }
-    expect(() => validateUIKitStateNames(uikit as any)).not.toThrow()
+    expect(() => validateUIKitStateNames(uikit)).not.toThrow()
   })
 })
 
@@ -796,12 +794,12 @@ describe('validateUIKitNestedVariantConsistency', () => {
   const orientations = (...names: string[]) => ({
     variants: { orientation: Object.fromEntries(names.map((n) => [n, { properties: {} }])) },
   })
-  const tabs = (styles: Record<string, unknown>) => ({
+  const tabs = (styles: JsonObject) => ({
     'ui-kit': { components: { tabs: { variants: { styles: styles } } } },
   })
 
   it('should pass on seed ui-kit JSON', () => {
-    expect(() => validateUIKitNestedVariantConsistency(uikitJson as any)).not.toThrow()
+    expect(() => validateUIKitNestedVariantConsistency(uikitJson)).not.toThrow()
   })
 
   it('should pass when every parent nests the same values', () => {
@@ -809,7 +807,7 @@ describe('validateUIKitNestedVariantConsistency', () => {
       default: orientations('horizontal', 'vertical'),
       pills: orientations('vertical', 'horizontal'),
     })
-    expect(() => validateUIKitNestedVariantConsistency(uikit as any)).not.toThrow()
+    expect(() => validateUIKitNestedVariantConsistency(uikit)).not.toThrow()
   })
 
   it('should pass when only some parents nest the dimension', () => {
@@ -817,7 +815,7 @@ describe('validateUIKitNestedVariantConsistency', () => {
       text: orientations('horizontal', 'vertical'),
       image: { properties: {} },
     })
-    expect(() => validateUIKitNestedVariantConsistency(uikit as any)).not.toThrow()
+    expect(() => validateUIKitNestedVariantConsistency(uikit)).not.toThrow()
   })
 
   it('should reject a typo in a nested value', () => {
@@ -825,7 +823,7 @@ describe('validateUIKitNestedVariantConsistency', () => {
       default: orientations('horizontal', 'vertical'),
       pills: orientations('horizontal', 'vertcal'),
     })
-    expect(() => validateUIKitNestedVariantConsistency(uikit as any)).toThrow(
+    expect(() => validateUIKitNestedVariantConsistency(uikit)).toThrow(
       /"styles > orientation".*vertcal/,
     )
   })
@@ -835,7 +833,7 @@ describe('validateUIKitNestedVariantConsistency', () => {
       default: orientations('horizontal'),
       pills: { variants: { orientaton: { horizontal: { properties: {} } } } },
     })
-    expect(() => validateUIKitNestedVariantConsistency(uikit as any)).toThrow(
+    expect(() => validateUIKitNestedVariantConsistency(uikit)).toThrow(
       /nests \[orientaton\] but .* nests \[orientation\]/,
     )
   })
@@ -845,13 +843,13 @@ describe('validateUIKitNestedVariantConsistency', () => {
       solid: { variants: { states: { disabled: { properties: {} } } } },
       text: { variants: { states: { disabled: { properties: {} }, error: { properties: {} } } } },
     })
-    expect(() => validateUIKitNestedVariantConsistency(uikit as any)).not.toThrow()
+    expect(() => validateUIKitNestedVariantConsistency(uikit)).not.toThrow()
   })
 })
 
 describe('validateUIKitComponentExtensions', () => {
   it('should pass on seed ui-kit JSON', () => {
-    expect(() => validateUIKitComponentExtensions(uikitJson as any)).not.toThrow()
+    expect(() => validateUIKitComponentExtensions(uikitJson)).not.toThrow()
   })
 
   it('should validate recursica.component token with valid selected-variants', () => {
@@ -882,7 +880,7 @@ describe('validateUIKitComponentExtensions', () => {
         },
       },
     }
-    expect(() => validateUIKitComponentExtensions(uikit as any)).not.toThrow()
+    expect(() => validateUIKitComponentExtensions(uikit)).not.toThrow()
   })
 
   it('should fail when $value does not reference a ui-kit component', () => {
@@ -900,7 +898,7 @@ describe('validateUIKitComponentExtensions', () => {
         },
       },
     }
-    expect(() => validateUIKitComponentExtensions(uikit as any)).toThrow(
+    expect(() => validateUIKitComponentExtensions(uikit)).toThrow(
       /\$value must be a reference to a ui-kit component/,
     )
   })
@@ -920,7 +918,7 @@ describe('validateUIKitComponentExtensions', () => {
         },
       },
     }
-    expect(() => validateUIKitComponentExtensions(uikit as any)).toThrow(
+    expect(() => validateUIKitComponentExtensions(uikit)).toThrow(
       /does not exist in ui-kit.components/,
     )
   })
@@ -951,7 +949,7 @@ describe('validateUIKitComponentExtensions', () => {
         },
       },
     }
-    expect(() => validateUIKitComponentExtensions(uikit as any)).toThrow(
+    expect(() => validateUIKitComponentExtensions(uikit)).toThrow(
       /is not a recognised variant category/,
     )
   })
@@ -961,12 +959,18 @@ describe('recursica_manifest.json', () => {
   const ajv = new Ajv({ allErrors: true, strict: false })
   addFormats(ajv)
   const validate = ajv.compile(manifestSchema)
-  const clone = (o: unknown) => JSON.parse(JSON.stringify(o))
+  const clone = (o: JsonObject): JsonObject => JSON.parse(JSON.stringify(o))
+  /** The object at `keys` below `value`; fails the test when there is none. */
+  const objectIn = (value: JsonValue | undefined, ...keys: string[]): JsonObject => {
+    const found = objectAt(value, ...keys)
+    if (!found) throw new Error(`No object at ${keys.join('.')}`)
+    return found
+  }
 
-  const build = (mutate?: (brand: any) => void) => {
+  const build = (mutate?: (brand: JsonObject) => void) => {
     const brand = clone(brandJson)
-    mutate?.(brand.brand)
-    return exportManifestJson(clone(tokensJson) as any, brand as any, clone(uikitJson) as any)
+    mutate?.(objectIn(brand, 'brand'))
+    return exportManifestJson(clone(tokensJson), brand, clone(uikitJson))
   }
 
   it('validates the manifest exported from the shipped files', () => {
@@ -976,7 +980,7 @@ describe('recursica_manifest.json', () => {
 
   it('validates a manifest carrying layout grids and breakpoint overrides', () => {
     const manifest = build((brand) => {
-      brand['layout-grids'].mobile = {
+      objectIn(brand, 'layout-grids').mobile = {
         'max-width': { $type: 'number', $value: 480 },
         columns: { $type: 'number', $value: 3 },
         margin: { $type: 'number', $value: '{tokens.sizes.3x}' },
@@ -988,27 +992,29 @@ describe('recursica_manifest.json', () => {
           },
         },
       }
-    }) as any
-    expect(manifest.brand['layout-grids'].mobile).toBeDefined()
-    expect(manifest.brand.breakpoints.mobile.typography.h1.fontSize).toBeDefined()
+    })
+    expect(getJsonPath(manifest, ['brand', 'layout-grids', 'mobile'])).toBeDefined()
+    expect(
+      getJsonPath(manifest, ['brand', 'breakpoints', 'mobile', 'typography', 'h1', 'fontSize']),
+    ).toBeDefined()
     expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true)
   })
 
   it('rejects an unrecognised top-level section', () => {
-    const manifest = build() as any
+    const manifest = build()
     manifest.elevations = {}
     expect(validate(manifest)).toBe(false)
   })
 
   it('rejects a component reference that is not a ui-kit component ref', () => {
-    const manifest = build() as any
-    const props = manifest['ui-kit'].components.pagination.properties
-    props['active-pages'].$value = '{brand.palettes.core}'
+    const manifest = build()
+    const props = objectIn(manifest, 'ui-kit', 'components', 'pagination', 'properties')
+    objectIn(props, 'active-pages').$value = '{brand.palettes.core}'
     expect(validate(manifest)).toBe(false)
   })
 
   it('rejects a manifest without export metadata', () => {
-    const manifest = build() as any
+    const manifest = build()
     delete manifest.$extensions
     expect(validate(manifest)).toBe(false)
   })

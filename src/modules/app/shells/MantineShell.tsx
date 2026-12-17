@@ -29,6 +29,7 @@ import {
   GitHubExportModalWrapper,
 } from '../../../core/export/exportWithCompliance'
 import { ImportDirtyDataModal, ImportErrorModal } from '../../../core/import/importWithDirtyData'
+import type { ImportFiles } from '../../../core/import/jsonImport'
 import { useJsonImport, processUploadedFilesAsync } from '../../../core/import/useJsonImport'
 import { Button } from '../../../components/adapters/Button'
 import { Toast } from '../../../components/adapters/Toast'
@@ -69,6 +70,11 @@ if (!isLocalAdapter) {
 }
 
 // Logo SVG
+/** Navigate state set by the hidden /random route to open the randomize modal. */
+function hasShowRandom(state: unknown): state is { showRandom: unknown } {
+  return typeof state === 'object' && state !== null && 'showRandom' in state && !!state.showRandom
+}
+
 function LogoIcon() {
   return (
     <svg width="65" height="44" viewBox="0 0 65 44" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -141,7 +147,7 @@ export default function MantineShell({
   const navigate = useNavigate()
 
   // Hidden /random route trigger: open the randomize modal when Navigate state asks for it
-  const showRandomRequested = !!(location.state as any)?.showRandom
+  const showRandomRequested = hasShowRandom(location.state)
   const [prevShowRandomRequested, setPrevShowRandomRequested] = useState(false)
   if (showRandomRequested !== prevShowRandomRequested) {
     setPrevShowRandomRequested(showRandomRequested)
@@ -163,8 +169,9 @@ export default function MantineShell({
     }
 
     // Clear the hidden /random route trigger from Navigate state
-    if (location.state && (location.state as any).showRandom) {
-      const newState = { ...location.state } as any
+    const routeState: unknown = location.state
+    if (hasShowRandom(routeState)) {
+      const newState: Record<string, unknown> = { ...routeState }
       delete newState.showRandom
       navigate(location.pathname + location.search, {
         replace: true,
@@ -230,7 +237,7 @@ export default function MantineShell({
     })
   }
 
-  const handleGithubFilesFetched = (importFiles: any, fileNames: string[]) => {
+  const handleGithubFilesFetched = (importFiles: ImportFiles, fileNames: string[]) => {
     setSelectedFiles(importFiles)
     setSelectedFileNames(fileNames)
   }
@@ -687,7 +694,7 @@ export default function MantineShell({
           onPrimaryAction={() => {
             setIsResetting(true)
             window.dispatchEvent(new CustomEvent('complianceReset'))
-            clearOverrides(tokensJson as any)
+            clearOverrides(tokensJson)
             resetAll(resetTarget === 'original')
             localStorage.clear()
             resetSaveReminder()

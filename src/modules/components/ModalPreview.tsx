@@ -1,3 +1,5 @@
+import type { ComponentLayer } from '../../components/registry/types'
+import type { CssVarStyle } from '../../components/utils/cssVarStyle'
 import { useState, useEffect, useRef } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
@@ -14,7 +16,7 @@ import { h2Style, pStyle } from './typographyStyles'
 
 interface ModalPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -50,7 +52,7 @@ export default function ModalPreview({
   // root.style.setProperty() is called by updateCssVar.
   useEffect(() => {
     const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
+    window.addEventListener('cssVarsUpdated', handler)
 
     const observer = new MutationObserver(handler)
     observer.observe(document.documentElement, {
@@ -59,7 +61,7 @@ export default function ModalPreview({
     })
 
     return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
+      window.removeEventListener('cssVarsUpdated', handler)
       observer.disconnect()
     }
   }, [])
@@ -184,7 +186,7 @@ export default function ModalPreview({
     ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(headerStyleValue) ? headerStyleValue : 'div'
   ) as keyof JSX.IntrinsicElements
 
-  const headerStyle = {
+  const headerStyle: React.CSSProperties = {
     color: `var(${titleColorVar})`,
     fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
@@ -193,9 +195,9 @@ export default function ModalPreview({
     lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
     fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)` as any,
+    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
     margin: 0,
-  } as any
+  }
 
   const rawContentStyleValue = readRawCssVar(contentStyleVar) || 'body'
   let contentStyleValue = 'body'
@@ -210,7 +212,7 @@ export default function ModalPreview({
     contentStyleValue = rawContentStyleValue
   }
 
-  const contentStyle = {
+  const contentStyle: React.CSSProperties = {
     fontFamily: `var(--recursica_brand_typography_${contentStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${contentStyleValue}-font-size)`,
     fontWeight: `var(--recursica_brand_typography_${contentStyleValue}-font-weight)`,
@@ -218,11 +220,11 @@ export default function ModalPreview({
     lineHeight: `var(--recursica_brand_typography_${contentStyleValue}-line-height)`,
     fontStyle: `var(--recursica_brand_typography_${contentStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)` as any,
+    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
     color: `var(${contentColorVar})`,
-  } as any
+  }
 
-  const staticModalStyles = {
+  const staticModalStyles: React.CSSProperties = {
     background: `var(${contentBgVar})`,
     borderRadius: `var(${borderRadiusVar})`,
     boxShadow: elevationBoxShadow || 'none',
@@ -237,9 +239,19 @@ export default function ModalPreview({
     maxHeight: `var(${maxHeightVar})`,
     margin: '0 auto',
     position: 'relative',
-  } as React.CSSProperties
+  }
 
   const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
+
+  const closeButtonStyle: CssVarStyle = {
+    padding: 0,
+    minWidth: 0,
+    width: 24,
+    height: 24,
+    '--button-icon-size': '16px',
+    '--button-padding': '0px',
+    '--button-padding-x': '0px',
+  }
 
   return (
     <div
@@ -279,18 +291,8 @@ export default function ModalPreview({
               <HeadingTag style={headerStyle}>The Legend of Zog</HeadingTag>
               <Button
                 variant="text"
-                layer={selectedLayer as any}
-                style={
-                  {
-                    padding: 0,
-                    minWidth: 0,
-                    width: 24,
-                    height: 24,
-                    '--button-icon-size': '16px',
-                    '--button-padding': '0px',
-                    '--button-padding-x': '0px',
-                  } as any
-                }
+                layer={selectedLayer}
+                style={closeButtonStyle}
                 icon={<X size={16} />}
               />
             </div>
@@ -298,16 +300,14 @@ export default function ModalPreview({
 
           {/* Body */}
           <div
-            style={
-              {
-                padding: padding ? `var(${contentVPaddingVar}) var(${contentHPaddingVar})` : 0,
-                flex: 1,
-                minHeight: 0,
-                // Static preview always represents the non-scrolling state.
-                overflowY: 'visible',
-                ...contentStyle,
-              } as any
-            }
+            style={{
+              padding: padding ? `var(${contentVPaddingVar}) var(${contentHPaddingVar})` : 0,
+              flex: 1,
+              minHeight: 0,
+              // Static preview always represents the non-scrolling state.
+              overflowY: 'visible',
+              ...contentStyle,
+            }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <p style={{ ...pStyle, margin: 0 }}>{goblinStory}</p>
@@ -325,10 +325,10 @@ export default function ModalPreview({
               }}
             >
               <Group justify="flex-end" gap={`var(${buttonGapVar})`}>
-                <Button variant="text" layer={selectedLayer as any}>
+                <Button variant="text" layer={selectedLayer}>
                   Close
                 </Button>
-                <Button variant="solid" layer={selectedLayer as any}>
+                <Button variant="solid" layer={selectedLayer}>
                   Read More
                 </Button>
               </Group>
@@ -365,18 +365,8 @@ export default function ModalPreview({
             <HeadingTag style={headerStyle}>The Legend of Zog</HeadingTag>
             <Button
               variant="text"
-              layer={selectedLayer as any}
-              style={
-                {
-                  padding: 0,
-                  minWidth: 0,
-                  width: 24,
-                  height: 24,
-                  '--button-icon-size': '16px',
-                  '--button-padding': '0px',
-                  '--button-padding-x': '0px',
-                } as any
-              }
+              layer={selectedLayer}
+              style={closeButtonStyle}
               icon={<X size={16} />}
             />
           </div>
@@ -384,15 +374,13 @@ export default function ModalPreview({
           {/* Body scrolls only when content overflows the available height */}
           <div
             ref={scrollingBodyRef}
-            style={
-              {
-                padding: padding ? `var(${contentVPaddingVar}) var(${contentHPaddingVar})` : 0,
-                flex: 1,
-                minHeight: 0,
-                overflowY: 'auto',
-                ...contentStyle,
-              } as any
-            }
+            style={{
+              padding: padding ? `var(${contentVPaddingVar}) var(${contentHPaddingVar})` : 0,
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'auto',
+              ...contentStyle,
+            }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <p style={{ ...pStyle, margin: 0 }}>{longGoblinStory}</p>
@@ -411,10 +399,10 @@ export default function ModalPreview({
             }}
           >
             <Group justify="flex-end" gap={`var(${buttonGapVar})`}>
-              <Button variant="text" layer={selectedLayer as any}>
+              <Button variant="text" layer={selectedLayer}>
                 Close
               </Button>
-              <Button variant="solid" layer={selectedLayer as any}>
+              <Button variant="solid" layer={selectedLayer}>
                 Read More
               </Button>
             </Group>
@@ -424,7 +412,7 @@ export default function ModalPreview({
 
       {/* Active Modal Trigger */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px' }}>
-        <Button variant="solid" onClick={() => setIsOpen(true)} layer={selectedLayer as any}>
+        <Button variant="solid" onClick={() => setIsOpen(true)} layer={selectedLayer}>
           Launch Active Modal (Overlay)
         </Button>
       </div>
@@ -433,7 +421,7 @@ export default function ModalPreview({
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         title="The Legend of Zog"
-        layer={selectedLayer as any}
+        layer={selectedLayer}
         elevation={componentElevation}
         showHeader={showHeader}
         showFooter={showFooter}

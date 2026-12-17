@@ -12,13 +12,13 @@ import { readCssVar } from '../../../../core/css/readCssVar'
 import { parseElevationValue } from '../../../utils/brandCssVars'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
+import type { AvatarColorVariant } from '../../common/Avatar'
 
 export type AvatarProps = {
   src?: string
   alt?: string
   fallback?: React.ReactNode // e.g., initials or icon
-  colorVariant?:
-    'text' | 'text-solid' | 'text-ghost' | 'icon' | 'icon-solid' | 'icon-ghost' | 'image'
+  colorVariant?: AvatarColorVariant
   sizeVariant?: 'small' | 'default' | 'large'
   layer?: ComponentLayer
   elevation?: string // e.g., "elevation-0", "elevation-1", etc.

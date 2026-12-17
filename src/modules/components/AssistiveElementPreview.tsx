@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { AssistiveElement } from '../../components/adapters/AssistiveElement'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface AssistiveElementPreviewProps {
   selectedVariants: Record<string, string> // e.g., { types: "help" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for AssistiveElement, but kept for consistency
 }
 
@@ -38,18 +39,18 @@ export default function AssistiveElementPreview({
         variant={variant}
         text={`${variant === 'help' ? 'Use moonstone lacquer for enchanting' : 'Rune inscription failed'}`}
         icon={iconElement}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
       />
       <AssistiveElement
         variant={variant}
         text={`${variant === 'help' ? 'Apply three coats of lacquer before inscribing. Each coat must dry under starlight for one full cycle.' : 'The obsidian shard was impure. Check your ore source and try again with a fresh ingot.'}`}
         icon={iconElement}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
       />
       <AssistiveElement
         variant={variant}
         text={`${variant === 'help' ? 'Enchantments take effect after cooling' : 'Missing required forge component'}`}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
       />
     </div>
   )

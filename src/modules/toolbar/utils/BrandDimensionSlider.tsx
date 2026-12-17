@@ -12,6 +12,8 @@ import { useVars } from '../../vars/VarsContext'
 import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
+import { brandRoot } from '../../../core/types/brand'
+import { objectAt } from '../../../core/types/json'
 
 export type DimensionCategory = 'border-radii' | 'icons' | 'gutters' | 'general' | 'text-size'
 
@@ -61,9 +63,8 @@ export default function BrandDimensionSlider({
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const dimensionCategoryData = dimensions[dimensionCategory] || {}
+      const dimensionCategoryData =
+        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
 
       // Collect dimension tokens
       Object.keys(dimensionCategoryData).forEach((dimensionKey) => {

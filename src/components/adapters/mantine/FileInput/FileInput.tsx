@@ -48,7 +48,7 @@ function toValue(items: RecursicaFileUploadItem[], multiple: boolean): File | Fi
   return items[items.length - 1]?.file ?? null
 }
 
-export default React.forwardRef<any, FileInputAdapterProps>(function FileInput(
+export default React.forwardRef<HTMLDivElement, FileInputAdapterProps>(function FileInput(
   {
     value,
     defaultValue,

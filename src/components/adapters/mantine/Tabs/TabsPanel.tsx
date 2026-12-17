@@ -14,7 +14,7 @@ import { Tabs as MantineTabs } from '@recursica/adapter-mantine-v8'
 import type { TabsPanelProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsPanelProps>(function TabsPanel(
+export default React.forwardRef<HTMLDivElement, TabsPanelProps>(function TabsPanel(
   { value, children, style, className },
   ref,
 ) {

@@ -271,11 +271,9 @@ export default function Dropdown({
           fontWeight: `var(${valueFontWeightVar})`,
           letterSpacing: `var(${valueLetterSpacingVar})`,
           lineHeight: `var(${valueLineHeightVar})`,
-          textDecoration: valueTextDecorationVar
-            ? (`var(${valueTextDecorationVar})` as any)
-            : 'none',
-          textTransform: valueTextTransformVar ? (`var(${valueTextTransformVar})` as any) : 'none',
-          fontStyle: valueFontStyleVar ? (`var(${valueFontStyleVar})` as any) : 'normal',
+          textDecoration: valueTextDecorationVar ? `var(${valueTextDecorationVar})` : 'none',
+          textTransform: valueTextTransformVar ? `var(${valueTextTransformVar})` : 'none',
+          fontStyle: valueFontStyleVar ? `var(${valueFontStyleVar})` : 'normal',
           padding: '0.1em 0', // Tiny padding to prevent descender clipping
         }}
       >
@@ -357,8 +355,7 @@ export default function Dropdown({
                     disabled={item.disabled}
                     leadingIcon={item.leadingIcon || item.icon}
                     leadingIconType={
-                      (item.leadingIconType ||
-                        (item.leadingIcon || item.icon ? 'icon' : 'none')) as any
+                      item.leadingIconType || (item.leadingIcon || item.icon ? 'icon' : 'none')
                     }
                     trailingIcon={item.trailingIcon}
                     supportingText={item.supportingText as string}

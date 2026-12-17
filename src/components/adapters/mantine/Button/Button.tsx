@@ -26,7 +26,7 @@ import { Button as MantineButton } from '@recursica/adapter-mantine-v8'
 import type { ButtonProps } from '../../common/Button'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ButtonProps>(function Button(
+export default React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { children, variant, size, disabled, onClick, type, icon, title, mantine },
   ref,
 ) {

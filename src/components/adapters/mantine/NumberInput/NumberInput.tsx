@@ -25,7 +25,7 @@ import { NumberInput as MantineNumberInput } from '@recursica/adapter-mantine-v8
 import type { NumberInputProps } from '../../common/NumberInput'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, NumberInputProps>(function NumberInput(
+export default React.forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(
   {
     value,
     defaultValue,

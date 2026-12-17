@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Loader Preview Component
  *
@@ -12,7 +13,7 @@ import { h2Style } from './typographyStyles'
 
 interface LoaderPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 

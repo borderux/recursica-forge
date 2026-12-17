@@ -12,6 +12,15 @@ import { Label } from '../../components/adapters/Label'
 import { ResetButton } from '../../components/shared/ResetButton'
 import brandDefault from '../../../recursica_brand.json'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandRoot } from '../../core/types/brand'
+import {
+  ensureObject,
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+} from '../../core/types/json'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
 
@@ -69,13 +78,13 @@ export default function DimensionsPage() {
   // Get available size tokens (exclude elevation tokens - those are only in brand, not tokens)
   const availableSizeTokens = useMemo(() => {
     const tokens: Array<{ name: string; value: number; label: string }> = []
-    const src: any = (tokensJson as any)?.tokens?.sizes || (tokensJson as any)?.tokens?.size || {}
+    const src =
+      objectAt(tokensJson, 'tokens', 'sizes') ?? objectAt(tokensJson, 'tokens', 'size') ?? {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) {
           const baseLabel = k.replace('-', '.')
@@ -99,17 +108,16 @@ export default function DimensionsPage() {
   // Extract dimensions from theme JSON and read current values
   const dimensions = useMemo(() => {
     const entries: DimensionEntry[] = []
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const dims = root?.dimensions
-    if (!dims || typeof dims !== 'object') return entries
+    const dims = objectAt(brandRoot(themeJson), 'dimensions')
+    if (!dims) return entries
 
-    const traverse = (obj: any, path: string[]) => {
+    const traverse = (obj: JsonObject, path: string[]) => {
       Object.keys(obj).forEach((key) => {
         if (key.startsWith('$')) return
         const value = obj[key]
         const currentPath = [...path, key]
 
-        if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
+        if (isDtcgToken(value) && '$type' in value) {
           // This is a dimension value - use just the key as the label (not the full path)
           const tokenRef = value.$value
           let tokenName: string | null = null
@@ -143,7 +151,7 @@ export default function DimensionsPage() {
             cssVar: cssVarName,
             currentValue,
           })
-        } else if (value && typeof value === 'object') {
+        } else if (isJsonObject(value)) {
           // Continue traversing
           traverse(value, currentPath)
         }
@@ -185,18 +193,12 @@ export default function DimensionsPage() {
     if (!token) return
 
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    let node = root.dimensions
-    if (!node) {
-      root.dimensions = {}
-      node = root.dimensions
-    }
+    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+    let node = ensureObject(root, 'dimensions')
 
     // Navigate to the parent of the target
     for (let i = 0; i < path.length - 1; i++) {
-      const p = path[i]
-      if (!node[p] || typeof node[p] !== 'object') node[p] = {}
-      node = node[p]
+      node = ensureObject(node, path[i])
     }
 
     const leaf = path[path.length - 1]
@@ -265,30 +267,16 @@ export default function DimensionsPage() {
   const handleReset = (category: string) => {
     // Reset all dimensions in this category to their default token references from recursica_brand.json
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const dims = root?.dimensions
+    const dims = objectAt(objectAt(themeCopy, 'brand') ?? themeCopy, 'dimensions')
     if (!dims) return
 
     // Get default dimensions from recursica_brand.json
-    const defaultRoot: any = (brandDefault as any)?.brand
-      ? (brandDefault as any).brand
-      : brandDefault
-    const defaultDims = defaultRoot?.dimensions
+    const defaultDims = objectAt(brandRoot(brandDefault), 'dimensions')
     if (!defaultDims) return
 
     groupedDimensions[category].forEach((entry) => {
-      // Navigate to the dimension in the default recursica_brand.json
-      let defaultNode = defaultDims
-      for (let i = 0; i < entry.path.length; i++) {
-        if (!defaultNode[entry.path[i]]) {
-          // If default doesn't exist, skip this entry
-          return
-        }
-        defaultNode = defaultNode[entry.path[i]]
-      }
-
-      // Get the default token reference
-      const defaultTokenRef = defaultNode?.$value
+      // The default token reference; an entry with no default is skipped
+      const defaultTokenRef = getJsonPath(defaultDims, [...entry.path, '$value'])
       if (!defaultTokenRef || typeof defaultTokenRef !== 'string') {
         return
       }
@@ -296,10 +284,7 @@ export default function DimensionsPage() {
       // Navigate to the dimension in the current theme
       let node = dims
       for (let i = 0; i < entry.path.length - 1; i++) {
-        if (!node[entry.path[i]]) {
-          node[entry.path[i]] = {}
-        }
-        node = node[entry.path[i]]
+        node = ensureObject(node, entry.path[i])
       }
       const leaf = entry.path[entry.path.length - 1]
 

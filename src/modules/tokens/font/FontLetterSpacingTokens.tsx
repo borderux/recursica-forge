@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
+import { getJsonPath, isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 type FontLetterSpacingTokensProps = {
   autoScale?: boolean
@@ -13,20 +14,20 @@ export default function FontLetterSpacingTokens({
   const { tokens: tokensJson, updateToken } = useVars()
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    const extractNum = (v: any): number => {
-      if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value'))
-        return Number((v as any).value)
+    const extractNum = (v: JsonValue | undefined): number => {
+      if (isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value'))
+        return Number(v.value)
       return typeof v === 'number' ? v : Number(v)
     }
     // Support both plural (letter-spacings) and singular (letter-spacing) for backwards compatibility
-    const src: any =
-      (tokensJson as any)?.tokens?.font?.['letter-spacings'] ||
-      (tokensJson as any)?.tokens?.font?.['letter-spacing'] ||
+    const src =
+      objectAt(tokensJson, 'tokens', 'font', 'letter-spacings') ??
+      objectAt(tokensJson, 'tokens', 'font', 'letter-spacing') ??
       {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$'))
       .forEach((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = extractNum(v)
         if (Number.isFinite(num)) list.push({ name: `font/letter-spacing/${k}`, value: num })
       })
@@ -70,14 +71,11 @@ export default function FontLetterSpacingTokens({
     // Read directly from tokensJson - support both plural and singular
     try {
       const v =
-        (tokensJson as any)?.tokens?.font?.['letter-spacings']?.[actual]?.$value ||
-        (tokensJson as any)?.tokens?.font?.['letter-spacing']?.[actual]?.$value
+        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacings', actual, '$value']) ||
+        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacing', actual, '$value'])
       // Handle both bare number and { value, unit } dimension object
-      const raw =
-        v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
-          ? (v as any).value
-          : v
-      const n = typeof raw === 'number' ? raw : parseFloat(raw)
+      const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
+      const n = typeof raw === 'number' ? raw : parseFloat(String(raw))
       return Number.isFinite(n) ? n : 0
     } catch {
       return 0

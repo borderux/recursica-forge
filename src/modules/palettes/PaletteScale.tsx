@@ -6,6 +6,7 @@ import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
+import { ensureObject, getJsonPath, isJsonObject, objectAt } from '../../core/types/json'
 import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
@@ -70,9 +71,15 @@ export function PaletteScaleHeader({
   useEffect(() => {
     const onNames = (ev: Event) => {
       try {
-        const detail: any = (ev as CustomEvent).detail
-        if (detail && typeof detail === 'object') {
-          setFamilyNames(detail)
+        const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+        if (isJsonObject(detail)) {
+          setFamilyNames(
+            Object.fromEntries(
+              Object.entries(detail).filter(
+                (entry): entry is [string, string] => typeof entry[1] === 'string',
+              ),
+            ),
+          )
           return
         }
         setFamilyNames(getAllFamilyNames())
@@ -80,8 +87,8 @@ export function PaletteScaleHeader({
         setFamilyNames({})
       }
     }
-    window.addEventListener('familyNamesChanged', onNames as any)
-    return () => window.removeEventListener('familyNamesChanged', onNames as any)
+    window.addEventListener('familyNamesChanged', onNames)
+    return () => window.removeEventListener('familyNamesChanged', onNames)
   }, [])
 
   // Check AA compliance for this level - check both high and low emphasis
@@ -198,12 +205,12 @@ export function PaletteScaleHeader({
           const parts = tokenName.split('/')
           const family = parts[1]
           const overrideMap = readOverrides()
-          const jsonColors: any = (tokens as any)?.tokens?.colors || {}
-          const overrideValue = (overrideMap as any)[tokenName]
+          const jsonColors = objectAt(tokens, 'tokens', 'colors')
+          const overrideValue = overrideMap[tokenName]
           const tokenValue =
             overrideValue ??
-            jsonColors?.[family]?.[parts[2]]?.$value ??
-            jsonColors?.[family]?.[parts[2]]
+            getJsonPath(jsonColors, [family, parts[2], '$value']) ??
+            getJsonPath(jsonColors, [family, parts[2]])
           const currentHex =
             typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)
               ? (tokenValue.startsWith('#') ? tokenValue : `#${tokenValue}`).toLowerCase()
@@ -249,11 +256,12 @@ export function PaletteScaleHeader({
                 if (paletteKey && level && theme) {
                   try {
                     const themeCopy = getVarsStore().getLatestThemeCopy()
-                    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-                    const modes = root?.modes || root
+                    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+                    const modes = objectAt(root, 'modes') ?? root
                     const modeKey = mode.toLowerCase()
+                    const levelNode = objectAt(modes, modeKey, 'palettes', paletteKey, level)
 
-                    if (modes?.[modeKey]?.palettes?.[paletteKey]?.[level]) {
+                    if (levelNode) {
                       // Read actual core colors from CSS vars
                       const hcHex = (
                         readCssVarResolved(paletteCore(modeKey, 'high-contrast')) ||
@@ -279,13 +287,7 @@ export function PaletteScaleHeader({
                       }
 
                       // Update the on-tone value in theme JSON - use short alias format (no theme path)
-                      if (!modes[modeKey].palettes[paletteKey][level]) {
-                        modes[modeKey].palettes[paletteKey][level] = {}
-                      }
-                      if (!modes[modeKey].palettes[paletteKey][level].color) {
-                        modes[modeKey].palettes[paletteKey][level].color = {}
-                      }
-                      modes[modeKey].palettes[paletteKey][level].color['on-tone'] = {
+                      ensureObject(levelNode, 'color')['on-tone'] = {
                         $type: 'color',
                         $value: `{brand.palettes.core-colors.${chosen}.tone}`,
                       }

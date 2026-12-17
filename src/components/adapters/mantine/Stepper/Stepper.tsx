@@ -23,7 +23,7 @@ import { Stepper as MantineStepper } from '@recursica/adapter-mantine-v8'
 import type { StepperProps } from '../../common/Stepper'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, StepperProps>(function Stepper(
+export default React.forwardRef<HTMLDivElement, StepperProps>(function Stepper(
   { active, onStepClick, orientation = 'horizontal', size = 'large', steps = [], mantine },
   ref,
 ) {

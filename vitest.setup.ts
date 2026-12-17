@@ -23,7 +23,7 @@ configure({
 // These warnings come from components' internal state management (useEffect hooks)
 // and are not test failures - the tests pass correctly
 const originalError = console.error
-console.error = (...args: any[]) => {
+console.error = (...args: unknown[]) => {
   // Check if this is an act() warning related to Button components
   const firstArg = args[0]
   if (typeof firstArg === 'string' && firstArg.includes('not wrapped in act(...)')) {

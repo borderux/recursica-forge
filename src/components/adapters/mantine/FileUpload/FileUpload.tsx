@@ -41,7 +41,7 @@ import {
 import type { FileUploadAdapterProps } from '../../common/FileUpload'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, FileUploadAdapterProps>(function FileUpload(
+export default React.forwardRef<HTMLDivElement, FileUploadAdapterProps>(function FileUpload(
   {
     files = [],
     onUpload,

@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { TransferList } from '../../components/adapters/TransferList'
 import type { TransferListData } from '../../components/adapters/TransferList'
 
 interface TransferListPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -62,7 +63,7 @@ export default function TransferListPreview({
             targetLabel="Selected for crafting"
             defaultData={DEFAULT_DATA}
             state={state}
-            layer={selectedLayer as any}
+            layer={selectedLayer}
             layout={layoutVariant}
             searchable
             searchPlaceholder="Filter items..."

@@ -21,7 +21,7 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableFooterProps } from '../../common/TableFooter'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableFooterProps>(function TableFooter(
+export default React.forwardRef<HTMLTableCellElement, TableFooterProps>(function TableFooter(
   { children, variant, disabled, colSpan, mantine },
   ref,
 ) {

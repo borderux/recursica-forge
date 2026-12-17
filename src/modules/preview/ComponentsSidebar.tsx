@@ -12,11 +12,19 @@ import { componentNameToSlug, slugToComponentName } from './componentUrlUtils'
 import { SidebarFooter } from '../app/SidebarFooter'
 import { genericLayerProperty } from '../../core/css/cssVarBuilder'
 import { Tree } from '../../components/adapters/Tree'
+import { objectAt } from '../../core/types/json'
 
 type ComponentItem = {
   name: string
   url: string
   isMapped: boolean
+}
+
+/** A node in the shape the Tree adapter renders. */
+interface SidebarTreeItem {
+  value: string
+  label: string
+  children?: SidebarTreeItem[]
 }
 
 type TreeNode = {
@@ -65,7 +73,7 @@ export function ComponentsSidebar({
 
   // Get list of mapped components from recursica_ui-kit.json
   const mappedComponents = useMemo(() => {
-    const components = (uikitJson as any)?.['ui-kit']?.components || {}
+    const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
     return new Set(
       Object.keys(components).map((name) => {
         // Special alias: map checkbox-item to "Checkbox group item" so it nests active under Checkbox group
@@ -285,7 +293,7 @@ export function ComponentsSidebar({
   const treeData = useMemo(() => {
     // Recursively map to Tree data. Child labels are shortened when they start
     // with their DIRECT parent's name (e.g. "Checkbox group item" → "Item").
-    const toTreeData = (node: TreeNode, parentName?: string): any => {
+    const toTreeData = (node: TreeNode, parentName?: string): SidebarTreeItem => {
       const label = (() => {
         if (parentName) {
           const p = parentName.toLowerCase()

@@ -12,6 +12,13 @@ import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { contrastRatio } from '../src/modules/theme/contrastUtil'
 import { buildTokenIndex, resolveBraceRef, type JsonLike } from '../src/core/resolvers/tokens'
+import {
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  unwrapValue,
+  type JsonValue,
+} from '../src/core/types/json'
 
 const AA_THRESHOLD = 4.5
 const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
@@ -29,26 +36,23 @@ function resolveRefToHex(
   const tokenIndex = buildTokenIndex(tokens)
 
   // Build theme accessor for brand references
-  const themeAccessor = (path: string): any => {
+  const themeAccessor = (path: string): JsonValue | undefined => {
     const parts = path.split('.').filter(Boolean)
-    let node: any = brand
+    let node: JsonValue | undefined = brand
     for (const p of parts) {
-      if (!node) break
-      let next = (node as any)[p]
+      if (!isJsonObject(node)) {
+        node = undefined
+        break
+      }
+      let next: JsonValue | undefined = node[p]
       // Check if inside $value
-      if (
-        next == null &&
-        node &&
-        typeof node === 'object' &&
-        (node as any)['$value'] &&
-        typeof (node as any)['$value'] === 'object'
-      ) {
-        next = (node as any)['$value'][p]
+      if (next == null && isJsonObject(node.$value)) {
+        next = node.$value[p]
       }
       node = next
     }
     // If result is an object with $value, extract it
-    if (node && typeof node === 'object' && '$value' in node) {
+    if (isJsonObject(node) && '$value' in node) {
       return node.$value
     }
     return node
@@ -179,13 +183,12 @@ function findColorFamilyAndLevel(
   tokens: JsonLike,
 ): { family: string; level: string } | null {
   const normalizedHex = hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-  const jsonColors: any = (tokens as any)?.tokens?.color || {}
+  const jsonColors = objectAt(tokens, 'tokens', 'color') ?? {}
 
   for (const [family, levels] of Object.entries(jsonColors)) {
-    if (family === 'translucent') continue
-    const familyObj = levels as any
-    for (const [level, value] of Object.entries(familyObj)) {
-      const tokenValue = (value as any)?.$value || value
+    if (family === 'translucent' || !isJsonObject(levels)) continue
+    for (const [level, value] of Object.entries(levels)) {
+      const tokenValue = unwrapValue(value)
       if (typeof tokenValue === 'string') {
         const tokenHex = tokenValue.startsWith('#')
           ? tokenValue.toLowerCase()
@@ -199,27 +202,42 @@ function findColorFamilyAndLevel(
   return null
 }
 
+/** Reads a JSON file whose top level must be an object. */
+function readJsonObject(path: string): JsonLike {
+  const parsed: JsonValue = JSON.parse(readFileSync(path, 'utf-8'))
+  if (!isJsonObject(parsed)) throw new Error(`${path} does not contain a JSON object`)
+  return parsed
+}
+
 function main() {
   const brandPath = join(process.cwd(), 'recursica_brand.json')
   const tokensPath = join(process.cwd(), 'recursica_tokens.json')
 
-  const brandJson = JSON.parse(readFileSync(brandPath, 'utf-8'))
-  const tokensJson = JSON.parse(readFileSync(tokensPath, 'utf-8'))
+  const brandJson = readJsonObject(brandPath)
+  const tokensJson = readJsonObject(tokensPath)
 
   const coreColors = ['black', 'white', 'alert', 'warning', 'success']
   const modes: Array<'light' | 'dark'> = ['light', 'dark']
 
   for (const mode of modes) {
-    const coreColorsPath = brandJson.brand?.modes?.[mode]?.palettes?.['core-colors']?.$value
+    const coreColorsPath = objectAt(
+      brandJson,
+      'brand',
+      'modes',
+      mode,
+      'palettes',
+      'core-colors',
+      '$value',
+    )
     if (!coreColorsPath) continue
 
     for (const colorName of coreColors) {
-      const colorDef = coreColorsPath[colorName]
+      const colorDef = objectAt(coreColorsPath, colorName)
       if (!colorDef) continue
 
       // Get tone hex (the background color of the core color)
-      const toneRef = colorDef.tone?.$value
-      if (!toneRef) {
+      const toneRef = getJsonPath(colorDef, ['tone', '$value'])
+      if (typeof toneRef !== 'string' || !toneRef) {
         console.log(`Skipping ${mode} ${colorName}: no tone`)
         continue
       }
@@ -233,10 +251,13 @@ function main() {
       // Try direct path first
       let interactiveToneHex: string | null = null
       try {
-        const interactiveTonePath =
-          brandJson.brand?.modes?.[mode]?.palettes?.['core-colors']?.$value?.interactive?.default
-            ?.tone?.$value
-        if (interactiveTonePath) {
+        const interactiveTonePath = getJsonPath(coreColorsPath, [
+          'interactive',
+          'default',
+          'tone',
+          '$value',
+        ])
+        if (typeof interactiveTonePath === 'string' && interactiveTonePath) {
           interactiveToneHex = resolveRefToHex(interactiveTonePath, tokensJson, brandJson, mode)
         }
       } catch {
@@ -270,14 +291,18 @@ function main() {
       )
 
       // Get current interactive value
-      const currentInteractiveRef = colorDef.interactive?.$value
+      const interactive = objectAt(colorDef, 'interactive')
+      const currentInteractiveRef = interactive?.$value
 
       // Update recursica_brand.json
       if (accessibleRef && accessibleRef !== currentInteractiveRef) {
         console.log(
           `  Updating ${mode} ${colorName} interactive: ${currentInteractiveRef} -> ${accessibleRef}`,
         )
-        colorDef.interactive.$value = accessibleRef
+        if (!interactive) {
+          throw new Error(`${mode} ${colorName} has no interactive token to update`)
+        }
+        interactive.$value = accessibleRef
       } else {
         console.log(`  No update needed for ${mode} ${colorName}`)
       }

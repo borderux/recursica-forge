@@ -116,13 +116,11 @@ export function AssistiveElement({
             fontSize: `var(${textFontSizeVar})`,
             fontFamily: `var(${textFontFamilyVar})`,
             fontWeight: `var(${textFontWeightVar})`,
-            fontStyle: textFontStyleVar
-              ? ((readCssVar(textFontStyleVar) || 'normal') as any)
-              : 'normal',
+            fontStyle: textFontStyleVar ? readCssVar(textFontStyleVar) || 'normal' : 'normal',
             letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
             lineHeight: `var(${textLineHeightVar})`,
-            textDecoration: (readCssVar(textTextDecorationVar) || 'none') as any,
-            textTransform: (readCssVar(textTextTransformVar) || 'none') as any,
+            textDecoration: readCssVar(textTextDecorationVar) || 'none',
+            textTransform: readCssVar(textTextTransformVar) || 'none',
             minWidth: 0,
             flex: '1 1 0%',
             minHeight: `var(${iconSizeVar})`,

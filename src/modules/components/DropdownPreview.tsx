@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface DropdownPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -105,7 +106,7 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                   leadingIcon={StarIcon ? <StarIcon /> : undefined}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <Dropdown
                   label="Selected Material"
@@ -114,7 +115,7 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                   defaultValue="option-1"
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -129,7 +130,7 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                 errorText="A material must be selected before forging"
                 state="error"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -141,7 +142,7 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                 items={items}
                 state="disabled"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -153,7 +154,7 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                 items={items}
                 state="focus"
                 layout={layoutVariant}
-                layer={selectedLayer as any}
+                layer={selectedLayer}
               />
             )}
 
@@ -167,9 +168,9 @@ export default function DropdownPreview({ selectedVariants, selectedLayer }: Dro
                   placeholder="Choose a material"
                   items={items}
                   leadingIcon={StarIcon ? <StarIcon /> : undefined}
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

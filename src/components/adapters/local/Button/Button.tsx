@@ -12,6 +12,7 @@ import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVarResolved } from '../../../../core/css/readCssVar'
 import { useCssVar, useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Button.css'
+import { passThroughClassNames, passThroughNode, passThroughStyles } from '../mantinePassThrough'
 
 export default function Button({
   children,
@@ -364,16 +365,11 @@ export default function Button({
     type,
     className,
     title,
-    // Add custom class names for CSS targeting
-    classNames: {
-      leftSection: 'recursica-button-left-section',
-      rightSection: 'recursica-button-right-section',
-      ...mantine?.classNames,
-    },
+    classNames: passThroughClassNames(mantine?.classNames),
     // Use Mantine's native leftSection prop - CSS will handle sizing and spacing
     leftSection: icon && !isIconOnly ? icon : undefined,
     // Support trailing icon via rightSection prop
-    rightSection: mantine?.rightSection,
+    rightSection: passThroughNode(mantine?.rightSection),
     // Use Mantine's styles prop to override leftSection margin-inline-end and disabled state
     styles: {
       root: {
@@ -421,7 +417,7 @@ export default function Button({
             alignItems: 'center',
           }
         : undefined,
-      ...mantine?.styles,
+      ...passThroughStyles(mantine?.styles),
     },
     style: (() => {
       return {
@@ -460,11 +456,14 @@ export default function Button({
         // Set gap when there's a leading icon or trailing icon (rightSection)
         // Always use var() reference for reactivity - CSS will handle fallback if variable doesn't exist
         '--button-icon-text-gap':
-          (icon && children) || (mantine?.rightSection && children) ? `var(${iconGapVar})` : '0px',
+          (icon && children) || (passThroughNode(mantine?.rightSection) && children)
+            ? `var(${iconGapVar})`
+            : '0px',
         // Set icon size CSS variable for CSS file override
         // Always set it when there's a leading icon, trailing icon (rightSection), or icon-only button
         // Always use var() reference for reactivity - CSS will handle fallback if variable doesn't exist
-        '--button-icon-size': icon || mantine?.rightSection ? `var(${iconSizeVar})` : '0px',
+        '--button-icon-size':
+          icon || passThroughNode(mantine?.rightSection) ? `var(${iconSizeVar})` : '0px',
         // Set icon color CSS variable for CSS file override
         '--button-icon-color': `var(${iconColorVar})`,
         '--button-icon-color-hover': `var(${buttonIconColorHoverVar})`,
@@ -494,11 +493,11 @@ export default function Button({
         fontFamily: `var(${fontFamilyVar})`,
         fontSize: `var(${fontSizeVar})`,
         fontWeight: `var(${fontWeightVar})`,
-        fontStyle: fontStyleVar ? (`var(${fontStyleVar})` as any) : 'normal',
+        fontStyle: fontStyleVar ? `var(${fontStyleVar})` : 'normal',
         letterSpacing: letterSpacingVar ? `var(${letterSpacingVar})` : undefined,
         lineHeight: `var(${lineHeightVar})`,
-        textDecoration: textDecorationVar ? (`var(${textDecorationVar})` as any) : 'none',
-        textTransform: textTransformVar ? (`var(${textTransformVar})` as any) : 'none',
+        textDecoration: textDecorationVar ? `var(${textDecorationVar})` : 'none',
+        textTransform: textTransformVar ? `var(${textTransformVar})` : 'none',
         // For icon-only buttons, ensure flex centering
         ...(isIconOnly && {
           display: 'flex',

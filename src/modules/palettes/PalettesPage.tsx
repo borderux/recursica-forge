@@ -24,6 +24,9 @@ import {
 } from '../../core/css/cssVarBuilder'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import { ensureObject, getJsonPath, objectAt } from '../../core/types/json'
+import { colorScales, scaleKeyForAlias } from './colorScales'
 
 type PaletteEntry = { key: string; title: string; defaultLevel: number; initialFamily?: string }
 
@@ -43,31 +46,36 @@ export default function PalettesPage() {
     if (!themeJson || !setTheme) return
 
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+      const root = brandRoot(themeJson)
       if (!root?.modes) return // No modes structure, nothing to migrate
       const hasLegacyPalettes = (['light', 'dark'] as const).some((modeKey) =>
-        Object.keys(root[modeKey]?.palettes || {}).some((key) => key.startsWith('palette-')),
+        Object.keys(objectAt(root, modeKey, 'palettes') ?? {}).some((key) =>
+          key.startsWith('palette-'),
+        ),
       )
       if (!hasLegacyPalettes) return
 
       let migrated = false
       const themeCopy = getVarsStore().getLatestThemeCopy()
-      const rootCopy: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+      const rootCopy = objectAt(themeCopy, 'brand') ?? themeCopy
 
       for (const modeKey of ['light', 'dark'] as const) {
-        const legacyPalettes = rootCopy[modeKey]?.palettes
-        if (!legacyPalettes || typeof legacyPalettes !== 'object') continue
+        const legacyMode = objectAt(rootCopy, modeKey)
+        const legacyPalettes = objectAt(legacyMode, 'palettes')
+        if (!legacyMode || !legacyPalettes) continue
 
         // Only migrate if modes structure exists — skip core-colors/neutral
         // Those are expected in the modes path already
-        if (!rootCopy.modes[modeKey]) rootCopy.modes[modeKey] = {}
-        if (!rootCopy.modes[modeKey].palettes) rootCopy.modes[modeKey].palettes = {}
+        const modePalettes = ensureObject(
+          ensureObject(ensureObject(rootCopy, 'modes'), modeKey),
+          'palettes',
+        )
 
         for (const [paletteKey, paletteData] of Object.entries(legacyPalettes)) {
           // Only migrate palette-N keys that aren't already in the correct path
           if (!paletteKey.startsWith('palette-')) continue
-          if (!rootCopy.modes[modeKey].palettes[paletteKey]) {
-            rootCopy.modes[modeKey].palettes[paletteKey] = paletteData
+          if (!modePalettes[paletteKey]) {
+            modePalettes[paletteKey] = paletteData
             migrated = true
           }
         }
@@ -76,15 +84,15 @@ export default function PalettesPage() {
         if (migrated) {
           for (const key of Object.keys(legacyPalettes)) {
             if (key.startsWith('palette-')) {
-              delete rootCopy[modeKey].palettes[key]
+              delete legacyPalettes[key]
             }
           }
           // If legacy palettes object is now empty, remove it
-          if (Object.keys(rootCopy[modeKey].palettes).length === 0) {
-            delete rootCopy[modeKey].palettes
+          if (Object.keys(legacyPalettes).length === 0) {
+            delete legacyMode.palettes
           }
           // If legacy mode object is now empty, remove it
-          if (rootCopy[modeKey] && Object.keys(rootCopy[modeKey]).length === 0) {
+          if (Object.keys(legacyMode).length === 0) {
             delete rootCopy[modeKey]
           }
         }
@@ -100,17 +108,12 @@ export default function PalettesPage() {
 
   const allFamilies = useMemo(() => {
     const fams = new Set<string>()
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-
     // Add families from new colors structure (use scale keys, not aliases, for internal tracking)
-    const colorsRoot: any = tokensRoot?.colors || {}
-    if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
-      Object.keys(colorsRoot).forEach((scaleKey) => {
-        if (scaleKey.startsWith('scale-')) {
-          fams.add(scaleKey) // Use scale key for internal tracking
-        }
-      })
-    }
+    Object.keys(colorScales(tokensJson)).forEach((scaleKey) => {
+      if (scaleKey.startsWith('scale-')) {
+        fams.add(scaleKey) // Use scale key for internal tracking
+      }
+    })
 
     fams.delete('translucent')
     const list = Array.from(fams)
@@ -137,16 +140,15 @@ export default function PalettesPage() {
   // Only fall back to initialFamily if theme JSON doesn't have the palette
   const usedFamilies = useMemo(() => {
     const set = new Set<string>()
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
+    const colorsRoot = colorScales(tokensJson)
     const detectedFromTheme = new Set<string>() // Track which palettes we detected from theme
 
     // First, detect actual families from theme JSON for the CURRENT MODE ONLY
     // Palettes are independent per mode - each mode has its own family assignments
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+      const root = brandRoot(themeJson)
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
+      const modes = brandModes(themeJson)
       const currentModeKey = mode === 'dark' ? 'dark' : 'light'
 
       palettes.forEach((p) => {
@@ -155,14 +157,14 @@ export default function PalettesPage() {
         // Only check the current mode
         // Try both possible paths
         const palette =
-          modes?.[currentModeKey]?.palettes?.[paletteKey] ||
-          root?.[currentModeKey]?.palettes?.[paletteKey]
+          objectAt(modes, currentModeKey, 'palettes', paletteKey) ??
+          objectAt(root, currentModeKey, 'palettes', paletteKey)
 
         if (palette) {
           // Check a few levels to detect the family
           const checkLevels = ['200', '500', '400', '300', '100', '600']
           for (const lvl of checkLevels) {
-            const tone = palette?.[lvl]?.color?.tone?.$value
+            const tone = getJsonPath(palette, [lvl, 'color', 'tone', '$value'])
             if (typeof tone === 'string') {
               // Use centralized parser to check for token references
               const tokenIndex = buildTokenIndex(tokensJson)
@@ -181,19 +183,9 @@ export default function PalettesPage() {
                   if (scaleOrAlias.startsWith('scale-')) {
                     detectedFamily = scaleOrAlias
                   } else {
-                    // It's an alias - find the scale that has this alias
-                    for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-                      if (!scaleKey.startsWith('scale-')) continue
-                      const scaleObj = scale as any
-                      if (scaleObj?.alias === scaleOrAlias) {
-                        detectedFamily = scaleKey
-                        break
-                      }
-                    }
-                    // If not found, use the alias itself (fallback for old format)
-                    if (!detectedFamily) {
-                      detectedFamily = scaleOrAlias
-                    }
+                    // It's an alias - find the scale that has this alias; if not found, use the
+                    // alias itself (old format)
+                    detectedFamily = scaleKeyForAlias(colorsRoot, scaleOrAlias) ?? scaleOrAlias
                   }
                 }
 
@@ -223,21 +215,9 @@ export default function PalettesPage() {
         if (p.initialFamily.startsWith('scale-')) {
           set.add(p.initialFamily)
         } else {
-          // Check if it's an alias that maps to a scale
-          let foundScale = false
-          for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-            if (!scaleKey.startsWith('scale-')) continue
-            const scaleObj = scale as any
-            if (scaleObj?.alias === p.initialFamily) {
-              set.add(scaleKey)
-              foundScale = true
-              break
-            }
-          }
-          // If not found as alias, use the family name directly (old format)
-          if (!foundScale) {
-            set.add(p.initialFamily)
-          }
+          // Check if it's an alias that maps to a scale; if not, use the family name directly
+          // (old format)
+          set.add(scaleKeyForAlias(colorsRoot, p.initialFamily) ?? p.initialFamily)
         }
       }
     })
@@ -258,7 +238,7 @@ export default function PalettesPage() {
 
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+      const root = objectAt(themeCopy, 'brand') ?? themeCopy
       const headerLevels = [
         '1000',
         '900',
@@ -273,40 +253,27 @@ export default function PalettesPage() {
         '050',
         '000',
       ]
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
+      const colorsRoot = colorScales(tokensJson)
 
       // Initialize for BOTH modes — dark mode needs reversed level mapping
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const targetRoot = modes !== root ? modes : root
+      const targetRoot = objectAt(root, 'modes') ?? root
 
       // Find the scale key once (shared by both modes)
-      let resolvedScaleKey: string | undefined
-      if (family.startsWith('scale-')) {
-        resolvedScaleKey = family
-      } else {
-        for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-          if (!scaleKey.startsWith('scale-')) continue
-          const scaleObj = scale as any
-          if (scaleObj?.alias === family) {
-            resolvedScaleKey = scaleKey
-            break
-          }
-        }
-      }
+      const resolvedScaleKey = family.startsWith('scale-')
+        ? family
+        : scaleKeyForAlias(colorsRoot, family)
 
       // Helper: detect which scale keys are already in use for a given mode
       const getFamiliesUsedInMode = (modeKey: 'light' | 'dark'): Set<string> => {
         const used = new Set<string>()
-        const modePalettes = targetRoot[modeKey]?.palettes || {}
-        for (const [pk, paletteData] of Object.entries(modePalettes)) {
+        const modePalettes = objectAt(targetRoot, modeKey, 'palettes') ?? {}
+        for (const [pk, p] of Object.entries(modePalettes)) {
           if (pk === paletteKey) continue // Skip the palette we're currently initializing
-          const p = paletteData as any
           // Check a few levels to detect the family from token references
           const checkLevels = ['200', '500', '400', '300']
           for (const lvl of checkLevels) {
-            const tone = p?.[lvl]?.color?.tone?.$value
+            const tone = getJsonPath(p, [lvl, 'color', 'tone', '$value'])
             if (typeof tone === 'string') {
               // Extract scale key from token reference like {tokens.colors.scale-04.200}
               const match = tone.match(/\{tokens\.colors\.(scale-\d+)\./)
@@ -330,9 +297,10 @@ export default function PalettesPage() {
       const allScaleKeys = Object.keys(colorsRoot).filter((k) => k.startsWith('scale-'))
 
       for (const modeKey of ['light', 'dark'] as const) {
-        if (!targetRoot[modeKey]) targetRoot[modeKey] = {}
-        if (!targetRoot[modeKey].palettes) targetRoot[modeKey].palettes = {}
-        if (!targetRoot[modeKey].palettes[paletteKey]) targetRoot[modeKey].palettes[paletteKey] = {}
+        const paletteNode = ensureObject(
+          ensureObject(ensureObject(targetRoot, modeKey), 'palettes'),
+          paletteKey,
+        )
 
         const modeLabel = modeKey === 'dark' ? 'Dark' : 'Light'
 
@@ -360,10 +328,7 @@ export default function PalettesPage() {
         }
 
         headerLevels.forEach((lvl) => {
-          if (!targetRoot[modeKey].palettes[paletteKey][lvl])
-            targetRoot[modeKey].palettes[paletteKey][lvl] = {}
-          if (!targetRoot[modeKey].palettes[paletteKey][lvl].color)
-            targetRoot[modeKey].palettes[paletteKey][lvl].color = {}
+          const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
 
           // Determine the correct token reference for this level
           // In dark mode, palette levels are reversed (1000 = lightest, 000 = darkest)
@@ -376,7 +341,7 @@ export default function PalettesPage() {
           }
 
           // Set tone to reference the family token
-          targetRoot[modeKey].palettes[paletteKey][lvl].color.tone = {
+          color.tone = {
             $type: 'color',
             $value: levelTokenRef,
           }
@@ -384,18 +349,10 @@ export default function PalettesPage() {
           // Determine the correct on-tone by computing AA contrast compliance
           // Look up the hex value for this level from tokens
           let onToneValue = '{brand.palettes.core-colors.white.tone}' // fallback
-          const resolvedScale =
-            scaleKeyForMode ||
-            ((): string | undefined => {
-              for (const [sk, sc] of Object.entries(colorsRoot)) {
-                if (!sk.startsWith('scale-')) continue
-                if ((sc as any)?.alias === familyForMode) return sk
-              }
-              return undefined
-            })()
+          const resolvedScale = scaleKeyForMode || scaleKeyForAlias(colorsRoot, familyForMode)
 
           if (resolvedScale) {
-            const hex = colorsRoot[resolvedScale]?.[tokenLevel]?.$value
+            const hex = getJsonPath(colorsRoot, [resolvedScale, tokenLevel, '$value'])
             if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
               const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
               const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
@@ -403,7 +360,7 @@ export default function PalettesPage() {
             }
           } else {
             // Old color format fallback
-            const hex = tokensRoot?.colors?.[familyForMode]?.[tokenLevel]?.$value
+            const hex = getJsonPath(colorsRoot, [familyForMode, tokenLevel, '$value'])
             if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
               const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
               const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
@@ -411,7 +368,7 @@ export default function PalettesPage() {
             }
           }
 
-          targetRoot[modeKey].palettes[paletteKey][lvl].color['on-tone'] = {
+          color['on-tone'] = {
             $type: 'color',
             $value: onToneValue,
           }
@@ -422,7 +379,7 @@ export default function PalettesPage() {
         // Initialise pointing to level 500 (the PaletteEntry.defaultLevel default).
         const defaultRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.tone}`
         const defaultOnToneRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.on-tone}`
-        targetRoot[modeKey].palettes[paletteKey].default = {
+        paletteNode.default = {
           color: {
             $type: 'color',
             tone: { $type: 'color', $value: defaultRef },
@@ -650,9 +607,10 @@ export default function PalettesPage() {
       {/* Scale-picker modal for adding a palette */}
       {(() => {
         const familyDisplayNames = getAllFamilyNames(tokensJson)
-        const colorsRoot: any = (tokensJson as any)?.tokens?.colors || {}
+        const colorsRoot = colorScales(tokensJson)
         const dropdownItems: DropdownItem[] = unusedFamilies.map((scaleKey) => {
-          const alias: string = colorsRoot[scaleKey]?.alias || scaleKey
+          const scaleAlias = objectAt(colorsRoot, scaleKey)?.alias
+          const alias = typeof scaleAlias === 'string' && scaleAlias ? scaleAlias : scaleKey
           const displayName = familyDisplayNames[alias] || alias
           // Read 500-tone live hex via CSS var (resolves through computed styles)
           const hex500 =

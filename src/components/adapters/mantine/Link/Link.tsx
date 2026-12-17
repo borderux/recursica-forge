@@ -37,7 +37,7 @@ import { Link as MantineLink } from '@recursica/adapter-mantine-v8'
 import type { LinkProps } from '../../common/Link'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LinkProps>(function Link(
+export default React.forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   { children, href, target, rel, onClick, startIcon, title, variant, size, mantine },
   ref,
 ) {

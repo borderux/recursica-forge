@@ -26,15 +26,16 @@ import { Popover as MantinePopover } from '@recursica/adapter-mantine-v8'
 import type { PopoverProps } from '../../common/Popover'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PopoverProps>(function Popover(
-  { children, content, isOpen, onClose, withBeak = false, position, zIndex, mantine },
-  ref,
-) {
-  // The real Popover is a plain function component (not wrapped in React.forwardRef
-  // upstream), so its exported prop type has no `ref` slot — spread `{ ref }` from an
-  // `any`-typed object rather than a literal `ref={ref}` attribute to avoid a spurious
-  // excess-property error while still attaching the ref at runtime for whenever upstream
-  // adds support.
+export default function Popover({
+  children,
+  content,
+  isOpen,
+  onClose,
+  withBeak = false,
+  position,
+  zIndex,
+  mantine,
+}: PopoverProps) {
   const target =
     children !== undefined ? <MantinePopover.Target>{children}</MantinePopover.Target> : null
   const dropdown =
@@ -49,7 +50,6 @@ export default React.forwardRef<any, PopoverProps>(function Popover(
       position={position}
       zIndex={zIndex}
       {...mantine}
-      {...({ ref } as any)}
     >
       {target}
       {dropdown}
@@ -61,13 +61,12 @@ export default React.forwardRef<any, PopoverProps>(function Popover(
       withBeak={withBeak}
       position={position}
       {...mantine}
-      {...({ ref } as any)}
     >
       {target}
       {dropdown}
     </MantinePopover>
   )
-})
+}
 
 // `children`/`content` are composed into `Popover.Target`/`Popover.Dropdown` above, not
 // forwarded raw. `isOpen` renames onto the real `opened` field (see `Rename` below).

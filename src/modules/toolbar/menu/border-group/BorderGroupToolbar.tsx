@@ -22,6 +22,8 @@ import PaletteColorControl from '../../../forms/PaletteColorControl'
 import BrandBorderRadiusSlider from '../../utils/BrandBorderRadiusSlider'
 import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './BorderGroupToolbar.css'
+import type { ComponentLayer } from '../../../../components/registry/types'
+import type { JsonValue } from '../../../../core/types/json'
 
 // Helper function to resolve CSS variables for a prop based on selected variants
 // This ensures correct resolution for variant-specific props (like Avatar with nested variants)
@@ -29,8 +31,8 @@ function getCssVarsForProp(
   propToCheck: ComponentProp,
   componentName: string,
   selectedVariants: Record<string, string>,
-  selectedLayer: string,
-  uikit: any,
+  selectedLayer: ComponentLayer,
+  uikit: JsonValue,
 ): string[] {
   const structure = parseComponentStructure(componentName, uikit)
 
@@ -96,7 +98,7 @@ interface BorderGroupToolbarProps {
   componentName: string
   prop: ComponentProp // The parent "border" prop
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
   config?: {
     includeColor?: boolean // Whether to include border-color control

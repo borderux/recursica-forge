@@ -36,28 +36,26 @@ import type { ComponentLayer } from '../../registry/types'
 // Detects whether a caller-supplied `editIcon` is already clickable, so it isn't wrapped in a
 // second Button.
 function isButtonOrHasClick(node: React.ReactNode): boolean {
-  if (!React.isValidElement(node)) return false
+  if (!React.isValidElement<{ onClick?: unknown; children?: React.ReactNode }>(node)) return false
 
-  const props = node.props as any
-  if (!props) return false
-
+  const props = node.props
   if (props.onClick !== undefined) return true
 
   const type = node.type
   if (
     type === 'button' ||
     (typeof type === 'function' &&
-      ((type as any).name === 'Button' ||
-        (type as any).name === 'MantineButton' ||
-        (type as any).displayName === 'Button' ||
-        (type as any).displayName === 'MantineButton'))
+      (type.name === 'Button' ||
+        type.name === 'MantineButton' ||
+        ('displayName' in type &&
+          (type.displayName === 'Button' || type.displayName === 'MantineButton'))))
   ) {
     return true
   }
 
   if (props.children) {
     if (Array.isArray(props.children)) {
-      return props.children.some((child: any) => isButtonOrHasClick(child))
+      return props.children.some((child) => isButtonOrHasClick(child))
     }
     return isButtonOrHasClick(props.children)
   }

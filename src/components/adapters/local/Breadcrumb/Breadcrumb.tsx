@@ -12,6 +12,7 @@ import { readCssVar } from '../../../../core/css/readCssVar'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { Link } from '../dispatch/Link'
 import './Breadcrumb.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 export default function Breadcrumb({
   items,
@@ -88,8 +89,8 @@ export default function Breadcrumb({
               fontWeight: `var(${fontWeightVar})`,
               letterSpacing: `var(${letterSpacingVar})`,
               lineHeight: `var(${lineHeightVar})`,
-              textTransform: (readCssVar(textTransformVar) || 'none') as any,
-              fontStyle: (readCssVar(fontStyleVar) || 'normal') as any,
+              textTransform: readCssVar(textTransformVar) || 'none',
+              fontStyle: readCssVar(fontStyleVar) || 'normal',
               textDecoration: 'none',
             }}
           >
@@ -141,7 +142,7 @@ export default function Breadcrumb({
       // Also apply padding directly to ensure it's used
       padding: `var(${paddingVar})`,
       ...style,
-      ...mantine?.style,
+      ...passThroughStyle(mantine?.style),
     },
     separator: separatorElement,
     ...mantine,

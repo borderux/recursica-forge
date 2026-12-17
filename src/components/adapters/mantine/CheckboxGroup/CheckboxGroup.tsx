@@ -26,7 +26,7 @@ import type { CheckboxGroupProps } from '../../common/CheckboxGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CheckboxGroupProps>(function CheckboxGroup(
+export default React.forwardRef<HTMLDivElement, CheckboxGroupProps>(function CheckboxGroup(
   {
     children,
     value,

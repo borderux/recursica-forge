@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
 
 interface MenuPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -19,10 +20,10 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         width: '100%',
       }}
     >
-      <Menu layer={selectedLayer as any} elevation={componentElevation}>
+      <Menu layer={selectedLayer} elevation={componentElevation}>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -32,7 +33,7 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -42,7 +43,7 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -52,7 +53,7 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -62,7 +63,7 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}
@@ -72,7 +73,7 @@ export default function MenuPreview({ selectedLayer, componentElevation }: MenuP
         </MenuItem>
         <MenuItem
           variant="default"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           leadingIconType="none"
           selected={false}
           disabled={false}

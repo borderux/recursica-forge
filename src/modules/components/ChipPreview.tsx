@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import type { ComponentLayer } from '../../components/registry/types'
+import { useState } from 'react'
 import { Chip } from '../../components/adapters/Chip'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface ChipPreviewProps {
   selectedVariants: Record<string, string> // e.g., { "selection-states": "unselected" }
-  selectedLayer: string // e.g., "layer-0"
-  selectedAltLayer: string | null // e.g., "high-contrast" or null
+  selectedLayer: ComponentLayer
   activeState?: string // active interaction-state tab (base/error)
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
@@ -13,7 +13,6 @@ interface ChipPreviewProps {
 export default function ChipPreview({
   selectedVariants,
   selectedLayer,
-  selectedAltLayer,
   activeState = 'base',
   componentElevation,
 }: ChipPreviewProps) {
@@ -40,14 +39,6 @@ export default function ChipPreview({
   const chipStateProps = (isSelected: boolean) =>
     isBuiltInState ? { checked: isSelected, error: isError } : { variant: selectedState }
 
-  // Determine the actual layer to use
-  const actualLayer = useMemo(() => {
-    if (selectedAltLayer) {
-      return `layer-alternative-${selectedAltLayer}` as any
-    }
-    return selectedLayer as any
-  }, [selectedAltLayer, selectedLayer])
-
   const ShieldIcon = iconNameToReactComponent('shield')
   const LightningIcon = iconNameToReactComponent('lightning')
 
@@ -55,12 +46,12 @@ export default function ChipPreview({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-start' }}>
       {/* Default (non-selectable) chips — not interactive, no selection toggle */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip {...chipStateProps(false)} layer={actualLayer} elevation={componentElevation}>
+        <Chip {...chipStateProps(false)} layer={selectedLayer} elevation={componentElevation}>
           Obsidian
         </Chip>
         <Chip
           {...chipStateProps(false)}
-          layer={actualLayer}
+          layer={selectedLayer}
           elevation={componentElevation}
           icon={ShieldIcon ? <ShieldIcon /> : undefined}
         >
@@ -72,7 +63,7 @@ export default function ChipPreview({
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <Chip
           {...chipStateProps(selected.moonstone)}
-          layer={actualLayer}
+          layer={selectedLayer}
           elevation={componentElevation}
           onClick={() => toggle('moonstone')}
         >
@@ -80,7 +71,7 @@ export default function ChipPreview({
         </Chip>
         <Chip
           {...chipStateProps(selected.mithril)}
-          layer={actualLayer}
+          layer={selectedLayer}
           elevation={componentElevation}
           icon={LightningIcon ? <LightningIcon /> : undefined}
           onClick={() => toggle('mithril')}

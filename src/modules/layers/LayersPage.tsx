@@ -8,6 +8,7 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 import { ResetButton } from '../../components/shared/ResetButton'
 import brandDefault from '../../../recursica_brand.json'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes, brandRoot } from '../../core/types/brand'
 import { ensureObject, objectAt } from '../../core/types/json'
 import {
   genericLayerProperty,
@@ -30,13 +31,13 @@ export default function LayersPage() {
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
   const handleResetAll = () => {
-    const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
-    const modes = root?.modes || root
-    const defaults: any =
-      modes?.[mode]?.layers ||
-      modes?.[mode]?.layer ||
-      root?.[mode]?.layers ||
-      root?.[mode]?.layer ||
+    const root = brandRoot(brandDefault)
+    const modes = brandModes(brandDefault)
+    const defaults =
+      objectAt(modes, mode, 'layers') ??
+      objectAt(modes, mode, 'layer') ??
+      objectAt(root, mode, 'layers') ??
+      objectAt(root, mode, 'layer') ??
       {}
 
     // Get all available layer keys dynamically
@@ -92,7 +93,7 @@ export default function LayersPage() {
         const key = `layer-${lvl}`
         const def = defaults[key]
         if (def) {
-          newContainer[key] = JSON.parse(JSON.stringify(def))
+          newContainer[key] = structuredClone(def)
         }
       })
     } else {
@@ -100,7 +101,7 @@ export default function LayersPage() {
         const key = `layer-${lvl}`
         const def = defaults[key]
         if (def) {
-          container[key] = JSON.parse(JSON.stringify(def))
+          container[key] = structuredClone(def)
         }
       })
     }
@@ -111,11 +112,9 @@ export default function LayersPage() {
   // Dynamically get all available layers from theme
   const layerModules = useMemo(() => {
     // Try to get layers from current theme, fallback to brandDefault if theme not loaded
-    const sourceTheme: any = theme || brandDefault
     // Theme structure is always { brand: { modes: { light: { layers: {...} }, dark: { layers: {...} } } } }
-    const brand = sourceTheme?.brand || sourceTheme
-    const modes = brand?.modes || {}
-    const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
+    const modes = objectAt(brandRoot(theme || brandDefault), 'modes')
+    const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
 
     const layerKeys = Object.keys(layersData)
       .filter((key) => /^layer-\d+$/.test(key))
@@ -208,14 +207,12 @@ export default function LayersPage() {
                 const newContainer = ensureObject(ensureObject(modes, mode), 'layers')
                 Array.from(selectedLayerLevels).forEach((lvl) => {
                   const key = `layer-${lvl}`
-                  if (!newContainer[key]) newContainer[key] = {}
-                  newContainer[key] = updater(newContainer[key] || {})
+                  newContainer[key] = updater(objectAt(newContainer, key) ?? {})
                 })
               } else {
                 Array.from(selectedLayerLevels).forEach((lvl) => {
                   const key = `layer-${lvl}`
-                  if (!container[key]) container[key] = {}
-                  container[key] = updater(container[key] || {})
+                  container[key] = updater(objectAt(container, key) ?? {})
                 })
               }
               setTheme(nextTheme)

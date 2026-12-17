@@ -9,6 +9,7 @@ import { tokenSize } from '../../../core/css/cssVarBuilder'
 import { readCssVarNumber } from '../../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
+import { isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 export default function SizeTokens() {
   const { updateToken } = useVars()
@@ -16,14 +17,14 @@ export default function SizeTokens() {
   // Original values from the static JSON import (for reset)
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    const src: any =
-      (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
+    const tokensDoc: JsonValue = tokensImport
+    const src =
+      objectAt(tokensDoc, 'tokens', 'sizes') ?? objectAt(tokensDoc, 'tokens', 'size') ?? {}
     Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .forEach((k) => {
-        const raw = src[k]?.$value
-        const v =
-          raw && typeof raw === 'object' && typeof raw.value !== 'undefined' ? raw.value : raw
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) map[k] = num
       })
@@ -32,8 +33,9 @@ export default function SizeTokens() {
 
   // Token keys in their original order
   const tokenKeys = useMemo(() => {
-    const src: any =
-      (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
+    const tokensDoc: JsonValue = tokensImport
+    const src =
+      objectAt(tokensDoc, 'tokens', 'sizes') ?? objectAt(tokensDoc, 'tokens', 'size') ?? {}
     return Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
   }, [])
 

@@ -173,19 +173,17 @@ export default function Popover({
       <MantinePopover.Dropdown className="recursica-hcp-dropdown" style={dropdownStyles}>
         <Box
           className="recursica-hcp-content"
-          style={
-            {
-              color: 'var(--hcp-content-color)',
-              fontFamily: 'var(--hcp-content-font-family)',
-              fontSize: 'var(--hcp-content-font-size)',
-              fontWeight: 'var(--hcp-content-font-weight)',
-              letterSpacing: 'var(--hcp-content-letter-spacing)',
-              lineHeight: 'var(--hcp-content-line-height)',
-              fontStyle: 'var(--hcp-content-font-style)',
-              textDecoration: 'var(--hcp-content-text-decoration)',
-              textTransform: 'var(--hcp-content-text-transform)',
-            } as any
-          }
+          style={{
+            color: 'var(--hcp-content-color)',
+            fontFamily: 'var(--hcp-content-font-family)',
+            fontSize: 'var(--hcp-content-font-size)',
+            fontWeight: 'var(--hcp-content-font-weight)',
+            letterSpacing: 'var(--hcp-content-letter-spacing)',
+            lineHeight: 'var(--hcp-content-line-height)',
+            fontStyle: 'var(--hcp-content-font-style)',
+            textDecoration: 'var(--hcp-content-text-decoration)',
+            textTransform: 'var(--hcp-content-text-transform)',
+          }}
         >
           {content}
         </Box>

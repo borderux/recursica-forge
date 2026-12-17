@@ -43,7 +43,7 @@ interface MantineTransferListProps {
   onTransferAllToSource: () => void
   filteredSource: TransferListItem[]
   filteredTarget: TransferListItem[]
-  mantine?: Record<string, any>
+  mantine?: Record<string, unknown>
 }
 
 // Group items by their group property
@@ -253,7 +253,7 @@ export default function TransferList({
     letterSpacing: `var(--recursica_brand_typography_${headerStyleValue}-font-letter-spacing)`,
     lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
     textDecoration: `var(--recursica_brand_typography_${headerStyleValue}-text-decoration)`,
-    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)` as any,
+    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
   } as React.CSSProperties
 
   return (

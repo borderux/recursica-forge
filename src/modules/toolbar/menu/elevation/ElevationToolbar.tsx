@@ -14,14 +14,16 @@ import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import { Slider } from '../../../../components/adapters/Slider'
 import { Label } from '../../../../components/adapters/Label'
 import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
-import type { ComponentName } from '../../../../components/registry/types'
+import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
 import './ElevationToolbar.css'
+import { brandModes, brandRoot } from '../../../../core/types/brand'
+import { objectAt } from '../../../../core/types/json'
 
 interface ElevationToolbarProps {
   componentName: ComponentName
   prop: ComponentProp // The "elevation" prop
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   onClose?: () => void
 }
 
@@ -71,9 +73,11 @@ export default function ElevationToolbar({
 
   const elevationOptions = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      const modes = root?.modes || root
-      const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
+      const root = brandRoot(themeJson)
+      const elev =
+        objectAt(brandModes(themeJson), mode, 'elevations') ??
+        objectAt(root, mode, 'elevations') ??
+        {}
       const names = Object.keys(elev)
         .filter((k) => /^elevation-\d+$/.test(k))
         .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
@@ -207,7 +211,7 @@ export default function ElevationToolbar({
           max={elevationOptions.length - 1}
           step={1}
           type="discrete"
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           layout="stacked"
           showInput={false}
           showValueLabel={true}
@@ -218,7 +222,7 @@ export default function ElevationToolbar({
           disabled={globalRef.isAttached}
           label={
             <Label
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               layout="stacked"
               editIcon={globalRef.editIcon}
               onEditIconClick={globalRef.handleGlobeClick}

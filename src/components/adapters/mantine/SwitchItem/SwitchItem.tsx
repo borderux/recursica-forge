@@ -19,7 +19,7 @@ import type { SwitchItemProps, SwitchItemWiringProps } from '../../common/Switch
 import { useSelectionItem } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchItemProps>(function SwitchItem(
+export default React.forwardRef<HTMLInputElement, SwitchItemProps>(function SwitchItem(
   { value, checked, onChange, disabled, label, mantine },
   ref,
 ) {

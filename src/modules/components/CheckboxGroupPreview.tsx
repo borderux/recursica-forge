@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import React, { useState } from 'react'
 import { CheckboxGroup } from '../../components/adapters/CheckboxGroup'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
@@ -6,7 +7,7 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 
 interface CheckboxGroupPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
 }
 
 export default function CheckboxGroupPreview({
@@ -51,7 +52,7 @@ function CheckboxGroupSection({
   formVerticalGutterVar,
 }: {
   layout: string // accepts custom layout variant names
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   formVerticalGutterVar: string
 }) {
   const [values, setValues] = useState<string[]>(['runic-tongs'])
@@ -77,22 +78,14 @@ function CheckboxGroupSection({
         <CheckboxGroup
           label="Forge Equipment"
           layout={layout}
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           orientation="vertical"
           value={values}
           onChange={setValues}
         >
-          <CheckboxItem
-            label="Obsidian Hammer"
-            value="obsidian-hammer"
-            layer={selectedLayer as any}
-          />
-          <CheckboxItem label="Runic Tongs" value="runic-tongs" layer={selectedLayer as any} />
-          <CheckboxItem
-            label="Dragon Bellows"
-            value="dragon-bellows"
-            layer={selectedLayer as any}
-          />
+          <CheckboxItem label="Obsidian Hammer" value="obsidian-hammer" layer={selectedLayer} />
+          <CheckboxItem label="Runic Tongs" value="runic-tongs" layer={selectedLayer} />
+          <CheckboxItem label="Dragon Bellows" value="dragon-bellows" layer={selectedLayer} />
         </CheckboxGroup>
       </div>
     </div>

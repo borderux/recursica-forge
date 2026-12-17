@@ -19,6 +19,7 @@ import {
   traceToTokenRef,
 } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
+import { getJsonPath } from '../../core/types/json'
 import {
   tokenColors,
   genericLayerText,
@@ -223,9 +224,14 @@ export function ThemeCompliance({ issues, runScan, applySuggestion }: ThemeCompl
       const resolvedFamily = traced?.family || family
       const resolvedLevel = traced?.level || level
 
-      const tokensAny = tokens as any
-      const colorsRootAny = tokensAny?.tokens?.colors || {}
-      const originalHex = colorsRootAny[resolvedFamily]?.[resolvedLevel]?.$value || ''
+      const originalValue = getJsonPath(tokens, [
+        'tokens',
+        'colors',
+        resolvedFamily,
+        resolvedLevel,
+        '$value',
+      ])
+      const originalHex = typeof originalValue === 'string' ? originalValue : ''
 
       const tokensCopy = JSON.parse(JSON.stringify(tokens))
       const colorsRoot = tokensCopy?.tokens?.colors || {}

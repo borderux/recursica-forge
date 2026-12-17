@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { hexToHsv, hsvToHex } from '../tokens/colors/colorUtils'
 
 import { useVars } from '../vars/VarsContext'
+import { isJsonObject, objectAt } from '../../core/types/json'
 import { TextField } from '../../components/adapters/TextField'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
 import { Button } from '../../components/adapters/Button'
@@ -104,8 +105,7 @@ export function ColorPickerOverlay({
     const familyOrScale = parts[1] // family alias (e.g., "gray") or scale key (e.g., "scale-06")
     const level = parts[2] // level (e.g., "700")
 
-    const tokensRoot: any = (tokens as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
+    const colorsRoot = objectAt(tokens, 'tokens', 'colors') ?? {}
 
     let scaleKey: string | null = null
 
@@ -118,7 +118,7 @@ export function ColorPickerOverlay({
         Object.keys(colorsRoot).find((key) => {
           if (!key.startsWith('scale-')) return false
           const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === familyOrScale
+          return isJsonObject(scale) && scale.alias === familyOrScale
         }) || null
     } else if (category === 'color') {
       // Old format: color/gray/700 - try to find in new structure
@@ -126,7 +126,7 @@ export function ColorPickerOverlay({
         Object.keys(colorsRoot).find((key) => {
           if (!key.startsWith('scale-')) return false
           const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === familyOrScale
+          return isJsonObject(scale) && scale.alias === familyOrScale
         }) || null
     }
 

@@ -6,6 +6,8 @@ import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
+import { brandModes } from '../../core/types/brand'
+import { ensureObject, objectAt, type JsonObject } from '../../core/types/json'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import brandDefault from '../../../recursica_brand.json'
 import { ResetButton } from '../../components/shared/ResetButton'
@@ -348,80 +350,58 @@ export default function BaseColorsGrid() {
     if (!themeJson || !setTheme) return
 
     // Get default values from recursica_brand.json
-    const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
-    const modes = root?.modes || root
     // core-colors are direct children (not under $value)
-    const defaultCoreColors = modes?.[modeLower]?.palettes?.['core-colors']
+    const defaultCoreColors = objectAt(
+      brandModes(brandDefault),
+      modeLower,
+      'palettes',
+      'core-colors',
+    )
 
     if (!defaultCoreColors) return
 
     // Create a copy of the current theme
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const themeRoot: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const currentThemes = themeRoot?.modes || themeRoot
+    const themeRoot = objectAt(themeCopy, 'brand') ?? themeCopy
+    const currentThemes = objectAt(themeRoot, 'modes') ?? themeRoot
 
     // Ensure structure exists
-    if (!currentThemes[modeLower]) currentThemes[modeLower] = {}
-    if (!currentThemes[modeLower].palettes) currentThemes[modeLower].palettes = {}
-    if (!currentThemes[modeLower].palettes['core-colors'])
-      currentThemes[modeLower].palettes['core-colors'] = {}
+    const currentCoreColors = ensureObject(
+      ensureObject(ensureObject(currentThemes, modeLower), 'palettes'),
+      'core-colors',
+    )
 
-    const currentCoreColors = currentThemes[modeLower].palettes['core-colors']
+    /** Copies `source[prop]`'s value onto `target[prop]`; false when the default has none. */
+    const resetColor = (target: JsonObject, source: JsonObject, prop: string): boolean => {
+      const value = objectAt(source, prop)?.$value
+      if (!value) return false
+      target[prop] = { $type: 'color', $value: value }
+      return true
+    }
 
     // Reset each core color's tone and on-tone to original values
     const coreColorNames = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
     coreColorNames.forEach((colorName) => {
-      const defaultColor = defaultCoreColors[colorName]
+      const defaultColor = objectAt(defaultCoreColors, colorName)
       if (!defaultColor) return
 
       // Ensure structure exists
-      if (!currentCoreColors[colorName]) currentCoreColors[colorName] = {}
+      const currentColor = ensureObject(currentCoreColors, colorName)
 
-      // Reset tone
-      if (defaultColor.tone?.$value) {
-        currentCoreColors[colorName].tone = {
-          $type: 'color',
-          $value: defaultColor.tone.$value,
-        }
-      }
-
-      // Reset on-tone
-      if (defaultColor['on-tone']?.$value) {
-        currentCoreColors[colorName]['on-tone'] = {
-          $type: 'color',
-          $value: defaultColor['on-tone'].$value,
-        }
-      }
-
+      resetColor(currentColor, defaultColor, 'tone')
+      resetColor(currentColor, defaultColor, 'on-tone')
       // Reset interactive (the per-color dot shown in the Interactive row of the grid)
-      if (defaultColor.interactive?.$value) {
-        currentCoreColors[colorName].interactive = {
-          $type: 'color',
-          $value: defaultColor.interactive.$value,
-        }
-      } else {
-        delete currentCoreColors[colorName].interactive
-      }
+      if (!resetColor(currentColor, defaultColor, 'interactive')) delete currentColor.interactive
     })
 
     // Reset interactive colors (flat structure)
-    const defaultInteractive = defaultCoreColors.interactive
+    const defaultInteractive = objectAt(defaultCoreColors, 'interactive')
     if (defaultInteractive) {
-      if (!currentCoreColors.interactive) currentCoreColors.interactive = {}
+      const currentInteractive = ensureObject(currentCoreColors, 'interactive')
 
       // Reset tone and on-tone (flat structure)
-      if (defaultInteractive.tone?.$value) {
-        currentCoreColors.interactive.tone = {
-          $type: 'color',
-          $value: defaultInteractive.tone.$value,
-        }
-      }
-      if (defaultInteractive['on-tone']?.$value) {
-        currentCoreColors.interactive['on-tone'] = {
-          $type: 'color',
-          $value: defaultInteractive['on-tone'].$value,
-        }
-      }
+      resetColor(currentInteractive, defaultInteractive, 'tone')
+      resetColor(currentInteractive, defaultInteractive, 'on-tone')
     }
 
     // Update theme
@@ -560,9 +540,7 @@ export default function BaseColorsGrid() {
               key={color}
               onClick={(e) => {
                 // Open scale picker for the base color tone
-                if ((window as any).openPicker) {
-                  ;(window as any).openPicker(e.currentTarget, columnToneCssVar)
-                }
+                window.openPicker?.(e.currentTarget, columnToneCssVar)
               }}
               style={{
                 gridRow: `2 / ${2 + rows.length}`, // Span all data rows (rows 2, 3, 4)

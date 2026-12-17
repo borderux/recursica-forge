@@ -25,7 +25,7 @@ import { DatePicker as MantineDatePicker } from '@recursica/adapter-mantine-v8'
 import type { DatePickerProps } from '../../common/DatePicker'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, DatePickerProps>(function DatePicker(
+export default React.forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   {
     value,
     defaultValue,

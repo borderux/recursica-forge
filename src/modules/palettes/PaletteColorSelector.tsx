@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { getTokenLevelForMode, pickOnToneWithOpacity } from './paletteLevels'
+import {
+  buildPaletteThemeIndex,
+  indexPaletteValues,
+  type PaletteThemeIndex,
+} from './paletteThemeIndex'
+import { colorScales, scaleKeyForAlias } from './colorScales'
 import { readOverrides } from '../theme/tokenOverrides'
 import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
@@ -16,6 +22,25 @@ import { getVarsStore } from '../../core/store/varsStore'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { paletteCore } from '../../core/css/cssVarBuilder'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import {
+  ensureObject,
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  unwrapValue,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
+
+/**
+ * The token name for a family's level: `colors/<scale>/<level>` for a scale or one of its aliases,
+ * else the old `color/<family>/<level>`.
+ */
+function familyTokenName(colorsRoot: JsonObject, family: string, level: string): string {
+  const scaleKey = family.startsWith('scale-') ? family : scaleKeyForAlias(colorsRoot, family)
+  return scaleKey ? `colors/${scaleKey}/${level}` : `color/${family}/${level}`
+}
 
 type PaletteColorSelectorProps = {
   paletteKey: string
@@ -35,38 +60,23 @@ export default function PaletteColorSelector({
   // Detect which families are used by which palettes from theme JSON
   const familiesUsedByPalettes = useMemo(() => {
     const usedBy: Record<string, string> = {} // paletteKey -> family
-    const themeIndex: Record<string, { value: any }> = {}
-
-    const visit = (node: any, prefix: string, modeLabel: 'Light' | 'Dark') => {
-      if (!node || typeof node !== 'object') return
-      if (Object.prototype.hasOwnProperty.call(node, '$value')) {
-        themeIndex[`${modeLabel}::${prefix}`] = { value: (node as any)['$value'] }
-        return
-      }
-      Object.keys(node).forEach((k) =>
-        visit((node as any)[k], prefix ? `${prefix}/${k}` : k, modeLabel),
-      )
-    }
-
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
+    const themeIndex: PaletteThemeIndex = {}
+    const root = brandRoot(themeJson)
     // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const modes = root?.modes || root
+    const modes = brandModes(themeJson)
     // Use 'palette' prefix (singular) to match resolver's buildThemeIndex
-    if (modes?.light?.palettes) visit(modes.light.palettes, 'palette', 'Light')
-    if (modes?.dark?.palettes) visit(modes.dark.palettes, 'palette', 'Dark')
+    indexPaletteValues(themeIndex, objectAt(modes, 'light', 'palettes'), 'palette', 'Light')
+    indexPaletteValues(themeIndex, objectAt(modes, 'dark', 'palettes'), 'palette', 'Dark')
     // Also support old structure for backward compatibility
-    if (root?.light?.palettes) visit(root.light.palettes, 'palette', 'Light')
-    if (root?.dark?.palettes) visit(root.dark.palettes, 'palette', 'Dark')
+    indexPaletteValues(themeIndex, objectAt(root, 'light', 'palettes'), 'palette', 'Light')
+    indexPaletteValues(themeIndex, objectAt(root, 'dark', 'palettes'), 'palette', 'Dark')
 
     // Build a deterministic map of aliases to scale keys
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-    const colorsRoot: any = tokensRoot?.colors || {}
     const aliasToScaleKey: Record<string, string> = {}
-    Object.entries(colorsRoot).forEach(([scaleKey, scale]) => {
+    Object.entries(colorScales(tokensJson)).forEach(([scaleKey, scale]) => {
       if (!scaleKey.startsWith('scale-')) return
-      const scaleObj = scale as any
-      if (scaleObj?.alias && typeof scaleObj.alias === 'string') {
-        aliasToScaleKey[scaleObj.alias] = scaleKey
+      if (isJsonObject(scale) && scale.alias && typeof scale.alias === 'string') {
+        aliasToScaleKey[scale.alias] = scaleKey
       }
     })
 
@@ -74,7 +84,7 @@ export default function PaletteColorSelector({
     // Use array instead of Set to preserve order and ensure correct mapping
     const existingPaletteKeys: string[] = []
     if (palettesState?.dynamic) {
-      palettesState.dynamic.forEach((p: any) => {
+      palettesState.dynamic.forEach((p) => {
         if (p?.key) existingPaletteKeys.push(p.key)
       })
     }
@@ -136,22 +146,15 @@ export default function PaletteColorSelector({
   // Get available color families
   const allFamilies = useMemo(() => {
     const fams = new Set<string>()
-    const tokensRoot: any = (tokensJson as any)?.tokens || {}
-
     // Add families from new colors structure (use scale keys, not aliases, for internal tracking)
-    const colorsRoot: any = tokensRoot?.colors || {}
-    if (colorsRoot && typeof colorsRoot === 'object' && !Array.isArray(colorsRoot)) {
-      Object.keys(colorsRoot).forEach((scaleKey) => {
-        if (scaleKey.startsWith('scale-')) {
-          fams.add(scaleKey) // Use scale key for internal tracking
-        }
-      })
-    }
+    Object.keys(colorScales(tokensJson)).forEach((scaleKey) => {
+      if (scaleKey.startsWith('scale-')) {
+        fams.add(scaleKey) // Use scale key for internal tracking
+      }
+    })
 
     // Add from overrides
-    const overrides = readOverrides() as Record<string, any>
-    Object.keys(overrides || {}).forEach((name) => {
-      if (typeof name !== 'string') return
+    Object.keys(readOverrides()).forEach((name) => {
       if (name.startsWith('color/')) {
         const parts = name.split('/')
         const fam = parts[1]
@@ -203,40 +206,30 @@ export default function PaletteColorSelector({
     (tokenName: string): string | number | undefined => {
       const parts = tokenName.split('/')
       const overrideMap = readOverrides()
-      let rawValue: any = undefined
+      let rawValue: JsonValue | undefined = undefined
 
       // Check overrides first
-      if ((overrideMap as any)[tokenName]) {
-        rawValue = (overrideMap as any)[tokenName]
+      if (overrideMap[tokenName]) {
+        rawValue = overrideMap[tokenName]
       } else {
         // Handle new format: colors/scale-XX/level or colors/alias/level
         if (parts[0] === 'colors' && parts.length >= 3) {
           const scaleOrAlias = parts[1]
           const level = parts[2]
-          const tokensRoot: any = (tokensJson as any)?.tokens || {}
-          const colorsRoot: any = tokensRoot?.colors || {}
+          const colorsRoot = colorScales(tokensJson)
 
-          // If it's a scale key (starts with "scale-"), get directly
-          if (scaleOrAlias.startsWith('scale-')) {
-            rawValue = colorsRoot?.[scaleOrAlias]?.[level]?.$value
-          } else {
-            // It's an alias - find the scale that has this alias
-            for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-              if (!scaleKey.startsWith('scale-')) continue
-              const scaleObj = scale as any
-              if (scaleObj?.alias === scaleOrAlias) {
-                rawValue = scaleObj?.[level]?.$value
-                break
-              }
-            }
-          }
+          // If it's a scale key (starts with "scale-"), get directly; an alias names its scale
+          const scaleKey = scaleOrAlias.startsWith('scale-')
+            ? scaleOrAlias
+            : scaleKeyForAlias(colorsRoot, scaleOrAlias)
+          if (scaleKey) rawValue = getJsonPath(colorsRoot, [scaleKey, level, '$value'])
         }
 
         // Handle old format: color/family/level
         if (rawValue === undefined && parts[0] === 'color' && parts.length >= 3) {
           const family = parts[1]
           const level = parts[2]
-          rawValue = (tokensJson as any)?.tokens?.colors?.[family]?.[level]?.$value
+          rawValue = getJsonPath(tokensJson, ['tokens', 'colors', family, level, '$value'])
         }
       }
 
@@ -249,7 +242,7 @@ export default function PaletteColorSelector({
         return resolved
       }
 
-      return rawValue
+      return typeof rawValue === 'number' ? rawValue : undefined
     },
     [tokensJson],
   )
@@ -301,22 +294,7 @@ export default function PaletteColorSelector({
 
   // Build theme index to read token levels from recursica_brand.json (needed for recheckAACompliance)
   const themeIndex = useMemo(() => {
-    const out: Record<string, { value: any }> = {}
-    const visit = (node: any, prefix: string, modeLabel: 'Light' | 'Dark') => {
-      if (!node || typeof node !== 'object') return
-      if (Object.prototype.hasOwnProperty.call(node, '$value')) {
-        out[`${modeLabel}::${prefix}`] = { value: (node as any)['$value'] }
-        return
-      }
-      Object.keys(node).forEach((k) =>
-        visit((node as any)[k], prefix ? `${prefix}/${k}` : k, modeLabel),
-      )
-    }
-    const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-    const modes = root?.modes || root
-    if (modes?.light?.palettes) visit(modes.light.palettes, 'palette', 'Light')
-    if (modes?.dark?.palettes) visit(modes.dark.palettes, 'palette', 'Dark')
-    return out
+    return buildPaletteThemeIndex(themeJson)
   }, [themeJson])
 
   // Helper to get token level from recursica_brand.json for a given palette level
@@ -362,21 +340,8 @@ export default function PaletteColorSelector({
       const verifiedOnTones: Record<string, 'high-contrast' | 'low-contrast'> = {}
 
       // Resolve the correct token path format for the family
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
-      const resolveTokenName = (familyKey: string, level: string): string => {
-        if (familyKey.startsWith('scale-')) {
-          return `colors/${familyKey}/${level}`
-        }
-        // Check if it's an alias that maps to a scale
-        for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-          if (!scaleKey.startsWith('scale-')) continue
-          if ((scale as any)?.alias === familyKey) {
-            return `colors/${scaleKey}/${level}`
-          }
-        }
-        return `color/${familyKey}/${level}`
-      }
+      const resolveTokenName = (familyKey: string, level: string): string =>
+        familyTokenName(colorScales(tokensJson), familyKey, level)
 
       // Calculate on-tone values for all levels first
       headerLevels.forEach((lvl) => {
@@ -457,11 +422,12 @@ export default function PaletteColorSelector({
       if (setTheme && themeJson) {
         try {
           const themeCopy = getVarsStore().getLatestThemeCopy()
-          const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+          const root = objectAt(themeCopy, 'brand') ?? themeCopy
 
           // Only update on-tone values for the current mode — palettes are independent per mode
           const currentModeKey = modeLower
-          if (root[currentModeKey]?.palettes?.[paletteKey]) {
+          const paletteNode = objectAt(root, currentModeKey, 'palettes', paletteKey)
+          if (paletteNode) {
             headerLevels.forEach((lvl) => {
               // Get the actual token level from recursica_brand.json (not the palette level)
               const tokenLevel = getTokenLevelForPaletteLevel(lvl) || lvl
@@ -472,12 +438,7 @@ export default function PaletteColorSelector({
                 const onToneCore: 'high-contrast' | 'low-contrast' =
                   verifiedOnTones[lvl] || 'high-contrast'
 
-                if (!root[currentModeKey].palettes[paletteKey][lvl])
-                  root[currentModeKey].palettes[paletteKey][lvl] = {}
-                if (!root[currentModeKey].palettes[paletteKey][lvl].color) {
-                  root[currentModeKey].palettes[paletteKey][lvl].color = {}
-                }
-                root[currentModeKey].palettes[paletteKey][lvl].color['on-tone'] = {
+                ensureObject(ensureObject(paletteNode, lvl), 'color')['on-tone'] = {
                   $type: 'color',
                   $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
                 }
@@ -515,16 +476,16 @@ export default function PaletteColorSelector({
         recheckAACompliance()
       }
     }
-    window.addEventListener('recheckAllPaletteOnTones', handler as any)
+    window.addEventListener('recheckAllPaletteOnTones', handler)
     return () => {
-      window.removeEventListener('recheckAllPaletteOnTones', handler as any)
+      window.removeEventListener('recheckAllPaletteOnTones', handler)
     }
   }, [selectedFamily, recheckAACompliance])
 
   useEffect(() => {
     const handler = (ev: Event) => {
-      const detail: any = (ev as CustomEvent).detail
-      if (!detail) return
+      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+      if (!detail || typeof detail !== 'object' || !('name' in detail)) return
 
       // Check if a color token was changed
       const tokenName = detail.name
@@ -539,8 +500,8 @@ export default function PaletteColorSelector({
         }
       }
     }
-    window.addEventListener('tokenOverridesChanged', handler as any)
-    return () => window.removeEventListener('tokenOverridesChanged', handler as any)
+    window.addEventListener('tokenOverridesChanged', handler)
+    return () => window.removeEventListener('tokenOverridesChanged', handler)
   }, [selectedFamily, recheckAACompliance])
 
   // Update theme JSON and CSS variables when family changes
@@ -549,25 +510,21 @@ export default function PaletteColorSelector({
 
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
+      const root = objectAt(themeCopy, 'brand') ?? themeCopy
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
+      const targetRoot = objectAt(root, 'modes') ?? root
 
       // Only update the current mode — palettes are independent per mode
       const currentModeKey = mode.toLowerCase()
       const currentModeLabel = mode
-      // Use modes structure if available, otherwise fall back to root structure
-      const targetRoot = modes !== root ? modes : root
-      if (!targetRoot[currentModeKey]) targetRoot[currentModeKey] = {}
-      if (!targetRoot[currentModeKey].palettes) targetRoot[currentModeKey].palettes = {}
-      if (!targetRoot[currentModeKey].palettes[paletteKey])
-        targetRoot[currentModeKey].palettes[paletteKey] = {}
+      const paletteNode = ensureObject(
+        ensureObject(ensureObject(targetRoot, currentModeKey), 'palettes'),
+        paletteKey,
+      )
+      const colorsRoot = colorScales(tokensJson)
 
       headerLevels.forEach((lvl) => {
-        if (!targetRoot[currentModeKey].palettes[paletteKey][lvl])
-          targetRoot[currentModeKey].palettes[paletteKey][lvl] = {}
-        if (!targetRoot[currentModeKey].palettes[paletteKey][lvl].color)
-          targetRoot[currentModeKey].palettes[paletteKey][lvl].color = {}
+        const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
 
         // In dark mode, palette levels are reversed (1000 = lightest token, 000 = darkest)
         const tokenLevel = getTokenLevelForMode(lvl, mode)
@@ -575,64 +532,27 @@ export default function PaletteColorSelector({
         // Determine the correct token reference format based on family type
         // If family is a scale key (starts with "scale-"), use colors format
         // Otherwise, check if it's an alias that maps to a scale, or use old color format
-        let tokenRef: string = `{tokens.color.${family}.${tokenLevel}}` // Default fallback
-        const tokensRoot: any = (tokensJson as any)?.tokens || {}
-        const colorsRoot: any = tokensRoot?.colors || {}
-
-        if (family.startsWith('scale-')) {
-          // Direct scale reference: use colors format
-          tokenRef = `{tokens.colors.${family}.${tokenLevel}}`
-        } else {
-          // Check if it's an alias that maps to a scale
-          let isScaleAlias = false
-          for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-            if (!scaleKey.startsWith('scale-')) continue
-            const scaleObj = scale as any
-            if (scaleObj?.alias === family) {
-              // Use the scale key for the reference
-              tokenRef = `{tokens.colors.${scaleKey}.${tokenLevel}}`
-              isScaleAlias = true
-              break
-            }
-          }
-          if (!isScaleAlias) {
-            // Fallback to old color format
-            tokenRef = `{tokens.color.${family}.${tokenLevel}}`
-          }
-        }
+        // A scale key, or an alias that maps to a scale, uses the colors format; anything else is
+        // an old color family
+        const scaleKey = family.startsWith('scale-') ? family : scaleKeyForAlias(colorsRoot, family)
+        const tokenRef = scaleKey
+          ? `{tokens.colors.${scaleKey}.${tokenLevel}}`
+          : `{tokens.color.${family}.${tokenLevel}}`
 
         // Update tone to reference the new family token
-        targetRoot[currentModeKey].palettes[paletteKey][lvl].color.tone = {
+        color.tone = {
           $type: 'color',
           $value: tokenRef,
         }
 
         // Determine on-tone color considering opacity for AA compliance
-        let tokenName: string = `color/${family}/${tokenLevel}` // Default fallback
-        if (family.startsWith('scale-')) {
-          tokenName = `colors/${family}/${tokenLevel}`
-        } else {
-          // Check if it's an alias that maps to a scale
-          let isScaleAlias = false
-          for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
-            if (!scaleKey.startsWith('scale-')) continue
-            const scaleObj = scale as any
-            if (scaleObj?.alias === family) {
-              tokenName = `colors/${scaleKey}/${tokenLevel}`
-              isScaleAlias = true
-              break
-            }
-          }
-          if (!isScaleAlias) {
-            tokenName = `color/${family}/${tokenLevel}`
-          }
-        }
+        const tokenName = familyTokenName(colorsRoot, family, tokenLevel)
         const hex = getTokenValueByName(tokenName)
         if (typeof hex === 'string') {
           const onToneCore = pickOnToneWithOpacity(hex, currentModeLabel)
           // Update on-tone to reference the correct core color (white or black)
           // Use short alias format (no theme path)
-          targetRoot[currentModeKey].palettes[paletteKey][lvl].color['on-tone'] = {
+          color['on-tone'] = {
             $type: 'color',
             $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
           }
@@ -664,19 +584,18 @@ export default function PaletteColorSelector({
   // Helper to get alias name and 500 tone color for a family/scale
   const getFamilyInfo = useCallback(
     (fam: string): { alias: string; primaryHex: string | undefined } => {
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
+      const colorsRoot = colorScales(tokensJson)
       const overrideMap = readOverrides()
       const level500 = '500' // Always use 500 tone for the swatch
 
       // Check if it's a scale key (starts with "scale-")
       if (fam.startsWith('scale-')) {
-        const scale = colorsRoot?.[fam]
-        if (scale && typeof scale === 'object') {
-          const alias = scale.alias || fam
+        const scale = objectAt(colorsRoot, fam)
+        if (scale) {
+          const alias = typeof scale.alias === 'string' && scale.alias ? scale.alias : fam
           // Try to get 500 tone color from overrides first
           const overrideTokenName = `colors/${fam}/${level500}`
-          const overrideValue = (overrideMap as any)[overrideTokenName]
+          const overrideValue = overrideMap[overrideTokenName]
           if (
             overrideValue &&
             typeof overrideValue === 'string' &&
@@ -691,7 +610,7 @@ export default function PaletteColorSelector({
             }
           }
           // Get 500 tone color from the scale
-          const tone500Value = scale[level500]?.$value || scale[level500]
+          const tone500Value = unwrapValue(scale[level500])
           const primaryHex =
             typeof tone500Value === 'string' && /^#?[0-9a-f]{6}$/i.test(tone500Value)
               ? (tone500Value.startsWith('#') ? tone500Value : `#${tone500Value}`).toLowerCase()
@@ -700,13 +619,12 @@ export default function PaletteColorSelector({
         }
       } else {
         // It's an alias or old format family - find the scale that has this alias
-        for (const [scaleKey, scale] of Object.entries(colorsRoot)) {
+        for (const [scaleKey, scaleObj] of Object.entries(colorsRoot)) {
           if (!scaleKey.startsWith('scale-')) continue
-          const scaleObj = scale as any
-          if (scaleObj?.alias === fam) {
+          if (isJsonObject(scaleObj) && scaleObj.alias === fam) {
             // Try to get 500 tone color from overrides first
             const overrideTokenName = `colors/${scaleKey}/${level500}`
-            const overrideValue = (overrideMap as any)[overrideTokenName]
+            const overrideValue = overrideMap[overrideTokenName]
             if (
               overrideValue &&
               typeof overrideValue === 'string' &&
@@ -720,7 +638,7 @@ export default function PaletteColorSelector({
                 ).toLowerCase(),
               }
             }
-            const tone500Value = scaleObj[level500]?.$value || scaleObj[level500]
+            const tone500Value = unwrapValue(scaleObj[level500])
             const primaryHex =
               typeof tone500Value === 'string' && /^#?[0-9a-f]{6}$/i.test(tone500Value)
                 ? (tone500Value.startsWith('#') ? tone500Value : `#${tone500Value}`).toLowerCase()
@@ -732,7 +650,7 @@ export default function PaletteColorSelector({
 
       // Fallback to old structure
       const overrideTokenName = `color/${fam}/${level500}`
-      const overrideValue = (overrideMap as any)[overrideTokenName]
+      const overrideValue = overrideMap[overrideTokenName]
       if (
         overrideValue &&
         typeof overrideValue === 'string' &&
@@ -764,7 +682,7 @@ export default function PaletteColorSelector({
 
 let ntcReadyPromise: Promise<void> | null = null
 function ensureNtcLoaded(): Promise<void> {
-  if ((window as any).ntc) return Promise.resolve()
+  if (window.ntc) return Promise.resolve()
   if (ntcReadyPromise) return ntcReadyPromise
   ntcReadyPromise = new Promise<void>((resolve, reject) => {
     const s = document.createElement('script')
@@ -779,7 +697,7 @@ function ensureNtcLoaded(): Promise<void> {
 
 async function getNtcName(hex: string): Promise<string | null> {
   await ensureNtcLoaded()
-  const res = (window as any).ntc?.name?.(hex)
+  const res = window.ntc?.name(hex)
   if (Array.isArray(res) && typeof res[1] === 'string' && res[1]) return res[1]
   return null
 }

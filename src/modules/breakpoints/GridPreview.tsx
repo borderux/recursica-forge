@@ -5,6 +5,8 @@
  * exactly what the page shows.
  */
 
+import { createElement } from 'react'
+import type { JsonValue } from '../../core/types/json'
 import { genericLayerProperty, palette, tokenOpacity } from '../../core/css/cssVarBuilder'
 import { styleOf, type Grid, type SizeToken, type Style } from './typeAndBreakpointsModel'
 
@@ -30,7 +32,7 @@ type Props = {
   grid: Grid
   styles: Style[]
   scale: SizeToken[]
-  themeJson: any
+  themeJson: JsonValue | undefined
   mode: string
   /** Fills the window rather than sitting in the page's container. */
   standalone?: boolean
@@ -76,7 +78,6 @@ export default function GridPreview({ grid, styles, scale, themeJson, mode, stan
     >
       <div style={{ display: 'grid', gap: rowGap }}>
         {samples.map(({ copy, style }) => {
-          const Tag = style.tag as any
           return (
             <div
               key={copy.style}
@@ -97,15 +98,17 @@ export default function GridPreview({ grid, styles, scale, themeJson, mode, stan
                 />
               ))}
               <div style={{ gridRow: 1, gridColumn: '1 / -1', padding: '2px 0' }}>
-                <Tag
-                  style={styleOf(style.prefix, {
-                    themeJson,
-                    breakpoint: grid.name,
-                    styleKey: style.key,
-                  })}
-                >
-                  {copy.text}
-                </Tag>
+                {createElement(
+                  style.tag,
+                  {
+                    style: styleOf(style.prefix, {
+                      themeJson,
+                      breakpoint: grid.name,
+                      styleKey: style.key,
+                    }),
+                  },
+                  copy.text,
+                )}
               </div>
             </div>
           )

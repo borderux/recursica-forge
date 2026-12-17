@@ -12,7 +12,10 @@ import { Loader as MantineLoader } from '@recursica/adapter-mantine-v8'
 import type { LoaderProps } from '../../common/Loader'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LoaderProps>(function Loader({ size, mantine }, ref) {
+export default React.forwardRef<HTMLSpanElement, LoaderProps>(function Loader(
+  { size, mantine },
+  ref,
+) {
   return <MantineLoader size={size} {...mantine} ref={ref} />
 })
 

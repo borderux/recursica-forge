@@ -6,44 +6,15 @@
  */
 import { useMemo, useState } from 'react'
 import { readChoices, writeChoices } from './typeChoices'
+import { getTokenValueWithOverrides } from './typeTokenValues'
+import type { TokenOverrides } from '../theme/tokenOverrides'
+import { objectAt, type JsonObject } from '../../core/types/json'
 
 function toTitleCase(label: string): string {
   return (label || '')
     .replace(/[-_/]+/g, ' ')
     .replace(/\w\S*/g, (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase())
     .trim()
-}
-
-function getTokenValueWithOverrides(
-  name: string | undefined,
-  overrides: Record<string, any>,
-  tokens: Record<string, any>,
-): string | number | undefined {
-  if (!name) return undefined
-  if (Object.prototype.hasOwnProperty.call(overrides, name)) return overrides[name]
-  // Fallback 1: flat map structure
-  const flatEntry = Object.values(tokens as Record<string, any>).find(
-    (e: any) => e && e.name === name,
-  )
-  if (flatEntry) return (flatEntry as any).value
-  // Fallback 2: nested tokens structure tokens.tokens.*
-  const path = name.replace(/^token\./, '').split('/')
-  const root: any = (tokens as any)?.tokens || tokens
-  let cur: any = root
-  for (const seg of path) {
-    if (cur == null) return undefined
-    if (typeof cur[seg] !== 'undefined') {
-      cur = cur[seg]
-    } else {
-      // handle kebab keys like 'letter-spacing'
-      cur = cur?.[seg]
-    }
-  }
-  const val = cur && typeof cur === 'object' && '$value' in cur ? (cur as any)['$value'] : cur
-  if (typeof val === 'number' || typeof val === 'string') return val
-  if (val && typeof val === 'object' && typeof (val as any).value !== 'undefined')
-    return (val as any).value
-  return undefined
 }
 
 type Style = React.CSSProperties
@@ -67,8 +38,8 @@ export default function TypeControls({
   spacingToken: string
   lineHeightToken: string | undefined
   hasLineHeightDefault: boolean
-  overrides: Record<string, any>
-  tokens: Record<string, any>
+  overrides: TokenOverrides
+  tokens: JsonObject
   onPreview: (style: Partial<Style> | null) => void
 }) {
   const choices = readChoices()
@@ -77,7 +48,7 @@ export default function TypeControls({
   // Options
   const sizeOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    Object.keys((tokens as any)?.tokens?.font?.size || {}).forEach((k) =>
+    Object.keys(objectAt(tokens, 'tokens', 'font', 'size') ?? {}).forEach((k) =>
       out.push({ short: k, label: toTitleCase(k) }),
     )
     return out
@@ -85,7 +56,7 @@ export default function TypeControls({
 
   const weightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    Object.keys((tokens as any)?.tokens?.font?.weight || {}).forEach((k) =>
+    Object.keys(objectAt(tokens, 'tokens', 'font', 'weight') ?? {}).forEach((k) =>
       out.push({ short: k, label: toTitleCase(k) }),
     )
     return out
@@ -93,7 +64,7 @@ export default function TypeControls({
 
   const spacingOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    Object.keys((tokens as any)?.tokens?.font?.['letter-spacing'] || {}).forEach((k) =>
+    Object.keys(objectAt(tokens, 'tokens', 'font', 'letter-spacing') ?? {}).forEach((k) =>
       out.push({ short: k, label: toTitleCase(k) }),
     )
     return out
@@ -101,7 +72,7 @@ export default function TypeControls({
 
   const lineHeightOptions = useMemo(() => {
     const out: Array<{ short: string; label: string }> = []
-    Object.keys((tokens as any)?.tokens?.font?.['line-height'] || {}).forEach((k) =>
+    Object.keys(objectAt(tokens, 'tokens', 'font', 'line-height') ?? {}).forEach((k) =>
       out.push({ short: k, label: toTitleCase(k) }),
     )
     return out
@@ -111,25 +82,21 @@ export default function TypeControls({
     const out: Array<{ short: string; label: string; value: string }> = []
     const seen = new Set<string>()
     // from recursica_tokens.json (font.family)
-    Object.entries((tokens as any)?.tokens?.font?.family || {}).forEach(
-      ([short, rec]: [string, any]) => {
-        const val = String((rec as any)?.$value || '')
-        if (val && !seen.has(val)) {
-          seen.add(val)
-          out.push({ short, label: toTitleCase(short), value: val })
-        }
-      },
-    )
+    Object.entries(objectAt(tokens, 'tokens', 'font', 'family') ?? {}).forEach(([short, rec]) => {
+      const val = String(objectAt(rec)?.$value || '')
+      if (val && !seen.has(val)) {
+        seen.add(val)
+        out.push({ short, label: toTitleCase(short), value: val })
+      }
+    })
     // from recursica_tokens.json (font.typeface)
-    Object.entries((tokens as any)?.tokens?.font?.['typeface'] || {}).forEach(
-      ([short, rec]: [string, any]) => {
-        const val = String((rec as any)?.$value || '')
-        if (val && !seen.has(val)) {
-          seen.add(val)
-          out.push({ short, label: toTitleCase(short), value: val })
-        }
-      },
-    )
+    Object.entries(objectAt(tokens, 'tokens', 'font', 'typeface') ?? {}).forEach(([short, rec]) => {
+      const val = String(objectAt(rec)?.$value || '')
+      if (val && !seen.has(val)) {
+        seen.add(val)
+        out.push({ short, label: toTitleCase(short), value: val })
+      }
+    })
     out.sort((a, b) => a.label.localeCompare(b.label))
     return out
   }, [tokens])
@@ -179,7 +146,7 @@ export default function TypeControls({
     } else if (key === 'weight') {
       const tokenName = `font/weight/${value}`
       const v = getTokenValueWithOverrides(tokenName, overrides, tokens)
-      if (typeof v === 'number' || typeof v === 'string') preview.fontWeight = v as any
+      if (typeof v === 'number' || typeof v === 'string') preview.fontWeight = v
     } else if (key === 'spacing') {
       const tokenName = `font/letter-spacing/${value}`
       const v = getTokenValueWithOverrides(tokenName, overrides, tokens)
@@ -188,7 +155,7 @@ export default function TypeControls({
     } else if (key === 'lineHeight') {
       const tokenName = `font/line-height/${value}`
       const v = getTokenValueWithOverrides(tokenName, overrides, tokens)
-      if (typeof v === 'number' || typeof v === 'string') preview.lineHeight = v as any
+      if (typeof v === 'number' || typeof v === 'string') preview.lineHeight = v
     } else if (key === 'family') {
       preview.fontFamily = value
     }

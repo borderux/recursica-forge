@@ -5,7 +5,7 @@
  * When a layer prop is provided, it overrides default values using CSS variables.
  */
 
-import type { ComponentLayer } from '../registry/types'
+import type { ComponentLayer, ComponentName } from '../registry/types'
 import { getComponentCssVar } from './cssVarNames'
 import { readCssVar } from '../hooks/useCssVar'
 
@@ -16,7 +16,7 @@ import { readCssVar } from '../hooks/useCssVar'
  * through CSS cascading.
  */
 export function createLayerStyles(
-  component: string,
+  component: ComponentName,
   layer: ComponentLayer | undefined,
   baseStyles: Record<string, string> = {},
 ): Record<string, string> {
@@ -29,7 +29,7 @@ export function createLayerStyles(
 
     // Example: If we have a background color, we check for layer-specific override
     if (baseStyles.backgroundColor) {
-      const layerVar = getComponentCssVar(component as any, 'colors', 'background-solid', layer)
+      const layerVar = getComponentCssVar(component, 'colors', 'background-solid', layer)
       const layerValue = readCssVar(layerVar)
       if (layerValue) {
         styles.backgroundColor = layerValue
@@ -38,7 +38,7 @@ export function createLayerStyles(
 
     // Similar for other color properties
     if (baseStyles.color) {
-      const layerVar = getComponentCssVar(component as any, 'colors', 'text-solid', layer)
+      const layerVar = getComponentCssVar(component, 'colors', 'text-solid', layer)
       const layerValue = readCssVar(layerVar)
       if (layerValue) {
         styles.color = layerValue
@@ -54,7 +54,7 @@ export function createLayerStyles(
  * with layer-specific overrides via CSS cascading
  */
 export function createLayerCssVars(
-  component: string,
+  component: ComponentName,
   layer: ComponentLayer | undefined,
   properties: Record<string, string>,
 ): Record<string, string> {
@@ -71,7 +71,7 @@ export function createLayerCssVars(
     Object.keys(properties).forEach((key) => {
       if (key.includes('color') || key.includes('background-color')) {
         const layerVar = getComponentCssVar(
-          component as any,
+          component,
           'colors',
           key.replace(/(color|background)/, '').replace(/-/g, '') || 'background-solid',
           layer,

@@ -37,7 +37,7 @@ import { Tree as MantineTree } from '@recursica/adapter-mantine-v8'
 import type { TreeProps } from '../../common/Tree'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TreeProps>(function Tree(
+export default React.forwardRef<HTMLUListElement, TreeProps>(function Tree(
   { data, selected, onSelect, mantine },
   ref,
 ) {

@@ -43,8 +43,9 @@ import { TableTfoot } from '../../components/adapters/TableTfoot'
 import { TableTr } from '../../components/adapters/TableTr'
 import { getLayerElevationBoxShadow } from '../../components/utils/brandCssVars'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
+import type { ComponentLayer } from '../../components/registry/types'
 
-type LayerOption = 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
+type LayerOption = ComponentLayer
 
 export type Section = {
   name: string
@@ -68,49 +69,44 @@ export function sortLayers(layers: LayerOption[]): LayerOption[] {
 }
 
 export function getComponentSections(mode: 'light' | 'dark'): Section[] {
-  function SwitchItemExamples({ layer }: { layer: string }) {
+  function SwitchItemExamples({ layer }: { layer: ComponentLayer }) {
     const [checked1, setChecked1] = React.useState(true)
     const [checked2, setChecked2] = React.useState(false)
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <SwitchItem
-          checked={checked1}
-          onChange={setChecked1}
-          label="Squeak volume"
-          layer={layer as any}
-        />
+        <SwitchItem checked={checked1} onChange={setChecked1} label="Squeak volume" layer={layer} />
         <SwitchItem
           checked={checked2}
           onChange={setChecked2}
           label="Steal shiny object"
           disabled
-          layer={layer as any}
+          layer={layer}
         />
       </div>
     )
   }
 
-  function SwitchGroupExample({ layer, layout }: { layer: string; layout: string }) {
+  function SwitchGroupExample({ layer, layout }: { layer: ComponentLayer; layout: string }) {
     const [values, setValues] = React.useState<string[]>(['goblin-mode'])
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
         <SwitchGroup
           label="Goblin Preferences"
-          layout={layout as any}
-          layer={layer as any}
+          layout={layout}
+          layer={layer}
           value={values}
           onChange={setValues}
         >
-          <SwitchItem value="goblin-mode" label="Enable goblin mode" layer={layer as any} />
-          <SwitchItem value="bite-ankles" label="Bite ankles" layer={layer as any} />
+          <SwitchItem value="goblin-mode" label="Enable goblin mode" layer={layer} />
+          <SwitchItem value="bite-ankles" label="Bite ankles" layer={layer} />
         </SwitchGroup>
       </div>
     )
   }
 
-  function CheckboxItemExamples({ layer }: { layer: string }) {
+  function CheckboxItemExamples({ layer }: { layer: ComponentLayer }) {
     const [checked1, setChecked1] = React.useState(false)
     const [checked2, setChecked2] = React.useState(true)
     const [checked3, setChecked3] = React.useState(false)
@@ -123,34 +119,34 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           label="Checkbox item"
           checked={checked1}
           onChange={setChecked1}
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="Checked item"
           checked={checked2}
           onChange={setChecked2}
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="Disabled item"
           checked={checked3}
           onChange={setChecked3}
           disabled
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="Indeterminate item"
           checked={checked4}
           onChange={setChecked4}
           indeterminate
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="Disabled checked item"
           checked={true}
           onChange={() => {}}
           disabled
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="Disabled indeterminate item"
@@ -158,39 +154,39 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           onChange={() => {}}
           indeterminate
           disabled
-          layer={layer as any}
+          layer={layer}
         />
         <CheckboxItem
           label="A curious goblin crept through the moonlit forest, clutching a handful of stolen trinkets that sparkled like tiny stars, all the while muttering about the great treasure map he'd found tucked inside an old boot at the bottom of the river"
           checked={checked5}
           onChange={setChecked5}
-          layer={layer as any}
+          layer={layer}
         />
       </div>
     )
   }
 
-  function CheckboxGroupExample({ layer }: { layer: string }) {
+  function CheckboxGroupExample({ layer }: { layer: ComponentLayer }) {
     const [values, setValues] = React.useState<string[]>([])
 
     return (
       <div style={{ width: '100%', maxWidth: 400 }}>
         <CheckboxGroup
           label="Checkbox group"
-          layer={layer as any}
+          layer={layer}
           orientation="vertical"
           value={values}
           onChange={setValues}
         >
-          <CheckboxItem label="Option 1" value="opt1" layer={layer as any} />
-          <CheckboxItem label="Option 2" value="opt2" layer={layer as any} />
-          <CheckboxItem label="Option 3" value="opt3" layer={layer as any} />
+          <CheckboxItem label="Option 1" value="opt1" layer={layer} />
+          <CheckboxItem label="Option 2" value="opt2" layer={layer} />
+          <CheckboxItem label="Option 3" value="opt3" layer={layer} />
         </CheckboxGroup>
       </div>
     )
   }
 
-  function RadioButtonItemExamples({ layer }: { layer: string }) {
+  function RadioButtonItemExamples({ layer }: { layer: ComponentLayer }) {
     const [selected, setSelected] = React.useState('option2')
 
     return (
@@ -199,47 +195,47 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           label="Goblin war axe"
           checked={selected === 'option1'}
           onChange={() => setSelected('option1')}
-          layer={layer as any}
+          layer={layer}
         />
         <RadioButtonItem
           label="Obsidian dagger"
           checked={selected === 'option2'}
           onChange={() => setSelected('option2')}
-          layer={layer as any}
+          layer={layer}
         />
         <RadioButtonItem
           label="Forbidden blade"
           checked={false}
           onChange={() => {}}
           disabled
-          layer={layer as any}
+          layer={layer}
         />
         <RadioButtonItem
           label="Deep in the enchanted caverns beneath the goblin king's throne, a rebellious young goblin discovered an ancient spell book bound in dragon leather, and upon reading the first incantation aloud, accidentally turned every torch in the kingdom bright pink"
           checked={selected === 'option4'}
           onChange={() => setSelected('option4')}
-          layer={layer as any}
+          layer={layer}
         />
       </div>
     )
   }
 
-  function RadioButtonGroupExample({ layer, layout }: { layer: string; layout: string }) {
+  function RadioButtonGroupExample({ layer, layout }: { layer: ComponentLayer; layout: string }) {
     const [selected1, setSelected1] = React.useState('opt1')
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
         <RadioButtonGroup
           label="Forge Weapon"
-          layout={layout as any}
-          layer={layer as any}
+          layout={layout}
+          layer={layer}
           orientation="vertical"
           value={selected1}
           onChange={setSelected1}
         >
-          <RadioButtonItem label="Obsidian Hammer" value="opt1" layer={layer as any} />
-          <RadioButtonItem label="Runic Longsword" value="opt2" layer={layer as any} />
-          <RadioButtonItem label="Crystal Spear" value="opt3" layer={layer as any} />
+          <RadioButtonItem label="Obsidian Hammer" value="opt1" layer={layer} />
+          <RadioButtonItem label="Runic Longsword" value="opt2" layer={layer} />
+          <RadioButtonItem label="Crystal Spear" value="opt3" layer={layer} />
         </RadioButtonGroup>
       </div>
     )
@@ -271,7 +267,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         ]
         return (
           <div style={{ width: '100%', maxWidth: 520 }}>
-            <Accordion items={items} layer={layer as any} allowMultiple />
+            <Accordion items={items} layer={layer} allowMultiple />
           </div>
         )
       },
@@ -295,7 +291,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                   divider: false,
                 },
               ]}
-              layer={layer as any}
+              layer={layer}
               allowMultiple={false}
             />
           </div>
@@ -333,7 +329,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                   icon: undefined,
                 },
               ]}
-              layer={layer as any}
+              layer={layer}
               allowMultiple={false}
             />
           </div>
@@ -370,7 +366,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                   icon: undefined,
                 },
               ]}
-              layer={layer as any}
+              layer={layer}
               allowMultiple={false}
             />
           </div>
@@ -384,7 +380,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-            <AssistiveElement variant="help" text="Help message" layer={layer as any} />
+            <AssistiveElement variant="help" text="Help message" layer={layer} />
           </div>
         )
       },
@@ -401,14 +397,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               placeholder="Placeholder text"
               state="default"
               layout="stacked"
-              layer={layer as any}
+              layer={layer}
             />
             <TextField
               label="Side-by-side"
               placeholder="Placeholder text"
               state="default"
               layout="side-by-side"
-              layer={layer as any}
+              layer={layer}
             />
           </div>
         )
@@ -423,12 +419,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           <div
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
           >
-            <Avatar
-              colorVariant="text-ghost"
-              sizeVariant="default"
-              layer={layer as any}
-              fallback="AB"
-            />
+            <Avatar colorVariant="text-ghost" sizeVariant="default" layer={layer} fallback="AB" />
           </div>
         )
       },
@@ -489,7 +480,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               ]}
               separator="slash"
               showHomeIcon={true}
-              layer={layer as any}
+              layer={layer}
             />
           </div>
         )
@@ -596,12 +587,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ width: '100%', maxWidth: 320 }}>
-            <DatePicker
-              label="Label"
-              placeholder="MM / DD / YY"
-              layout="stacked"
-              layer={layer as any}
-            />
+            <DatePicker label="Label" placeholder="MM / DD / YY" layout="stacked" layer={layer} />
           </div>
         )
       },
@@ -618,12 +604,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         ]
         return (
           <div style={{ width: '100%', maxWidth: 320 }}>
-            <Dropdown
-              label="Label"
-              items={items}
-              layer={layer as any}
-              placeholder="Select option..."
-            />
+            <Dropdown label="Label" items={items} layer={layer} placeholder="Select option..." />
           </div>
         )
       },
@@ -638,13 +619,13 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             <FileInput
               label="Stacked"
               placeholder="Select file..."
-              layer={layer as any}
+              layer={layer}
               layout="stacked"
             />
             <FileInput
               label="Side-by-side"
               placeholder="Select file..."
-              layer={layer as any}
+              layer={layer}
               layout="side-by-side"
             />
             <FileInput
@@ -652,7 +633,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               placeholder="Select files..."
               multiple
               value={[new File([''], 'resume.pdf'), new File([''], 'cover-letter.docx')]}
-              layer={layer as any}
+              layer={layer}
               layout="stacked"
             />
           </div>
@@ -666,13 +647,8 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
-            <FileUpload label="Stacked" files={[]} layer={layer as any} layout="stacked" />
-            <FileUpload
-              label="Side-by-side"
-              files={[]}
-              layer={layer as any}
-              layout="side-by-side"
-            />
+            <FileUpload label="Stacked" files={[]} layer={layer} layout="stacked" />
+            <FileUpload label="Side-by-side" files={[]} layer={layer} layout="side-by-side" />
           </div>
         )
       },
@@ -709,7 +685,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               variant="default"
               layout="stacked"
               align="left"
-              layer={layer as any}
+              layer={layer}
               htmlFor="label-example-1"
             >
               Label
@@ -718,7 +694,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               variant="required"
               layout="stacked"
               align="left"
-              layer={layer as any}
+              layer={layer}
               htmlFor="label-example-2"
             >
               Label
@@ -727,7 +703,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               variant="optional"
               layout="stacked"
               align="left"
-              layer={layer as any}
+              layer={layer}
               htmlFor="label-example-3"
             >
               Label
@@ -745,19 +721,19 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
 
         return (
           <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-            <Link href="#" layer={layer as any}>
+            <Link href="#" layer={layer}>
               Link
             </Link>
             <Link
               href="#"
-              layer={layer as any}
+              layer={layer}
               startIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
             >
               Link
             </Link>
             <Link
               href="#"
-              layer={layer as any}
+              layer={layer}
               endIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
             >
               Link
@@ -806,10 +782,10 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const FileIcon = iconNameToReactComponent('document-text')
 
         return (
-          <Menu layer={layer as any}>
+          <Menu layer={layer}>
             <MenuItem
               variant="default"
-              layer={layer as any}
+              layer={layer}
               leadingIconType="none"
               trailingIcon={ChevronRightIcon ? <ChevronRightIcon /> : undefined}
               divider="bottom"
@@ -818,7 +794,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             </MenuItem>
             <MenuItem
               variant="selected"
-              layer={layer as any}
+              layer={layer}
               leadingIcon={FileIcon ? <FileIcon /> : undefined}
               leadingIconType="icon"
               supportingText="Supporting value"
@@ -827,7 +803,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             >
               Menu item
             </MenuItem>
-            <MenuItem variant="disabled" layer={layer as any} disabled={true} divider="bottom">
+            <MenuItem variant="disabled" layer={layer} disabled={true} divider="bottom">
               Menu item
             </MenuItem>
           </Menu>
@@ -857,7 +833,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
           >
             <MenuItem
               variant="default"
-              layer={layer as any}
+              layer={layer}
               leadingIconType="none"
               trailingIcon={ChevronRightIcon ? <ChevronRightIcon /> : undefined}
               divider="bottom"
@@ -866,7 +842,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             </MenuItem>
             <MenuItem
               variant="selected"
-              layer={layer as any}
+              layer={layer}
               leadingIconType="icon"
               supportingText="Supporting value"
               selected={true}
@@ -874,7 +850,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             >
               Menu item
             </MenuItem>
-            <MenuItem variant="disabled" layer={layer as any} disabled={true} divider="bottom">
+            <MenuItem variant="disabled" layer={layer} disabled={true} divider="bottom">
               Menu item
             </MenuItem>
           </div>
@@ -1104,7 +1080,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               helpText="Help message"
               state="default"
               layout="stacked"
-              layer={layer as any}
+              layer={layer}
               min={0}
               max={100}
               step={1}
@@ -1120,7 +1096,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         const layer = Array.from(selectedLayers)[0] || 'layer-0'
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-            <Pagination total={8} defaultValue={3} withEdges={true} layer={layer as any} />
+            <Pagination total={8} defaultValue={3} withEdges={true} layer={layer} />
           </div>
         )
       },
@@ -1214,7 +1190,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             <Autocomplete
               label="Forge Tool"
               items={items}
-              layer={layer as any}
+              layer={layer}
               placeholder="Search goblin forge tools..."
             />
           </div>
@@ -1289,7 +1265,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               onChange={() => {}}
               orientation="horizontal"
               fullWidth={false}
-              layer={layer as any}
+              layer={layer}
             />
           </div>
         )
@@ -1299,8 +1275,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Slider',
       url: `${base}/slider`,
       render: (selectedLayers: Set<LayerOption>) => {
-        const layer =
-          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
+        const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] : 'layer-0'
 
         return (
           <Slider
@@ -1308,7 +1283,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             onChange={() => {}}
             min={0}
             max={100}
-            layer={layer as any}
+            layer={layer}
             layout="stacked"
             showInput={false}
             showValueLabel={true}
@@ -1351,8 +1326,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
       name: 'Switch group item',
       url: `${base}/switch-group-item`,
       render: (selectedLayers: Set<LayerOption>) => {
-        const layer =
-          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
+        const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] : 'layer-0'
         return <SwitchItemExamples layer={layer} />
       },
     },
@@ -1364,8 +1338,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
         _activeState?: string,
         selectedVariants?: Record<string, string>,
       ) => {
-        const layer =
-          selectedLayers.size > 0 ? (Array.from(selectedLayers)[0] as string) : 'layer-0'
+        const layer = selectedLayers.size > 0 ? Array.from(selectedLayers)[0] : 'layer-0'
         return <SwitchGroupExample layer={layer} layout={selectedVariants?.layout || 'stacked'} />
       },
     },
@@ -1424,7 +1397,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               helpText="Help message"
               state="default"
               layout="stacked"
-              layer={layer as any}
+              layer={layer}
             />
           </div>
         )
@@ -1492,13 +1465,13 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               maxWidth: 600,
             }}
           >
-            <Toast variant="default" layer={layer as any}>
+            <Toast variant="default" layer={layer}>
               Default toast message
             </Toast>
-            <Toast variant="success" layer={layer as any} icon={<span>✓</span>} onClose={() => {}}>
+            <Toast variant="success" layer={layer} icon={<span>✓</span>} onClose={() => {}}>
               Success toast message
             </Toast>
-            <Toast variant="error" layer={layer as any} icon={<span>✕</span>} onClose={() => {}}>
+            <Toast variant="error" layer={layer} icon={<span>✕</span>} onClose={() => {}}>
               Error toast message
             </Toast>
           </div>
@@ -1526,7 +1499,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               label="A default goblin, centered and above."
               position="top"
               alignment="middle"
-              layer={layer as any}
+              layer={layer}
               opened={true}
             >
               <button style={{ padding: '8px 16px' }}>Default</button>
@@ -1536,7 +1509,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               label="A curious goblin peeks from the shadows, eyes gleaming with mischief."
               position="top"
               alignment="start"
-              layer={layer as any}
+              layer={layer}
               opened={true}
             >
               <button style={{ padding: '8px 16px' }}>Top Start</button>
@@ -1546,7 +1519,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               label="Be wary of the goblin's traps."
               position="left"
               alignment="start"
-              layer={layer as any}
+              layer={layer}
               opened={true}
             >
               <button style={{ padding: '8px 16px' }}>Left Top</button>
@@ -1556,7 +1529,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               label="Goblins love shiny trinkets."
               position="right"
               alignment="end"
-              layer={layer as any}
+              layer={layer}
               opened={true}
             >
               <button style={{ padding: '8px 16px' }}>Right Bottom</button>
@@ -1566,7 +1539,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               label="Sneaky goblin nearby."
               position="bottom"
               alignment="end"
-              layer={layer as any}
+              layer={layer}
               opened={true}
             >
               <button style={{ padding: '8px 16px' }}>Bottom End</button>
@@ -1596,7 +1569,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                   { value: 'echo', label: 'Echo' },
                 ],
               ]}
-              layer={layer as any}
+              layer={layer}
               searchable={false}
             />
           </div>
@@ -1615,14 +1588,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               defaultValue="09:30"
               state="default"
               layout="stacked"
-              layer={layer as any}
+              layer={layer}
             />
             <TimePicker
               label="Side-by-side"
               defaultValue="14:00"
               state="default"
               layout="side-by-side"
-              layer={layer as any}
+              layer={layer}
             />
           </div>
         )
@@ -1657,12 +1630,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               <TableThead>
                 <TableTr>
                   <TableHeader style={{ width: 48 }}>
-                    <CheckboxItem
-                      checked={false}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={false} onChange={() => {}} layer={layer} label="" />
                   </TableHeader>
                   <TableHeader>Element</TableHeader>
                   <TableHeader>Mass</TableHeader>
@@ -1673,12 +1641,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
               <TableTbody>
                 <TableTr selected>
                   <TableCell>
-                    <CheckboxItem
-                      checked={true}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={true} onChange={() => {}} layer={layer} label="" />
                   </TableCell>
                   <TableCell>Carbon</TableCell>
                   <TableCell>12.011</TableCell>
@@ -1687,12 +1650,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 </TableTr>
                 <TableTr>
                   <TableCell>
-                    <CheckboxItem
-                      checked={false}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={false} onChange={() => {}} layer={layer} label="" />
                   </TableCell>
                   <TableCell>Nitrogen</TableCell>
                   <TableCell>14.007</TableCell>
@@ -1701,12 +1659,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 </TableTr>
                 <TableTr>
                   <TableCell>
-                    <CheckboxItem
-                      checked={false}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={false} onChange={() => {}} layer={layer} label="" />
                   </TableCell>
                   <TableCell>Yttrium</TableCell>
                   <TableCell>88.906</TableCell>
@@ -1715,12 +1668,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 </TableTr>
                 <TableTr>
                   <TableCell>
-                    <CheckboxItem
-                      checked={false}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={false} onChange={() => {}} layer={layer} label="" />
                   </TableCell>
                   <TableCell>Barium</TableCell>
                   <TableCell>137.33</TableCell>
@@ -1729,12 +1677,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
                 </TableTr>
                 <TableTr>
                   <TableCell>
-                    <CheckboxItem
-                      checked={false}
-                      onChange={() => {}}
-                      layer={layer as any}
-                      label=""
-                    />
+                    <CheckboxItem checked={false} onChange={() => {}} layer={layer} label="" />
                   </TableCell>
                   <TableCell>Cerium</TableCell>
                   <TableCell>140.12</TableCell>
@@ -1775,7 +1718,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             <Table layer={layer}>
               <TableThead>
                 <TableTr>
-                  <TableHeader layer={layer as any}>Example Header</TableHeader>
+                  <TableHeader layer={layer}>Example Header</TableHeader>
                 </TableTr>
               </TableThead>
             </Table>
@@ -1793,7 +1736,7 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
             <Table layer={layer}>
               <TableTfoot>
                 <TableTr>
-                  <TableFooter layer={layer as any}>Example Footer</TableFooter>
+                  <TableFooter layer={layer}>Example Footer</TableFooter>
                 </TableTr>
               </TableTfoot>
             </Table>

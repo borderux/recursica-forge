@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { TextField } from '../../components/adapters/TextField'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface TextFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for TextField, but kept for consistency
 }
 
@@ -69,7 +70,7 @@ export default function TextFieldPreview({
                   leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TextField
                   label="Rune Inscription"
@@ -78,7 +79,7 @@ export default function TextFieldPreview({
                   trailingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="default"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -94,7 +95,7 @@ export default function TextFieldPreview({
                   leadingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TextField
                   label="Rune Inscription"
@@ -103,7 +104,7 @@ export default function TextFieldPreview({
                   trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="error"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -117,7 +118,7 @@ export default function TextFieldPreview({
                   leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="disabled"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TextField
                   label="Rune Inscription"
@@ -125,7 +126,7 @@ export default function TextFieldPreview({
                   trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="disabled"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -139,7 +140,7 @@ export default function TextFieldPreview({
                   leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
                   state="focus"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
                 <TextField
                   label="Rune Inscription"
@@ -147,7 +148,7 @@ export default function TextFieldPreview({
                   trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
                   state="focus"
                   layout={layoutVariant}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 />
               </>
             )}
@@ -160,9 +161,9 @@ export default function TextFieldPreview({
                   label="Forge Name"
                   placeholder="Enter artifact name..."
                   defaultValue="Obsidian Gauntlets of the Northern Keep"
-                  state={state as any}
-                  layout={layoutVariant as any}
-                  layer={selectedLayer as any}
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
                 />
               )}
           </div>

@@ -6,6 +6,14 @@ import uikitJson from '../../../../recursica_ui-kit.json'
 import { toCssVarName } from '../../../components/utils/cssVarNames'
 import { getVarsStore } from '../../../core/store/varsStore'
 import { readCssVar } from '../../../core/css/readCssVar'
+import {
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../../core/types/json'
 
 export interface ComponentVariant {
   propName: string // e.g., "color", "size"
@@ -108,7 +116,7 @@ export function toSentenceCase(str: string): string {
  */
 export function parseComponentStructure(
   componentName: string,
-  uikitOverride?: any,
+  uikitOverride?: JsonValue,
 ): ComponentStructure {
   let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
   if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
@@ -126,9 +134,10 @@ export function parseComponentStructure(
       return null
     }
   })()
-  const uikitRoot: any = uikitOverride ?? liveUikit ?? uikitJson
-  const components = uikitRoot?.['ui-kit']?.components || uikitRoot?.components || {}
-  const component = components[componentKey]
+  const uikitRoot: JsonValue = uikitOverride ?? liveUikit ?? uikitJson
+  const components =
+    objectAt(uikitRoot, 'ui-kit', 'components') ?? objectAt(uikitRoot, 'components') ?? {}
+  const component = objectAt(components, componentKey)
 
   if (!component) {
     return { variants: [], props: [] }
@@ -141,8 +150,8 @@ export function parseComponentStructure(
   /**
    * Traverses the component structure to find variants and props
    */
-  function traverse(obj: any, prefix: string[], variantProp?: string): void {
-    if (obj == null || typeof obj !== 'object') return
+  function traverse(obj: JsonValue | undefined, prefix: string[], variantProp?: string): void {
+    if (!isJsonObject(obj)) return
 
     Object.entries(obj).forEach(([key, value]) => {
       if (key.startsWith('$')) return
@@ -150,12 +159,7 @@ export function parseComponentStructure(
       const currentPath = [...prefix, key]
 
       // Check if this is a "properties" node at component level (for Switch which has properties.colors)
-      if (
-        key === 'properties' &&
-        typeof value === 'object' &&
-        value !== null &&
-        !('$value' in value)
-      ) {
+      if (key === 'properties' && isJsonObject(value) && !('$value' in value)) {
         // For Switch: properties.colors is at component level (not under variants)
         // Continue traversing into properties
         traverse(value, currentPath, variantProp)
@@ -175,12 +179,11 @@ export function parseComponentStructure(
           key === 'content' ||
           key === 'selection-states' ||
           key === 'appearance') &&
-        typeof value === 'object' &&
-        value !== null &&
+        isJsonObject(value) &&
         !('$value' in value) &&
         variantProp !== undefined // Only check this when we're inside a variant
 
-      if (isCategoryContainer) {
+      if (isCategoryContainer && isJsonObject(value)) {
         // This is a category container inside nested variants (e.g., sizes inside layouts.stacked.variants)
         const categoryKey = key
         const categoryObj = value
@@ -265,21 +268,21 @@ export function parseComponentStructure(
         Object.keys(categoryObj)
           .filter((k) => !k.startsWith('$'))
           .forEach((variantKey) => {
-            const variantObj = (categoryObj as any)[variantKey]
-            if (!variantObj || typeof variantObj !== 'object') return
+            const variantObj = categoryObj[variantKey]
+            if (!isJsonObject(variantObj)) return
             const variantPath = [...currentPath, variantKey]
-            if ('variants' in variantObj && typeof variantObj.variants === 'object') {
-              const nestedVariantsObj = variantObj.variants
+            const nestedVariantsObj = variantObj.variants
+            if (isJsonObject(nestedVariantsObj)) {
               const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(
                 (k) => !k.startsWith('$') && allCategoryKeys.includes(k),
               )
               if (nestedCategoryKeys.length > 0) {
                 traverse(nestedVariantsObj, [...variantPath, 'variants'], variantPropName)
               }
-              if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+              if (isJsonObject(variantObj.properties)) {
                 traverse(variantObj.properties, [...variantPath, 'properties'], variantPropName)
               }
-            } else if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+            } else if (isJsonObject(variantObj.properties)) {
               traverse(variantObj.properties, [...variantPath, 'properties'], variantPropName)
             } else {
               traverse(variantObj, variantPath, variantPropName)
@@ -289,12 +292,7 @@ export function parseComponentStructure(
       }
 
       // Check if this is a "variants" node
-      if (
-        key === 'variants' &&
-        typeof value === 'object' &&
-        value !== null &&
-        !('$value' in value)
-      ) {
+      if (key === 'variants' && isJsonObject(value) && !('$value' in value)) {
         // Check if this variants object contains category containers (styles, sizes, layouts, types, states)
         // NEW STRUCTURE: variants.styles.solid or variants.sizes.default or variants.layouts.stacked-left or variants.types.help or variants.states.default
         // Also handles nested: variants.layouts.side-by-side.variants.sizes.default
@@ -317,8 +315,8 @@ export function parseComponentStructure(
           // NEW STRUCTURE: variants.styles, variants.sizes, and variants.layouts are category containers
           // Extract variants from each category, not the category names themselves
           categoryKeys.forEach((categoryKey) => {
-            const categoryObj = (value as any)[categoryKey]
-            if (categoryObj && typeof categoryObj === 'object' && !('$value' in categoryObj)) {
+            const categoryObj = value[categoryKey]
+            if (isJsonObject(categoryObj) && !('$value' in categoryObj)) {
               // Extract variant names from inside this category (e.g., "solid", "text", "outline" from styles)
               const variantNames = Object.keys(categoryObj).filter((k) => !k.startsWith('$'))
 
@@ -376,7 +374,7 @@ export function parseComponentStructure(
 
           // Continue traversing with appropriate variant prop names
           categoryKeys.forEach((categoryKey) => {
-            const categoryObj = (value as any)[categoryKey]
+            const categoryObj = value[categoryKey]
             const variantPropName =
               categoryKey === 'styles'
                 ? 'style'
@@ -391,18 +389,18 @@ export function parseComponentStructure(
                         : categoryKey === 'content'
                           ? 'content'
                           : categoryKey
-            if (categoryObj && typeof categoryObj === 'object') {
+            if (isJsonObject(categoryObj)) {
               // Traverse each variant within the category
               Object.keys(categoryObj).forEach((variantKey) => {
                 if (variantKey.startsWith('$')) return
-                const variantObj = (categoryObj as any)[variantKey]
-                if (variantObj && typeof variantObj === 'object') {
+                const variantObj = categoryObj[variantKey]
+                if (isJsonObject(variantObj)) {
                   // Check if variant has nested "variants" key first (for nested variant structures)
-                  if ('variants' in variantObj && typeof variantObj.variants === 'object') {
+                  const nestedVariantsObj = variantObj.variants
+                  if (isJsonObject(nestedVariantsObj)) {
                     // Nested variants: variants.layouts.side-by-side.variants.sizes
                     // OR: variants.styles.text.variants.solid (Avatar case)
                     const nestedVariantsPath = [...currentPath, categoryKey, variantKey, 'variants']
-                    const nestedVariantsObj = variantObj.variants
 
                     // Check if nested variants contain category containers (styles, sizes, layouts, orientation, fill-width, types, states, content)
                     const nestedCategoryKeys = Object.keys(nestedVariantsObj).filter(
@@ -427,17 +425,14 @@ export function parseComponentStructure(
                     }
 
                     // Also traverse any properties if they exist
-                    if ('properties' in variantObj && typeof variantObj.properties === 'object') {
+                    if (isJsonObject(variantObj.properties)) {
                       traverse(
                         variantObj.properties,
                         [...currentPath, categoryKey, variantKey, 'properties'],
                         variantPropName,
                       )
                     }
-                  } else if (
-                    'properties' in variantObj &&
-                    typeof variantObj.properties === 'object'
-                  ) {
+                  } else if (isJsonObject(variantObj.properties)) {
                     // New structure: variants.styles.solid.properties.colors...
                     traverse(
                       variantObj.properties,
@@ -467,8 +462,8 @@ export function parseComponentStructure(
               k !== 'content',
           )
           otherKeys.forEach((otherKey) => {
-            const otherObj = (value as any)[otherKey]
-            if (otherObj && typeof otherObj === 'object') {
+            const otherObj = value[otherKey]
+            if (isJsonObject(otherObj)) {
               // For backward compatibility, treat direct variants as style variants
               const variantPropName = variantProp || 'style'
               traverse(otherObj, [...currentPath, otherKey], variantPropName)
@@ -493,10 +488,10 @@ export function parseComponentStructure(
 
       // Check for a recursica.component extension token:
       // has $value (component group ref) but no $type — emit one virtual prop per selected-variants key.
-      if (value && typeof value === 'object' && '$value' in value && !('$type' in value)) {
-        const extComp = (value as any)['$extensions']?.['recursica.component']
-        if (extComp && typeof extComp === 'object') {
-          const selectedVariants = (extComp['selected-variants'] ?? {}) as Record<string, unknown>
+      if (isJsonObject(value) && '$value' in value && !('$type' in value)) {
+        const extComp = objectAt(value, '$extensions', 'recursica.component')
+        if (extComp) {
+          const selectedVariants = objectAt(extComp, 'selected-variants') ?? {}
           const mode =
             typeof document !== 'undefined'
               ? ((document.documentElement.getAttribute('data-theme-mode') as
@@ -526,12 +521,11 @@ export function parseComponentStructure(
       // Check if this is a value object with $type (or $extensions['recursica.type']) and $value.
       // Elevation tokens were migrated from $type:"elevation" to $extensions['recursica.type']:"elevation"
       // so we must resolve the effective type from whichever location carries it.
-      const hasValue = value && typeof value === 'object' && '$value' in value
-      const dtcgType = hasValue ? (value as any).$type : undefined
-      const extType =
-        hasValue && !dtcgType
-          ? ((value as any)['$extensions']?.['recursica.type'] as string | undefined)
-          : undefined
+      const hasValue = isDtcgToken(value)
+      const dtcgType = hasValue && typeof value.$type === 'string' ? value.$type : undefined
+      const extTypeValue =
+        hasValue && !dtcgType ? getJsonPath(value, ['$extensions', 'recursica.type']) : undefined
+      const extType = typeof extTypeValue === 'string' ? extTypeValue : undefined
       const effectiveType = dtcgType ?? extType
       if (hasValue && effectiveType) {
         // Skip if this is a variant value (e.g., "small", "default", "large" inside size.variants)
@@ -626,12 +620,11 @@ export function parseComponentStructure(
         ]
         const isTextPropertyGroup =
           textPropertyGroupNames.includes(key.toLowerCase()) &&
-          typeof value === 'object' &&
-          value !== null &&
+          isJsonObject(value) &&
           !('$type' in value) &&
           prefix.includes('properties')
 
-        if (isTextPropertyGroup) {
+        if (isTextPropertyGroup && isJsonObject(value)) {
           // Check if this object contains text-related properties
           const textPropertyNames = [
             'font-family',
@@ -644,7 +637,7 @@ export function parseComponentStructure(
             'font-style',
           ]
           const hasTextProperties = textPropertyNames.some(
-            (textPropName) => (value as any)[textPropName] !== undefined,
+            (textPropName) => value[textPropName] !== undefined,
           )
 
           if (hasTextProperties) {
@@ -680,23 +673,21 @@ export function parseComponentStructure(
         // We need to create a prop for "elevation" itself so it shows up in the toolbar
         const isElevationProperty =
           key.toLowerCase() === 'elevation' &&
-          typeof value === 'object' &&
-          value !== null &&
+          isJsonObject(value) &&
           !('$type' in value) &&
           prefix.includes('properties')
 
-        if (isElevationProperty) {
+        if (isElevationProperty && isJsonObject(value)) {
           // Check if this object contains layer-specific elevation values (layer-0, layer-1, etc.)
           const layerKeys = Object.keys(value).filter((k) => k.startsWith('layer-'))
           const hasLayerElevations =
             layerKeys.length > 0 &&
             layerKeys.every((layerKey) => {
-              const layerValue = (value as any)[layerKey]
-              if (!layerValue || typeof layerValue !== 'object' || !('$value' in layerValue))
-                return false
+              const layerValue = value[layerKey]
+              if (!isDtcgToken(layerValue)) return false
               return (
                 layerValue.$type === 'elevation' ||
-                layerValue['$extensions']?.['recursica.type'] === 'elevation'
+                getJsonPath(layerValue, ['$extensions', 'recursica.type']) === 'elevation'
               )
             })
 
@@ -860,23 +851,21 @@ export function getComponentDefaultValues(componentName: string): Record<string,
   if (componentKey === 'switch-group-item') componentKey = 'switch-item'
   if (componentKey === 'switchitem') componentKey = 'switch-item'
   if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-  const uikitRoot: any = uikitJson
-  const components = uikitRoot?.['ui-kit']?.components || {}
-  const component = components[componentKey]
+  const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
   if (!component) return {}
 
   const defaults: Record<string, string> = {}
 
-  function traverse(obj: any, prefix: string[]): void {
-    if (obj == null || typeof obj !== 'object') return
+  function traverse(obj: JsonValue | undefined, prefix: string[]): void {
+    if (!isJsonObject(obj)) return
 
     Object.entries(obj).forEach(([key, value]) => {
       if (key.startsWith('$')) return
 
       const currentPath = [...prefix, key]
 
-      if (value && typeof value === 'object' && '$value' in value && '$type' in value) {
+      if (isDtcgToken(value) && '$type' in value) {
         const fullPath = ['components', componentKey, ...currentPath]
         // Read mode from document to generate mode-specific CSS var names
         const mode =
@@ -885,16 +874,11 @@ export function getComponentDefaultValues(componentName: string): Record<string,
                 'light' | 'dark' | null) ?? 'light')
             : 'light'
         const cssVar = toCssVarName(fullPath.join('.'), mode)
-        const rawValue = (value as any).$value
+        const rawValue = value.$value
 
         // Extract the actual value (could be a token reference)
-        let extractedValue: any = rawValue
-        if (
-          (value as any).$type === 'dimension' &&
-          rawValue &&
-          typeof rawValue === 'object' &&
-          'value' in rawValue
-        ) {
+        let extractedValue: JsonValue | undefined = rawValue
+        if (value.$type === 'dimension' && isJsonObject(rawValue) && 'value' in rawValue) {
           extractedValue = rawValue.value
         }
 
@@ -914,6 +898,57 @@ export function getComponentDefaultValues(componentName: string): Record<string,
   return defaults
 }
 
+const VARIANT_CATEGORY_TO_SELECTION_KEY: Record<string, string> = {
+  styles: 'style',
+  sizes: 'size',
+  layouts: 'layout',
+  states: 'state',
+  types: 'type',
+  orientation: 'orientation',
+  content: 'content',
+  'selection-states': 'selection-states',
+  appearance: 'appearance',
+}
+
+/**
+ * Walks `propPath` below a ui-kit component node. At each variant category (styles, sizes, …) it
+ * steps into the selected variant, or the category's first variant when none is selected.
+ */
+function findComponentPropNode(
+  component: JsonObject,
+  propPath: string[],
+  selectedVariants: Record<string, string>,
+): JsonValue | undefined {
+  let current: JsonValue | undefined = component
+  const startIndex = propPath[0] === 'components' ? 2 : 0
+  for (let i = startIndex; i < propPath.length; i++) {
+    const pathPart = propPath[i]
+    if (!isJsonObject(current)) {
+      return undefined
+    }
+
+    const variantKey = VARIANT_CATEGORY_TO_SELECTION_KEY[pathPart]
+    if (variantKey) {
+      // Handle variant paths - if we encounter a variant category, use selected variant
+      const selectedVariant =
+        selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
+      const categoryObj: JsonValue | undefined = current[pathPart]
+      // Use the selected variant if it exists, otherwise fall back to the first available variant
+      current = isJsonObject(categoryObj)
+        ? (categoryObj[selectedVariant] ??
+          categoryObj[Object.keys(categoryObj).filter((k) => !k.startsWith('$'))[0]])
+        : undefined
+      // Skip next path part if it's the variant value we just resolved (e.g. path has orientation, horizontal)
+      if (propPath[i + 1] === selectedVariant) {
+        i++
+      }
+    } else {
+      current = current[pathPart]
+    }
+  }
+  return current
+}
+
 /**
  * Checks if a dimension property in recursica_ui-kit.json uses a token reference or hardcoded px value
  * @param componentName - The component name (e.g., "Button", "TextField")
@@ -928,17 +963,17 @@ export function getComponentDefaultValues(componentName: string): Record<string,
  * control must be a px slider that matches the global (and stays px after detaching). We follow
  * the ui-kit reference chain and return 'px' when it bottoms out at a `{value, unit}` literal.
  */
-function classifyDimensionRef(uikitRoot: any, ref: string, depth = 0): 'token' | 'px' {
+function classifyDimensionRef(uikitRoot: JsonValue, ref: string, depth = 0): 'token' | 'px' {
   const path = ref.trim().replace(/^\{|\}$/g, '')
   if (depth > 6 || !path.startsWith('ui-kit.')) return 'token'
-  let cur: any = uikitRoot
+  let cur: JsonValue | undefined = uikitRoot
   for (const seg of path.split('.')) {
     if (cur == null || typeof cur !== 'object') return 'token'
-    cur = cur[seg]
+    cur = isJsonObject(cur) ? cur[seg] : undefined
   }
-  if (cur && typeof cur === 'object' && cur.$type === 'dimension') {
+  if (isJsonObject(cur) && cur.$type === 'dimension') {
     const v = cur.$value
-    if (v && typeof v === 'object' && 'unit' in v) return 'px'
+    if (isJsonObject(v) && 'unit' in v) return 'px'
     if (typeof v === 'string' && v.trim().startsWith('{'))
       return classifyDimensionRef(uikitRoot, v, depth + 1)
   }
@@ -958,71 +993,14 @@ export function getDimensionPropertyType(
     if (componentKey === 'switch-group-item') componentKey = 'switch-item'
     if (componentKey === 'switchitem') componentKey = 'switch-item'
     if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-    const uikitRoot: any = uikitJson
-    const components = uikitRoot?.['ui-kit']?.components || {}
-    const component = components[componentKey]
+    const uikitRoot: JsonValue = uikitJson
+    const component = objectAt(uikitRoot, 'ui-kit', 'components', componentKey)
 
     if (!component) {
       return null
     }
 
-    // Navigate to the property using the path
-    let current: any = component
-    let startIndex = 0
-    if (propPath[0] === 'components') {
-      startIndex = 2
-    }
-    for (let i = startIndex; i < propPath.length; i++) {
-      const pathPart = propPath[i]
-      if (current == null || typeof current !== 'object') {
-        return null
-      }
-
-      // Handle variant paths - if we encounter a variant category, use selected variant
-      if (
-        pathPart === 'styles' ||
-        pathPart === 'sizes' ||
-        pathPart === 'layouts' ||
-        pathPart === 'states' ||
-        pathPart === 'types' ||
-        pathPart === 'orientation' ||
-        pathPart === 'content' ||
-        pathPart === 'selection-states' ||
-        pathPart === 'appearance'
-      ) {
-        const variantKey =
-          pathPart === 'styles'
-            ? 'style'
-            : pathPart === 'sizes'
-              ? 'size'
-              : pathPart === 'layouts'
-                ? 'layout'
-                : pathPart === 'states'
-                  ? 'state'
-                  : pathPart === 'types'
-                    ? 'type'
-                    : pathPart === 'orientation'
-                      ? 'orientation'
-                      : pathPart === 'content'
-                        ? 'content'
-                        : pathPart
-        const selectedVariant =
-          selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
-        const categoryObj = current[pathPart]
-        // Use the selected variant if it exists, otherwise fall back to the first available variant
-        current =
-          categoryObj?.[selectedVariant] ??
-          (categoryObj
-            ? categoryObj[Object.keys(categoryObj).filter((k) => !k.startsWith('$'))[0]]
-            : undefined)
-        // Skip next path part if it's the variant value we just resolved (e.g. path has orientation, horizontal)
-        if (propPath[i + 1] === selectedVariant) {
-          i++
-        }
-      } else {
-        current = current[pathPart]
-      }
-    }
+    const current = findComponentPropNode(component, propPath, selectedVariants)
 
     // Check if we found a dimension property
     if (
@@ -1077,69 +1055,13 @@ export function getDimensionCategoryFromValue(
     if (componentKey === 'switch-group-item') componentKey = 'switch-item'
     if (componentKey === 'switchitem') componentKey = 'switch-item'
     if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-    const uikitRoot: any = uikitJson
-    const components = uikitRoot?.['ui-kit']?.components || {}
-    const component = components[componentKey]
+    const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
     if (!component) {
       return null
     }
 
-    // Navigate to the property using the path
-    let current: any = component
-    let startIndex = 0
-    if (propPath[0] === 'components') {
-      startIndex = 2
-    }
-    for (let i = startIndex; i < propPath.length; i++) {
-      const pathPart = propPath[i]
-      if (current == null || typeof current !== 'object') {
-        return null
-      }
-
-      if (
-        pathPart === 'styles' ||
-        pathPart === 'sizes' ||
-        pathPart === 'layouts' ||
-        pathPart === 'states' ||
-        pathPart === 'types' ||
-        pathPart === 'orientation' ||
-        pathPart === 'content' ||
-        pathPart === 'selection-states' ||
-        pathPart === 'appearance'
-      ) {
-        const variantKey =
-          pathPart === 'styles'
-            ? 'style'
-            : pathPart === 'sizes'
-              ? 'size'
-              : pathPart === 'layouts'
-                ? 'layout'
-                : pathPart === 'states'
-                  ? 'state'
-                  : pathPart === 'types'
-                    ? 'type'
-                    : pathPart === 'orientation'
-                      ? 'orientation'
-                      : pathPart === 'content'
-                        ? 'content'
-                        : pathPart
-        const selectedVariant =
-          selectedVariants[variantKey] || (pathPart === 'orientation' ? 'horizontal' : 'default')
-        const categoryObj = current[pathPart]
-        // Use the selected variant if it exists, otherwise fall back to the first available variant
-        current =
-          categoryObj?.[selectedVariant] ??
-          (categoryObj
-            ? categoryObj[Object.keys(categoryObj).filter((k) => !k.startsWith('$'))[0]]
-            : undefined)
-        if (propPath[i + 1] === selectedVariant) {
-          i++
-        }
-      } else {
-        current = current[pathPart]
-      }
-    }
+    const current = findComponentPropNode(component, propPath, selectedVariants)
 
     // Check if we found a dimension property
     if (

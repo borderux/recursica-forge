@@ -289,7 +289,7 @@ export default function Link({
 
   // Merge library-specific props
   const mantineProps = {
-    component: 'a',
+    component: 'a' as const,
     href,
     target,
     rel,
@@ -378,7 +378,7 @@ export default function Link({
           fontFamily: `var(${fontFamilyVar})`,
           fontSize: `var(${fontSizeVar})`,
           fontWeight: `var(${activeFontWeightVar})`,
-          fontStyle: activeFontStyle as any,
+          fontStyle: activeFontStyle,
           textTransform: (() => {
             const activeTextTransformVar =
               forceState === 'hover'
@@ -388,15 +388,16 @@ export default function Link({
                   : forceState === 'visited-hover'
                     ? visitedHoverTextTransformVar
                     : defaultTextTransformVar
-            return (readCssVar(activeTextTransformVar) || 'none') as any
+            return readCssVar(activeTextTransformVar) || 'none'
           })(),
           letterSpacing: letterSpacingVar ? `var(${letterSpacingVar})` : undefined,
           lineHeight: `var(${lineHeightVar})`,
-          textDecoration: (underline === 'always'
-            ? 'underline'
-            : underline === 'none'
-              ? 'none'
-              : activeTextDecoration) as any,
+          textDecoration:
+            underline === 'always'
+              ? 'underline'
+              : underline === 'none'
+                ? 'none'
+                : activeTextDecoration,
         }
       })(),
 
@@ -482,13 +483,14 @@ export default function Link({
           // Resolved inline values (mirrors the built-in IIFE output)
           color: `var(${customTextColorVar})`,
           fontWeight: `var(${customFontWeightVar})`,
-          fontStyle: `var(${customFontStyleVar})` as any,
-          textTransform: (readCssVar(customTextTransformVar) || 'none') as any,
-          textDecoration: (underline === 'always'
-            ? 'underline'
-            : underline === 'none'
-              ? 'none'
-              : `var(${customTextDecorationVar})`) as any,
+          fontStyle: `var(${customFontStyleVar})`,
+          textTransform: readCssVar(customTextTransformVar) || 'none',
+          textDecoration:
+            underline === 'always'
+              ? 'underline'
+              : underline === 'none'
+                ? 'none'
+                : `var(${customTextDecorationVar})`,
         } as React.CSSProperties
       })(),
 
@@ -509,7 +511,7 @@ export default function Link({
 
   return (
     <MantineAnchor
-      {...(mantineProps as any)}
+      {...mantineProps}
       {...(forceState && forceState !== 'default' ? { 'data-force-state': forceState } : {})}
     >
       {startIcon && <span className="recursica-link-icon-start">{startIcon}</span>}

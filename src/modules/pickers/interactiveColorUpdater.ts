@@ -4,6 +4,8 @@ import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
+import { ensureObject, objectAt } from '../../core/types/json'
+import { themeModesForEdit } from './themeModes'
 import {
   resolveTokenReferenceToValue,
   resolveTokenReferenceToCssVar,
@@ -333,43 +335,42 @@ function updateOnToneColors(
   if (theme && setTheme) {
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-      const modes = root?.modes || root
+      const modes = themeModesForEdit(themeCopy)
 
       // Ensure structure exists
-      if (!modes[mode]) modes[mode] = {}
-      if (!modes[mode].palettes) modes[mode].palettes = {}
-      if (!modes[mode].palettes['core-colors']) modes[mode].palettes['core-colors'] = {}
-      const coreColors = modes[mode].palettes['core-colors']
-      if (!coreColors.interactive) coreColors.interactive = {}
+      const coreColors = ensureObject(
+        ensureObject(ensureObject(modes, mode), 'palettes'),
+        'core-colors',
+      )
+      const interactive = ensureObject(coreColors, 'interactive')
 
       // Clean flat structure properties to avoid pollution
-      if (coreColors.interactive.tone && !coreColors.interactive.default) {
-        delete coreColors.interactive.tone
+      if (interactive.tone && !interactive.default) {
+        delete interactive.tone
       }
-      if (coreColors.interactive['on-tone'] && !coreColors.interactive.default) {
-        delete coreColors.interactive['on-tone']
+      if (interactive['on-tone'] && !interactive.default) {
+        delete interactive['on-tone']
       }
 
-      if (!coreColors.interactive.default) coreColors.interactive.default = {}
-      if (!coreColors.interactive.hover) coreColors.interactive.hover = {}
+      const interactiveDefault = ensureObject(interactive, 'default')
+      const interactiveHover = ensureObject(interactive, 'hover')
 
       const defaultToneRef = hexToTokenRef(defaultToneHex, tokens) || `{tokens.colors.scale-06.500}`
       const hoverToneRef = hexToTokenRef(hoverToneHex, tokens) || `{tokens.colors.scale-06.600}`
 
       // Update nested default
-      coreColors.interactive.default.tone = {
+      interactiveDefault.tone = {
         $value: defaultToneRef,
       }
-      coreColors.interactive.default['on-tone'] = {
+      interactiveDefault['on-tone'] = {
         $value: defaultOnToneRef,
       }
 
       // Update nested hover
-      coreColors.interactive.hover.tone = {
+      interactiveHover.tone = {
         $value: hoverToneRef,
       }
-      coreColors.interactive.hover['on-tone'] = {
+      interactiveHover['on-tone'] = {
         $value: hoverOnToneRef,
       }
 
@@ -521,9 +522,8 @@ export function updateCoreColorInteractiveOnTones(
 
   try {
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
-    const coreColorsPath = modes?.[mode]?.palettes?.['core-colors']
+    const modes = themeModesForEdit(themeCopy)
+    const coreColorsPath = objectAt(modes, mode, 'palettes', 'core-colors')
 
     if (!coreColorsPath) return
 
@@ -729,12 +729,12 @@ export function updateCoreColorInteractiveOnTones(
 
     // Process each core color
     for (const colorName of coreColors) {
-      const colorDef = coreColorsPath[colorName]
+      const colorDef = objectAt(coreColorsPath, colorName)
       if (!colorDef) continue
 
       // Get the core color's tone hex
-      const toneRef = colorDef.tone?.$value
-      if (!toneRef) continue
+      const toneRef = objectAt(colorDef, 'tone')?.$value
+      if (!toneRef || typeof toneRef !== 'string') continue
 
       // Resolve tone to hex using centralized parser
       const context: TokenReferenceContext = {
@@ -760,18 +760,16 @@ export function updateCoreColorInteractiveOnTones(
       if (!coreColorToneHex) continue
 
       // Ensure interactive structure exists
-      if (!colorDef.interactive) {
-        colorDef.interactive = {}
-      }
+      const colorInteractive = ensureObject(colorDef, 'interactive')
       // Remove any incorrectly placed on-tone property
-      if (colorDef.interactive['on-tone']) {
-        delete colorDef.interactive['on-tone']
+      if (colorInteractive['on-tone']) {
+        delete colorInteractive['on-tone']
       }
 
       // Always recalculate — this function only runs when the interactive color changes,
       // so all core colors' interactive values need to be re-evaluated against the new interactive tone.
       const interactiveRef = findCoreColorInteractiveOnTone(coreColorToneHex, colorName)
-      colorDef.interactive.$value = interactiveRef
+      colorInteractive.$value = interactiveRef
 
       // Update CSS variable immediately for visual feedback
       // Use the updated theme copy for proper resolution of brand references
@@ -821,9 +819,8 @@ export function updateCoreColorOnTones(
 
   try {
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
-    const coreColorsPath = modes?.[mode]?.palettes?.['core-colors']
+    const modes = themeModesForEdit(themeCopy)
+    const coreColorsPath = objectAt(modes, mode, 'palettes', 'core-colors')
 
     if (!coreColorsPath) return
 
@@ -866,12 +863,12 @@ export function updateCoreColorOnTones(
     }
 
     for (const colorName of coreColors) {
-      const colorDef = coreColorsPath[colorName]
+      const colorDef = objectAt(coreColorsPath, colorName)
       if (!colorDef) continue
 
       // Get tone hex
-      const toneRef = colorDef.tone?.$value
-      if (!toneRef) continue
+      const toneRef = objectAt(colorDef, 'tone')?.$value
+      if (!toneRef || typeof toneRef !== 'string') continue
 
       const toneHex = resolveToneRef(toneRef)
       if (!toneHex) continue
@@ -919,8 +916,8 @@ export function updateCoreColorOnTones(
       }
 
       // Update recursica_brand.json
-      if (!colorDef['on-tone']) colorDef['on-tone'] = {}
-      colorDef['on-tone'].$value = `{brand.modes.${mode}.palettes.core-colors.${onToneCore}.tone}`
+      ensureObject(colorDef, 'on-tone').$value =
+        `{brand.modes.${mode}.palettes.core-colors.${onToneCore}.tone}`
 
       // Update CSS variable
       const onToneCssVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`

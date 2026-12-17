@@ -66,7 +66,9 @@ const byClass = (fragment: string, from: Element = document.body) => {
 describe('Toolbar → real adapter', () => {
   beforeAll(async () => {
     await Promise.all(
-      ['Panel', 'Accordion', 'AssistiveElement'].map((n) => preloadComponent('mantine', n as any)),
+      (['Panel', 'Accordion', 'AssistiveElement'] as const).map((n) =>
+        preloadComponent('mantine', n),
+      ),
     )
   })
 

@@ -21,7 +21,7 @@ import { Badge as MantineBadge } from '@recursica/adapter-mantine-v8'
 import type { BadgeProps } from '../../common/Badge'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, BadgeProps>(function Badge(
+export default React.forwardRef<HTMLDivElement, BadgeProps>(function Badge(
   { children, variant, mantine },
   ref,
 ) {

@@ -29,7 +29,7 @@ import { Switch as MantineSwitch } from '@recursica/adapter-mantine-v8'
 import type { SwitchProps } from '../../common/Switch'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchProps>(function Switch(
+export default React.forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   { checked, onChange, disabled, mantine },
   ref,
 ) {

@@ -5,7 +5,7 @@
  */
 
 import React from 'react'
-import { Tooltip as MantineTooltip, Box } from '@mantine/core'
+import { Tooltip as MantineTooltip, Box, type FloatingPosition } from '@mantine/core'
 import type { TooltipProps as AdapterTooltipProps } from '../dispatch/Tooltip'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow } from '../../../utils/brandCssVars'
@@ -14,6 +14,7 @@ import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Tooltip.css'
+import { passThroughClassNames } from '../mantinePassThrough'
 
 export default function Tooltip({
   children,
@@ -36,11 +37,12 @@ export default function Tooltip({
   const cssVarsRevision = useCssVarsRevision()
 
   // Map unified position + alignment to Mantine position
-  const mantinePosition = (() => {
-    if (alignment === 'middle') return position
-    const suffix = alignment === 'start' ? 'start' : 'end'
-    return `${position}-${suffix}`
-  })() as any
+  const mantinePosition: FloatingPosition =
+    alignment === 'middle'
+      ? position
+      : alignment === 'start'
+        ? `${position}-start`
+        : `${position}-end`
 
   // Get CSS variables from recursica_ui-kit.json (explicit paths)
   const colorPath = ['properties', 'colors', layer]
@@ -172,7 +174,7 @@ export default function Tooltip({
       classNames={{
         tooltip: 'recursica-tooltip-root',
         arrow: 'recursica-tooltip-arrow',
-        ...mantine?.classNames,
+        ...passThroughClassNames(mantine?.classNames),
       }}
       styles={{
         tooltip: tooltipStyles,

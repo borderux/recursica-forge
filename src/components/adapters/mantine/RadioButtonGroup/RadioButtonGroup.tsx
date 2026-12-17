@@ -26,7 +26,7 @@ import type { RadioButtonGroupProps } from '../../common/RadioButtonGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButtonGroup(
+export default React.forwardRef<HTMLDivElement, RadioButtonGroupProps>(function RadioButtonGroup(
   {
     children,
     value,

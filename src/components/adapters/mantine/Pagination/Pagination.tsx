@@ -17,7 +17,7 @@ import { Pagination as MantinePagination } from '@recursica/adapter-mantine-v8'
 import type { PaginationProps } from '../../common/Pagination'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PaginationProps>(function Pagination(
+export default React.forwardRef<HTMLElement, PaginationProps>(function Pagination(
   { total, value, defaultValue, onChange, siblings, boundaries, withEdges, disabled, mantine },
   ref,
 ) {

@@ -2,11 +2,18 @@
 
 import { fallbackHueNameFromHex, toTitleCase } from '../tokens/colors/colorUtils'
 
+declare global {
+  interface Window {
+    /** Name That Color, loaded from its CDN by `ensureNtcLoaded`. `name` returns `[hex, name, exact]`. */
+    ntc?: { name: (hex: string) => unknown }
+  }
+}
+
 let ntcReadyPromise: Promise<boolean> | null = null
 
 /** Loads ntc.js from its CDN. Resolves false when the script cannot be fetched (offline, blocked). */
 function ensureNtcLoaded(): Promise<boolean> {
-  if ((window as any).ntc) return Promise.resolve(true)
+  if (window.ntc) return Promise.resolve(true)
   if (ntcReadyPromise) return ntcReadyPromise
   ntcReadyPromise = new Promise<boolean>((resolve) => {
     const s = document.createElement('script')
@@ -21,7 +28,8 @@ function ensureNtcLoaded(): Promise<boolean> {
 
 export async function getNtcName(hex: string): Promise<string> {
   if (await ensureNtcLoaded()) {
-    const res = (window as any).ntc.name(hex)
+    if (!window.ntc) throw new Error('ntc.js loaded but did not define window.ntc')
+    const res = window.ntc.name(hex)
     if (Array.isArray(res) && typeof res[1] === 'string') return res[1]
   }
   return hex.toUpperCase()

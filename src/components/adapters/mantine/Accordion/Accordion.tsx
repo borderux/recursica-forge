@@ -20,15 +20,13 @@ import {
 import type { AccordionAdapterProps } from '../../common/Accordion'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, AccordionAdapterProps>(function Accordion(
-  { items, allowMultiple, openItems, onOpenItemsChange, mantine },
-  ref,
-) {
-  // The real Accordion is a plain function component (not wrapped in React.forwardRef
-  // upstream), so its exported prop type has no `ref` slot — spread `{ ref }` from an
-  // `any`-typed object rather than a literal `ref={ref}` attribute to avoid a spurious
-  // excess-property error while still attaching the ref at runtime for whenever upstream
-  // adds support.
+export default function Accordion({
+  items,
+  allowMultiple,
+  openItems,
+  onOpenItemsChange,
+  mantine,
+}: AccordionAdapterProps) {
   return (
     <MantineAccordion
       multiple={allowMultiple}
@@ -37,7 +35,6 @@ export default React.forwardRef<any, AccordionAdapterProps>(function Accordion(
         onOpenItemsChange(value == null ? [] : Array.isArray(value) ? value : [value])
       }
       {...mantine}
-      {...({ ref } as any)}
     >
       {items.map((item) => {
         const ItemIcon = item.icon
@@ -57,7 +54,7 @@ export default React.forwardRef<any, AccordionAdapterProps>(function Accordion(
       })}
     </MantineAccordion>
   )
-})
+}
 
 // `items`/`allowMultiple`/`openItems`/`onOpenItemsChange` are all consumed above to build the
 // composed children and the reshaped `multiple`/`value`/`onChange`, not forwarded raw.

@@ -28,7 +28,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { TextFieldProps } from '../../common/TextField'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TextFieldProps>(function TextField(
+export default React.forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   {
     value,
     defaultValue,

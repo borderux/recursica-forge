@@ -64,7 +64,7 @@ import { Button } from '../../Button'
 import type { ModalProps } from '../../common/Modal'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ModalProps>(function Modal(
+export default React.forwardRef<HTMLDivElement, ModalProps>(function Modal(
   {
     children,
     content,

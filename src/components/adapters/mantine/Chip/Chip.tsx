@@ -29,7 +29,7 @@ import { Chip as MantineChip } from '@recursica/adapter-mantine-v8'
 import type { ChipProps } from '../../common/Chip'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ChipProps>(function Chip(
+export default React.forwardRef<HTMLInputElement, ChipProps>(function Chip(
   { children, checked, error, onClick, onDelete, icon, mantine },
   ref,
 ) {

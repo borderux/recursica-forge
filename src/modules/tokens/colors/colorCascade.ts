@@ -122,6 +122,6 @@ export function computeLevel500Hex(
   } else {
     // Preserve the original category format (color or colors)
     const fiveKey = `${category}/${family}/500`
-    return normHex(String(values[fiveKey] as any))
+    return normHex(String(values[fiveKey]))
   }
 }

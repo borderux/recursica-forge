@@ -15,6 +15,7 @@ import { readCssVar, readRawCssVar } from '../../../../core/css/readCssVar'
 import { Button } from '../dispatch/Button'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './Modal.css'
+import { passThroughStyles } from '../mantinePassThrough'
 
 export default function Modal({
   children,
@@ -330,28 +331,26 @@ export default function Modal({
             }}
           >
             <HeadingTag
-              style={
-                {
-                  color: 'var(--modal-title-color)',
-                  fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
-                  fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
-                  fontWeight: `var(--recursica_brand_typography_${headerStyleValue}-font-weight)`,
-                  letterSpacing: `var(--recursica_brand_typography_${headerStyleValue}-font-letter-spacing)`,
-                  fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
-                  textDecoration: 'none',
-                  textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
-                  userSelect: 'none',
-                  pointerEvents: 'none',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  minWidth: 0,
-                  flex: 1,
-                  padding: '0.1em 0', // Tiny padding to prevent descender clipping with overflow: hidden
-                  lineHeight: '1.2', // Slightly more than 1 to ensure descenders have room
-                  margin: 0,
-                } as any
-              }
+              style={{
+                color: 'var(--modal-title-color)',
+                fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
+                fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
+                fontWeight: `var(--recursica_brand_typography_${headerStyleValue}-font-weight)`,
+                letterSpacing: `var(--recursica_brand_typography_${headerStyleValue}-font-letter-spacing)`,
+                fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
+                textDecoration: 'none',
+                textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
+                userSelect: 'none',
+                pointerEvents: 'none',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                minWidth: 0,
+                flex: 1,
+                padding: '0.1em 0', // Tiny padding to prevent descender clipping with overflow: hidden
+                lineHeight: '1.2', // Slightly more than 1 to ensure descenders have room
+                margin: 0,
+              }}
             >
               {title}
             </HeadingTag>
@@ -430,8 +429,8 @@ export default function Modal({
           textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
           position: 'relative',
           zIndex: 1,
-        } as any,
-        ...mantine?.styles,
+        },
+        ...passThroughStyles(mantine?.styles),
       }}
       onMouseDown={handleMouseDown}
       {...mantine}
@@ -440,21 +439,19 @@ export default function Modal({
       <Box
         ref={bodyRef}
         className="recursica-modal-body"
-        style={
-          {
-            backgroundColor: 'transparent',
-            padding: padding ? 'var(--modal-content-padding-y) var(--modal-content-padding-x)' : 0,
-            color: 'var(--modal-content-color)',
-            fontFamily: 'var(--modal-content-font-family)',
-            fontSize: 'var(--modal-content-font-size)',
-            fontWeight: 'var(--modal-content-font-weight)',
-            letterSpacing: 'var(--modal-content-letter-spacing)',
-            lineHeight: 'var(--modal-content-line-height)',
-            fontStyle: 'var(--modal-content-font-style)',
-            textDecoration: 'var(--modal-content-text-decoration)',
-            textTransform: 'var(--modal-content-text-transform)',
-          } as any
-        }
+        style={{
+          backgroundColor: 'transparent',
+          padding: padding ? 'var(--modal-content-padding-y) var(--modal-content-padding-x)' : 0,
+          color: 'var(--modal-content-color)',
+          fontFamily: 'var(--modal-content-font-family)',
+          fontSize: 'var(--modal-content-font-size)',
+          fontWeight: 'var(--modal-content-font-weight)',
+          letterSpacing: 'var(--modal-content-letter-spacing)',
+          lineHeight: 'var(--modal-content-line-height)',
+          fontStyle: 'var(--modal-content-font-style)',
+          textDecoration: 'var(--modal-content-text-decoration)',
+          textTransform: 'var(--modal-content-text-transform)',
+        }}
       >
         {renderContent()}
       </Box>

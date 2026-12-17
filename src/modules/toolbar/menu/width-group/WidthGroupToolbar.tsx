@@ -16,12 +16,13 @@ import { useVars } from '../../../vars/VarsContext'
 import { useCssVarsRevision } from '../../../../components/hooks/useCssVar'
 import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './WidthGroupToolbar.css'
+import type { ComponentLayer } from '../../../../components/registry/types'
 
 interface WidthGroupToolbarProps {
   componentName: string
   prop: ComponentProp // The parent "width" prop
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
   config?: {
     includeHeight?: boolean // Whether to include min-height control

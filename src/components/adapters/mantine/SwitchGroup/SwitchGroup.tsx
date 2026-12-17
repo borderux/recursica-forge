@@ -26,7 +26,7 @@ import type { SwitchGroupProps } from '../../common/SwitchGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup(
+export default React.forwardRef<HTMLDivElement, SwitchGroupProps>(function SwitchGroup(
   {
     children,
     value,

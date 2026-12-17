@@ -2,6 +2,7 @@ import React from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
+import { getJsonPath, isJsonObject } from '../../../core/types/json'
 
 type FontLineHeightTokensProps = {
   autoScale?: boolean
@@ -22,19 +23,16 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
     // Read directly from tokensJson - support both plural and singular
     const key = name.replace('font/line-height/', '')
     const v =
-      (tokensJson as any)?.tokens?.font?.['line-heights']?.[key]?.$value ||
-      (tokensJson as any)?.tokens?.font?.['line-height']?.[key]?.$value
+      getJsonPath(tokensJson, ['tokens', 'font', 'line-heights', key, '$value']) ||
+      getJsonPath(tokensJson, ['tokens', 'font', 'line-height', key, '$value'])
     // Handle both bare number and { value, unit } dimension object
-    const raw =
-      v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')
-        ? (v as any).value
-        : v
-    const n = typeof raw === 'number' ? raw : parseFloat(raw)
+    const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
+    const n = typeof raw === 'number' ? raw : parseFloat(String(raw))
     if (Number.isFinite(n)) return n
     // sensible fallbacks if tokens are missing
     const fallbackDef = 1
     const fallbackD = 0.1
-    const idx = order.indexOf(key as any)
+    const idx = order.findIndex((o) => o === key)
     if (idx === -1) return fallbackDef
     const offset = idx - defaultIdx
     return Number((fallbackDef + offset * (fallbackD / 1)).toFixed(2))

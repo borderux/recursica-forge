@@ -30,29 +30,33 @@ export function setOverride(name: string, value: number | string) {
   )
 }
 
-export function clearOverrides(initialAll?: any) {
+export function clearOverrides(initialAll?: unknown) {
   // Clear custom fonts and their @font-face rules
   clearCustomFonts()
 
   // Clear other ephemeral client-side state
   localStorage.removeItem('recursica_type_token_choices')
 
-  let payload: Record<string, any> = {}
+  let payload: object = {}
   if (initialAll && typeof initialAll === 'object') {
-    const maybeEntries = Object.values(initialAll as Record<string, any>)
+    const maybeEntries: unknown[] = Object.values(initialAll)
+    const first = maybeEntries[0]
     if (
       maybeEntries.length &&
-      typeof maybeEntries[0] === 'object' &&
-      'name' in (maybeEntries[0] as any) &&
-      'value' in (maybeEntries[0] as any)
+      typeof first === 'object' &&
+      first !== null &&
+      'name' in first &&
+      'value' in first
     ) {
-      const map: Record<string, any> = {}
-      for (const e of maybeEntries as any[]) {
-        if (e && typeof e.name === 'string') map[e.name] = e.value
+      const map: Record<string, unknown> = {}
+      for (const e of maybeEntries) {
+        if (e && typeof e === 'object' && 'name' in e && typeof e.name === 'string') {
+          map[e.name] = 'value' in e ? e.value : undefined
+        }
       }
       payload = map
     } else {
-      payload = initialAll as any
+      payload = initialAll
     }
   }
   window.dispatchEvent(

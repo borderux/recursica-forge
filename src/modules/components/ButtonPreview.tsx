@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Button } from '../../components/adapters/Button'
 import { getComponentCssVar, buildComponentCssVarPath } from '../../components/utils/cssVarNames'
 import { iconNameToReactComponent } from './iconUtils'
@@ -5,7 +6,7 @@ import './ButtonPreview.css'
 
 interface ButtonPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "solid", size: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
@@ -19,7 +20,7 @@ export default function ButtonPreview({
   const sizeVariant = selectedVariants.size || 'default'
 
   // Use the selected layer
-  const actualLayer = selectedLayer as any
+  const actualLayer = selectedLayer
 
   // Get icon size and gap CSS variables for proper sizing
   const sizePrefix = sizeVariant === 'small' ? 'small' : 'default'
@@ -144,7 +145,7 @@ export default function ButtonPreview({
           <>
             {/* Icon-only button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -154,7 +155,7 @@ export default function ButtonPreview({
 
             {/* Disabled icon-only button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -167,7 +168,7 @@ export default function ButtonPreview({
           <>
             {/* Label-only button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -178,7 +179,7 @@ export default function ButtonPreview({
 
             {/* Label-only button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -189,7 +190,7 @@ export default function ButtonPreview({
 
             {/* Disabled label-only button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -203,7 +204,7 @@ export default function ButtonPreview({
           <>
             {/* Icon + label button (leading icon) */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -215,7 +216,7 @@ export default function ButtonPreview({
 
             {/* Icon + label button (leading icon) */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -227,7 +228,7 @@ export default function ButtonPreview({
 
             {/* Icon + label button (trailing icon) */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}
@@ -247,7 +248,7 @@ export default function ButtonPreview({
 
             {/* Disabled icon + label button */}
             <Button
-              variant={styleVariant as any}
+              variant={styleVariant}
               size={sizeVariant as any}
               layer={actualLayer}
               elevation={componentElevation}

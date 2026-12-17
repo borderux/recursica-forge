@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Table Preview Component
  *
@@ -21,7 +22,7 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 
 interface TablePreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
   singleRowMode?: boolean
   /** Show the table header row (thead). Default false — only the Table header preview shows it. */
@@ -422,14 +423,12 @@ export default function TablePreview({
 
     const priorityWeight = { Critical: 4, High: 3, Medium: 2, Low: 1 }
 
-    result.sort((a, b) => {
-      let valA: any = a[sortField]
-      let valB: any = b[sortField]
+    const sortValue = (row: GoblinRow): string | number =>
+      sortField === 'priority' ? priorityWeight[row.priority] : row[sortField]
 
-      if (sortField === 'priority') {
-        valA = priorityWeight[a.priority]
-        valB = priorityWeight[b.priority]
-      }
+    result.sort((a, b) => {
+      const valA = sortValue(a)
+      const valB = sortValue(b)
 
       if (valA < valB) return sortAsc ? -1 : 1
       if (valA > valB) return sortAsc ? 1 : -1
@@ -498,7 +497,7 @@ export default function TablePreview({
         }}
       >
         <Table
-          layer={selectedLayer as any}
+          layer={selectedLayer}
           mantine={{
             striped: true,
             highlightOnHover: true,
@@ -517,18 +516,18 @@ export default function TablePreview({
                   background: mode === 'dark' ? '#1e272e' : '#f5f6fa',
                 }}
               >
-                <TableHeader style={{ ...headerTextStyle, width: 48 }} layer={selectedLayer as any}>
+                <TableHeader style={{ ...headerTextStyle, width: 48 }} layer={selectedLayer}>
                   <CheckboxItem
                     checked={allSelected}
                     indeterminate={someSelected}
                     onChange={toggleAllRows}
-                    layer={selectedLayer as any}
+                    layer={selectedLayer}
                     label=""
                   />
                 </TableHeader>
                 <TableHeader
                   style={headerTextStyle}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   sorted={sortField === 'mission' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('mission')}
                 >
@@ -536,7 +535,7 @@ export default function TablePreview({
                 </TableHeader>
                 <TableHeader
                   style={headerTextStyle}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   sorted={sortField === 'category' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('category')}
                 >
@@ -545,7 +544,7 @@ export default function TablePreview({
                 {/* Show disabled headers in single-row mode to preview disabled header styles */}
                 <TableHeader
                   style={headerTextStyle}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   disabled={singleRowMode}
                   sorted={sortField === 'status' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('status')}
@@ -554,7 +553,7 @@ export default function TablePreview({
                 </TableHeader>
                 <TableHeader
                   style={headerTextStyle}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   disabled={singleRowMode}
                   sorted={sortField === 'priority' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('priority')}
@@ -563,7 +562,7 @@ export default function TablePreview({
                 </TableHeader>
                 <TableHeader
                   style={{ ...headerTextStyle, textAlign: 'right' }}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   sorted={sortField === 'loot' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('loot')}
                 >
@@ -571,14 +570,14 @@ export default function TablePreview({
                 </TableHeader>
                 <TableHeader
                   style={headerTextStyle}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                   disabled={singleRowMode}
                   sorted={sortField === 'dueDate' ? (sortAsc ? 'asc' : 'desc') : null}
                   onClick={() => handleSort('dueDate')}
                 >
                   Due Date
                 </TableHeader>
-                <TableHeader style={headerTextStyle} layer={selectedLayer as any}>
+                <TableHeader style={headerTextStyle} layer={selectedLayer}>
                   Responsible Party
                 </TableHeader>
               </TableTr>
@@ -595,18 +594,18 @@ export default function TablePreview({
                       borderBottom: `1px solid var(--recursica_brand_layers_${selectedLayer}_properties_border-color, rgba(120, 120, 120, 0.1))`,
                     }}
                   >
-                    <TableCell style={{ width: 48 }} layer={selectedLayer as any}>
+                    <TableCell style={{ width: 48 }} layer={selectedLayer}>
                       <CheckboxItem
                         checked={selectedRowIds.has(row.id)}
                         onChange={(c) => toggleRow(row.id, c)}
-                        layer={selectedLayer as any}
+                        layer={selectedLayer}
                         label=""
                       />
                     </TableCell>
-                    <TableCell layer={selectedLayer as any}>{row.mission}</TableCell>
-                    <TableCell layer={selectedLayer as any}>{row.category}</TableCell>
+                    <TableCell layer={selectedLayer}>{row.mission}</TableCell>
+                    <TableCell layer={selectedLayer}>{row.category}</TableCell>
                     {/* Status Pill Indicator - Disabled state representation for Table cell single-row view */}
-                    <TableCell disabled={singleRowMode} layer={selectedLayer as any}>
+                    <TableCell disabled={singleRowMode} layer={selectedLayer}>
                       <Badge
                         variant={
                           row.status === 'Stable'
@@ -621,13 +620,13 @@ export default function TablePreview({
                           display: 'inline-flex',
                           alignItems: 'center',
                         }}
-                        layer={selectedLayer as any}
+                        layer={selectedLayer}
                       >
                         {row.status}
                       </Badge>
                     </TableCell>
                     {/* Priority Colored text with icons - Disabled state representation */}
-                    <TableCell disabled={singleRowMode} layer={selectedLayer as any}>
+                    <TableCell disabled={singleRowMode} layer={selectedLayer}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         {row.priority === 'Critical' && '⚡ '}
                         {row.priority === 'High' && '🔥 '}
@@ -635,21 +634,21 @@ export default function TablePreview({
                       </span>
                     </TableCell>
                     {/* Loot Value GP */}
-                    <TableCell variant="currency" layer={selectedLayer as any}>
+                    <TableCell variant="currency" layer={selectedLayer}>
                       <span>{row.loot.toLocaleString()} GP</span>
                     </TableCell>
                     {/* Due Date - Disabled state representation */}
-                    <TableCell disabled={singleRowMode} layer={selectedLayer as any}>
+                    <TableCell disabled={singleRowMode} layer={selectedLayer}>
                       {row.dueDate}
                     </TableCell>
                     {/* Responsible Party Avatar */}
-                    <TableCell layer={selectedLayer as any}>
+                    <TableCell layer={selectedLayer}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                         <Avatar
                           fallback={row.assignee.initials}
                           colorVariant="image"
                           src={getAssigneeAvatarSrc(row.assignee.name)}
-                          layer={selectedLayer as any}
+                          layer={selectedLayer}
                           sizeVariant="small"
                         />
                         <span>{row.assignee.name}</span>
@@ -677,22 +676,22 @@ export default function TablePreview({
           {showFooter && (
             <TableTfoot>
               <TableTr>
-                <TableFooter style={{ width: 48 }} layer={selectedLayer as any} />
-                <TableFooter layer={selectedLayer as any}>
+                <TableFooter style={{ width: 48 }} layer={selectedLayer} />
+                <TableFooter layer={selectedLayer}>
                   <span>Total Loot:</span>
                 </TableFooter>
-                <TableFooter layer={selectedLayer as any} />
-                <TableFooter layer={selectedLayer as any} />
-                <TableFooter layer={selectedLayer as any} />
+                <TableFooter layer={selectedLayer} />
+                <TableFooter layer={selectedLayer} />
+                <TableFooter layer={selectedLayer} />
                 <TableFooter
                   variant="currency"
                   style={{ textAlign: 'right' }}
-                  layer={selectedLayer as any}
+                  layer={selectedLayer}
                 >
                   <span>{totalLoot} GP</span>
                 </TableFooter>
-                <TableFooter layer={selectedLayer as any} />
-                <TableFooter layer={selectedLayer as any} />
+                <TableFooter layer={selectedLayer} />
+                <TableFooter layer={selectedLayer} />
               </TableTr>
             </TableTfoot>
           )}

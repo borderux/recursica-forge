@@ -3,14 +3,15 @@ import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 import { genericLayerProperty } from '../../../core/css/cssVarBuilder'
+import { objectAt } from '../../../core/types/json'
 
 export default function FontWeightTokens() {
   const { tokens: tokensJson, updateToken } = useVars()
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    const src: any = (tokensJson as any)?.tokens?.font?.weight || {}
+    const src = objectAt(tokensJson, 'tokens', 'font', 'weight') ?? {}
     Object.keys(src).forEach((k) => {
-      const v = src[k]?.$value
+      const v = objectAt(src, k)?.$value
       const num = typeof v === 'number' ? v : Number(v)
       if (Number.isFinite(num)) list.push({ name: `font/weight/${k}`, value: num })
     })

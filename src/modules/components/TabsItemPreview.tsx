@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 /**
  * Tabs Item Preview
  *
@@ -16,7 +17,7 @@ import { iconNameToReactComponent } from './iconUtils'
 
 interface TabsItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 

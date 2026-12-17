@@ -1,7 +1,7 @@
 import { ComponentProp, toSentenceCase } from '../../utils/componentToolbarUtils'
 import { getPropLabel } from '../../utils/loadToolbarConfig'
 import FloatingPalette from './FloatingPalette'
-import type { ComponentName } from '../../../../components/registry/types'
+import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
 import PropControlContent from './PropControlContent'
 import './PropControl.css' // Keep prop-control specific styles
 
@@ -9,7 +9,7 @@ interface PropControlProps {
   prop: ComponentProp
   componentName: string
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   anchorElement?: HTMLElement | null
   onClose: () => void
 }

@@ -104,8 +104,8 @@ export default function ReadOnlyField({
               fontStyle: `var(${fontStyleVar})`,
               letterSpacing: `var(${letterSpacingVar})`,
               lineHeight: `var(${lineHeightVar})`,
-              textDecoration: `var(${textDecorationVar})` as any,
-              textTransform: `var(${textTransformVar})` as any,
+              textDecoration: `var(${textDecorationVar})`,
+              textTransform: `var(${textTransformVar})`,
               textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
               width: '100%',
             }}
@@ -136,8 +136,8 @@ export default function ReadOnlyField({
               fontStyle: `var(${fontStyleVar})`,
               letterSpacing: `var(${letterSpacingVar})`,
               lineHeight: `var(${lineHeightVar})`,
-              textDecoration: `var(${textDecorationVar})` as any,
-              textTransform: `var(${textTransformVar})` as any,
+              textDecoration: `var(${textDecorationVar})`,
+              textTransform: `var(${textTransformVar})`,
             }}
           >
             {value || '—'}

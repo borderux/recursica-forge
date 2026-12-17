@@ -21,16 +21,20 @@ import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import type { SegmentedControlItem } from '../../components/adapters/SegmentedControl'
 import { Tabs } from '../../components/adapters/Tabs'
 import { Tooltip } from '../../components/adapters/Tooltip'
-import { Accordion } from '../../components/adapters/Accordion'
+import { Accordion, type AccordionItem } from '../../components/adapters/Accordion'
 import PropControlContent from './menu/floating-palette/PropControlContent'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import { loadToolbarConfig, getVariantFixedOptions } from './utils/loadToolbarConfig'
+import {
+  loadToolbarConfig,
+  getVariantFixedOptions,
+  type ToolbarPropConfig,
+} from './utils/loadToolbarConfig'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useVars } from '../vars/VarsContext'
 import { Switch } from '../../components/adapters/Switch'
 import { Button } from '../../components/adapters/Button'
 import { useDebugMode } from '../preview/DebugModeContext'
-import type { ComponentName } from '../../components/registry/types'
+import type { ComponentLayer, ComponentName } from '../../components/registry/types'
 import './ComponentToolbar.css'
 import { layerProperty, layerText } from '../../core/css/cssVarBuilder'
 import { getVarsStore } from '../../core/store/varsStore'
@@ -51,11 +55,13 @@ import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
 import { normalizeToolbarKey } from './utils/toolbarPathResolver'
 import { getTypographyStyle } from '../components/typographyStyles'
 import uikitJson from '../../../recursica_ui-kit.json'
+import { brandModes } from '../../core/types/brand'
+import { objectAt, type JsonValue } from '../../core/types/json'
 
 export interface ComponentToolbarProps {
   componentName: ComponentName
   selectedVariants?: Record<string, string> // e.g., { style: "solid", size: "default" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer // e.g., "layer-0"
   onVariantChange: (prop: string, variant: string) => void
   onLayerChange: (layer: string) => void
   /** Notified whenever the active interaction-state tab changes, so the preview can mirror it. */
@@ -97,9 +103,9 @@ export default function ComponentToolbar({
 
   // Get live component data from the store's uikit
   const compJson = useMemo(() => {
-    const liveUikit = uikit as any
-    const components = liveUikit?.['ui-kit']?.components ?? liveUikit?.components ?? {}
-    return components[componentKey]
+    const components =
+      objectAt(uikit, 'ui-kit', 'components') ?? objectAt(uikit, 'components') ?? {}
+    return objectAt(components, componentKey)
   }, [componentKey, uikit])
 
   // Use structure parse for variants only
@@ -146,10 +152,10 @@ export default function ComponentToolbar({
       if (v.propName === 'states') continue
       const cat = VARIANT_PROP_TO_CATEGORY[v.propName] || v.propName
       const activeVal = selectedVariants[v.propName] || v.variants[0]
-      const nested = compJson.variants?.[cat]?.[activeVal]?.variants?.states
+      const nested = objectAt(compJson, 'variants', cat, activeVal, 'variants', 'states')
       if (nested && Object.keys(nested).length > 0) return nested
     }
-    const top = compJson.variants?.states
+    const top = objectAt(compJson, 'variants', 'states')
     return top && Object.keys(top).length > 0 ? top : null
   }, [compJson, selectedVariants, liveStructure.variants])
 
@@ -250,24 +256,19 @@ export default function ComponentToolbar({
     const store = getVarsStore()
     const sourceUikit = target === 'imported' ? store.getImportedUikit() : uikitJson
     const currentState = store.getState().uikit
-    const updatedUikit = JSON.parse(JSON.stringify(currentState))
+    const updatedUikit = structuredClone(currentState)
+    const sourceRoot: JsonValue = sourceUikit
     const baseComponents =
-      (sourceUikit as any)?.['ui-kit']?.components || (sourceUikit as any)?.components || {}
+      objectAt(sourceRoot, 'ui-kit', 'components') ?? objectAt(sourceRoot, 'components') ?? {}
     const baseComponentData = baseComponents[componentKey]
 
-    if (updatedUikit?.['ui-kit']?.components) {
+    const updatedComponents =
+      objectAt(updatedUikit, 'ui-kit', 'components') ?? objectAt(updatedUikit, 'components')
+    if (updatedComponents) {
       if (baseComponentData) {
-        updatedUikit['ui-kit'].components[componentKey] = JSON.parse(
-          JSON.stringify(baseComponentData),
-        )
+        updatedComponents[componentKey] = structuredClone(baseComponentData)
       } else {
-        delete updatedUikit['ui-kit'].components[componentKey]
-      }
-    } else if (updatedUikit?.components) {
-      if (baseComponentData) {
-        updatedUikit.components[componentKey] = JSON.parse(JSON.stringify(baseComponentData))
-      } else {
-        delete updatedUikit.components[componentKey]
+        delete updatedComponents[componentKey]
       }
     }
 
@@ -277,11 +278,11 @@ export default function ComponentToolbar({
     // those removed variants was the currently-selected one, the toolbar would keep pointing at a
     // now-nonexistent value — the dropdown shows nothing selected and the preview renders the stale
     // temp name. Re-point each affected axis at its first valid variant.
-    const restoredVariants = (baseComponentData as any)?.variants || {}
+    const restoredVariants = objectAt(baseComponentData, 'variants') ?? {}
     for (const [category, obj] of Object.entries(restoredVariants)) {
       // The interaction-state axis is driven by the state tabs, not a variant dropdown — leave it.
       if (category === 'states' || !obj || typeof obj !== 'object') continue
-      const keys = Object.keys(obj as Record<string, unknown>).filter((k) => !k.startsWith('$'))
+      const keys = Object.keys(obj).filter((k) => !k.startsWith('$'))
       if (keys.length === 0) continue
       const propName = categoryKeyToAxis(category)
       const current = selectedVariants[propName]
@@ -296,10 +297,8 @@ export default function ComponentToolbar({
   // Layers data
   const layers = useMemo(() => {
     try {
-      const t: any = theme
-      const themeRoot: any = t?.brand ? t : { brand: t }
-      const modes = themeRoot?.modes || themeRoot
-      const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
+      const modes = brandModes(theme)
+      const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
       const layerKeys = Object.keys(layersData)
         .filter((key) => /^layer-\d+$/.test(key))
         .sort((a, b) => {
@@ -453,16 +452,16 @@ export default function ComponentToolbar({
   )
 
   // A config entry with `showForVariants` is only shown when one of those variant values is active.
-  const passesShowFor = (cfg: any): boolean =>
-    !cfg?.showForVariants || cfg.showForVariants.some((v: string) => selectionValues.has(v))
+  const passesShowFor = (cfg: ToolbarPropConfig | undefined): boolean =>
+    !cfg?.showForVariants || cfg.showForVariants.some((v) => selectionValues.has(v))
 
   // Expand a config entry into its child controls. Entries WITH a `group` yield one child
   // per group key; entries WITHOUT a group (previously dropped entirely) yield themselves.
   const getEntryChildren = (
     groupKey: string,
-    groupConfig: any,
+    groupConfig: ToolbarPropConfig,
   ): Array<{ key: string; isGroupChild: boolean }> => {
-    const group = groupConfig.group as Record<string, any> | undefined
+    const group = groupConfig.group
     if (group && Object.keys(group).length > 0) {
       return Object.keys(group).map((key) => ({ key, isGroupChild: true }))
     }
@@ -508,8 +507,8 @@ export default function ComponentToolbar({
   //   - base: properties with no variant ancestor (rendered above the variant dropdowns)
   //   - variant: properties that live under a variant axis (rendered below the variant dropdowns)
   const staticAccordions = useMemo(() => {
-    const base: any[] = []
-    const variant: any[] = []
+    const base: AccordionItem[] = []
+    const variant: AccordionItem[] = []
     if (!toolbarConfig?.props) return { base, variant }
 
     for (const [groupKey, groupConfig] of Object.entries(toolbarConfig.props)) {
@@ -565,7 +564,7 @@ export default function ComponentToolbar({
 
     return Object.entries(toolbarConfig.props)
       .filter(([, groupConfig]) => passesShowFor(groupConfig))
-      .map(([groupKey, groupConfig]) => {
+      .map(([groupKey, groupConfig]): AccordionItem | null => {
         let controls: ReactNode[]
 
         if (hasStates) {
@@ -596,7 +595,7 @@ export default function ComponentToolbar({
           defaultOpen: false, // Collapsed by default
         }
       })
-      .filter(Boolean) as any[]
+      .filter((item): item is AccordionItem => item !== null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     toolbarConfig,

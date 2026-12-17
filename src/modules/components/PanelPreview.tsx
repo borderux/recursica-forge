@@ -1,3 +1,4 @@
+import type { CssVarStyle } from '../../components/utils/cssVarStyle'
 import { useEffect, useState } from 'react'
 
 import { Panel } from '../../components/adapters/Panel'
@@ -13,7 +14,7 @@ import type { PanelPosition } from '../../components/adapters/Panel'
 
 interface PanelPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -34,7 +35,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
   // Listen for CSS variable updates to force re-render
   useEffect(() => {
     const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
+    window.addEventListener('cssVarsUpdated', handler)
 
     const observer = new MutationObserver(() => {
       setUpdateKey((k) => k + 1)
@@ -45,12 +46,12 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     })
 
     return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
+      window.removeEventListener('cssVarsUpdated', handler)
       observer.disconnect()
     }
   }, [])
 
-  const layer = selectedLayer as ComponentLayer
+  const layer = selectedLayer
 
   // CSS variable names for the static preview
   const bgVar = getComponentLevelCssVar('Panel', `colors.${layer}.background-color`)
@@ -97,7 +98,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
   const elevationName = readCssVar(elevationVar) || componentElevation
   const elevationBoxShadow = getElevationBoxShadow(mode, elevationName)
 
-  const headerStyle = {
+  const headerStyle: React.CSSProperties = {
     color: `var(${titleColorVar})`,
     fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
@@ -106,7 +107,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
     fontStyle: `var(--recursica_brand_typography_${headerStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)` as any,
+    textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
     flex: 1,
     minWidth: 0,
     overflow: 'clip',
@@ -114,7 +115,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     whiteSpace: 'nowrap',
     paddingBottom: '0.15em',
     margin: 0,
-  } as any
+  }
 
   const rawContentStyleValue = readRawCssVar(contentStyleVar) || 'body'
   let contentStyleValue = 'body'
@@ -129,7 +130,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     contentStyleValue = rawContentStyleValue
   }
 
-  const bodyStyle = {
+  const bodyStyle: React.CSSProperties = {
     color: `var(${contentColorVar})`,
     fontFamily: `var(--recursica_brand_typography_${contentStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${contentStyleValue}-font-size)`,
@@ -138,8 +139,8 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     letterSpacing: `var(--recursica_brand_typography_${contentStyleValue}-font-letter-spacing)`,
     fontStyle: `var(--recursica_brand_typography_${contentStyleValue}-font-style)`,
     textDecoration: 'none',
-    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)` as any,
-  } as React.CSSProperties
+    textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
+  }
 
   // The panel footer content
   const panelFooter = (onClose?: () => void) => (
@@ -173,18 +174,26 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     </div>
   )
 
+  const closeButtonStyle: CssVarStyle = {
+    padding: 0,
+    minWidth: 0,
+    width: 24,
+    height: 24,
+    '--button-icon-size': '16px',
+    '--button-padding': '0px',
+    '--button-padding-x': '0px',
+  }
+
   return (
     <div
-      style={
-        {
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: 'calc(100% + var(--recursica_brand_dimensions_general_md) * 2)',
-          alignSelf: 'stretch',
-        } as any
-      }
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: 'calc(100% + var(--recursica_brand_dimensions_general_md) * 2)',
+        alignSelf: 'stretch',
+      }}
     >
       {/* Static Preview — Right panel filling full height */}
       <div
@@ -224,22 +233,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
             }}
           >
             <HeadingTag style={headerStyle}>Goblin's Rest</HeadingTag>
-            <Button
-              variant="text"
-              layer={layer}
-              style={
-                {
-                  padding: 0,
-                  minWidth: 0,
-                  width: 24,
-                  height: 24,
-                  '--button-icon-size': '16px',
-                  '--button-padding': '0px',
-                  '--button-padding-x': '0px',
-                } as any
-              }
-              icon={<X size={16} />}
-            />
+            <Button variant="text" layer={layer} style={closeButtonStyle} icon={<X size={16} />} />
           </div>
 
           {/* Body */}

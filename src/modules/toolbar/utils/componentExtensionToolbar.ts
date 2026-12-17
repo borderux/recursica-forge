@@ -14,6 +14,7 @@
 import type { ToolbarPropConfig } from './loadToolbarConfig'
 import { getVarsStore } from '../../../core/store/varsStore'
 import uikitJson from '../../../../recursica_ui-kit.json'
+import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -89,7 +90,7 @@ export interface ComponentExtensionGroup {
  */
 export function buildComponentExtensionGroups(
   componentKey: string,
-  uikitOverride?: any,
+  uikitOverride?: JsonValue,
 ): ComponentExtensionGroup[] {
   const liveUikit = (() => {
     try {
@@ -98,24 +99,23 @@ export function buildComponentExtensionGroups(
       return null
     }
   })()
-  const uikitRoot: any = uikitOverride ?? liveUikit ?? uikitJson
-  const components: Record<string, any> =
-    uikitRoot?.['ui-kit']?.components ?? uikitRoot?.components ?? {}
+  const uikitRoot: JsonValue = uikitOverride ?? liveUikit ?? uikitJson
+  const components =
+    objectAt(uikitRoot, 'ui-kit', 'components') ?? objectAt(uikitRoot, 'components') ?? {}
 
-  const component = components[componentKey]
+  const component = objectAt(components, componentKey)
   if (!component) return []
 
-  const properties: Record<string, any> = component.properties ?? {}
+  const properties = objectAt(component, 'properties') ?? {}
   const groups: ComponentExtensionGroup[] = []
 
   for (const [propName, node] of Object.entries(properties)) {
     if (propName.startsWith('$')) continue
-    if (typeof node !== 'object' || node === null) continue
 
     // Must be a DTCG token with recursica.component extension
-    if (!('$value' in node)) continue
-    const ext = node['$extensions']?.['recursica.component']
-    if (!ext || typeof ext !== 'object') continue
+    if (!isDtcgToken(node)) continue
+    const ext = objectAt(node, '$extensions', 'recursica.component')
+    if (!ext) continue
 
     const valueRef = node['$value']
     if (typeof valueRef !== 'string') continue
@@ -123,11 +123,11 @@ export function buildComponentExtensionGroups(
     const targetCompName = componentNameFromRef(valueRef)
     if (!targetCompName) continue
 
-    const targetComp = components[targetCompName]
+    const targetComp = objectAt(components, targetCompName)
     if (!targetComp) continue
 
-    const selectedVariants: Record<string, string> = ext['selected-variants'] ?? {}
-    const targetVariants: Record<string, any> = targetComp.variants ?? {}
+    const selectedVariants = objectAt(ext, 'selected-variants') ?? {}
+    const targetVariants = objectAt(targetComp, 'variants') ?? {}
 
     // Build one dropdown child per selected-variants key
     const children: Record<string, ToolbarPropConfig> = {}
@@ -145,7 +145,7 @@ export function buildComponentExtensionGroups(
       // singular (e.g. "style") — check both.
       const categoryKey = dimKey.endsWith('s') ? dimKey : `${dimKey}s`
       const dimensionCategory = targetVariants[categoryKey] ?? targetVariants[dimKey]
-      const options: string[] = dimensionCategory
+      const options: string[] = isJsonObject(dimensionCategory)
         ? Object.keys(dimensionCategory).filter((k) => !k.startsWith('$'))
         : []
 
@@ -189,7 +189,7 @@ export function buildComponentExtensionGroups(
  */
 export function getComponentExtensionDefaults(
   componentKey: string,
-  uikitOverride?: any,
+  uikitOverride?: JsonValue,
 ): Record<string, string> {
   const groups = buildComponentExtensionGroups(componentKey, uikitOverride)
   const defaults: Record<string, string> = {}

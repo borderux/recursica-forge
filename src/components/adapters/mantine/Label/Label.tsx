@@ -40,7 +40,7 @@ import { resolveLabelActionArea } from '../labelActionArea'
 import type { LabelProps } from '../../common/Label'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, LabelProps>(function Label(
+export default React.forwardRef<HTMLLabelElement, LabelProps>(function Label(
   {
     children,
     htmlFor,

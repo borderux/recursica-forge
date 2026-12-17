@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState } from 'react'
 import { Tabs } from '../../components/adapters/Tabs'
 
@@ -9,7 +10,7 @@ import { getTypographyStyle } from './typographyStyles'
 
 interface TabsPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 

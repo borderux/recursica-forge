@@ -198,7 +198,7 @@ export default function FileUpload({
             letterSpacing: `var(${letterSpacingVar})`,
             lineHeight: `var(${lineHeightVar})`,
             textDecoration: `var(${textDecorationVar})`,
-            textTransform: `var(${textTransformVar})` as any,
+            textTransform: `var(${textTransformVar})`,
             fontStyle: `var(${fontStyleVar})`,
             opacity: state === 'disabled' ? `var(${getBrandStateCssVar(mode, 'disabled')})` : 0.8,
             textAlign: 'center',

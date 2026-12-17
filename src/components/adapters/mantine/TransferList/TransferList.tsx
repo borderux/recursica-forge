@@ -23,7 +23,7 @@ import { TransferList as MantineTransferList } from '@recursica/adapter-mantine-
 import type { TransferListProps } from '../../common/TransferList'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TransferListProps>(function TransferList(
+export default React.forwardRef<HTMLDivElement, TransferListProps>(function TransferList(
   {
     data,
     defaultData,

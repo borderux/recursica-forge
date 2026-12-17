@@ -108,7 +108,7 @@ export default function Card({
     ...style,
   } as React.CSSProperties
 
-  const headerStyle = {
+  const headerStyle: React.CSSProperties = {
     color: 'var(--card-title-color)',
     fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
     fontSize: `var(--recursica_brand_typography_${headerStyleValue}-font-size)`,
@@ -124,7 +124,7 @@ export default function Card({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     paddingBottom: '0.15em',
-  } as any
+  }
 
   const HeadingTag = (
     ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(headerStyleValue) ? headerStyleValue : 'div'
@@ -182,8 +182,7 @@ export default function Card({
           lineHeight: `var(--recursica_brand_typography_${contentStyleValue}-line-height)`,
           fontStyle: `var(--recursica_brand_typography_${contentStyleValue}-font-style)`,
           textDecoration: 'none',
-          textTransform:
-            `var(--recursica_brand_typography_${contentStyleValue}-text-transform)` as any,
+          textTransform: `var(--recursica_brand_typography_${contentStyleValue}-text-transform)`,
         }}
       >
         {children}

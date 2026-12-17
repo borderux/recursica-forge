@@ -1,3 +1,4 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { ReadOnlyField } from '../../components/adapters/ReadOnlyField'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
@@ -5,7 +6,7 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 
 interface ReadOnlyFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { layouts: "stacked" }
-  selectedLayer: string // e.g., "layer-0"
+  selectedLayer: ComponentLayer
   componentElevation?: string // Not used for ReadOnlyField, but kept for consistency
 }
 
@@ -65,7 +66,7 @@ export default function ReadOnlyFieldPreview({
               label="Guild ID"
               value="GLD-04729"
               layout={layoutVariant}
-              layer={selectedLayer as any}
+              layer={selectedLayer}
             />
 
             {/* Read-only field with edit icon */}
@@ -73,7 +74,7 @@ export default function ReadOnlyFieldPreview({
               label="Forge Master"
               value="Zog the Swift"
               layout={layoutVariant}
-              layer={selectedLayer as any}
+              layer={selectedLayer}
               editIcon={EditIcon ? <EditIcon style={{ width: '16px', height: '16px' }} /> : null}
             />
 
@@ -83,15 +84,11 @@ export default function ReadOnlyFieldPreview({
               value="Aegis of the Northern Keep"
               required
               layout={layoutVariant}
-              layer={selectedLayer as any}
+              layer={selectedLayer}
             />
 
             {/* Read-only field with no value (shows em dash) */}
-            <ReadOnlyField
-              label="Clan Affiliation"
-              layout={layoutVariant}
-              layer={selectedLayer as any}
-            />
+            <ReadOnlyField label="Clan Affiliation" layout={layoutVariant} layer={selectedLayer} />
           </div>
         </div>
       ))}

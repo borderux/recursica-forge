@@ -12,6 +12,7 @@ import type { TabsProps as AdapterTabsProps } from '../dispatch/Tabs'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { useCssVar } from '../../../hooks/useCssVar'
 import './Tabs.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 export default function Tabs({
   value,
@@ -321,7 +322,7 @@ export default function Tabs({
       '--recursica_tabs_hover_color': `var(${hoverColorVar})`,
       '--recursica_tabs_surface_color': `var(--recursica_brand_${layer.replace('-', '_')}_properties_surface, white)`,
       ...style,
-      ...mantine?.style,
+      ...passThroughStyle(mantine?.style),
     },
     ...mantine,
     ...props,

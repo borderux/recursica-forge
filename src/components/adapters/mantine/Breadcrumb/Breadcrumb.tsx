@@ -36,7 +36,7 @@ const SEPARATOR_ICON_NAMES = {
   arrow: 'arrow-right',
 } as const satisfies Record<NonNullable<BreadcrumbProps['separator']>, string>
 
-export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb(
+export default React.forwardRef<HTMLDivElement, BreadcrumbProps>(function Breadcrumb(
   { items, separator = 'slash', separatorNode, showHomeIcon = false, layer = 'layer-0', mantine },
   ref,
 ) {

@@ -35,7 +35,7 @@ import {
 import type { TimelineProps } from '../../common/Timeline'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TimelineProps>(function Timeline(
+export default React.forwardRef<HTMLDivElement, TimelineProps>(function Timeline(
   { active, align = 'left', items = [], mantine },
   ref,
 ) {

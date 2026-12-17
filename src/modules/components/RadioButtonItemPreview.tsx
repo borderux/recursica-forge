@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState, useEffect } from 'react'
 import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
 
 interface RadioButtonItemPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   activeState?: string
   componentElevation?: string
 }
@@ -68,7 +69,7 @@ export default function RadioButtonItemPreview({
         checked={selected}
         disabled={isDisabled}
         onChange={setSelected}
-        layer={selectedLayer as any}
+        layer={selectedLayer}
       />
     </div>
   )

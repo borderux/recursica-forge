@@ -21,7 +21,7 @@ export function SidebarFooter() {
 
   const dimStyle: React.CSSProperties = {
     color: `var(${layer0TextColor})`,
-    opacity: `var(${layer0TextLow})` as any,
+    opacity: `var(${layer0TextLow})`,
   }
 
   return (
@@ -68,19 +68,17 @@ export function SidebarFooter() {
 
       {/* Copyright */}
       <div
-        style={
-          {
-            marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-            fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
-            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-            fontWeight: 'var(--recursica_brand_typography_caption-font-weight)' as any,
-            letterSpacing: 'var(--recursica_brand_typography_caption-font-letter-spacing)',
-            lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
-            textDecoration: 'var(--recursica_brand_typography_caption-text-decoration)',
-            textTransform: 'var(--recursica_brand_typography_caption-text-transform)' as any,
-            fontStyle: 'var(--recursica_brand_typography_caption-font-style)',
-          } as React.CSSProperties
-        }
+        style={{
+          marginTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+          fontFamily: 'var(--recursica_brand_typography_caption-font-family)',
+          fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+          fontWeight: 'var(--recursica_brand_typography_caption-font-weight)',
+          letterSpacing: 'var(--recursica_brand_typography_caption-font-letter-spacing)',
+          lineHeight: 'var(--recursica_brand_typography_caption-line-height)',
+          textDecoration: 'var(--recursica_brand_typography_caption-text-decoration)',
+          textTransform: 'var(--recursica_brand_typography_caption-text-transform)',
+          fontStyle: 'var(--recursica_brand_typography_caption-font-style)',
+        }}
       >
         <span style={dimStyle}>© 2025–{new Date().getFullYear()} </span>
         <Link

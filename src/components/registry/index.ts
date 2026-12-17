@@ -5,20 +5,49 @@
  * Components are lazy-loaded per library to optimize bundle size.
  */
 
-import { lazy, ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import type { AdapterKey, ComponentName } from './types'
 
+/**
+ * A registered implementation, as the registry hands it out. Each implementation declares its
+ * own component's props; the registry holds them all under one type that takes the props
+ * `useComponent` passes through: an open record of Forge props plus `ref`.
+ */
+export type AdapterComponent = ComponentType<Record<string, unknown>>
+
+/** Loads a module whose default export is a component implementation. */
+type ComponentLoader = () => Promise<{ default: unknown }>
+
 // Registry maps: kit -> componentName -> Component Loader
-const registries: Record<
-  AdapterKey,
-  Partial<Record<ComponentName, () => Promise<{ default: ComponentType<any> }>>>
-> = {
+const registries: Record<AdapterKey, Partial<Record<ComponentName, ComponentLoader>>> = {
   mantine: {},
   local: {},
 }
 
 // Cache for lazy-loaded components
-const lazyComponentCache: Record<string, ComponentType<any>> = {}
+const lazyComponentCache: Record<string, AdapterComponent> = {}
+
+function isAdapterComponent(value: unknown): value is AdapterComponent {
+  // Function and class components are functions; forwardRef/memo/lazy components are objects
+  // tagged with React's `$$typeof`.
+  return (
+    typeof value === 'function' ||
+    (typeof value === 'object' && value !== null && '$$typeof' in value)
+  )
+}
+
+/** The default export of a loaded module, which must be a component. */
+async function loadComponent(
+  loader: ComponentLoader,
+  kit: AdapterKey,
+  componentName: ComponentName,
+): Promise<{ default: AdapterComponent }> {
+  const module = await loader()
+  if (!isAdapterComponent(module.default)) {
+    throw new Error(`The ${kit} module for ${componentName} does not export a component`)
+  }
+  return { default: module.default }
+}
 
 /**
  * Registers a component implementation for a specific UI kit
@@ -26,13 +55,8 @@ const lazyComponentCache: Record<string, ComponentType<any>> = {}
 export function registerComponent(
   kit: AdapterKey,
   componentName: ComponentName,
-  loader: () => Promise<{ default: ComponentType<any> }>,
+  loader: ComponentLoader,
 ) {
-  if (!registries[kit]) {
-    registries[kit] = {} as Partial<
-      Record<ComponentName, () => Promise<{ default: ComponentType<any> }>>
-    >
-  }
   registries[kit][componentName] = loader
 }
 
@@ -43,7 +67,7 @@ export function registerComponent(
 export function getComponent(
   kit: AdapterKey,
   componentName: ComponentName,
-): ComponentType<any> | null {
+): AdapterComponent | null {
   const cacheKey = `${kit}-${componentName}`
 
   // Check cache first
@@ -59,7 +83,7 @@ export function getComponent(
 
   // Create lazy component and cache it
   try {
-    const LazyComponent = lazy(loader)
+    const LazyComponent = lazy(() => loadComponent(loader, kit, componentName))
     lazyComponentCache[cacheKey] = LazyComponent
     return LazyComponent
   } catch (error) {
@@ -86,7 +110,7 @@ export async function preloadComponent(
   }
 
   try {
-    const module = await loader()
+    const module = await loadComponent(loader, kit, componentName)
     // Cache the default export directly
     lazyComponentCache[cacheKey] = module.default
   } catch (error) {

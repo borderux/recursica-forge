@@ -23,6 +23,8 @@ import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
 import { Label } from '../../components/adapters/Label'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
+import { ensureObject, isJsonObject, objectAt, type JsonValue } from '../../core/types/json'
+import { findScaleKeyByAlias, themeModesForEdit, tokenColorScales } from './themeModes'
 
 export default function ColorTokenPicker() {
   const { tokens: tokensJson, theme: themeJson, setTheme } = useVars()
@@ -61,13 +63,13 @@ export default function ColorTokenPicker() {
     const overrideMap = readOverrides()
 
     // Process new colors structure (colors.scale-XX.level)
-    const jsonColors: any = (tokensJson as any)?.tokens?.colors || {}
+    const jsonColors = tokenColorScales(tokensJson)
     const colorFamilyMap: Record<string, Set<string>> = {} // family -> Set of levels
 
     for (const [scaleKey, scale] of Object.entries(jsonColors)) {
-      if (!scaleKey.startsWith('scale-')) continue
-      const scaleObj = scale as any
-      const alias = scaleObj?.alias // Get the alias (e.g., "cornflower", "gray")
+      if (!scaleKey.startsWith('scale-') || !isJsonObject(scale)) continue
+      const scaleObj = scale
+      const alias = scaleObj.alias // Get the alias (e.g., "cornflower", "gray")
       const familyName = alias && typeof alias === 'string' ? alias : scaleKey
 
       if (!colorFamilyMap[familyName]) {
@@ -125,20 +127,19 @@ export default function ColorTokenPicker() {
         .map((lvl) => {
           const name = `colors/${fam}/${lvl}` // Use new format
           // Try to get value from new structure first
-          let val: any = null
+          let val: JsonValue | undefined = null
           // Find the scale that has this alias
           for (const [scaleKey, scale] of Object.entries(jsonColors)) {
-            if (!scaleKey.startsWith('scale-')) continue
-            const scaleObj = scale as any
-            const alias = scaleObj?.alias
+            if (!scaleKey.startsWith('scale-') || !isJsonObject(scale)) continue
+            const alias = scale.alias
             if (alias === fam || scaleKey === fam) {
-              val = scaleObj?.[lvl]?.$value
+              val = objectAt(scale, lvl)?.$value
               if (val) break
             }
           }
           // Fallback to old structure
           if (!val) {
-            val = (overrideMap as any)[name] ?? (overrideMap as any)[`color/${fam}/${lvl}`]
+            val = overrideMap[name] ?? overrideMap[`color/${fam}/${lvl}`]
           }
           return { level: lvl, name, value: String(val ?? '') }
         })
@@ -168,11 +169,7 @@ export default function ColorTokenPicker() {
 
   // Handle opening from global function
   useEffect(() => {
-    ;(window as any).openPicker = (
-      el: HTMLElement,
-      cssVar: string,
-      additionalCssVars?: string[],
-    ) => {
+    window.openPicker = (el: HTMLElement, cssVar: string, additionalCssVars?: string[]) => {
       window.dispatchEvent(new CustomEvent('closeAllPickersAndPanels'))
       setAnchor(el)
       setTargetVar(cssVar)
@@ -192,15 +189,8 @@ export default function ColorTokenPicker() {
 
     // Otherwise, find the scale key from the alias
     if (tokensJson) {
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
-
       // Find the scale that has this alias
-      const scaleKey = Object.keys(colorsRoot).find((key) => {
-        if (!key.startsWith('scale-')) return false
-        const scale = colorsRoot[key]
-        return scale && typeof scale === 'object' && scale.alias === family
-      })
+      const scaleKey = findScaleKeyByAlias(tokenColorScales(tokensJson), family)
 
       if (scaleKey) {
         return tokenColors(scaleKey, normalizedLevel)
@@ -341,15 +331,13 @@ export default function ColorTokenPicker() {
     if (!mapping) return // Not a recognized core color
 
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
+    const modes = themeModesForEdit(themeCopy)
 
     // Navigate to core-colors (direct children, no $value wrapper)
-    if (!modes[modeLower]) modes[modeLower] = {}
-    if (!modes[modeLower].palettes) modes[modeLower].palettes = {}
-    if (!modes[modeLower].palettes['core-colors']) modes[modeLower].palettes['core-colors'] = {}
-
-    const coreColors = modes[modeLower].palettes['core-colors']
+    const coreColors = ensureObject(
+      ensureObject(ensureObject(modes, modeLower), 'palettes'),
+      'core-colors',
+    )
 
     // Build the token reference string: {tokens.colors.{family}.{level}}
     const tokenParts = tokenName.split('/')
@@ -359,13 +347,7 @@ export default function ColorTokenPicker() {
     // Resolve alias to scale key for token reference (e.g., greensheen -> scale-05)
     let scaleKeyForRef = family
     if (!family.startsWith('scale-')) {
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
-      const foundScaleKey = Object.keys(colorsRoot).find((key) => {
-        if (!key.startsWith('scale-')) return false
-        const scale = colorsRoot[key]
-        return scale && typeof scale === 'object' && scale.alias === family
-      })
+      const foundScaleKey = findScaleKeyByAlias(tokenColorScales(tokensJson), family)
       if (foundScaleKey) {
         scaleKeyForRef = foundScaleKey
       }
@@ -380,15 +362,8 @@ export default function ColorTokenPicker() {
     // Resolve alias to scale key if needed (e.g., greensheen -> scale-05)
     let scaleKey = family
     if (!family.startsWith('scale-')) {
-      const tokensRoot: any = (tokensJson as any)?.tokens || {}
-      const colorsRoot: any = tokensRoot?.colors || {}
-
       // Find the scale that has this alias
-      const foundScaleKey = Object.keys(colorsRoot).find((key) => {
-        if (!key.startsWith('scale-')) return false
-        const scale = colorsRoot[key]
-        return scale && typeof scale === 'object' && scale.alias === family
-      })
+      const foundScaleKey = findScaleKeyByAlias(tokenColorScales(tokensJson), family)
 
       if (foundScaleKey) {
         scaleKey = foundScaleKey
@@ -410,7 +385,7 @@ export default function ColorTokenPicker() {
 
     // Handle interactive colors with nested structure
     if (mapping.isInteractive) {
-      if (!coreColors.interactive) {
+      if (!isJsonObject(coreColors.interactive)) {
         coreColors.interactive = {
           tone: { $value: tokenRef },
           'on-tone': {
@@ -419,26 +394,25 @@ export default function ColorTokenPicker() {
         }
       } else {
         // Update tone (flat structure)
-        if (!coreColors.interactive.tone) coreColors.interactive.tone = {}
-        coreColors.interactive.tone.$value = tokenRef
+        ensureObject(coreColors.interactive, 'tone').$value = tokenRef
       }
     } else {
       // Simple core color (black, white, alert, warning, success)
       // Update tone.$value, preserving the structure
-      if (!coreColors[colorName]) {
+      const coreColor = coreColors[colorName]
+      if (!isJsonObject(coreColor)) {
         coreColors[colorName] = {
           tone: { $value: tokenRef },
           'on-tone': { $value: `{brand.modes.${mode}.palettes.core-colors.low-contrast}` },
           interactive: { $value: `{tokens.colors.scale-05.300}` }, // Default from recursica_brand.json - will be updated by AA compliance if needed
         }
       } else {
-        if (!coreColors[colorName].tone) coreColors[colorName].tone = {}
-        coreColors[colorName].tone.$value = tokenRef
+        ensureObject(coreColor, 'tone').$value = tokenRef
 
         // AA compliance is now manual via header button - removed automatic on-tone update
         // Preserve existing on-tone if it exists, otherwise set default
-        if (!coreColors[colorName]['on-tone']) {
-          coreColors[colorName]['on-tone'] = {
+        if (!coreColor['on-tone']) {
+          coreColor['on-tone'] = {
             $value: `{brand.modes.${mode}.palettes.core-colors.low-contrast}`,
           }
         }
@@ -447,14 +421,12 @@ export default function ColorTokenPicker() {
 
     // Also update layer text colors if it's alert, warning, or success
     if (colorName === 'alert' || colorName === 'warning' || colorName === 'success') {
-      const layers = modes[modeLower]?.layers || {}
+      const layers = objectAt(modes, modeLower, 'layers')
       const tokenCssVar = buildTokenCssVar(family, level)
       for (const layerKey of ['layer-0', 'layer-1', 'layer-2', 'layer-3']) {
-        if (layers[layerKey] && layers[layerKey].elements && layers[layerKey].elements.text) {
-          const textGroup = layers[layerKey].elements.text
-          if (textGroup[colorName]) {
-            textGroup[colorName].$value = tokenRef
-          }
+        const textColor = objectAt(layers, layerKey, 'elements', 'text', colorName)
+        if (textColor) {
+          textColor.$value = tokenRef
         }
         // Also update CSS variable directly in the DOM to avoid stale preservation values
         const themedVar = `--recursica_brand_modes_${modeLower}_layers_${layerKey}_elements_text-${colorName}`
@@ -523,17 +495,16 @@ export default function ColorTokenPicker() {
       // Try new format first, then old format
       const tokenNameNew = `colors/${family}/${level}`
       const tokenNameOld = `color/${family}/${level}`
-      const overrideValue = (overrideMap as any)[tokenNameNew] ?? (overrideMap as any)[tokenNameOld]
+      const overrideValue = overrideMap[tokenNameNew] ?? overrideMap[tokenNameOld]
 
       // Try to get value from new colors structure
-      let tokenValue: any = null
-      const jsonColors: any = (tokensJson as any)?.tokens?.colors || {}
+      let tokenValue: JsonValue | undefined = null
+      const jsonColors = tokenColorScales(tokensJson)
       for (const [scaleKey, scale] of Object.entries(jsonColors)) {
-        if (!scaleKey.startsWith('scale-')) continue
-        const scaleObj = scale as any
-        const alias = scaleObj?.alias
+        if (!scaleKey.startsWith('scale-') || !isJsonObject(scale)) continue
+        const alias = scale.alias
         if (alias === family || scaleKey === family) {
-          tokenValue = scaleObj?.[level]?.$value
+          tokenValue = objectAt(scale, level)?.$value
           if (tokenValue) break
         }
       }
@@ -607,40 +578,35 @@ export default function ColorTokenPicker() {
 
         // Update theme JSON FIRST (before updating CSS vars) to prevent flicker
         const themeCopy = getVarsStore().getLatestThemeCopy()
-        const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-        const modes = root?.modes || root
+        const modes = themeModesForEdit(themeCopy)
 
-        if (!modes[modeLower]) modes[modeLower] = {}
-        if (!modes[modeLower].palettes) modes[modeLower].palettes = {}
-        if (!modes[modeLower].palettes['core-colors']) modes[modeLower].palettes['core-colors'] = {}
-
-        const coreColors = modes[modeLower].palettes['core-colors']
-        if (!coreColors.interactive) {
-          coreColors.interactive = {}
-        }
+        const coreColors = ensureObject(
+          ensureObject(ensureObject(modes, modeLower), 'palettes'),
+          'core-colors',
+        )
+        const interactive = ensureObject(coreColors, 'interactive')
 
         // Clean flat structure properties to avoid pollution
-        if (coreColors.interactive.tone && !coreColors.interactive.default) {
-          delete coreColors.interactive.tone
+        if (interactive.tone && !interactive.default) {
+          delete interactive.tone
         }
-        if (coreColors.interactive['on-tone'] && !coreColors.interactive.default) {
-          delete coreColors.interactive['on-tone']
+        if (interactive['on-tone'] && !interactive.default) {
+          delete interactive['on-tone']
         }
 
-        if (!coreColors.interactive.default) coreColors.interactive.default = {}
-        if (!coreColors.interactive.hover) coreColors.interactive.hover = {}
+        const interactiveDefault = ensureObject(interactive, 'default')
+        const interactiveHover = ensureObject(interactive, 'hover')
 
         // Update tone in theme JSON (nested default)
         if (defaultToken) {
           const tokenParts = defaultToken.split('/')
           // Use new format (colors) for token references
           const tokenRef = `{tokens.colors.${tokenParts[1]}.${tokenParts[2]}}`
-          if (!coreColors.interactive.default.tone) coreColors.interactive.default.tone = {}
-          coreColors.interactive.default.tone.$value = tokenRef
+          ensureObject(interactiveDefault, 'tone').$value = tokenRef
         }
 
         // Update on-tone in theme JSON (nested default)
-        coreColors.interactive.default['on-tone'] = {
+        interactiveDefault['on-tone'] = {
           $value: `{brand.modes.${modeLower}.palettes.core-colors.${defaultOnToneCore}.tone}`,
         }
 
@@ -648,10 +614,9 @@ export default function ColorTokenPicker() {
         if (hoverToken) {
           const tokenParts = hoverToken.split('/')
           const tokenRef = `{tokens.colors.${tokenParts[1]}.${tokenParts[2]}}`
-          if (!coreColors.interactive.hover.tone) coreColors.interactive.hover.tone = {}
-          coreColors.interactive.hover.tone.$value = tokenRef
+          ensureObject(interactiveHover, 'tone').$value = tokenRef
         }
-        coreColors.interactive.hover['on-tone'] = {
+        interactiveHover['on-tone'] = {
           $value: `{brand.modes.${modeLower}.palettes.core-colors.${hoverOnToneCore}.tone}`,
         }
 

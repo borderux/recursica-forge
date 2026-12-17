@@ -1,9 +1,10 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { Link } from '../../components/adapters/Link'
 import { iconNameToReactComponent } from './iconUtils'
 
 interface LinkPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
+  selectedLayer: ComponentLayer
   componentElevation?: string
 }
 
@@ -13,12 +14,12 @@ export default function LinkPreview({ selectedVariants, selectedLayer }: LinkPre
 
   return (
     <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-      <Link href="#" layer={selectedLayer as any} forceState={state}>
+      <Link href="#" layer={selectedLayer} forceState={state}>
         Visit the Forge
       </Link>
       <Link
         href="#"
-        layer={selectedLayer as any}
+        layer={selectedLayer}
         forceState={state}
         startIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
       >
@@ -26,7 +27,7 @@ export default function LinkPreview({ selectedVariants, selectedLayer }: LinkPre
       </Link>
       <Link
         href="#"
-        layer={selectedLayer as any}
+        layer={selectedLayer}
         forceState={state}
         endIcon={ArrowUpRightIcon ? <ArrowUpRightIcon /> : undefined}
       >

@@ -5,6 +5,8 @@ import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
+import { ensureObject, isJsonObject, objectAt } from '../../core/types/json'
+import { themeModesForEdit, tokenOpacities } from './themeModes'
 import { tokenOpacity } from '../../core/css/cssVarBuilder'
 import {
   genericLayerProperty,
@@ -30,11 +32,11 @@ export default function OpacityPicker() {
 
   const options = useMemo(() => {
     // Support both plural (opacities) and singular (opacity) for backwards compatibility
-    const src = (tokensJson as any)?.tokens?.opacities || (tokensJson as any)?.tokens?.opacity || {}
+    const src = tokenOpacities(tokensJson)
     const list: Array<{ name: string; value: number }> = Object.keys(src)
       .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
       .map((k) => {
-        const v = src[k]?.$value
+        const v = objectAt(src, k)?.$value
         const num = typeof v === 'number' ? v : Number(v)
         return { name: `opacity/${k}`, value: num }
       })
@@ -67,13 +69,12 @@ export default function OpacityPicker() {
         // Normalize to 0-1 range for comparison
         const normalized = resolvedNum <= 1 ? resolvedNum : resolvedNum / 100
 
-        const tokensRoot: any = (tokensJson as any)?.tokens || {}
-        const opacitiesRoot: any = tokensRoot?.opacities || tokensRoot?.opacity || {}
+        const opacitiesRoot = tokenOpacities(tokensJson)
 
         // Try to find a matching token by value
         for (const [key, obj] of Object.entries(opacitiesRoot)) {
           if (key.startsWith('$')) continue
-          const tokenValue = (obj as any)?.$value
+          const tokenValue = isJsonObject(obj) ? obj.$value : undefined
           const tokenNum = typeof tokenValue === 'number' ? tokenValue : Number(tokenValue)
           if (!isNaN(tokenNum)) {
             const tokenNormalized = tokenNum <= 1 ? tokenNum : tokenNum / 100
@@ -94,9 +95,9 @@ export default function OpacityPicker() {
 
   // Re-registered after every render so the handler always sees the latest tokens
   useEffect(() => {
-    ;(window as any).openOpacityPicker = (el: HTMLElement, cssVar: string) => {
+    window.openOpacityPicker = (el: HTMLElement, cssVar?: string) => {
       setAnchor(el)
-      setTargetCssVar(cssVar)
+      setTargetCssVar(cssVar ?? null)
       // Calculate absolute position (relative to document, not viewport)
       const rect = el.getBoundingClientRect()
       const scrollX = window.pageXOffset || document.documentElement.scrollLeft
@@ -124,8 +125,7 @@ export default function OpacityPicker() {
     if ((isEmphasisOpacity || isDisabledOpacity || isOverlayOpacity) && themeJson) {
       try {
         const themeCopy = getVarsStore().getLatestThemeCopy()
-        const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-        const modes = root?.modes || root
+        const modes = themeModesForEdit(themeCopy)
 
         // Determine which mode (light or dark)
         const isDark = targetCssVar.includes('-dark-')
@@ -136,35 +136,22 @@ export default function OpacityPicker() {
           const isHigh = targetCssVar.includes('text-emphasis-high')
           const emphasisKey = isHigh ? 'high' : 'low'
 
-          // Ensure text-emphasis structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey]['text-emphasis']) modes[modeKey]['text-emphasis'] = {}
-
-          // Update the opacity reference in theme JSON
-          modes[modeKey]['text-emphasis'][emphasisKey] = {
+          // Ensure text-emphasis structure exists, then update the opacity reference in theme JSON
+          ensureObject(ensureObject(modes, modeKey), 'text-emphasis')[emphasisKey] = {
             $type: 'number',
             $value: `{tokens.opacities.${tokenKey}}`,
           }
         } else if (isDisabledOpacity) {
           // Handle disabled opacity
-          // Ensure states structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey].states) modes[modeKey].states = {}
-
-          // Update the disabled opacity reference in theme JSON
-          modes[modeKey].states.disabled = {
+          // Ensure states structure exists, then update the disabled opacity reference in theme JSON
+          ensureObject(ensureObject(modes, modeKey), 'states').disabled = {
             $type: 'number',
             $value: `{tokens.opacities.${tokenKey}}`,
           }
         } else if (isOverlayOpacity) {
           // Handle overlay opacity
-          // Ensure states structure exists
-          if (!modes[modeKey]) modes[modeKey] = {}
-          if (!modes[modeKey].states) modes[modeKey].states = {}
-          if (!modes[modeKey].states.overlay) modes[modeKey].states.overlay = {}
-
-          // Update the overlay opacity reference in theme JSON
-          modes[modeKey].states.overlay.opacity = {
+          // Ensure states structure exists, then update the overlay opacity reference in theme JSON
+          ensureObject(ensureObject(ensureObject(modes, modeKey), 'states'), 'overlay').opacity = {
             $type: 'number',
             $value: `{tokens.opacities.${tokenKey}}`,
           }

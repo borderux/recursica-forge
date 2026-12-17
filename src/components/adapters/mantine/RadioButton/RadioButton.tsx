@@ -16,7 +16,7 @@ import { Radio as MantineRadio } from '@recursica/adapter-mantine-v8'
 import type { RadioButtonProps } from '../../common/RadioButton'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, RadioButtonProps>(function RadioButton(
+export default React.forwardRef<HTMLInputElement, RadioButtonProps>(function RadioButton(
   { checked, onChange, disabled, label, value, mantine },
   ref,
 ) {

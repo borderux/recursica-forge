@@ -22,7 +22,7 @@ import { Card as MantineCard } from '@recursica/adapter-mantine-v8'
 import type { CardProps } from '../../common/Card'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, CardProps>(function Card(
+export default React.forwardRef<HTMLDivElement, CardProps>(function Card(
   { children, title, footer, withBorder = true, mantine },
   ref,
 ) {

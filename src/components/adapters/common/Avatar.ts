@@ -7,18 +7,27 @@
 
 import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
+export type AvatarContent = 'text' | 'icon'
+
+export type AvatarColorVariant =
+  | 'image'
+  | AvatarContent
+  | 'text-solid'
+  | 'text-ghost'
+  | 'icon-solid'
+  | 'icon-ghost'
+  | `${AvatarContent}-${string}`
+
 export type AvatarProps = {
   src?: string
   alt?: string
   fallback?: React.ReactNode // e.g., initials or icon
   /**
-   * `colorVariant`/`sizeVariant` are Forge's own narrow, coarse-grained scales, confirmed
-   * correct as-is — deliberately narrower than raw Mantine's own `variant`/`size` (each kit's
-   * wrapper maps these values onto the real component's own scale internally). Not intended
-   * to widen to expose every native value.
+   * Content type, optionally followed by a style: `'text-ghost'`, `'icon-solid'`, `'image'`.
+   * The content types are fixed; the style may be a built-in one or a custom style defined in
+   * the UI kit, matching the open `RecursicaAvatarProps['variant']` in `@recursica/adapter-common`.
    */
-  colorVariant?:
-    'text' | 'text-solid' | 'text-ghost' | 'icon' | 'icon-solid' | 'icon-ghost' | 'image'
+  colorVariant?: AvatarColorVariant
   sizeVariant?: 'small' | 'default' | 'large'
   layer?: ComponentLayer
   elevation?: string // e.g., "elevation-0", "elevation-1", etc.

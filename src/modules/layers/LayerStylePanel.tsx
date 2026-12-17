@@ -14,6 +14,38 @@ import brandDefault from '../../../recursica_brand.json'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 import { layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
+import type { ComponentLayer } from '../../components/registry/types'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import {
+  ensureObject,
+  getJsonPath,
+  isDtcgToken,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
+import { isComponentLayer } from '../preview/componentLayer'
+
+/**
+ * A mode's layer specs (`layer-0`, `layer-1`, …) from a brand document, wrapped or not. Supports
+ * both the old structure (brand.light.layer) and the new one (brand.modes.light.layers).
+ */
+function layerSpecs(theme: JsonValue | undefined, mode: string): JsonObject | undefined {
+  const modes = brandModes(theme)
+  const root = brandRoot(theme)
+  return (
+    objectAt(modes, mode, 'layers') ??
+    objectAt(modes, mode, 'layer') ??
+    objectAt(root, mode, 'layers') ??
+    objectAt(root, mode, 'layer')
+  )
+}
+
+/** A layer's border size when it is stored as a plain number, else 0. */
+function borderSizeOf(spec: JsonValue | undefined): number {
+  const value = getJsonPath(spec, ['properties', 'border-size', '$value'])
+  return typeof value === 'number' ? value : 0
+}
 
 // Helper to format dimension label from key
 const formatDimensionLabel = (key: string): string => {
@@ -32,9 +64,9 @@ const formatDimensionLabel = (key: string): string => {
 }
 
 // Extract the last segment from a token reference like "{brand.dimensions.general.xl}" -> "xl"
-const extractDimensionKey = (tokenRef: any): string | undefined => {
+const extractDimensionKey = (tokenRef: JsonValue | undefined): string | undefined => {
   if (!tokenRef) return undefined
-  const val = typeof tokenRef === 'object' && '$value' in tokenRef ? tokenRef.$value : tokenRef
+  const val = isDtcgToken(tokenRef) ? tokenRef.$value : tokenRef
   if (typeof val !== 'string') return undefined
   const match = val.match(/\{[^}]*\.([^.}]+)\}$/)
   return match ? match[1] : undefined
@@ -61,14 +93,10 @@ function BrandDimensionSliderInline({
   // Stabilize: only recompute when dimension keys change, not on every theme render
   const dimensionKeys = useMemo(() => {
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const dimensionCategoryData = dimensions[dimensionCategory] || {}
+      const dimensionCategoryData =
+        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
       return Object.keys(dimensionCategoryData)
-        .filter((k) => {
-          const v = dimensionCategoryData[k]
-          return v && typeof v === 'object' && '$value' in v
-        })
+        .filter((k) => isDtcgToken(dimensionCategoryData[k]))
         .sort()
         .join(',')
     } catch {
@@ -542,7 +570,7 @@ function BorderSizeSlider({
   borderSizeCssVar: string
   initialValue: number
   updateValue: (path: string[], raw: string) => void
-  tokensJson: any
+  tokensJson: JsonObject
   layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const [localValue, setLocalValue] = useState(initialValue)
@@ -597,8 +625,6 @@ function BorderSizeSlider({
   )
 }
 
-type Json = any
-
 export default function LayerStylePanel({
   open,
   selectedLevels,
@@ -608,9 +634,9 @@ export default function LayerStylePanel({
 }: {
   open: boolean
   selectedLevels: number[]
-  theme: Json
+  theme: JsonValue | undefined
   onClose: () => void
-  onUpdate: (updater: (layerSpec: any) => any) => void
+  onUpdate: (updater: (layerSpec: JsonObject) => JsonObject) => void
 }) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const { mode } = useThemeMode()
@@ -618,29 +644,15 @@ export default function LayerStylePanel({
     () => (selectedLevels.length ? `layer-${selectedLevels[0]}` : ''),
     [selectedLevels],
   )
-  const spec = useMemo(() => {
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-      const modes = root?.modes || root
-      // For regular layers
-      return (
-        modes?.[mode]?.layers?.[layerKey] ||
-        modes?.[mode]?.layer?.[layerKey] ||
-        root?.[mode]?.layers?.[layerKey] ||
-        root?.[mode]?.layer?.[layerKey] ||
-        {}
-      )
-    } catch {
-      return {}
-    }
-  }, [theme, layerKey, mode])
+  const panelLayer: ComponentLayer = isComponentLayer(layerKey) ? layerKey : 'layer-0'
+  const spec = useMemo(() => layerSpecs(theme, mode)?.[layerKey], [theme, layerKey, mode])
   const elevationOptions = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
+      const elev =
+        objectAt(brandModes(themeJson), mode, 'elevations') ??
+        objectAt(brandRoot(themeJson), mode, 'elevations') ??
+        {}
       const names = Object.keys(elev)
         .filter((k) => /^elevation-\d+$/.test(k))
         .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
@@ -674,21 +686,16 @@ export default function LayerStylePanel({
   }, [selectedLevels, mode, layerKey, isOnlyLayer0])
 
   const updateValue = (path: string[], raw: string) => {
-    const value: any = (() => {
-      if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw)
-      return raw
-    })()
-    onUpdate((layerSpec: any) => {
-      const next = JSON.parse(JSON.stringify(layerSpec || {}))
-      let node = next as any
+    const value = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw
+    onUpdate((layerSpec) => {
+      const next = structuredClone(layerSpec)
+      let node = next
       for (let i = 0; i < path.length - 1; i += 1) {
-        const p = path[i]
-        if (!node[p] || typeof node[p] !== 'object') node[p] = {}
-        node = node[p]
+        node = ensureObject(node, path[i])
       }
       const leaf = path[path.length - 1]
       const cur = node[leaf]
-      if (cur && typeof cur === 'object' && '$value' in cur) {
+      if (isDtcgToken(cur)) {
         node[leaf] = { ...cur, $value: value }
       } else {
         node[leaf] = { $value: value }
@@ -728,14 +735,7 @@ export default function LayerStylePanel({
       : `Layers ${selectedLevels.join(', ')}`
 
   const handleReset = () => {
-    const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
-    const modes = root?.modes || root
-    const defaults: any =
-      modes?.[mode]?.layers ||
-      modes?.[mode]?.layer ||
-      root?.[mode]?.layers ||
-      root?.[mode]?.layer ||
-      {}
+    const defaults = layerSpecs(brandDefault, mode) ?? {}
     const levels = selectedLevels.slice()
     const rootEl = document.documentElement
     const allLayerProperties = [
@@ -763,9 +763,9 @@ export default function LayerStylePanel({
     })
     levels.forEach((lvl) => {
       const key = `layer-${lvl}`
-      const def = defaults[key]
+      const def = objectAt(defaults, key)
       if (def) {
-        onUpdate(() => JSON.parse(JSON.stringify(def)))
+        onUpdate(() => structuredClone(def))
       }
     })
     requestAnimationFrame(() => {
@@ -798,7 +798,7 @@ export default function LayerStylePanel({
       footer={panelFooter}
       width="400px"
       zIndex={10000}
-      layer={(layerKey || 'layer-0') as any}
+      layer={panelLayer}
       style={{
         transform: open ? 'translateX(0)' : 'translateX(100%)',
         transition: 'transform 200ms ease',
@@ -820,7 +820,7 @@ export default function LayerStylePanel({
               selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
             const elevationCssVar = `${layerProperty(mode, elevLvl, 'elevation')}`
 
-            const elevationJson = spec?.properties?.elevation?.$value
+            const elevationJson = getJsonPath(spec, ['properties', 'elevation', '$value'])
             let initialElevationName: string | undefined
             if (typeof elevationJson === 'string') {
               const match = elevationJson.match(/elevations?[._](elevation-\d+)/i)
@@ -836,7 +836,7 @@ export default function LayerStylePanel({
                 elevationOptions={elevationOptions}
                 mode={mode}
                 onUpdate={updateValue}
-                layer={(layerKey || 'layer-0') as any}
+                layer={panelLayer}
                 initialElevationName={initialElevationName}
               />
             )
@@ -846,20 +846,19 @@ export default function LayerStylePanel({
             targetCssVar={paddingCssVar}
             label="Padding"
             dimensionCategory="general"
-            layer={(layerKey || 'layer-0') as any}
+            layer={panelLayer}
             onUpdate={(_cssVar, tokenValue) => {
               const parsed = parseBrandCssVar(tokenValue)
               if (parsed && parsed.type === 'dimension' && parsed.category === 'general') {
                 const tokenRef = `{brand.dimensions.general.${parsed.key}}`
-                onUpdate((layerSpec: any) => {
-                  const next = JSON.parse(JSON.stringify(layerSpec || {}))
-                  if (!next.properties) next.properties = {}
-                  next.properties.padding = { $type: 'number', $value: tokenRef }
+                onUpdate((layerSpec) => {
+                  const next = structuredClone(layerSpec)
+                  ensureObject(next, 'properties').padding = { $type: 'number', $value: tokenRef }
                   return next
                 })
               }
             }}
-            initialKey={extractDimensionKey(spec?.properties?.padding)}
+            initialKey={extractDimensionKey(getJsonPath(spec, ['properties', 'padding']))}
           />
         )}
         {!isOnlyLayer0 && borderRadiusCssVar && (
@@ -867,20 +866,22 @@ export default function LayerStylePanel({
             targetCssVar={borderRadiusCssVar}
             label="Border Radius"
             dimensionCategory="border-radii"
-            layer={(layerKey || 'layer-0') as any}
+            layer={panelLayer}
             onUpdate={(_cssVar, tokenValue) => {
               const parsed = parseBrandCssVar(tokenValue)
               if (parsed && parsed.type === 'dimension' && parsed.category === 'border-radii') {
                 const tokenRef = `{brand.dimensions.border-radii.${parsed.key}}`
-                onUpdate((layerSpec: any) => {
-                  const next = JSON.parse(JSON.stringify(layerSpec || {}))
-                  if (!next.properties) next.properties = {}
-                  next.properties['border-radius'] = { $type: 'number', $value: tokenRef }
+                onUpdate((layerSpec) => {
+                  const next = structuredClone(layerSpec)
+                  ensureObject(next, 'properties')['border-radius'] = {
+                    $type: 'number',
+                    $value: tokenRef,
+                  }
                   return next
                 })
               }
             }}
-            initialKey={extractDimensionKey(spec?.properties?.['border-radius'])}
+            initialKey={extractDimensionKey(getJsonPath(spec, ['properties', 'border-radius']))}
           />
         )}
         {!isOnlyLayer0 &&
@@ -889,14 +890,10 @@ export default function LayerStylePanel({
             return (
               <BorderSizeSlider
                 borderSizeCssVar={borderSizeCssVar}
-                initialValue={
-                  typeof (spec as any)?.properties?.['border-size']?.$value === 'number'
-                    ? (spec as any).properties['border-size'].$value
-                    : 0
-                }
+                initialValue={borderSizeOf(spec)}
                 updateValue={updateValue}
                 tokensJson={tokensJson}
-                layer={(layerKey || 'layer-0') as any}
+                layer={panelLayer}
               />
             )
           })()}

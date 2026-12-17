@@ -20,6 +20,7 @@ import { Menu as MenuAdapter } from '../dispatch/Menu'
 import { MenuItem as MenuItemAdapter } from '../dispatch/MenuItem'
 import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
+import type { CssVarStyle } from '../../../utils/cssVarStyle'
 import './Autocomplete.css'
 
 export default function Autocomplete({
@@ -273,6 +274,25 @@ export default function Autocomplete({
     />
   ) : null
 
+  const inputStyle: CssVarStyle = {
+    flex: 1,
+    border: 'none',
+    outline: 'none',
+    background: 'transparent',
+    color: 'inherit',
+    padding: 0,
+    margin: 0,
+    fontFamily: `var(${valueFontFamilyVar})`,
+    fontSize: `var(${valueFontSizeVar})`,
+    fontWeight: `var(${valueFontWeightVar})`,
+    letterSpacing: `var(${valueLetterSpacingVar})`,
+    lineHeight: 'normal',
+    textDecoration: valueTextDecorationVar ? `var(${valueTextDecorationVar})` : 'none',
+    textTransform: valueTextTransformVar ? `var(${valueTextTransformVar})` : 'none',
+    fontStyle: valueFontStyleVar ? `var(${valueFontStyleVar})` : 'normal',
+    '--placeholder-opacity': `var(${placeholderOpacityVar}, 0.5)`,
+  }
+
   const autocompleteTrigger = (
     <div
       className={`recursica-autocomplete-trigger ${opened || state === 'focus' ? 'opened focus' : ''} ${state === 'disabled' ? 'disabled' : ''}`}
@@ -322,26 +342,7 @@ export default function Autocomplete({
         disabled={state === 'disabled'}
         autoComplete="off"
         className="recursica-autocomplete-input"
-        style={{
-          flex: 1,
-          border: 'none',
-          outline: 'none',
-          background: 'transparent',
-          color: 'inherit',
-          padding: 0,
-          margin: 0,
-          fontFamily: `var(${valueFontFamilyVar})`,
-          fontSize: `var(${valueFontSizeVar})`,
-          fontWeight: `var(${valueFontWeightVar})` as any,
-          letterSpacing: `var(${valueLetterSpacingVar})`,
-          lineHeight: 'normal',
-          textDecoration: valueTextDecorationVar
-            ? (`var(${valueTextDecorationVar})` as any)
-            : 'none',
-          textTransform: valueTextTransformVar ? (`var(${valueTextTransformVar})` as any) : 'none',
-          fontStyle: valueFontStyleVar ? (`var(${valueFontStyleVar})` as any) : 'normal',
-          ['--placeholder-opacity' as any]: `var(${placeholderOpacityVar}, 0.5)`,
-        }}
+        style={inputStyle}
       />
       {inputValue && state !== 'disabled' && (
         <Button
@@ -438,8 +439,7 @@ export default function Autocomplete({
                     disabled={item.disabled}
                     leadingIcon={item.leadingIcon || item.icon}
                     leadingIconType={
-                      (item.leadingIconType ||
-                        (item.leadingIcon || item.icon ? 'icon' : 'none')) as any
+                      item.leadingIconType || (item.leadingIcon || item.icon ? 'icon' : 'none')
                     }
                     trailingIcon={item.trailingIcon}
                     supportingText={item.supportingText as string}

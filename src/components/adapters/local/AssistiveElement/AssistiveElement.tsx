@@ -13,6 +13,7 @@ import {
   getComponentTextCssVar,
 } from '../../../utils/cssVarNames'
 import './AssistiveElement.css'
+import { passThroughStyle } from '../mantinePassThrough'
 
 export default function AssistiveElement({
   text,
@@ -76,7 +77,7 @@ export default function AssistiveElement({
         marginTop: `var(${topMarginVar})`,
         maxWidth: `var(${maxWidthVar})`,
         ...style,
-        ...mantine?.style,
+        ...passThroughStyle(mantine?.style),
       }}
       {...mantine}
       {...props}
@@ -106,11 +107,11 @@ export default function AssistiveElement({
           fontSize: `var(${textFontSizeVar})`,
           fontFamily: `var(${textFontFamilyVar})`,
           fontWeight: `var(${textFontWeightVar})`,
-          fontStyle: textFontStyleVar ? (`var(${textFontStyleVar})` as any) : 'normal',
+          fontStyle: textFontStyleVar ? `var(${textFontStyleVar})` : 'normal',
           letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
           lineHeight: `var(${textLineHeightVar})`,
-          textDecoration: textTextDecorationVar ? (`var(${textTextDecorationVar})` as any) : 'none',
-          textTransform: textTextTransformVar ? (`var(${textTextTransformVar})` as any) : 'none',
+          textDecoration: textTextDecorationVar ? `var(${textTextDecorationVar})` : 'none',
+          textTransform: textTextTransformVar ? `var(${textTextTransformVar})` : 'none',
           minWidth: 0,
           flex: '1 1 0%',
           minHeight: `var(${iconSizeVar})`,

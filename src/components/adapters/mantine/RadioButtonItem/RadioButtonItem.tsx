@@ -14,7 +14,7 @@ import type { RadioButtonItemProps, RadioButtonItemWiringProps } from '../../com
 import { useSelectionItem } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, RadioButtonItemProps>(function RadioButtonItem(
+export default React.forwardRef<HTMLInputElement, RadioButtonItemProps>(function RadioButtonItem(
   { value, checked, onChange, disabled, label, mantine },
   ref,
 ) {
