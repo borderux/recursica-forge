@@ -29,6 +29,7 @@ import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { getVarsStore } from '../../../core/store/varsStore'
 import { getJsonPath, isJsonObject, type JsonValue } from '../../../core/types/json'
 import OpacitySlider from '../utils/OpacitySlider'
+import { uikitKeyToSlug } from '../../preview/componentUrlUtils'
 
 function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string; label: string }) {
   const [value, setValue] = useState(() => {
@@ -578,7 +579,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
                 onSelect={(selectedKeys) => {
                   const key = selectedKeys[0]
                   if (key && key !== 'other-components-root' && key !== 'none') {
-                    navigate(`/components/${key}`)
+                    navigate(`/components/${uikitKeyToSlug(key)}`)
                   }
                 }}
                 style={{ width: '100%' }}

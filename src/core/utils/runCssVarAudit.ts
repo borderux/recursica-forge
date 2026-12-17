@@ -11,6 +11,7 @@ import {
 } from './auditCssVars'
 import { getCssAuditAutoRun } from './cssAuditPreference'
 import { objectAt, parseJson } from '../types/json'
+import { uikitKeyToSlug } from '../../modules/preview/componentUrlUtils'
 
 type RoutedIssue = DeepAuditIssue & { routes: string[] }
 
@@ -337,7 +338,7 @@ if (
       // Convert component keys to routes (e.g., "button" -> "/components/button")
       const componentRoutes = Object.keys(components)
         .sort()
-        .map((name) => `/components/${name}`)
+        .map((name) => `/components/${uikitKeyToSlug(name)}`)
 
       defaultRoutes.push(...componentRoutes)
     } catch (error) {

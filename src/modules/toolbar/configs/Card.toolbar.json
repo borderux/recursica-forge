@@ -42,20 +42,8 @@
               "value": "{brand.typography.h6}"
             },
             {
-              "label": "Subtitle",
-              "value": "{brand.typography.body}"
-            },
-            {
-              "label": "Subtitle (small)",
-              "value": "{brand.typography.body}"
-            },
-            {
               "label": "Body",
               "value": "{brand.typography.body}"
-            },
-            {
-              "label": "Body (small)",
-              "value": "{brand.typography.caption}"
             },
             {
               "label": "Caption",
@@ -114,20 +102,8 @@
               "value": "{brand.typography.h6}"
             },
             {
-              "label": "Subtitle",
-              "value": "{brand.typography.body}"
-            },
-            {
-              "label": "Subtitle (small)",
-              "value": "{brand.typography.body}"
-            },
-            {
               "label": "Body",
               "value": "{brand.typography.body}"
-            },
-            {
-              "label": "Body (small)",
-              "value": "{brand.typography.caption}"
             },
             {
               "label": "Caption",
