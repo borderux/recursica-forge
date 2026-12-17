@@ -5,7 +5,7 @@
  * opacity tokens. It uses opacity tokens as discrete stops and displays token labels.
  */
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { tokenOpacity, parseTokenCssVar } from '../../../core/css/cssVarBuilder'

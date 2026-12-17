@@ -27,7 +27,12 @@ import { Modal } from '../../components/adapters/Modal'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
-import { ArrowSquareOut, DotsThreeOutline, PencilSimple, Trash } from '@phosphor-icons/react'
+import {
+  ArrowSquareOutIcon,
+  DotsThreeOutlineIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import TypeStylePanel from '../type/TypeStylePanel'
 import BreakpointPanel from './BreakpointPanel'
 import GridPreview from './GridPreview'
@@ -398,7 +403,7 @@ export default function TypeAndBreakpointsPage() {
                   variant="text"
                   size="small"
                   layer="layer-0"
-                  icon={<DotsThreeOutline size={16} weight="fill" />}
+                  icon={<DotsThreeOutlineIcon size={16} weight="fill" />}
                   onClick={() => setMenuOpen((prev) => !prev)}
                 />
                 {menuOpen && (
@@ -414,7 +419,7 @@ export default function TypeAndBreakpointsPage() {
                     <Menu layer="layer-1">
                       <MenuItem
                         layer="layer-1"
-                        leadingIcon={<ArrowSquareOut size={14} />}
+                        leadingIcon={<ArrowSquareOutIcon size={14} />}
                         leadingIconType="icon"
                         onClick={() => {
                           openInWindow()
@@ -427,7 +432,7 @@ export default function TypeAndBreakpointsPage() {
                       {!isDefault && (
                         <MenuItem
                           layer="layer-1"
-                          leadingIcon={<PencilSimple size={14} />}
+                          leadingIcon={<PencilSimpleIcon size={14} />}
                           leadingIconType="icon"
                           onClick={() => {
                             setRenameTo(selectedBp)
@@ -441,7 +446,7 @@ export default function TypeAndBreakpointsPage() {
                       {!isDefault && (
                         <MenuItem
                           layer="layer-1"
-                          leadingIcon={<Trash size={14} />}
+                          leadingIcon={<TrashIcon size={14} />}
                           leadingIconType="icon"
                           onClick={() => {
                             setConfirmDelete(selectedBp)
@@ -503,7 +508,7 @@ export default function TypeAndBreakpointsPage() {
                 variant="text"
                 size="small"
                 layer="layer-0"
-                icon={<DotsThreeOutline size={16} weight="fill" />}
+                icon={<DotsThreeOutlineIcon size={16} weight="fill" />}
                 onClick={() => setTypeMenuOpen((prev) => !prev)}
               />
               {typeMenuOpen && (
@@ -513,7 +518,7 @@ export default function TypeAndBreakpointsPage() {
                   <Menu layer="layer-1">
                     <MenuItem
                       layer="layer-1"
-                      leadingIcon={<PencilSimple size={14} />}
+                      leadingIcon={<PencilSimpleIcon size={14} />}
                       leadingIconType="icon"
                       onClick={() => {
                         setSampleDraft(sample)

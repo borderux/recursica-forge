@@ -29,7 +29,8 @@ export function getStoredFonts(): FontEntry[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
-      const fonts: FontEntry[] = JSON.parse(stored)
+      const fonts = parseStoredFonts(stored)
+      if (!fonts) throw new Error('recursica_fonts is not a JSON array')
       // Migration: strip any stale fallback suffixes from family values
       let dirty = false
       fonts.forEach((f) => {

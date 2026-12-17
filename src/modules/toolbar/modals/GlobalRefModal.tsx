@@ -112,6 +112,12 @@ export interface GlobalRefModalProps {
   conflict: GlobalRefConflict | null
 }
 
+/** A DTCG value as text. Objects and arrays are written as JSON rather than "[object Object]". */
+function dtcgValueText(value: JsonValue | undefined): string {
+  if (value !== null && typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
 export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProps) {
   const navigate = useNavigate()
   const [rememberChoice, setRememberChoice] = useState(false)
@@ -202,7 +208,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   useEffect(() => {
     if (!conflict?.globalCssVarName) return
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       if (!detail?.cssVars || detail.cssVars.includes(conflict.globalCssVarName)) {
         setHasChanged(true)
       }
@@ -224,9 +230,9 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
       if (isJsonObject(node)) {
         const rawVal = node.$value ?? ''
         if (isJsonObject(rawVal)) {
-          resolvedValue = `${rawVal.value}${rawVal.unit || ''}`
+          resolvedValue = `${dtcgValueText(rawVal.value)}${dtcgValueText(rawVal.unit || '')}`
         } else {
-          resolvedValue = String(rawVal)
+          resolvedValue = dtcgValueText(rawVal)
         }
       }
     }
@@ -268,9 +274,9 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
     ) {
       restoreValue = `var(--recursica_${rawDtcgValue.slice(1, -1).replace(/\./g, '_')})`
     } else if (isJsonObject(rawDtcgValue) && 'value' in rawDtcgValue) {
-      restoreValue = `${rawDtcgValue.value}${rawDtcgValue.unit || ''}`
+      restoreValue = `${dtcgValueText(rawDtcgValue.value)}${dtcgValueText(rawDtcgValue.unit || '')}`
     } else {
-      restoreValue = String(rawDtcgValue)
+      restoreValue = dtcgValueText(rawDtcgValue)
     }
 
     updateCssVar(conflict.globalCssVarName, restoreValue)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import { Button } from '../../components/adapters/Button'
 import { Badge } from '../../components/adapters/Badge'
 import { Group } from '@mantine/core'

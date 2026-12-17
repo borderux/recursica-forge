@@ -1,5 +1,5 @@
 import { JsonLike } from '../../resolvers/tokens'
-import { isJsonObject, type JsonObject, type JsonValue } from '../../types/json'
+import { isJsonObject, jsonToString, type JsonObject, type JsonValue } from '../../types/json'
 import type { RandomizeOptions } from '../RandomizeOptionsModal'
 import {
   randomizeTokenReference,
@@ -61,7 +61,7 @@ export function randomizeTheme(
       if (typeof oldVal === 'string' && oldVal.startsWith('{')) {
         dimObj.value = randomizeTokenReference(oldVal, path.join('.'))
       } else {
-        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(String(oldVal))
+        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(jsonToString(oldVal) ?? '')
         if (!Number.isNaN(parsed)) {
           if (dimObj.unit === 'percentage') {
             const asFloat = parsed <= 1 ? parsed : parsed / 100

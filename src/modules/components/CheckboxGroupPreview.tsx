@@ -1,5 +1,5 @@
 import type { ComponentLayer } from '../../components/registry/types'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { CheckboxGroup } from '../../components/adapters/CheckboxGroup'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'

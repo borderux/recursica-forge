@@ -180,7 +180,7 @@ export function GitHubExportModal({
   const handleRepoSelect = (repo: RepositoryOption) => {
     setSelectedRepo(repo)
     setStep('create-pr')
-    if (user && !loading && !createdPr && !error) handleCreatePR(repo, user)
+    if (user && !loading && !createdPr && !error) void handleCreatePR(repo, user)
   }
 
   const handleCreatePR = async (selectedRepo: RepositoryOption, user: GitHubUser) => {
@@ -566,7 +566,7 @@ export function GitHubExportModal({
               </Button>
               <Button
                 variant="solid"
-                onClick={handleAuthLogin}
+                onClick={() => void handleAuthLogin()}
                 disabled={loading}
                 style={{ backgroundColor: '#24292e', color: 'white' }}
               >

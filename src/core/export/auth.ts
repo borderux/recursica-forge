@@ -1,6 +1,7 @@
 import CryptoJS from 'crypto-js'
 import Base64 from 'crypto-js/enc-base64'
 import Utf8 from 'crypto-js/enc-utf8'
+import { isJsonObject } from '../types/json'
 
 const BASE_URL = import.meta.env.VITE_RECURSICA_API_URL
 const PLUGIN_PHRASE = import.meta.env.VITE_PLUGIN_PHRASE
@@ -52,6 +53,12 @@ export const secureApiCall = async (
   return fetch(endpoint, secureOptions)
 }
 
+// The `error` message of a failed response body, if it has one
+const errorField = async (response: Response): Promise<string | undefined> => {
+  const body: unknown = await response.json().catch(() => ({}))
+  return isJsonObject(body) && typeof body.error === 'string' ? body.error : undefined
+}
+
 // API service methods
 export const apiService = {
   // Generate authentication keys
@@ -62,11 +69,11 @@ export const apiService = {
     })
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || 'Failed to generate keys')
+      throw new Error((await errorField(response)) || 'Failed to generate keys')
     }
 
-    return response.json()
+    const data: unknown = await response.json()
+    return data
   },
 
   // Get GitHub authorization URL
@@ -83,11 +90,11 @@ export const apiService = {
     })
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || 'Failed to get authorization URL')
+      throw new Error((await errorField(response)) || 'Failed to get authorization URL')
     }
 
-    return response.json()
+    const data: unknown = await response.json()
+    return data
   },
 
   // Poll for access token
@@ -99,14 +106,13 @@ export const apiService = {
 
     if (!response.ok) {
       if (response.status === 401) {
-        const error = await response.json().catch(() => ({}))
-        throw new Error(error.error || 'Authentication failed')
+        throw new Error((await errorField(response)) || 'Authentication failed')
       }
       // For 202 (pending) or other statuses, still return the response data
     }
 
     try {
-      const data = await response.json()
+      const data: unknown = await response.json()
       return data
     } catch (jsonError) {
       console.error('Error parsing JSON response:', jsonError)

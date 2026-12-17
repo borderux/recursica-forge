@@ -327,7 +327,7 @@ function resolvePathAlias(path: string): string[] {
     }
     const camel =
       kebabToCamel[typographyProp[1]] ||
-      typographyProp[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+      typographyProp[1].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
     candidates.push(
       path.replace(
         new RegExp(typographyProp[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'),
@@ -459,7 +459,7 @@ function formatValue(
   }
 
   errors.push({ path: currentPath, message: `Unsupported value type: ${typeof val}` })
-  return String(val)
+  return null
 }
 
 /** Entry from flatten: path, value, and optional $type when the token had a $value wrapper. */
@@ -699,7 +699,7 @@ function isLayerSpecificUIKitPath(path: string): boolean {
 
 /** Removes the .layer-N. segment so one canonical name is used for all layers. */
 function getCanonicalUIKitPath(path: string): string {
-  return path.replace(/\.layer-\d+(\.|$)/, (_m, tail) => tail)
+  return path.replace(/\.layer-\d+(\.|$)/, (_m, tail: string) => tail)
 }
 
 /** Extracts the layer number from a ui-kit path (e.g. layer-1 from ...colors.layer-1.background). */

@@ -91,7 +91,9 @@ export function ExportSelectionModal({
           if (!isJsonObject(node)) continue
           const compRef = getJsonPath(node, ['$extensions', 'recursica.component'])
           if (compRef) {
-            const m = /^\{ui-kit\.components\.([^.}]+)\}$/.exec(String(node.$value ?? ''))
+            const ref = node.$value
+            const m =
+              typeof ref === 'string' ? /^\{ui-kit\.components\.([^.}]+)\}$/.exec(ref) : null
             if (m) referencedCompKeys.add(m[1])
           }
         }

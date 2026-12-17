@@ -4,7 +4,7 @@ import tokensImport from '../../recursica_tokens.json'
 import themeImport from '../../recursica_brand.json'
 import uikitImport from '../../recursica_ui-kit.json'
 import { expandLayers } from './uikit/expandLayers'
-import type { JsonObject } from './types/json'
+import { isJsonObject, type JsonObject } from './types/json'
 // Note: fontUtils is imported dynamically to avoid circular dependencies
 
 // Initialize the store and compute/apply initial CSS vars before React mounts
@@ -59,9 +59,9 @@ export function bootstrapTheme() {
             store.recomputeAndApplyAll()
 
             // Listen for token override changes to load fonts automatically
-            window.addEventListener('tokenOverridesChanged', ((ev: CustomEvent) => {
+            window.addEventListener('tokenOverridesChanged', ((ev: CustomEvent<unknown>) => {
               const detail = ev.detail
-              if (!detail) return
+              if (!isJsonObject(detail)) return
 
               // Check if a font token was changed
               const tokenName = detail.name
@@ -80,13 +80,16 @@ export function bootstrapTheme() {
 
               // Also check all font values in the 'all' object
               const all = detail.all
-              if (all && typeof all === 'object') {
+              if (isJsonObject(all)) {
                 Object.entries(all).forEach(([name, value]) => {
                   if (
                     typeof name === 'string' &&
                     (name.startsWith('font/family/') || name.startsWith('font/typeface/'))
                   ) {
-                    const fontValue = String(value || '').trim()
+                    const fontValue =
+                      typeof value === 'string' || typeof value === 'number'
+                        ? String(value || '').trim()
+                        : ''
                     if (fontValue) {
                       ensureFontLoaded(fontValue).catch((error) => {
                         console.warn(`Failed to load font ${fontValue}:`, error)

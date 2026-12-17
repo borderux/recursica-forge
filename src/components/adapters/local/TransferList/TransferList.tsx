@@ -7,7 +7,7 @@
  * styled with CSS variables.
  */
 
-import { useMemo } from 'react'
+import { useMemo, type JSX } from 'react'
 import { TextField } from '../dispatch/TextField'
 import { CheckboxItem } from '../dispatch/CheckboxItem'
 import { CheckboxGroup } from '../dispatch/CheckboxGroup'

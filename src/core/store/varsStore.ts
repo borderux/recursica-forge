@@ -1,5 +1,13 @@
 import type { JsonLike } from '../resolvers/tokens'
-import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import {
+  cloneJson,
+  isJsonObject,
+  jsonToString,
+  parseJson,
+  parseJsonObject,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
 import { ensureObject, objectAt, unwrapValue } from '../types/json'
 import { brandModes } from '../types/brand'
 import {
@@ -13,7 +21,11 @@ import {
 import { buildTokenIndex } from '../resolvers/tokens'
 import { buildPaletteVars } from '../resolvers/palettes'
 import { buildLayerVars } from '../resolvers/layers'
-import { buildTypographyVars, type TypographyChoices } from '../resolvers/typography'
+import {
+  buildTypographyVars,
+  toTypographyChoices,
+  type TypographyChoices,
+} from '../resolvers/typography'
 import { reconcileUikitFontRefs } from '../import/migrateImportedJson'
 import { buildUIKitVars } from '../resolvers/uikit'
 import { expandLayers } from '../uikit/expandLayers'
@@ -223,7 +235,7 @@ function isDimensionObject(val: JsonValue | undefined): val is JsonObject {
 /** A dimension object as CSS (`${value}${unit}`), or undefined when its value is not numeric. */
 function formatDimension(val: JsonObject, defaultUnit: string): string | undefined {
   const num = typeof val.value === 'number' ? val.value : Number(val.value)
-  const unit = val.unit || defaultUnit
+  const unit = typeof val.unit === 'string' && val.unit ? val.unit : defaultUnit
   return Number.isFinite(num) ? `${num}${unit}` : undefined
 }
 
@@ -232,7 +244,7 @@ function toPxString(v: JsonValue | undefined): string | undefined {
   if (v == null) return undefined
   if (isDimensionObject(v)) {
     const val = v.value
-    const unit = v.unit
+    const unit = typeof v.unit === 'string' ? v.unit : undefined
     if (typeof val === 'number') return unit ? `${val}${unit}` : `${val}px`
     return typeof val === 'string' ? val : undefined
   }
@@ -373,7 +385,7 @@ function sortFontTokenObjects(tokens: JsonLike): JsonLike {
 
 // Utility to deep copy
 function cloneJSON<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj))
+  return JSON.parse(JSON.stringify(obj)) as T
 }
 
 class VarsStore {
@@ -416,8 +428,8 @@ class VarsStore {
    * mutations from updateUIKitValue. Used by handleReset to build CSS vars from the truly
    * pristine file structure regardless of what user changes have accumulated in state.
    */
-  private readonly pristineUikit: JsonLike = expandLayers(JSON.parse(JSON.stringify(uikitImport)))
-  private readonly pristineBrand: JsonLike = JSON.parse(JSON.stringify(themeImport))
+  private readonly pristineUikit: JsonLike = expandLayers(cloneJson(uikitImport))
+  private readonly pristineBrand: JsonLike = cloneJson(themeImport)
 
   constructor() {
     let tokensRaw: JsonValue = cloneJSON<JsonValue>(tokensImport)
@@ -711,7 +723,7 @@ class VarsStore {
 
     if (currentStr === this.lastCommittedState) return // No changes
 
-    const lastState = JSON.parse(this.lastCommittedState)
+    const lastState = parseJsonObject(this.lastCommittedState)
     // To undo, we go from currentState backwards to lastState
     const inversePatch = compare(currentState, lastState)
 
@@ -1210,10 +1222,11 @@ class VarsStore {
 
         // Preserve existing generic fallback from the token's array $value if not on font.category
         const existing: JsonObject = existingBySlug[slug] || {}
-        const existingGeneric =
+        const lastStackEntry =
           Array.isArray(existing.$value) && existing.$value.length > 1
             ? existing.$value[existing.$value.length - 1]
             : null
+        const existingGeneric = typeof lastStackEntry === 'string' ? lastStackEntry : null
         const generic = font.category || existingGeneric || 'sans-serif'
 
         // DTCG fontFamily $value: array [familyName, genericFallback]
@@ -1266,7 +1279,7 @@ class VarsStore {
   getImportedUikit(): JsonLike {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedUikit)
-      if (stored) return JSON.parse(stored)
+      if (stored) return parseJsonObject(stored)
     } catch {
       /* noop */
     }
@@ -1277,7 +1290,7 @@ class VarsStore {
   getImportedBrand(): JsonLike {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedBrand)
-      if (stored) return JSON.parse(stored)
+      if (stored) return parseJsonObject(stored)
     } catch {
       /* noop */
     }
@@ -1288,7 +1301,7 @@ class VarsStore {
   getImportedTokens(): JsonLike {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.importedTokens)
-      if (stored) return JSON.parse(stored)
+      if (stored) return parseJsonObject(stored)
     } catch {
       /* noop */
     }
@@ -1551,9 +1564,9 @@ class VarsStore {
           return Number.isFinite(num) ? `${num}rem` : undefined
         } else if (category === 'line-height' || category === 'line-heights') {
           if (isDimensionObject(val)) return formatDimension(val, 'rem')
-          return String(val)
+          return jsonToString(val)
         } else if (category === 'weight' || category === 'weights') {
-          return String(val)
+          return jsonToString(val)
         } else if (
           category === 'family' ||
           category === 'typeface' ||
@@ -1561,7 +1574,7 @@ class VarsStore {
           category === 'cases' ||
           category === 'decorations'
         ) {
-          return String(val)
+          return jsonToString(val)
         }
         return undefined
       }
@@ -1622,10 +1635,11 @@ class VarsStore {
         }
       }
 
-      if (tokenValue != null && scaleKey) {
+      const tokenText = jsonToString(tokenValue)
+      if (tokenValue != null && tokenText !== undefined && scaleKey) {
         // Generate CSS vars for scale name only (no alias-based vars)
         const scaleCssVarKey = tokenColors(scaleKey, normalizedLevel)
-        varsToUpdate[scaleCssVarKey] = String(tokenValue)
+        varsToUpdate[scaleCssVarKey] = tokenText
       }
     }
 
@@ -2170,16 +2184,11 @@ class VarsStore {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.elevationPaletteSelections)
           if (saved) {
-            const parsed: Record<
-              'light' | 'dark',
-              Record<string, { paletteKey: string; level: string }>
-            > = JSON.parse(saved)
-            if (parsed && typeof parsed === 'object') {
-              if (parsed.light && typeof parsed.light === 'object')
-                Object.assign(paletteSelections.light, parsed.light)
-              if (parsed.dark && typeof parsed.dark === 'object')
-                Object.assign(paletteSelections.dark, parsed.dark)
-            }
+            const parsed = parseJson(saved)
+            const savedLight = objectAt(parsed, 'light')
+            if (savedLight) Object.assign(paletteSelections.light, savedLight)
+            const savedDark = objectAt(parsed, 'dark')
+            if (savedDark) Object.assign(paletteSelections.dark, savedDark)
           }
         } catch {
           /* corrupt storage — ignore */
@@ -2238,7 +2247,7 @@ class VarsStore {
   private readTypeChoices(): TypographyChoices {
     try {
       const raw = localStorage.getItem('recursica_type_token_choices')
-      return raw ? JSON.parse(raw) : {}
+      return raw ? toTypographyChoices(parseJson(raw)) : {}
     } catch {
       return {}
     }
@@ -2577,7 +2586,7 @@ class VarsStore {
           const brandFontEntry = objectAt(brandFonts, level)
           if (!brandFontEntry?.$value) return
           // Resolve alias: {tokens.font.typefaces.lexend} → slug → token entry
-          const aliasMatch = String(brandFontEntry.$value).match(
+          const aliasMatch = jsonToString(brandFontEntry.$value)?.match(
             /\{tokens\.font\.typefaces\.([^}]+)\}/,
           )
           if (!aliasMatch) return
@@ -2615,8 +2624,9 @@ class VarsStore {
           if (key.startsWith('$')) return
           const rec = weights[key]
           const val = isJsonObject(rec) && rec.$value !== undefined ? rec.$value : rec
-          if (val !== undefined && val !== null) {
-            fontVars[tokenFont('weights', key)] = String(val)
+          const text = jsonToString(val)
+          if (val !== undefined && val !== null && text !== undefined) {
+            fontVars[tokenFont('weights', key)] = text
           }
         })
       }
@@ -2679,7 +2689,8 @@ class VarsStore {
               const formatted = formatDimension(val, 'rem')
               if (formatted) fontVars[tokenFont('line-heights', key)] = formatted
             } else {
-              fontVars[tokenFont('line-heights', key)] = String(val)
+              const text = jsonToString(val)
+              if (text !== undefined) fontVars[tokenFont('line-heights', key)] = text
             }
           }
         })

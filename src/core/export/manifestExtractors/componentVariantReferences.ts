@@ -1,4 +1,4 @@
-import { getJsonPath, isDtcgToken, isJsonObject, type JsonValue } from '../../types/json'
+import { cloneJson, getJsonPath, isDtcgToken, isJsonObject, type JsonValue } from '../../types/json'
 import type { ManifestExtractor, ManifestPath, ManifestSources } from './types'
 
 /**
@@ -42,7 +42,7 @@ function collectComponentVariantReferencePaths(sources: ManifestSources): Manife
  * to its final segment (`solid`). Values that aren't a `{...}` reference are left untouched.
  */
 function reduceSelectedVariants(value: JsonValue): JsonValue {
-  const clone: JsonValue = JSON.parse(JSON.stringify(value))
+  const clone = cloneJson(value)
   const selected = getJsonPath(clone, ['$extensions', 'recursica.component', 'selected-variants'])
   if (isJsonObject(selected)) {
     for (const [key, ref] of Object.entries(selected)) {

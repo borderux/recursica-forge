@@ -195,7 +195,7 @@ export function AddColorScaleButton() {
         onClose={() => setShowAddColorModal(false)}
         onAccept={(hex) => {
           setShowAddColorModal(false)
-          createColorScale(hex)
+          void createColorScale(hex)
         }}
       />
     </>
@@ -429,7 +429,7 @@ export default function ColorTokens() {
 
   // Ensure all families have friendly names
   useEffect(() => {
-    ;(async () => {
+    void (async () => {
       const famSet = new Set<string>()
       const byMode = colorFamiliesByMode['Mode 1'] || {}
       Object.keys(byMode).forEach((fam) => {
@@ -494,7 +494,7 @@ export default function ColorTokens() {
     cascadeColor(tokenName, hex, cascadeDown, cascadeUp, handleChange)
 
     // Update friendly scale name dynamically using the updated color hex and PERSIST it to store & localStorage
-    ;(async () => {
+    void (async () => {
       const startIdx = IDX_MAP[levelNum]
       const fiveHex =
         startIdx !== undefined
@@ -1077,7 +1077,7 @@ export default function ColorTokens() {
             openPicker={openPicker}
             setHoveredSwatch={setHoveredSwatch}
             setOpenPicker={setOpenPicker}
-            onNameFromHex={handleNameFromHex}
+            onNameFromHex={(family, hex) => void handleNameFromHex(family, hex)}
             onChange={handleColorChange}
             onFamilyNameChange={handleFamilyNameChange}
             onDeleteFamily={handleDeleteFamily}
@@ -1112,7 +1112,7 @@ export default function ColorTokens() {
         onClose={() => setShowAddColorModal(false)}
         onAccept={(hex) => {
           setShowAddColorModal(false)
-          createColorScale(hex)
+          void createColorScale(hex)
         }}
       />
     </section>

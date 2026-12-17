@@ -49,7 +49,7 @@ export function SwitchGroup(props: SwitchGroupProps) {
   } = props
 
   // Generate unique ID for accessibility
-  const [groupId] = useState(() => `switch-group-${Math.random().toString(36).substr(2, 9)}`)
+  const [groupId] = useState(() => `switch-group-${Math.random().toString(36).slice(2, 11)}`)
   const labelId = `${groupId}-label`
   const helpId = helpText ? `${groupId}-help` : undefined
   const errorId = errorText ? `${groupId}-error` : undefined

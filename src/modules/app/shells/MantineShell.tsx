@@ -517,7 +517,7 @@ export default function MantineShell({
                             // Trigger audit immediately when enabled
                             if (checked) {
                               setTimeout(() => {
-                                import('../../../core/utils/runCssVarAudit').then(
+                                void import('../../../core/utils/runCssVarAudit').then(
                                   ({ runCssVarAudit }) => {
                                     runCssVarAudit(false)
                                   },
@@ -616,7 +616,7 @@ export default function MantineShell({
             clearSelectedFiles()
             setSelectedFileNames([])
           }}
-          onFileSelect={onFileSelect}
+          onFileSelect={(files) => void onFileSelect(files)}
           onGithubFilesFetched={handleGithubFilesFetched}
           selectedFileNames={selectedFileNames}
           onImportClick={handleImportClick}
@@ -698,7 +698,7 @@ export default function MantineShell({
             resetAll(resetTarget === 'original')
             localStorage.clear()
             resetSaveReminder()
-            checkNow()
+            void checkNow()
             setTimeout(() => {
               runScan()
               setIsResetting(false)

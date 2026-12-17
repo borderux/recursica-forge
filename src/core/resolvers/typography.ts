@@ -1,6 +1,6 @@
 import type { JsonLike } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
-import { getJsonPath, isJsonObject } from '../types/json'
+import { getJsonPath, isJsonObject, jsonToString } from '../types/json'
 import type { JsonValue } from '../types/json'
 import {
   extractBraceContent,
@@ -61,6 +61,33 @@ export type TypographyChoices = Record<
     decoration?: string
   }
 >
+
+const TYPOGRAPHY_CHOICE_FIELDS = [
+  'family',
+  'size',
+  'weight',
+  'spacing',
+  'lineHeight',
+  'style',
+  'transform',
+  'decoration',
+] as const
+
+/** The typography choices held in parsed JSON, keeping only string-valued fields of object entries. */
+export function toTypographyChoices(value: JsonValue): TypographyChoices {
+  const choices: TypographyChoices = {}
+  if (!isJsonObject(value)) return choices
+  for (const [key, entry] of Object.entries(value)) {
+    if (!isJsonObject(entry)) continue
+    const choice: TypographyChoices[string] = {}
+    for (const field of TYPOGRAPHY_CHOICE_FIELDS) {
+      const fieldValue = entry[field]
+      if (typeof fieldValue === 'string') choice[field] = fieldValue
+    }
+    choices[key] = choice
+  }
+  return choices
+}
 
 export function buildTypographyVars(
   tokens: JsonLike,
@@ -125,8 +152,9 @@ export function buildTypographyVars(
 
       // Use override value if it exists, otherwise use token value
       let valueStr: string | undefined = undefined
-      if (overrideValue !== undefined && overrideValue !== null && String(overrideValue).trim()) {
-        valueStr = String(overrideValue)
+      const overrideText = jsonToString(overrideValue)
+      if (overrideValue !== null && overrideText?.trim()) {
+        valueStr = overrideText
       } else {
         const raw = getJsonPath(cat, [short, '$value'])
         // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
@@ -142,7 +170,7 @@ export function buildTypographyVars(
           valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
         } else if (isJsonObject(raw)) {
           const val = raw.value
-          const unit = raw.unit
+          const unit = typeof raw.unit === 'string' ? raw.unit : undefined
           if (typeof val === 'number')
             valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
           else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
@@ -156,7 +184,7 @@ export function buildTypographyVars(
       if (category === 'family' || category === 'typeface' || category === 'typefaces') {
         if (
           overrideValue === null ||
-          (overrideValue !== undefined && String(overrideValue).trim() === '')
+          (overrideValue !== undefined && jsonToString(overrideValue)?.trim() === '')
         ) {
           return
         }
@@ -201,7 +229,7 @@ export function buildTypographyVars(
       if (Array.isArray(overrideValue) && overrideValue.length > 0) {
         value = typeof overrideValue[0] === 'string' ? overrideValue[0] : ''
       } else {
-        value = String(overrideValue || '')
+        value = jsonToString(overrideValue || '') ?? ''
       }
 
       // Skip if deleted
@@ -247,7 +275,7 @@ export function buildTypographyVars(
     const src = getJsonPath(fontTokens, ['family'])
     const map: Record<string, string> = {}
     Object.entries(isJsonObject(src) ? src : {}).forEach(([short, token]) => {
-      const val = String(getJsonPath(token, ['$value']) || '')
+      const val = jsonToString(getJsonPath(token, ['$value']) || '') ?? ''
       if (val) map[short] = val
     })
     return map
@@ -272,7 +300,7 @@ export function buildTypographyVars(
       typeof ref === 'string'
         ? ref.trim()
         : isJsonObject(ref)
-          ? String((ref.$value ?? ref.value) || '').trim()
+          ? (jsonToString((ref.$value ?? ref.value) || '') ?? '').trim()
           : ''
     if (!s) return null
     const inner = extractBraceContent(s) || s
@@ -332,7 +360,7 @@ export function buildTypographyVars(
     category: string,
   ): string | null => {
     if (value == null) return null
-    const valStr = String(value).trim()
+    const valStr = (jsonToString(value) ?? '').trim()
     if (!valStr) return null
 
     // If it's a token reference string (e.g., {tokens.font.decorations.none}), resolve it to CSS variable
@@ -357,7 +385,7 @@ export function buildTypographyVars(
       if (key.startsWith('$')) continue
       const tokenVal = getJsonPath(token, ['$value'])
       if (tokenVal == null) continue
-      if (String(tokenVal).trim() === valStr) {
+      if (jsonToString(tokenVal)?.trim() === valStr) {
         return `var(--recursica_tokens_font_${pluralCategory}_${key})`
       }
     }
@@ -501,7 +529,7 @@ export function buildTypographyVars(
       category: 'family' | 'typeface' | 'size' | 'weight' | 'letter-spacing' | 'line-height',
     ): string | null => {
       if (value == null) return null
-      const valStr = String(value).trim()
+      const valStr = (jsonToString(value) ?? '').trim()
       if (!valStr) return null
       // Map singular category to plural for token lookup
       const categoryToPlural: Record<string, string> = {
@@ -524,7 +552,7 @@ export function buildTypographyVars(
         else if (typeof tokenVal === 'number') tokenValStr = String(tokenVal)
         else if (isJsonObject(tokenVal)) {
           const v = tokenVal.value
-          const u = tokenVal.unit
+          const u = typeof tokenVal.unit === 'string' ? tokenVal.unit : undefined
           if (typeof v === 'number') tokenValStr = u ? `${v}${u}` : String(v)
           else if (typeof v === 'string') tokenValStr = u ? `${v}${u}` : String(v)
         }
@@ -700,7 +728,8 @@ export function buildTypographyVars(
       if (brandVal) {
         vars[`${brandPrefix}font-style`] = brandVal
       } else {
-        vars[`${brandPrefix}font-style`] = String(style)
+        const styleText = jsonToString(style)
+        if (styleText !== undefined) vars[`${brandPrefix}font-style`] = styleText
       }
     }
 

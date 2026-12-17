@@ -1,4 +1,3 @@
-import React from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
@@ -27,7 +26,7 @@ export default function FontLineHeightTokens({ autoScale = false }: FontLineHeig
       getJsonPath(tokensJson, ['tokens', 'font', 'line-height', key, '$value'])
     // Handle both bare number and { value, unit } dimension object
     const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
-    const n = typeof raw === 'number' ? raw : parseFloat(String(raw))
+    const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : NaN
     if (Number.isFinite(n)) return n
     // sensible fallbacks if tokens are missing
     const fallbackDef = 1

@@ -21,7 +21,6 @@
  * would no longer inherit). Both are overridable via the `mantine` escape hatch.
  */
 
-import React from 'react'
 import { Menu as MantineMenu } from '@recursica/adapter-mantine-v8'
 import type { MenuProps } from '../../common/Menu'
 import type { AssertWired } from '../../common/wiringCheck'

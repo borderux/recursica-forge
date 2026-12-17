@@ -55,7 +55,7 @@ export function Avatar({
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       // Update if this CSS var was updated or if no specific vars were specified
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
         const value = readCssVar(elevationVar)

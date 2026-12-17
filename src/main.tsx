@@ -20,7 +20,7 @@ import './components/registry/mantine'
 
 // Initialize CSS variable audit utility (available in console as window.auditCssVars)
 if (import.meta.env.DEV) {
-  import('./core/utils/runCssVarAudit')
+  void import('./core/utils/runCssVarAudit')
 }
 
 // Suppress harmless browser extension errors
@@ -38,10 +38,15 @@ if (typeof window !== 'undefined') {
 
   // Also catch unhandled promise rejections from extensions
   window.addEventListener('unhandledrejection', (event) => {
-    if (
-      event.reason?.message?.includes('message channel closed') ||
-      event.reason?.message?.includes('asynchronous response')
-    ) {
+    const reason: unknown = event.reason
+    const message =
+      typeof reason === 'object' &&
+      reason !== null &&
+      'message' in reason &&
+      typeof reason.message === 'string'
+        ? reason.message
+        : ''
+    if (message.includes('message channel closed') || message.includes('asynchronous response')) {
       event.preventDefault()
     }
   })

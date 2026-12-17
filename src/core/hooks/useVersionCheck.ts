@@ -66,7 +66,7 @@ export function useVersionCheck() {
 
     bootSrcRef.current = captureCurrentScriptSrc()
 
-    const id = setInterval(checkNow, POLL_INTERVAL_MS)
+    const id = setInterval(() => void checkNow(), POLL_INTERVAL_MS)
     return () => clearInterval(id)
   }, [checkNow])
 

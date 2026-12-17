@@ -1,6 +1,6 @@
 import type { JsonLike, ResolvedRef } from './tokens'
 import { buildTokenIndex, resolveBraceRef } from './tokens'
-import { getJsonPath, isDtcgToken, isJsonObject, unwrapValue } from '../types/json'
+import { getJsonPath, isDtcgToken, isJsonObject, isJsonPrimitive, unwrapValue } from '../types/json'
 import { brandModes } from '../types/brand'
 import type { JsonValue } from '../types/json'
 import {
@@ -222,8 +222,8 @@ export function buildPaletteVars(
     // or an object of shape { value, unit } (e.g. focus margin).
     const getPxVar = (v: JsonValue | undefined): string => {
       const raw = isDtcgToken(v) ? v.$value : v
-      if (isJsonObject(raw) && 'value' in raw) {
-        const unit = raw.unit || 'px'
+      if (isJsonObject(raw) && isJsonPrimitive(raw.value)) {
+        const unit = typeof raw.unit === 'string' && raw.unit ? raw.unit : 'px'
         return `${raw.value}${unit}`
       }
       if (typeof raw === 'string') {
@@ -247,7 +247,7 @@ export function buildPaletteVars(
     const overlayColor = getColorVar(stateAt('overlay', 'color'))
     // Link-only hover text treatment (literal string values: e.g. underline / italic / 700).
     const linkVal = (v: JsonValue | undefined, fallback: string) =>
-      isDtcgToken(v) ? String(v.$value) : fallback
+      isDtcgToken(v) && isJsonPrimitive(v.$value) ? String(v.$value) : fallback
     const linkDecoration = linkVal(stateAt('link', 'decoration'), 'underline')
     const linkStyle = linkVal(stateAt('link', 'style'), 'normal')
     const linkWeight = linkVal(stateAt('link', 'weight'), '400')

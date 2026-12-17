@@ -10,7 +10,6 @@
  * escape hatch can still do (`mantine={{ overStyled: true, style: {...} }}`).
  */
 
-import React from 'react'
 import {
   Accordion as MantineAccordion,
   AccordionItem as MantineAccordionItem,

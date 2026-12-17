@@ -80,6 +80,7 @@ export function resolveBraceRef(
     const plainValue = 'value' in ref ? ref.value : undefined
     return resolveBraceRef(tokenValue ?? plainValue ?? ref, tokenIndex, themeAccessor, depth + 1)
   }
+  if (typeof ref !== 'string' && typeof ref !== 'boolean') return undefined
   const s = String(ref).trim()
   if (!s) return undefined
   if (!s.startsWith('{') || !s.endsWith('}')) {

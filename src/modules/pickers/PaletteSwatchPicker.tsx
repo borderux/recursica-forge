@@ -186,7 +186,8 @@ export default function PaletteSwatchPicker({
       for (const [k, v] of Object.entries(src)) {
         if (k.startsWith('$')) continue
         const vVal = isJsonObject(v) ? v.$value : undefined
-        const vNum = typeof vVal === 'number' ? vVal : parseFloat(String(vVal))
+        const vNum =
+          typeof vVal === 'number' ? vVal : typeof vVal === 'string' ? parseFloat(vVal) : NaN
         if (Math.abs(vNum - val) < 0.01 || Math.abs(vNum / 100 - val) < 0.01) {
           return k
         }

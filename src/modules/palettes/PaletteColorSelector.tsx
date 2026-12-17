@@ -719,7 +719,7 @@ function FamilyDropdown({
   useCssVarsRevision()
 
   useEffect(() => {
-    ;(async () => {
+    void (async () => {
       const map = getAllFamilyNames()
       let changed = false
       for (const fam of families) {

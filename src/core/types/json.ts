@@ -59,3 +59,39 @@ export function unwrapValue(node: JsonValue | undefined): JsonValue | undefined 
   if (isJsonObject(node) && node.$value) return node.$value
   return node
 }
+
+/** Parses JSON text. `JSON.parse` can only produce JSON values, so the result is a `JsonValue`. */
+export function parseJson(text: string): JsonValue {
+  return JSON.parse(text) as JsonValue
+}
+
+/** A deep copy of a JSON document through a JSON round trip, which keeps its shape. */
+export function cloneJson<T extends JsonValue>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+export function isJsonPrimitive(value: unknown): value is JsonPrimitive {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  )
+}
+
+/** Parses JSON text that must hold an object; throws when it holds anything else. */
+export function parseJsonObject(text: string): JsonObject {
+  const value = parseJson(text)
+  if (!isJsonObject(value)) throw new Error('Expected a JSON object')
+  return value
+}
+
+/**
+ * `String(value)` for a primitive or an array of primitives. Undefined for `undefined` and for
+ * anything holding an object, which `String` would print as "[object Object]".
+ */
+export function jsonToString(value: JsonValue | undefined): string | undefined {
+  if (isJsonPrimitive(value)) return String(value)
+  if (Array.isArray(value) && value.every(isJsonPrimitive)) return value.join(',')
+  return undefined
+}

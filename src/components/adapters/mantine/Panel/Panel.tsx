@@ -20,7 +20,6 @@
  * to, so the flag is silently unread rather than half-honored.
  */
 
-import React from 'react'
 import { Panel as MantinePanel, PanelFooter } from '@recursica/adapter-mantine-v8'
 import type { PanelAdapterProps } from '../../common/Panel'
 import type { AssertWired } from '../../common/wiringCheck'

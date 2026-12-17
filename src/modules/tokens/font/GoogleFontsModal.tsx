@@ -403,7 +403,7 @@ export function GoogleFontsModal({
       title="Add font family"
       layer="layer-2"
       primaryActionLabel={loading ? 'Adding...' : 'Add Font'}
-      onPrimaryAction={handleAccept}
+      onPrimaryAction={() => void handleAccept()}
       secondaryActionLabel="Cancel"
       onSecondaryAction={handleClose}
       showFooter={true}

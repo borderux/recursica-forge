@@ -10,6 +10,7 @@
  * but can be overridden per layer via the toolbar.
  */
 
+import type { JSX } from 'react'
 import { Card as MantineCard, Box } from '@mantine/core'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import type { CardProps as AdapterCardProps } from '../dispatch/Card'

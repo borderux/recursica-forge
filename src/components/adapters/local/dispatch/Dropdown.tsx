@@ -91,7 +91,7 @@ export function Dropdown({
   const Component = useComponent('Dropdown')
 
   // Generate unique ID if not provided
-  const [dropdownId] = useState(() => id || `dropdown-${Math.random().toString(36).substr(2, 9)}`)
+  const [dropdownId] = useState(() => id || `dropdown-${Math.random().toString(36).slice(2, 11)}`)
   const labelId = `${dropdownId}-label`
   const helpId = helpText ? `${dropdownId}-help` : undefined
   const errorId = errorText ? `${dropdownId}-error` : undefined

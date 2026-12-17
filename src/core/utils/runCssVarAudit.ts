@@ -10,6 +10,7 @@ import {
   type DeepAuditIssue,
 } from './auditCssVars'
 import { getCssAuditAutoRun } from './cssAuditPreference'
+import { objectAt, parseJson } from '../types/json'
 
 type RoutedIssue = DeepAuditIssue & { routes: string[] }
 
@@ -330,8 +331,8 @@ if (
     try {
       // Fetch recursica_ui-kit.json to get the list of mapped components
       const response = await fetch('/recursica_ui-kit.json')
-      const uikitJson = await response.json()
-      const components = uikitJson?.['ui-kit']?.components || {}
+      const uikitJson = parseJson(await response.text())
+      const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
 
       // Convert component keys to routes (e.g., "button" -> "/components/button")
       const componentRoutes = Object.keys(components)

@@ -25,7 +25,7 @@ import { Label } from '../../components/adapters/Label'
 import { Button } from '../../components/adapters/Button'
 import { Menu } from '../../components/adapters/Menu'
 import { MenuItem } from '../../components/adapters/MenuItem'
-import { DotsThreeOutline, Trash } from '@phosphor-icons/react'
+import { DotsThreeOutlineIcon, TrashIcon } from '@phosphor-icons/react'
 import {
   genericLayerProperty,
   genericLayerText,
@@ -51,6 +51,14 @@ function toLevelString(level: number): string {
   if (level === 50) return '050'
   if (level === 0) return '000'
   return String(level)
+}
+
+interface PalettePrimaryLevelChangedDetail {
+  paletteKey?: string
+  allPalettes?: boolean
+  mode?: string
+  reset?: boolean
+  level?: string | number
 }
 
 export default function PaletteGrid({
@@ -176,7 +184,9 @@ export default function PaletteGrid({
   // Update primary level when palettePrimaryLevelChanged event fires
   useEffect(() => {
     // Listen for palettePrimaryLevelChanged events
-    const handlePrimaryLevelChanged = ((ev: CustomEvent) => {
+    const handlePrimaryLevelChanged = ((
+      ev: CustomEvent<PalettePrimaryLevelChangedDetail | null>,
+    ) => {
       const detail = ev.detail
       const eventMode = detail?.mode?.toLowerCase()
       const componentMode = mode?.toLowerCase()
@@ -391,7 +401,7 @@ export default function PaletteGrid({
                 variant="text"
                 size="small"
                 layer="layer-1"
-                icon={<DotsThreeOutline size={16} weight="fill" />}
+                icon={<DotsThreeOutlineIcon size={16} weight="fill" />}
                 onClick={() => setMenuOpen((prev) => !prev)}
               />
               {menuOpen && (
@@ -407,7 +417,7 @@ export default function PaletteGrid({
                   <Menu layer="layer-1">
                     <MenuItem
                       layer="layer-1"
-                      leadingIcon={<Trash size={14} />}
+                      leadingIcon={<TrashIcon size={14} />}
                       leadingIconType="icon"
                       onClick={() => {
                         if (onDelete) onDelete()

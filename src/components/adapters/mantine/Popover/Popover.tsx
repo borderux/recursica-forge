@@ -21,7 +21,6 @@
  * (`mantine={{ overStyled: true, style: {...} }}`) still reaches them.
  */
 
-import React from 'react'
 import { Popover as MantinePopover } from '@recursica/adapter-mantine-v8'
 import type { PopoverProps } from '../../common/Popover'
 import type { AssertWired } from '../../common/wiringCheck'

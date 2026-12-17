@@ -4,12 +4,26 @@ import { Accordion } from '../../components/adapters/Accordion'
 import type { AccordionItem } from '../../components/adapters/Accordion'
 import { Badge } from '../../components/adapters/Badge'
 import { SegmentedControl } from '../../components/adapters/SegmentedControl'
+import { isJsonObject, parseJson } from '../../core/types/json'
+import type { JsonObject, JsonValue } from '../../core/types/json'
 
-interface Diff {
+interface Diff extends JsonObject {
   path: string
-  before: unknown
-  after: unknown
+  before?: JsonValue
+  after?: JsonValue
   changed?: boolean
+}
+
+const isDiff = (value: JsonValue): value is Diff =>
+  isJsonObject(value) &&
+  typeof value.path === 'string' &&
+  (value.changed === undefined || typeof value.changed === 'boolean')
+
+// Objects are shown as JSON rather than through String(), which would print "[object Object]"
+const formatDiffValue = (value: JsonValue | undefined): string => {
+  if (value === null) return 'null'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
 }
 
 // Helper to determine if a diff is effectively unchanged
@@ -23,9 +37,9 @@ const getChangedCount = (diffs: Diff[]) => {
 }
 
 // Formatting helper to highlight differences from the first point of divergence
-const renderHighlightedValue = (val: unknown, other: unknown) => {
-  const s = val === null ? 'null' : String(val)
-  const o = other === null ? 'null' : String(other)
+const renderHighlightedValue = (val: JsonValue | undefined, other: JsonValue | undefined) => {
+  const s = formatDiffValue(val)
+  const o = formatDiffValue(other)
 
   // If identical, just return plain
   if (s === o) {
@@ -76,17 +90,21 @@ const renderHighlightedValue = (val: unknown, other: unknown) => {
   )
 }
 
+const readStoredDiffs = (): Diff[] => {
+  try {
+    const stored = sessionStorage.getItem('randomizer_diffs')
+    if (!stored) return []
+    const parsed = parseJson(stored)
+    return Array.isArray(parsed) ? parsed.filter(isDiff) : []
+  } catch {
+    return []
+  }
+}
+
 export function RandomizerResults() {
   const [filterMode, setFilterMode] = useState<string>('all')
 
-  const allDiffs: Diff[] = useMemo(() => {
-    try {
-      const stored = sessionStorage.getItem('randomizer_diffs')
-      return stored ? JSON.parse(stored) : []
-    } catch {
-      return []
-    }
-  }, [])
+  const allDiffs: Diff[] = useMemo(() => readStoredDiffs(), [])
 
   const filteredDiffs = useMemo(() => {
     if (filterMode === 'all') return allDiffs

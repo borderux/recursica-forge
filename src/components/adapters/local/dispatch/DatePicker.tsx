@@ -77,7 +77,7 @@ export function DatePicker({
   const Component = useComponent('DatePicker')
 
   // Generate unique ID if not provided
-  const [inputId] = useState(() => id || `date-picker-${Math.random().toString(36).substr(2, 9)}`)
+  const [inputId] = useState(() => id || `date-picker-${Math.random().toString(36).slice(2, 11)}`)
   const labelId = `${inputId}-label`
   const helpId = helpText ? `${inputId}-help` : undefined
   const errorId = errorText ? `${inputId}-error` : undefined

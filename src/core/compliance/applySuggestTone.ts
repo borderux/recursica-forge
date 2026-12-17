@@ -12,6 +12,7 @@ import { tokenColors } from '../css/cssVarBuilder'
 import { updateBrandValue } from '../css/updateBrandValue'
 import { traceToTokenRef } from './layerColorStepping'
 import type { ComplianceIssue } from './ComplianceService'
+import { cloneJson, isJsonObject, objectAt } from '../types/json'
 
 export function applySuggestTone(
   issue: ComplianceIssue,
@@ -29,12 +30,12 @@ export function applySuggestTone(
   const resolvedFamily = traced?.family || family
   const resolvedLevel = traced?.level || level
 
-  const tokensCopy = JSON.parse(JSON.stringify(tokens))
-  const colorsRoot = tokensCopy?.tokens?.colors || {}
-  const scaleObj = colorsRoot[resolvedFamily]
+  const tokensCopy = cloneJson(tokens)
+  const scaleObj = objectAt(tokensCopy, 'tokens', 'colors', resolvedFamily)
   if (scaleObj && scaleObj[resolvedLevel]) {
-    if (typeof scaleObj[resolvedLevel] === 'object' && '$value' in scaleObj[resolvedLevel]) {
-      scaleObj[resolvedLevel].$value = newHex
+    const levelNode = scaleObj[resolvedLevel]
+    if (isJsonObject(levelNode) && '$value' in levelNode) {
+      levelNode.$value = newHex
     } else {
       scaleObj[resolvedLevel] = { $type: 'color', $value: newHex }
     }

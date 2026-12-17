@@ -429,7 +429,7 @@ export default function FontFamiliesTokens() {
   // each font (including newly-imported Google Fonts with custom URLs).
   useEffect(() => {
     const handler = () => {
-      import('../../type/fontUtils').then(({ loadFontsFromStore }) => {
+      void import('../../type/fontUtils').then(({ loadFontsFromStore }) => {
         loadFontsFromStore().catch(() => {})
       })
     }
@@ -1065,136 +1065,138 @@ export default function FontFamiliesTokens() {
             return editModalRow.name.replace('font/typeface/', '')
           })()}
           availableSequences={rows.map((r) => r.name.replace('font/typeface/', ''))}
-          onAccept={async (url, variants, sequence) => {
-            if (!editModalRow) return
+          onAccept={(url, variants, sequence) =>
+            void (async () => {
+              if (!editModalRow) return
 
-            try {
-              const oldKey = editModalRow.name.replace('font/typeface/', '')
-              const newKey = sequence || oldKey
-              const store = getVarsStore()
+              try {
+                const oldKey = editModalRow.name.replace('font/typeface/', '')
+                const newKey = sequence || oldKey
+                const store = getVarsStore()
 
-              // Handle sequence change: sequence is owned by recursica_fonts (id field) and brand.fonts.
-              // typefaces are slug-keyed and never need to move — only the id mapping changes.
-              if (newKey !== oldKey) {
-                const fonts = getStoredFonts()
-                const oldFontIndex = fonts.findIndex((f) => f.id === oldKey)
-                const newFontIndex = fonts.findIndex((f) => f.id === newKey)
+                // Handle sequence change: sequence is owned by recursica_fonts (id field) and brand.fonts.
+                // typefaces are slug-keyed and never need to move — only the id mapping changes.
+                if (newKey !== oldKey) {
+                  const fonts = getStoredFonts()
+                  const oldFontIndex = fonts.findIndex((f) => f.id === oldKey)
+                  const newFontIndex = fonts.findIndex((f) => f.id === newKey)
 
-                if (oldFontIndex !== -1 && newFontIndex !== -1) {
-                  // Swap IDs — both sequences already in use
-                  fonts[oldFontIndex].id = newKey
-                  fonts[newFontIndex].id = oldKey
-                } else if (oldFontIndex !== -1) {
-                  // Move to an unoccupied sequence slot
-                  fonts[oldFontIndex].id = newKey
-                }
-
-                // Re-sort based on ORDER
-                fonts.sort((a, b) => {
-                  const aIndex = ORDER.indexOf(a.id)
-                  const bIndex = ORDER.indexOf(b.id)
-                  if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex
-                  if (aIndex !== -1) return -1
-                  if (bIndex !== -1) return 1
-                  return a.id.localeCompare(b.id)
-                })
-
-                saveStoredFonts(fonts)
-                // syncFontsToTokens rebuilds brand.fonts with the new id→slug mapping and
-                // triggers recomputeAndApplyAll so CSS vars update immediately.
-                store.syncFontsToTokens()
-                setRows(buildRows())
-              }
-
-              const key = newKey
-              // Re-read from store: if a sequence swap ran above, syncFontsToTokens() has
-              // already updated this.state.tokens.  We must work from the fresh state so that
-              // setTokensSilent below doesn't revert the sequence change.
-              const tokens = store.getState().tokens
-              const fontRoot = fontRootOf(tokens)
-              const typefaces = typefacesOf(fontRoot)
-              // Typefaces are slug-keyed (e.g., "bellota-text"), not sequence-keyed (e.g., "secondary")
-              const familyName = editModalRow?.value?.trim().replace(/^["']|["']$/g, '') || ''
-              const fontSlug =
-                familyName
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, '-')
-                  .replace(/^-+|-+$/g, '') || key
-              const typefaceDef = objectAt(typefaces, fontSlug)
-              if (typefaceDef) {
-                const extensions = ensureObject(typefaceDef, '$extensions')
-
-                // Only update URL if provided (custom fonts don't have URLs)
-                if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
-                  ensureObject(extensions, 'com.google.fonts').url = url
-                }
-
-                // Store variants by font name, not sequence
-                const fontName = editModalRow?.value || ''
-                if (fontName) {
-                  const cleanFontName = fontName
-                    .trim()
-                    .replace(/^["']|["']$/g, '')
-                    .toLowerCase()
-
-                  // Update variants in the tokens object before saving
-                  const fontVariants = ensureObject(fontRoot, 'fontVariants')
-
-                  if (variants && variants.length > 0) {
-                    fontVariants[cleanFontName] = variants
-                  } else {
-                    delete fontVariants[cleanFontName]
+                  if (oldFontIndex !== -1 && newFontIndex !== -1) {
+                    // Swap IDs — both sequences already in use
+                    fonts[oldFontIndex].id = newKey
+                    fonts[newFontIndex].id = oldKey
+                  } else if (oldFontIndex !== -1) {
+                    // Move to an unoccupied sequence slot
+                    fonts[oldFontIndex].id = newKey
                   }
-                }
 
-                // Save all changes (URL and variants) at once
-                store.setTokensSilent(tokens)
+                  // Re-sort based on ORDER
+                  fonts.sort((a, b) => {
+                    const aIndex = ORDER.indexOf(a.id)
+                    const bIndex = ORDER.indexOf(b.id)
+                    if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex
+                    if (aIndex !== -1) return -1
+                    if (bIndex !== -1) return 1
+                    return a.id.localeCompare(b.id)
+                  })
 
-                // Update fontUrlMap with the new URL
-                if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
-                  const { populateFontUrlMapFromTokens } = await import('../../type/fontUtils')
-                  populateFontUrlMapFromTokens(tokens)
-                }
-
-                // Reload font with new URL (only if URL was provided)
-                if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
-                  const fontName = editModalRow.value.trim().replace(/^["']|["']$/g, '')
-                  if (fontName) {
-                    // Remove old link
-                    const linkId = `gf-${fontName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-                    const oldLink = document.getElementById(linkId)
-                    if (oldLink) {
-                      oldLink.remove()
-                    }
-
-                    // Load font with new URL
-                    await ensureFontLoaded(fontName)
-                  }
-                }
-
-                setTimeout(() => {
-                  store.setTokens(store.getState().tokens)
+                  saveStoredFonts(fonts)
+                  // syncFontsToTokens rebuilds brand.fonts with the new id→slug mapping and
+                  // triggers recomputeAndApplyAll so CSS vars update immediately.
                   store.syncFontsToTokens()
+                  setRows(buildRows())
+                }
 
-                  // Dispatch event to trigger rebuild of rows and availableVariants
-                  const all = readOverrides()
-                  window.dispatchEvent(
-                    new CustomEvent('tokenOverridesChanged', {
-                      detail: { all, skipRebuild: false },
-                    }),
-                  )
-                }, 100)
+                const key = newKey
+                // Re-read from store: if a sequence swap ran above, syncFontsToTokens() has
+                // already updated this.state.tokens.  We must work from the fresh state so that
+                // setTokensSilent below doesn't revert the sequence change.
+                const tokens = store.getState().tokens
+                const fontRoot = fontRootOf(tokens)
+                const typefaces = typefacesOf(fontRoot)
+                // Typefaces are slug-keyed (e.g., "bellota-text"), not sequence-keyed (e.g., "secondary")
+                const familyName = editModalRow?.value?.trim().replace(/^["']|["']$/g, '') || ''
+                const fontSlug =
+                  familyName
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '') || key
+                const typefaceDef = objectAt(typefaces, fontSlug)
+                if (typefaceDef) {
+                  const extensions = ensureObject(typefaceDef, '$extensions')
 
-                setEditModalOpen(false)
-                setEditModalRow(null)
+                  // Only update URL if provided (custom fonts don't have URLs)
+                  if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
+                    ensureObject(extensions, 'com.google.fonts').url = url
+                  }
+
+                  // Store variants by font name, not sequence
+                  const fontName = editModalRow?.value || ''
+                  if (fontName) {
+                    const cleanFontName = fontName
+                      .trim()
+                      .replace(/^["']|["']$/g, '')
+                      .toLowerCase()
+
+                    // Update variants in the tokens object before saving
+                    const fontVariants = ensureObject(fontRoot, 'fontVariants')
+
+                    if (variants && variants.length > 0) {
+                      fontVariants[cleanFontName] = variants
+                    } else {
+                      delete fontVariants[cleanFontName]
+                    }
+                  }
+
+                  // Save all changes (URL and variants) at once
+                  store.setTokensSilent(tokens)
+
+                  // Update fontUrlMap with the new URL
+                  if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
+                    const { populateFontUrlMapFromTokens } = await import('../../type/fontUtils')
+                    populateFontUrlMapFromTokens(tokens)
+                  }
+
+                  // Reload font with new URL (only if URL was provided)
+                  if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
+                    const fontName = editModalRow.value.trim().replace(/^["']|["']$/g, '')
+                    if (fontName) {
+                      // Remove old link
+                      const linkId = `gf-${fontName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+                      const oldLink = document.getElementById(linkId)
+                      if (oldLink) {
+                        oldLink.remove()
+                      }
+
+                      // Load font with new URL
+                      await ensureFontLoaded(fontName)
+                    }
+                  }
+
+                  setTimeout(() => {
+                    store.setTokens(store.getState().tokens)
+                    store.syncFontsToTokens()
+
+                    // Dispatch event to trigger rebuild of rows and availableVariants
+                    const all = readOverrides()
+                    window.dispatchEvent(
+                      new CustomEvent('tokenOverridesChanged', {
+                        detail: { all, skipRebuild: false },
+                      }),
+                    )
+                  }, 100)
+
+                  setEditModalOpen(false)
+                  setEditModalRow(null)
+                }
+              } catch (error) {
+                console.error('Failed to update font variants:', error)
+                alert(
+                  `Failed to update font variants: ${error instanceof Error ? error.message : String(error)}`,
+                )
               }
-            } catch (error) {
-              console.error('Failed to update font variants:', error)
-              alert(
-                `Failed to update font variants: ${error instanceof Error ? error.message : String(error)}`,
-              )
-            }
-          }}
+            })()
+          }
         />
 
         <CustomFontModal
@@ -1207,28 +1209,46 @@ export default function FontFamiliesTokens() {
             customModalRowName ? customModalRowName.replace('font/typeface/', '') : undefined
           }
           availableSequences={rows.map((r) => r.name.replace('font/typeface/', ''))}
-          onAccept={async (fontName, fontSource, sequence) => {
-            try {
-              if (fontSource.type === 'npm') {
-                await loadFontFromNpm(fontName, fontSource.url)
-              } else if (fontSource.type === 'git') {
-                const [repoUrl, fontPath] = fontSource.url.split('#')
-                await loadFontFromGit(fontName, repoUrl, fontPath || 'fonts')
-              }
+          onAccept={(fontName, fontSource, sequence) =>
+            void (async () => {
+              try {
+                if (fontSource.type === 'npm') {
+                  await loadFontFromNpm(fontName, fontSource.url)
+                } else if (fontSource.type === 'git') {
+                  const [repoUrl, fontPath] = fontSource.url.split('#')
+                  await loadFontFromGit(fontName, repoUrl, fontPath || 'fonts')
+                }
 
-              storeCustomFont(fontName, undefined, fontSource)
+                storeCustomFont(fontName, undefined, fontSource)
 
-              const fonts = getStoredFonts()
+                const fonts = getStoredFonts()
 
-              // Use provided sequence or find next available
-              let sequentialName: string
-              if (sequence && ORDER.includes(sequence)) {
-                sequentialName = sequence
+                // Use provided sequence or find next available
+                let sequentialName: string
+                if (sequence && ORDER.includes(sequence)) {
+                  sequentialName = sequence
 
-                // If the sequence is already taken, we need to move the existing font
-                const existingFontIndex = fonts.findIndex((f) => f.id === sequence)
-                if (existingFontIndex !== -1) {
-                  // Find next available position in the ORDER sequence
+                  // If the sequence is already taken, we need to move the existing font
+                  const existingFontIndex = fonts.findIndex((f) => f.id === sequence)
+                  if (existingFontIndex !== -1) {
+                    // Find next available position in the ORDER sequence
+                    const usedSequences = new Set(fonts.map((f) => f.id))
+                    let nextAvailableSequence = ''
+                    for (const seq of ORDER) {
+                      if (!usedSequences.has(seq)) {
+                        nextAvailableSequence = seq
+                        break
+                      }
+                    }
+
+                    if (!nextAvailableSequence) {
+                      nextAvailableSequence = `custom-${fonts.length + 1}`
+                    }
+
+                    fonts[existingFontIndex].id = nextAvailableSequence
+                  }
+                } else {
+                  // Find next available sequence
                   const usedSequences = new Set(fonts.map((f) => f.id))
                   let nextAvailableSequence = ''
                   for (const seq of ORDER) {
@@ -1241,62 +1261,46 @@ export default function FontFamiliesTokens() {
                   if (!nextAvailableSequence) {
                     nextAvailableSequence = `custom-${fonts.length + 1}`
                   }
-
-                  fonts[existingFontIndex].id = nextAvailableSequence
-                }
-              } else {
-                // Find next available sequence
-                const usedSequences = new Set(fonts.map((f) => f.id))
-                let nextAvailableSequence = ''
-                for (const seq of ORDER) {
-                  if (!usedSequences.has(seq)) {
-                    nextAvailableSequence = seq
-                    break
-                  }
+                  sequentialName = nextAvailableSequence
                 }
 
-                if (!nextAvailableSequence) {
-                  nextAvailableSequence = `custom-${fonts.length + 1}`
-                }
-                sequentialName = nextAvailableSequence
+                const cleanFontName = fontName.trim().replace(/^["']|["']$/g, '')
+
+                fonts.push({
+                  id: sequentialName,
+                  family: cleanFontName,
+                  url: fontSource.type === 'npm' ? fontSource.url : undefined,
+                })
+
+                // Re-sort the fonts based on ORDER
+                fonts.sort((a, b) => {
+                  const aIndex = ORDER.indexOf(a.id)
+                  const bIndex = ORDER.indexOf(b.id)
+                  if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex
+                  if (aIndex !== -1) return -1
+                  if (bIndex !== -1) return 1
+                  return a.id.localeCompare(b.id)
+                })
+
+                saveStoredFonts(fonts)
+                updateToken(`font/typeface/${sequentialName}`, cleanFontName)
+
+                setRows(buildRows())
+                setTimeout(() => {
+                  const store = getVarsStore()
+                  store.setTokens(store.getState().tokens)
+                  store.syncFontsToTokens()
+                }, 0)
+                setCustomModalOpen(false)
+                setCustomModalRowName(null)
+              } catch (error) {
+                console.error('Failed to add custom font:', error)
+                alert(
+                  `Failed to add custom font: ${error instanceof Error ? error.message : String(error)}`,
+                )
               }
-
-              const cleanFontName = fontName.trim().replace(/^["']|["']$/g, '')
-
-              fonts.push({
-                id: sequentialName,
-                family: cleanFontName,
-                url: fontSource.type === 'npm' ? fontSource.url : undefined,
-              })
-
-              // Re-sort the fonts based on ORDER
-              fonts.sort((a, b) => {
-                const aIndex = ORDER.indexOf(a.id)
-                const bIndex = ORDER.indexOf(b.id)
-                if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex
-                if (aIndex !== -1) return -1
-                if (bIndex !== -1) return 1
-                return a.id.localeCompare(b.id)
-              })
-
-              saveStoredFonts(fonts)
-              updateToken(`font/typeface/${sequentialName}`, cleanFontName)
-
-              setRows(buildRows())
-              setTimeout(() => {
-                const store = getVarsStore()
-                store.setTokens(store.getState().tokens)
-                store.syncFontsToTokens()
-              }, 0)
-              setCustomModalOpen(false)
-              setCustomModalRowName(null)
-            } catch (error) {
-              console.error('Failed to add custom font:', error)
-              alert(
-                `Failed to add custom font: ${error instanceof Error ? error.message : String(error)}`,
-              )
-            }
-          }}
+            })()
+          }
         />
       </div>
 

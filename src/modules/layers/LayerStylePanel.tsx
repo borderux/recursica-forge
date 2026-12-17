@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
@@ -251,7 +251,7 @@ function BrandDimensionSliderInline({
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
     const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === targetCssVar || v.includes('layer'))) {
@@ -457,7 +457,7 @@ function ElevationSliderInline({
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
     const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === primaryVar || v.includes('layer'))) {

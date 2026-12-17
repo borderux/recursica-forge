@@ -19,7 +19,7 @@ import {
   traceToTokenRef,
 } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
-import { getJsonPath } from '../../core/types/json'
+import { cloneJson, getJsonPath, isJsonObject, objectAt } from '../../core/types/json'
 import {
   tokenColors,
   genericLayerText,
@@ -104,7 +104,7 @@ function getIssueHref(issue: ComplianceIssue): string {
     case 'layer-interactive':
       path = '/theme/layers'
       break
-    default:
+    case 'component-text':
       path = '/theme/core-properties'
   }
   return `${path}?${params.toString()}`
@@ -233,12 +233,12 @@ export function ThemeCompliance({ issues, runScan, applySuggestion }: ThemeCompl
       ])
       const originalHex = typeof originalValue === 'string' ? originalValue : ''
 
-      const tokensCopy = JSON.parse(JSON.stringify(tokens))
-      const colorsRoot = tokensCopy?.tokens?.colors || {}
-      const scaleObj = colorsRoot[resolvedFamily]
-      if (scaleObj && scaleObj[resolvedLevel]) {
-        if (typeof scaleObj[resolvedLevel] === 'object' && '$value' in scaleObj[resolvedLevel]) {
-          scaleObj[resolvedLevel].$value = newHex
+      const tokensCopy = cloneJson(tokens)
+      const scaleObj = objectAt(tokensCopy, 'tokens', 'colors', resolvedFamily)
+      const levelNode = scaleObj?.[resolvedLevel]
+      if (scaleObj && levelNode) {
+        if (isJsonObject(levelNode) && '$value' in levelNode) {
+          levelNode.$value = newHex
         } else {
           scaleObj[resolvedLevel] = { $type: 'color', $value: newHex }
         }
@@ -289,13 +289,10 @@ export function ThemeCompliance({ issues, runScan, applySuggestion }: ThemeCompl
       const tokens = store.getState().tokens
       if (!tokens) return
 
-      const tokensCopy = JSON.parse(JSON.stringify(tokens))
-      const colorsRoot = tokensCopy?.tokens?.colors || {}
-      const scaleObj = colorsRoot[undoInfo.family]
-      if (scaleObj && scaleObj[undoInfo.level]) {
-        if (typeof scaleObj[undoInfo.level] === 'object' && '$value' in scaleObj[undoInfo.level]) {
-          scaleObj[undoInfo.level].$value = undoInfo.originalHex
-        }
+      const tokensCopy = cloneJson(tokens)
+      const levelNode = objectAt(tokensCopy, 'tokens', 'colors', undoInfo.family)?.[undoInfo.level]
+      if (isJsonObject(levelNode) && '$value' in levelNode) {
+        levelNode.$value = undoInfo.originalHex
       }
 
       const normalizedLevel =

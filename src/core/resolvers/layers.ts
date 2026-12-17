@@ -187,6 +187,7 @@ export function buildLayerVars(
       return resolveRef(resolved, depth + 1)
     }
 
+    if (typeof input !== 'string' && typeof input !== 'boolean') return undefined
     const s = String(input).trim()
     return s || undefined
   }

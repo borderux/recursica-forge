@@ -223,12 +223,14 @@ export function PaletteScaleHeader({
               currentHex={currentHex}
               anchorElement={openPicker.anchorElement}
               onClose={() => setOpenPicker(null)}
-              onNameFromHex={async (fam: string, hex: string) => {
-                const { getFriendlyNamePreferNtc } = await import('../utils/colorNaming')
-                const label = await getFriendlyNamePreferNtc(hex)
-                if (label) {
-                  setFamilyNameByAlias(fam, label)
-                }
+              onNameFromHex={(fam: string, hex: string) => {
+                void import('../utils/colorNaming')
+                  .then(({ getFriendlyNamePreferNtc }) => getFriendlyNamePreferNtc(hex))
+                  .then((label) => {
+                    if (label) {
+                      setFamilyNameByAlias(fam, label)
+                    }
+                  })
               }}
               displayFamilyName={displayFamilyName}
               onChange={(hex: string, cascadeDown: boolean, cascadeUp: boolean) => {

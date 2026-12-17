@@ -6,7 +6,7 @@
  * brand.typography entries (or legacy Theme records), token overrides, and
  * user per-style choices.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type JSX } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { readOverrides, type TokenOverrides } from '../theme/tokenOverrides'
 import TypeControls from './TypeControls'
@@ -70,7 +70,8 @@ function resolveThemeValue(
   if (typeof ref === 'string' || typeof ref === 'number') return ref
   if (isJsonObject(ref)) {
     const coll = ref.collection
-    const name = String(ref.name)
+    const name = ref.name
+    if (typeof name !== 'string') return undefined
     if (coll === 'Tokens') {
       if (name in overrides) return overrides[name]
       return flatEntryValue(tokens, name)

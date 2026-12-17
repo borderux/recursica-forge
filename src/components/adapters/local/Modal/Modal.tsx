@@ -6,7 +6,7 @@
 
 import { Modal as MantineModal, Box, Group } from '@mantine/core'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type JSX } from 'react'
 import type { ModalProps as AdapterModalProps } from '../dispatch/Modal'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'

@@ -141,7 +141,11 @@ export default function ColorTokenPicker() {
           if (!val) {
             val = overrideMap[name] ?? overrideMap[`color/${fam}/${lvl}`]
           }
-          return { level: lvl, name, value: String(val ?? '') }
+          return {
+            level: lvl,
+            name,
+            value: typeof val === 'string' || typeof val === 'number' ? String(val) : '',
+          }
         })
         .filter((it) => it.value && /^#?[0-9a-fA-F]{6}$/i.test(String(it.value).trim()))
       byFamily[fam].sort((a, b) => {

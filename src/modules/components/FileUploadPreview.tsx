@@ -34,7 +34,7 @@ export default function FileUploadPreview({
 
   const handleUpload = (newFiles: File[]) => {
     const items: FileUploadItem[] = newFiles.map((f) => ({
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).slice(2, 11),
       name: f.name,
       size: f.size,
       type: f.type,

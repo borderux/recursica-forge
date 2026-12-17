@@ -19,7 +19,7 @@ import {
   validateBrandJson,
   validateUIKitJson,
 } from '../utils/validateJsonSchemas'
-import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import { isJsonObject, parseJson, type JsonObject, type JsonValue } from '../types/json'
 import JSZip from 'jszip'
 import { EXPORT_FILENAME_MANIFEST } from '../export/EXPORT_FILENAMES'
 
@@ -165,7 +165,7 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
           .map(async (entry) => {
             try {
               const text = await entry.async('text')
-              processJson(JSON.parse(text))
+              processJson(parseJson(text))
             } catch {
               /* skip malformed entries */
             }
@@ -173,7 +173,7 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
         await Promise.all(jsonPromises)
       } else if (!isManifest(file.name)) {
         const text = await file.text()
-        processJson(JSON.parse(text))
+        processJson(parseJson(text))
       }
     } catch {
       // Skip malformed files

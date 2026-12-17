@@ -29,7 +29,7 @@ export default function SegmentedControlItemPreview({
     const handleCssVarUpdate = (e?: Event) => {
       // Filter out UIKit vars from events
       if (e && 'detail' in e) {
-        const detail = (e as CustomEvent).detail
+        const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
         const updatedVars = detail?.cssVars || []
         // If all vars are UIKit vars, skip re-render
         const nonUIKitVars = updatedVars.filter(

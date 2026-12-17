@@ -28,7 +28,6 @@
  * `'end'` map to `"<side>-start"`/`"<side>-end"`. A real fix rather than dropping `alignment`.
  */
 
-import React from 'react'
 import { Tooltip as MantineTooltip } from '@recursica/adapter-mantine-v8'
 import type { TooltipProps } from '../../common/Tooltip'
 import type { AssertWired } from '../../common/wiringCheck'

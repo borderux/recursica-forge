@@ -7,9 +7,9 @@
  */
 
 import { Paper, Box } from '@mantine/core'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, type JSX } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from '@phosphor-icons/react'
+import { XIcon } from '@phosphor-icons/react'
 import { Button } from '../dispatch/Button'
 import type { PanelProps as AdapterPanelProps } from '../dispatch/Panel'
 import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
@@ -238,7 +238,7 @@ export default function Panel({
               layer={layer}
               onClick={handleClose}
               style={{ flexShrink: 0 }}
-              icon={<X size={16} />}
+              icon={<XIcon size={16} />}
             />
           )}
         </Box>

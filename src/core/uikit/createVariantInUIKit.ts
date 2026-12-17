@@ -18,7 +18,13 @@
  */
 
 import type { JsonLike } from '../resolvers/tokens'
-import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import {
+  cloneJson,
+  getJsonPath,
+  isJsonObject,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
 
 /** Maps singular prop-axis names to their plural JSON category keys. */
 const AXIS_TO_CATEGORY: Record<string, string> = {
@@ -150,7 +156,7 @@ export function cloneVariantInUIKit(
   // varsStore initialises state.uikit as the same object reference as the static
   // import, so mutating it in-place would also corrupt the 'original' used by
   // jsonExport.ts for the diff view.
-  const cloned: JsonLike = JSON.parse(JSON.stringify(uikit))
+  const cloned: JsonLike = cloneJson(uikit)
 
   const component = getComponent(cloned, componentKey)
   if (!component) {
@@ -161,9 +167,7 @@ export function cloneVariantInUIKit(
 
   const sourceVariant = sourceVariantName ? asObject(categorized[sourceVariantName]) : undefined
   // Deep-clone the source variant; a zero-variant component or missing source gets a minimal shell
-  const newVariantData: JsonObject = sourceVariant
-    ? JSON.parse(JSON.stringify(sourceVariant))
-    : { properties: {} }
+  const newVariantData: JsonObject = sourceVariant ? cloneJson(sourceVariant) : { properties: {} }
 
   // Tag as custom
   const extensions = asObject(newVariantData.$extensions) ?? {}
@@ -189,7 +193,7 @@ export function deleteCustomVariant(
   variantName: string,
 ): JsonLike {
   // Deep-clone before mutating to protect the module-import singleton.
-  const cloned: JsonLike = JSON.parse(JSON.stringify(uikit))
+  const cloned: JsonLike = cloneJson(uikit)
 
   const component = getComponent(cloned, componentKey)
   if (!component) {
@@ -226,7 +230,7 @@ export function renameCustomVariant(
   newName: string,
 ): JsonLike {
   // Deep-clone before mutating to protect the module-import singleton.
-  const cloned: JsonLike = JSON.parse(JSON.stringify(uikit))
+  const cloned: JsonLike = cloneJson(uikit)
 
   const component = getComponent(cloned, componentKey)
   if (!component) {

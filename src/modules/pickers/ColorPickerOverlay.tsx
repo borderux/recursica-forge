@@ -7,7 +7,7 @@ import { TextField } from '../../components/adapters/TextField'
 import { CheckboxItem } from '../../components/adapters/CheckboxItem'
 import { Button } from '../../components/adapters/Button'
 import FloatingPalette from '../toolbar/menu/floating-palette/FloatingPalette'
-import { Tag } from '@phosphor-icons/react'
+import { TagIcon } from '@phosphor-icons/react'
 
 export type ColorPickerOverlayProps = {
   tokenName: string
@@ -261,7 +261,7 @@ export function ColorPickerOverlay({
           variant="outline"
           size="small"
           layer="layer-3"
-          icon={<Tag size={16} />}
+          icon={<TagIcon size={16} />}
           onClick={() => {
             const parts = tokenName.split('/')
             const family = parts.length === 3 ? parts[1] : ''

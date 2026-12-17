@@ -5,7 +5,6 @@
  * Uses native HTML elements since Mantine doesn't have a specific component for this.
  */
 
-import React from 'react'
 import type { AssistiveElementProps as AdapterAssistiveElementProps } from '../dispatch/AssistiveElement'
 import {
   buildComponentCssVarPath,

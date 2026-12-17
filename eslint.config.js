@@ -61,6 +61,35 @@ export default defineConfig([
     },
   },
 
+  // Rules that need type information. Test files are not in a tsconfig yet, so they are left out.
+  // A chosen set rather than the strict-type-checked preset: these catch bugs, where most of the
+  // preset is style.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      // A promise nobody awaits loses its rejection; an async function passed where a plain
+      // callback is expected is called without anyone awaiting it.
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      // `any` arriving from JSON.parse or an untyped library, after no-explicit-any removed the
+      // ones written by hand.
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error',
+      // An object turned into "[object Object]".
+      '@typescript-eslint/no-base-to-string': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-deprecated': 'warn',
+    },
+  },
+
   // Tests run with Vitest globals enabled (see vite.config.ts `test.globals`).
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**', 'vitest.*.ts'],

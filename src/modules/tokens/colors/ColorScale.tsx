@@ -8,7 +8,7 @@ import type { JsonLike } from '../../../core/resolvers/tokens'
 import { TextField } from '../../../components/adapters/TextField'
 
 import { Button } from '../../../components/adapters/Button'
-import { Trash } from '@phosphor-icons/react'
+import { TrashIcon } from '@phosphor-icons/react'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 
 export type ColorScaleProps = {
@@ -218,7 +218,7 @@ export function ColorScale({
           variant="outline"
           size="small"
           layer="layer-1"
-          icon={<Trash size={16} />}
+          icon={<TrashIcon size={16} />}
         />
       </div>
       {isUsedInPalettes && (

@@ -236,7 +236,7 @@ function resolvePathAlias(path: string): string[] {
     }
     const camel =
       kebabToCamel[typographyProp[1]] ||
-      typographyProp[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+      typographyProp[1].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
     candidates.push(
       path.replace(
         new RegExp(typographyProp[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'),
@@ -375,7 +375,7 @@ function formatValue(
   }
 
   errors.push({ path: currentPath, message: `Unsupported value type: ${typeof val}` })
-  return String(val)
+  return null
 }
 
 /**

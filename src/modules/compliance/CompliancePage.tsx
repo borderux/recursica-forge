@@ -6,7 +6,7 @@
  * - ComponentCompliance: dual-mode component issues (must pass both light & dark)
  */
 
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import { useCompliance } from '../../core/compliance/ComplianceContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
 import { Button } from '../../components/adapters/Button'

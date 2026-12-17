@@ -27,7 +27,7 @@
  * and the validators all see the same four-layer structure they always have.
  */
 
-import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import { cloneJson, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 export const LAYERS = ['layer-0', 'layer-1', 'layer-2', 'layer-3'] as const
 export type LayerName = (typeof LAYERS)[number]
@@ -43,7 +43,8 @@ const LAYER_REF = /layers\.layer-(\d+)/g
 const TOP_LAYER = LAYERS.length - 1
 
 const layerNumber = (layer: string): number => Number(LAYER_KEY.exec(layer)?.[1] ?? 0)
-const clone = <T>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)))
+const clone = (v: JsonValue | undefined): JsonValue | undefined =>
+  v === undefined ? v : cloneJson(v)
 
 /**
  * Moves every layer reference in a value by `distance` layers, stopping at the top layer.

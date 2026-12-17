@@ -206,7 +206,7 @@ export default function Avatar({
 
     // Listen for CSS variable updates
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       if (!detail?.cssVars || detail.cssVars.includes(borderRadiusVar)) {
         updateBorderRadius()
       }

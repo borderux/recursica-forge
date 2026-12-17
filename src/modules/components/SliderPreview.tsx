@@ -4,7 +4,7 @@ import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { SpeakerLow, SpeakerHigh } from '@phosphor-icons/react'
+import { SpeakerLowIcon, SpeakerHighIcon } from '@phosphor-icons/react'
 
 interface SliderPreviewProps {
   selectedVariants: Record<string, string>
@@ -148,8 +148,8 @@ export default function SliderPreview({ selectedVariants, selectedLayer }: Slide
         label={label5}
         showInput={true}
         showMinMaxLabels={false}
-        minIcon={<SpeakerLow weight="bold" />}
-        maxIcon={<SpeakerHigh weight="bold" />}
+        minIcon={<SpeakerLowIcon weight="bold" />}
+        maxIcon={<SpeakerHighIcon weight="bold" />}
         state={selectedState}
       />
     </div>

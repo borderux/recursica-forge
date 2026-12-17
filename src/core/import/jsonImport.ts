@@ -10,7 +10,7 @@ import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
 import type { JsonLike } from '../resolvers/tokens'
-import type { JsonObject } from '../types/json'
+import { parseJsonObject, type JsonObject } from '../types/json'
 import {
   validateBrandJson,
   validateTokensJson,
@@ -101,9 +101,13 @@ export function detectDirtyData(): boolean {
     const importedUikit = localStorage.getItem('recursica_uikit_imported')
 
     if (importedTokens || importedBrand || importedUikit) {
-      baselineTokens = importedTokens ? JSON.parse(importedTokens) : tokensJson
-      baselineBrand = importedBrand ? JSON.parse(importedBrand) : wrapInRoot(brandJson, 'brand')
-      baselineUiKit = importedUikit ? JSON.parse(importedUikit) : wrapInRoot(uikitJson, 'ui-kit')
+      baselineTokens = importedTokens ? parseJsonObject(importedTokens) : tokensJson
+      baselineBrand = importedBrand
+        ? parseJsonObject(importedBrand)
+        : wrapInRoot(brandJson, 'brand')
+      baselineUiKit = importedUikit
+        ? parseJsonObject(importedUikit)
+        : wrapInRoot(uikitJson, 'ui-kit')
     } else {
       // No imported data — compare against bundled app JSON
       baselineTokens = tokensJson

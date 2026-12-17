@@ -7,7 +7,7 @@
 
 import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
-import { getJsonPath, isDtcgToken, isJsonObject } from '../types/json'
+import { getJsonPath, isDtcgToken, isJsonObject, jsonToString } from '../types/json'
 import type { JsonValue } from '../types/json'
 import {
   resolveTokenReferenceToCssVar,
@@ -156,7 +156,7 @@ function traverseUIKit(
         // Check if it's an object with value and unit properties
         if (isJsonObject(val) && 'value' in val && 'unit' in val) {
           const dimValue = val.value
-          const unit = val.unit || 'px'
+          const unit = typeof val.unit === 'string' && val.unit ? val.unit : 'px'
 
           // Handle null values for dimensions - set to 0px
           if (dimValue === null || dimValue === undefined) {
@@ -198,7 +198,8 @@ function traverseUIKit(
                   vars[cssVarName] = trimmed
                 }
               } else {
-                vars[cssVarName] = String(dimValue)
+                const text = jsonToString(dimValue)
+                if (text !== undefined) vars[cssVarName] = text
               }
             }
           }
@@ -290,7 +291,8 @@ function traverseUIKit(
           }
         } else {
           // Non-string, non-null value — convert to string
-          vars[cssVarName] = String(val)
+          const text = jsonToString(val)
+          if (text !== undefined) vars[cssVarName] = text
         }
       } else {
         // Handle other types (number, string, color, etc.)
@@ -356,12 +358,12 @@ function traverseUIKit(
                   vars[cssVarName] = trimmed
                 }
               } else {
-                vars[cssVarName] = String(val)
+                const text = jsonToString(val)
+                if (text !== undefined) vars[cssVarName] = text
               }
-            } else if (type === 'string') {
-              vars[cssVarName] = String(val)
             } else {
-              vars[cssVarName] = String(val)
+              const text = jsonToString(val)
+              if (text !== undefined) vars[cssVarName] = text
             }
           }
         }

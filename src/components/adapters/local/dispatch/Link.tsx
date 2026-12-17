@@ -331,7 +331,7 @@ export function Link({
     ]
 
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       // Update if any text CSS var was updated
       const shouldUpdateText =
         !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))

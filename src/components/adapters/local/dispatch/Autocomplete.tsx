@@ -83,7 +83,7 @@ export function Autocomplete({
 
   // Generate unique ID if not provided
   const [autocompleteId] = useState(
-    () => id || `autocomplete-${Math.random().toString(36).substr(2, 9)}`,
+    () => id || `autocomplete-${Math.random().toString(36).slice(2, 11)}`,
   )
   const labelId = `${autocompleteId}-label`
   const helpId = helpText ? `${autocompleteId}-help` : undefined

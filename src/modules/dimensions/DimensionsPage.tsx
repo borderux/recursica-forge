@@ -241,7 +241,9 @@ export default function DimensionsPage() {
   // Sort category keys according to section order, then alphabetically for any not in the order
   // Filter out 'text-size' category completely
   const categoryKeys = useMemo(() => {
-    const ordered: (string | undefined)[] = new Array(SECTION_ORDER.length).fill(undefined)
+    const ordered: (string | undefined)[] = new Array<string | undefined>(
+      SECTION_ORDER.length,
+    ).fill(undefined)
     const unordered: string[] = []
 
     Object.keys(groupedDimensions).forEach((key) => {

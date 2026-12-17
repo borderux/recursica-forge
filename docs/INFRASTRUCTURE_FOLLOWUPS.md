@@ -5,7 +5,8 @@ meant as a refactor: the product should behave as it did on `main`. This documen
 the branch did, how it was checked, and the bugs and loose ends found along the way, so they can
 be fixed later in their own branches.
 
-Status as of 2026-12-17: 16 commits ahead of `main`. Lint reports 0 errors and 0 warnings.
+Status as of 2026-12-17: 21 commits ahead of `main`. Lint reports 0 errors. The 244 warnings are
+all `no-deprecated`; see "Deprecated APIs still in use" below.
 
 ## What the branch did
 
@@ -14,11 +15,15 @@ Status as of 2026-12-17: 16 commits ahead of `main`. Lint reports 0 errors and 0
 | Build         | Vite 8                                                                                                       |
 | CI            | GitHub Actions on Node 24, actions on their latest versions                                                  |
 | Lint / format | ESLint 10 (typescript-eslint, React Hooks 7, @eslint-react, react-refresh), Prettier, eslint-config-prettier |
+| TypeScript    | 6.0.3, the newest typescript-eslint supports (pinned with `~`)                                               |
 | Hooks         | husky + lint-staged pre-commit: ESLint and Prettier on staged files                                          |
 | Code          | Six lint batches: conditional hooks, empty catches, unused code, React rules, and every explicit `any`       |
 
 The rules that were relaxed while the code was cleaned up are now errors again, including
-`no-unused-vars` and `no-explicit-any`.
+`no-unused-vars` and `no-explicit-any`. A chosen set of type-aware rules is also on for non-test
+files in `src`: the promise rules, `no-unsafe-*`, `no-base-to-string` and
+`switch-exhaustiveness-check` as errors, and `no-deprecated` as a warning. CI runs lint and the
+Prettier check on every pull request.
 
 ### Behaviour that changed on purpose
 
@@ -144,10 +149,25 @@ fixing it, because line numbers drift.
   - `OverlayTokenPicker.tsx`.
   - `PaletteColorSelector.tsx`.
   - `PaletteScale.tsx`, which falls back to `{}` when family names fail.
+  - `FontFamiliesTokens.tsx` (~433): `loadFontsFromStore().catch(() => {})`.
   - `main.tsx`, which suppresses errors from browser extensions.
 - **Silent fallbacks:** `ComplianceContext` has a default value, and `familyNames.ts` falls back
   to `{}` when the store isn't ready.
 - **`React.useState` inside render callbacks:** `componentSections.tsx`.
+
+## Deprecated APIs still in use
+
+These are the 244 `no-deprecated` warnings. Fix them, then make the rule an error.
+
+- **Generated icon names (212):** `src/modules/components/iconLibrary.ts` imports Phosphor icons by
+  their old names (`DiamondsFour` rather than `DiamondsFourIcon`). The file is written by
+  `scripts/watch-icon-mapping.mjs` (`kebabToPascal`), so fix the generator to add the `Icon`
+  suffix, then regenerate.
+- **Overrides API (20):** `readOverrides` (14), `writeOverrides` (3) and `setOverride` (3).
+  `readOverrides` always returns `{}`, so these are dead paths to remove.
+- **The deprecated `getComponentCssVar` (12):** in `getComponentColorVars.ts`, `layerStyles.ts`, `MantineShell.tsx`
+  and `ButtonPreview.tsx`. Replace with `buildComponentCssVarPath`. The old function guesses
+  variant names, so check each call's output while replacing it.
 
 ## Decisions needed
 
@@ -158,6 +178,9 @@ fixing it, because line numbers drift.
 - **Button section CSS.** `.recursica-button-left-section` and `-right-section` in `Button.css`
   never match, because Mantine's Button has no such parts. Retarget them to `section` or delete
   them.
+- **Compliance link for component text:** in `ThemeCompliance.tsx` `getIssueHref`, a
+  `component-text` issue links to `/theme/core-properties`. Should it link to the component's
+  own page?
 - **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
   This needs a design call.
 - **Files nothing imports.** Delete them?
@@ -177,6 +200,8 @@ fixing it, because line numbers drift.
 ## Cleanup (low risk)
 
 - **Dead code:**
+  - `apiService` in `src/core/export/auth.ts` has no callers.
+  - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
   - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
   - `readOverrides()` always returns `{}`.
   - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
@@ -186,6 +211,13 @@ fixing it, because line numbers drift.
   - Two ntc colour-name loaders: `PaletteColorSelector.tsx` and `colorNaming.ts`.
   - `DimensionTokenSelector.tsx` repeats one block four times.
 - **Casts and types:**
+  - The type-choices storage is parsed twice: `readTypeChoices` in `varsStore.ts` and
+    `readChoices` in `src/modules/type/typeChoices.ts`. `toTypographyChoices` in
+    `src/core/resolvers/typography.ts` can serve both.
+  - `storeCustomFont` in `fontUtils.ts` still casts what it reads; `getStoredCustomFonts` now
+    guards it.
+  - Window events (`cssVarsUpdated` and others) are cast to `CustomEvent<...>` at each listener.
+    Declaring them once on `WindowEventMap` would type every listener.
   - About 55 `as React.CSSProperties` casts in local adapters could use `CssVarStyle`.
   - `MantineShell.tsx` types `importFiles` as `any`; `ImportFiles` exists.
   - `fontUtils.ts` reads `(window as any).__fontUrlMap` instead of `getWindowFontUrlMap()`.

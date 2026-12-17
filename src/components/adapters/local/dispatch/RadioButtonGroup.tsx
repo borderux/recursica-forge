@@ -54,7 +54,7 @@ export function RadioButtonGroup(props: RadioButtonGroupProps) {
   } = props
 
   // Generate unique ID for accessibility
-  const [groupId] = useState(() => `radio-button-group-${Math.random().toString(36).substr(2, 9)}`)
+  const [groupId] = useState(() => `radio-button-group-${Math.random().toString(36).slice(2, 11)}`)
   const labelId = `${groupId}-label`
   const helpId = helpText ? `${groupId}-help` : undefined
   const errorId = errorText ? `${groupId}-error` : undefined

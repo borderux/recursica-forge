@@ -32,7 +32,7 @@ import {
   EXPORT_FILENAME_UIKIT,
 } from '../export/EXPORT_FILENAMES'
 import { detectJsonFileType, type ImportFiles } from './jsonImport'
-import { getJsonPath, isJsonObject, type JsonValue } from '../types/json'
+import { getJsonPath, isJsonObject, parseJson } from '../types/json'
 import { getVarsStore } from '../store/varsStore'
 
 const IMPORT_MODE_STORAGE_KEY = 'recursica_import_preferredMode'
@@ -130,7 +130,7 @@ export function ImportModal({
     setLoading(true)
     setError(null)
     onClearFiles()
-    loadTestFile(path)
+    void loadTestFile(path)
   }
 
   // Initialization: reset state each time the modal opens or closes
@@ -204,11 +204,11 @@ export function ImportModal({
       )
       if (initialTestFile) {
         onClearFiles()
-        loadTestFile(initialTestFile)
+        void loadTestFile(initialTestFile)
       }
 
       const storedAuth = getStoredAuth()
-      if (storedAuth) validateAndLoadUser(storedAuth.accessToken)
+      if (storedAuth) void validateAndLoadUser(storedAuth.accessToken)
     }
   })
   useEffect(() => {
@@ -284,7 +284,7 @@ export function ImportModal({
         try {
           const content = await getFileContent(authToken, owner, repoName, fileName, branch)
           if (content) {
-            const json: JsonValue = JSON.parse(content)
+            const json = parseJson(content)
             if (!isJsonObject(json)) continue
             const type = detectJsonFileType(json)
             if (type && !importFiles[type]) {
@@ -488,7 +488,11 @@ export function ImportModal({
                       marginTop: '24px',
                     }}
                   >
-                    <Button variant="outline" onClick={handleAuthLogin} disabled={loading}>
+                    <Button
+                      variant="outline"
+                      onClick={() => void handleAuthLogin()}
+                      disabled={loading}
+                    >
                       {loading ? 'Starting...' : 'Login to GitHub'}
                     </Button>
                   </div>
@@ -574,7 +578,7 @@ export function ImportModal({
                           })}
                           onChange={(val) => {
                             const repo = repositories.find((r) => r.id.toString() === val)
-                            if (repo) handleRepoSelect(repo)
+                            if (repo) void handleRepoSelect(repo)
                           }}
                           maxHeight={200}
                         />

@@ -5,7 +5,23 @@
  * via pull requests. Authentication is obtained via GitHub OAuth; see RECURSICA_API_GITHUB_OAUTH.md.
  */
 
+import { isJsonObject } from '../types/json'
+
 const STORAGE_KEY = 'recursica_github_auth'
+
+/** The `message` of a GitHub error response body, or the HTTP status text. */
+async function githubErrorMessage(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => ({}))
+  const message = isJsonObject(body) && typeof body.message === 'string' ? body.message : ''
+  return message || response.statusText
+}
+
+/** Base64 of the UTF-8 bytes of `text`. */
+function utf8ToBase64(text: string): string {
+  let binary = ''
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
 
 export interface GitHubAuth {
   accessToken: string
@@ -246,12 +262,12 @@ export async function createBranch(
   })
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }))
-    if (response.status === 422 && error.message?.includes('already exists')) {
+    const message = await githubErrorMessage(response)
+    if (response.status === 422 && message.includes('already exists')) {
       // Branch already exists, that's okay - we'll update it
       return
     }
-    throw new Error(`Failed to create branch: ${error.message || response.statusText}`)
+    throw new Error(`Failed to create branch: ${message}`)
   }
 }
 
@@ -366,7 +382,7 @@ export async function createOrUpdateFile(
   const existingSha = await getFileSha(token, owner, repo, path, branch)
 
   // Encode content as base64
-  const base64Content = btoa(unescape(encodeURIComponent(content)))
+  const base64Content = utf8ToBase64(content)
 
   const response = await fetch(
     `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`,
@@ -387,8 +403,7 @@ export async function createOrUpdateFile(
   )
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }))
-    throw new Error(`Failed to create/update file: ${error.message || response.statusText}`)
+    throw new Error(`Failed to create/update file: ${await githubErrorMessage(response)}`)
   }
 }
 
@@ -420,8 +435,7 @@ export async function createPullRequest(
   })
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }))
-    throw new Error(`Failed to create pull request: ${error.message || response.statusText}`)
+    throw new Error(`Failed to create pull request: ${await githubErrorMessage(response)}`)
   }
 
   return response.json() as Promise<GitHubPullRequest>

@@ -9,11 +9,11 @@
 
 import { usePagination } from '@mantine/hooks'
 import {
-  DotsThree,
-  CaretLeft,
-  CaretRight,
-  CaretDoubleLeft,
-  CaretDoubleRight,
+  DotsThreeIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretDoubleLeftIcon,
+  CaretDoubleRightIcon,
 } from '@phosphor-icons/react'
 import { Button } from '../dispatch/Button'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
@@ -87,7 +87,7 @@ export default function Pagination({
           disabled={disabled || pagination.active === 1}
           onClick={() => pagination.first()}
           title="First page"
-          {...getNavButtonProps(<CaretDoubleLeft size={16} weight="bold" />, 'First')}
+          {...getNavButtonProps(<CaretDoubleLeftIcon size={16} weight="bold" />, 'First')}
         />
       )}
 
@@ -99,7 +99,7 @@ export default function Pagination({
         disabled={disabled || pagination.active === 1}
         onClick={() => pagination.previous()}
         title="Previous page"
-        {...getNavButtonProps(<CaretLeft size={16} weight="bold" />, 'Prev')}
+        {...getNavButtonProps(<CaretLeftIcon size={16} weight="bold" />, 'Prev')}
       />
 
       {/* Page items */}
@@ -122,7 +122,7 @@ export default function Pagination({
                   color: `var(${dotsColorVar})`,
                 }}
               >
-                <DotsThree size={20} weight="bold" />
+                <DotsThreeIcon size={20} weight="bold" />
               </span>
             )
           }
@@ -151,7 +151,7 @@ export default function Pagination({
         disabled={disabled || pagination.active === total}
         onClick={() => pagination.next()}
         title="Next page"
-        {...getNavButtonProps(<CaretRight size={16} weight="bold" />, 'Next')}
+        {...getNavButtonProps(<CaretRightIcon size={16} weight="bold" />, 'Next')}
       />
 
       {/* Last page button */}
@@ -163,7 +163,7 @@ export default function Pagination({
           disabled={disabled || pagination.active === total}
           onClick={() => pagination.last()}
           title="Last page"
-          {...getNavButtonProps(<CaretDoubleRight size={16} weight="bold" />, 'Last')}
+          {...getNavButtonProps(<CaretDoubleRightIcon size={16} weight="bold" />, 'Last')}
         />
       )}
     </nav>

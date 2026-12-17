@@ -1,9 +1,9 @@
 import type { ComponentLayer } from '../../components/registry/types'
 import type { CssVarStyle } from '../../components/utils/cssVarStyle'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type JSX } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
-import { X } from '@phosphor-icons/react'
+import { XIcon } from '@phosphor-icons/react'
 import { Group } from '@mantine/core'
 import {
   buildComponentCssVarPath,
@@ -293,7 +293,7 @@ export default function ModalPreview({
                 variant="text"
                 layer={selectedLayer}
                 style={closeButtonStyle}
-                icon={<X size={16} />}
+                icon={<XIcon size={16} />}
               />
             </div>
           )}
@@ -367,7 +367,7 @@ export default function ModalPreview({
               variant="text"
               layer={selectedLayer}
               style={closeButtonStyle}
-              icon={<X size={16} />}
+              icon={<XIcon size={16} />}
             />
           </div>
 

@@ -8,7 +8,13 @@ import { useMemo, useState } from 'react'
 import { readChoices, writeChoices } from './typeChoices'
 import { getTokenValueWithOverrides } from './typeTokenValues'
 import type { TokenOverrides } from '../theme/tokenOverrides'
-import { objectAt, type JsonObject } from '../../core/types/json'
+import { objectAt, type JsonObject, type JsonValue } from '../../core/types/json'
+
+/** A font family token's name; only a string `$value` names a family. */
+function familyValue(rec: JsonValue | undefined): string {
+  const value = objectAt(rec)?.$value
+  return typeof value === 'string' ? value : ''
+}
 
 function toTitleCase(label: string): string {
   return (label || '')
@@ -83,7 +89,7 @@ export default function TypeControls({
     const seen = new Set<string>()
     // from recursica_tokens.json (font.family)
     Object.entries(objectAt(tokens, 'tokens', 'font', 'family') ?? {}).forEach(([short, rec]) => {
-      const val = String(objectAt(rec)?.$value || '')
+      const val = familyValue(rec)
       if (val && !seen.has(val)) {
         seen.add(val)
         out.push({ short, label: toTitleCase(short), value: val })
@@ -91,7 +97,7 @@ export default function TypeControls({
     })
     // from recursica_tokens.json (font.typeface)
     Object.entries(objectAt(tokens, 'tokens', 'font', 'typeface') ?? {}).forEach(([short, rec]) => {
-      const val = String(objectAt(rec)?.$value || '')
+      const val = familyValue(rec)
       if (val && !seen.has(val)) {
         seen.add(val)
         out.push({ short, label: toTitleCase(short), value: val })

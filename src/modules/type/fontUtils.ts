@@ -2,7 +2,13 @@
  * Utility functions for handling custom fonts
  */
 import { getStoredFonts, getWindowFontUrlMap } from '../../core/store/fontStore'
-import { getJsonPath, objectAt, type JsonValue } from '../../core/types/json'
+import {
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  parseJson,
+  type JsonValue,
+} from '../../core/types/json'
 import { fontRootOf, typefacesOf } from '../tokens/font/fontTokenRoot'
 
 /**
@@ -468,17 +474,33 @@ export function storeCustomFont(
   }
 }
 
-/**
- * Gets all stored custom fonts
- */
-export function getStoredCustomFonts(): Array<{
+type StoredCustomFont = {
   name: string
   fileName?: string
   source?: { type: 'npm' | 'git'; url: string }
   addedAt: number
-}> {
+}
+
+function isStoredCustomFont(value: JsonValue): value is StoredCustomFont {
+  if (!isJsonObject(value)) return false
+  const { name, fileName, source, addedAt } = value
+  if (typeof name !== 'string' || typeof addedAt !== 'number') return false
+  if (fileName !== undefined && typeof fileName !== 'string') return false
+  if (source === undefined) return true
+  return (
+    isJsonObject(source) &&
+    (source.type === 'npm' || source.type === 'git') &&
+    typeof source.url === 'string'
+  )
+}
+
+/**
+ * Gets all stored custom fonts
+ */
+export function getStoredCustomFonts(): StoredCustomFont[] {
   try {
-    return JSON.parse(localStorage.getItem('recursica_custom_fonts') || '[]')
+    const parsed = parseJson(localStorage.getItem('recursica_custom_fonts') || '[]')
+    return Array.isArray(parsed) ? parsed.filter(isStoredCustomFont) : []
   } catch {
     return []
   }

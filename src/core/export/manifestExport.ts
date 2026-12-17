@@ -14,7 +14,13 @@
  * whether it ran.
  */
 
-import { getJsonPath, isJsonObject, type JsonObject, type JsonValue } from '../types/json'
+import {
+  cloneJson,
+  getJsonPath,
+  isJsonObject,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
 import packageJson from '../../../package.json'
 import { breakpointsExtractor } from './manifestExtractors/breakpoints'
 import { componentVariantReferencesExtractor } from './manifestExtractors/componentVariantReferences'
@@ -39,7 +45,7 @@ function setAtPath(target: JsonObject, path: ManifestPath, value: JsonValue): vo
     }
   }
   // Deep clone so the manifest never shares object references with the source export it was built from.
-  current[path[path.length - 1]] = JSON.parse(JSON.stringify(value))
+  current[path[path.length - 1]] = cloneJson(value)
 }
 
 /** Runs every registered extractor against `sources` and merges their picks into one pruned tree. */

@@ -1,5 +1,5 @@
 import { JsonLike } from '../../resolvers/tokens'
-import { isJsonObject, type JsonObject, type JsonValue } from '../../types/json'
+import { isJsonObject, jsonToString, type JsonObject, type JsonValue } from '../../types/json'
 import type { RandomizeOptions } from '../RandomizeOptionsModal'
 import { shiftNumber, randomizeTokenReference, type RandomizerDiff } from './randomizerFactories'
 
@@ -43,7 +43,7 @@ export function randomizeTokens(
       if (typeof oldVal === 'string' && oldVal.startsWith('{')) {
         node.value = randomizeTokenReference(oldVal)
       } else {
-        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(String(oldVal))
+        const parsed = typeof oldVal === 'number' ? oldVal : parseFloat(jsonToString(oldVal) ?? '')
         if (!Number.isNaN(parsed)) {
           if (prefix.includes('font') && prefix.includes('sizes')) {
             node.value = shiftNumber(parsed, 4, 100, 2, 2)

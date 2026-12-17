@@ -75,7 +75,7 @@ export default function FontLetterSpacingTokens({
         getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacing', actual, '$value'])
       // Handle both bare number and { value, unit } dimension object
       const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
-      const n = typeof raw === 'number' ? raw : parseFloat(String(raw))
+      const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : NaN
       return Number.isFinite(n) ? n : 0
     } catch {
       return 0

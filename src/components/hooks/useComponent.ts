@@ -142,7 +142,8 @@ export function useComponent(componentName: ComponentName) {
     // component and render the underlying component directly, silently skipping this
     // wrapper's body — which would defeat the prop translation, ref forwarding and
     // error boundary above.
-    for (const [key, value] of Object.entries(Component)) {
+    const statics: Array<[string, unknown]> = Object.entries(Component)
+    for (const [key, value] of statics) {
       if (REACT_INTERNAL_KEYS.has(key)) continue
       Object.assign(Wrapper, { [key]: value })
     }

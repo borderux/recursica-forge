@@ -49,11 +49,11 @@ function interceptConsole() {
         level,
         message: args
           .map((arg) => {
-            if (typeof arg === 'object') {
+            if (typeof arg === 'object' && arg !== null) {
               try {
                 return JSON.stringify(arg, null, 2)
               } catch {
-                return String(arg)
+                return Object.prototype.toString.call(arg)
               }
             }
             return String(arg)

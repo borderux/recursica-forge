@@ -34,7 +34,14 @@
 import uikitTemplate from '../../../recursica_ui-kit.json'
 import { expandLayers } from '../uikit/expandLayers'
 import { sanitizeGoogleFontsUrl } from '../../modules/type/fontUtils'
-import { getJsonPath, isJsonObject, objectAt, type JsonObject, type JsonValue } from '../types/json'
+import {
+  cloneJson,
+  getJsonPath,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../types/json'
 
 const TARGET_STRUCTURE_VERSION = '2.2.0'
 
@@ -226,11 +233,6 @@ function ensureObject(parent: JsonObject, key: string): JsonObject {
   const created: JsonObject = {}
   parent[key] = created
   return created
-}
-
-/** Deep copy of a JSON value. */
-function cloneJson<T extends JsonValue>(value: T): T {
-  return JSON.parse(JSON.stringify(value))
 }
 
 const px = (value: number) => ({ value, unit: 'px' })

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react'
+import { useMemo, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useVars } from '../../../vars/VarsContext'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'

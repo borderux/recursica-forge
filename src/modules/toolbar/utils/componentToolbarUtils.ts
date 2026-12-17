@@ -1076,7 +1076,8 @@ export function getDimensionCategoryFromValue(
       if (typeof value === 'string') {
         stringValue = value
       } else if (value && typeof value === 'object' && 'value' in value) {
-        stringValue = String(value.value)
+        // Only a string reference can name a dimension category
+        stringValue = typeof value.value === 'string' ? value.value : ''
       }
 
       if (stringValue.includes('.border-radii.')) return 'border-radii'

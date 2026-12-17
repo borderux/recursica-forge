@@ -6,7 +6,7 @@
 
 import type { JsonLike, TokenIndex } from './tokens'
 import { buildTokenIndex } from './tokens'
-import { isJsonObject } from '../types/json'
+import { isJsonObject, isJsonPrimitive } from '../types/json'
 import type { JsonValue } from '../types/json'
 import {
   resolveTokenReferenceToCssVar,
@@ -63,10 +63,10 @@ function traverseDimensions(
           } else {
             vars[cssVarName] = trimmed
           }
-        } else {
+        } else if (isJsonPrimitive(val)) {
           vars[cssVarName] = String(val)
         }
-      } else {
+      } else if (isJsonPrimitive(val)) {
         vars[cssVarName] = String(val)
       }
     } else {

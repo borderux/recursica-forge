@@ -1,9 +1,9 @@
 import type { CssVarStyle } from '../../components/utils/cssVarStyle'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 
 import { Panel } from '../../components/adapters/Panel'
 import { Button } from '../../components/adapters/Button'
-import { X } from '@phosphor-icons/react'
+import { XIcon } from '@phosphor-icons/react'
 import { Group } from '@mantine/core'
 import { getComponentLevelCssVar } from '../../components/utils/cssVarNames'
 import { useThemeMode } from '../../modules/theme/ThemeModeContext'
@@ -233,7 +233,12 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
             }}
           >
             <HeadingTag style={headerStyle}>Goblin's Rest</HeadingTag>
-            <Button variant="text" layer={layer} style={closeButtonStyle} icon={<X size={16} />} />
+            <Button
+              variant="text"
+              layer={layer}
+              style={closeButtonStyle}
+              icon={<XIcon size={16} />}
+            />
           </div>
 
           {/* Body */}

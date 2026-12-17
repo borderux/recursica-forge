@@ -54,7 +54,7 @@ export type Section = {
     selectedLayers: Set<LayerOption>,
     activeState?: string,
     selectedVariants?: Record<string, string>,
-  ) => JSX.Element
+  ) => React.JSX.Element
 }
 
 // Sort layers numerically by layer number

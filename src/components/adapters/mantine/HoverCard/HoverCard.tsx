@@ -21,7 +21,6 @@
  * (`mantine={{ overStyled: true, style: {...} }}`).
  */
 
-import React from 'react'
 import { HoverCard as MantineHoverCard } from '@recursica/adapter-mantine-v8'
 import type { HoverCardProps } from '../../common/HoverCard'
 import type { AssertWired } from '../../common/wiringCheck'

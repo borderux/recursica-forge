@@ -8,9 +8,11 @@
 import { collapseLayers } from '../uikit/expandLayers'
 import { readCssVar } from '../css/readCssVar'
 import {
+  cloneJson,
   getJsonPath,
   isDtcgToken,
   isJsonObject,
+  isJsonPrimitive,
   type JsonObject,
   type JsonValue,
 } from '../types/json'
@@ -88,9 +90,6 @@ function getAllCssVars(): Record<string, string> {
 /** `value` when it is a JSON object, otherwise undefined. */
 const asObject = (value: JsonValue | undefined): JsonObject | undefined =>
   isJsonObject(value) ? value : undefined
-
-/** A deep copy of a JSON value. */
-const cloneJson = <T extends JsonValue>(value: T): T => JSON.parse(JSON.stringify(value))
 
 /** Sets `target[key]` to `group` unless the group came out empty. */
 const setIfNotEmpty = (target: JsonObject, key: string, group: JsonObject): void => {
@@ -413,7 +412,7 @@ export function exportTokensJson(): JsonObject {
         // Must happen after the storeTypeface block because that block may overwrite $extensions.
         const fontNameFromValue: string = (() => {
           const v = exportedTypeface.$value
-          if (Array.isArray(v) && v.length > 0) return String(v[0]).toLowerCase()
+          if (Array.isArray(v) && typeof v[0] === 'string') return v[0].toLowerCase()
           if (typeof v === 'string')
             return v
               .split(',')[0]
@@ -467,14 +466,9 @@ export function exportTokensJson(): JsonObject {
 
       const tokenValue = token.$value
       if (tokenValue != null) {
-        let jsonValue: string
-        if (typeof tokenValue === 'string') {
-          jsonValue = tokenValue
-        } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
-          jsonValue = String(tokenValue.value)
-        } else {
-          jsonValue = String(tokenValue)
-        }
+        const inner = isJsonObject(tokenValue) ? tokenValue.value : tokenValue
+        if (inner == null || !isJsonPrimitive(inner)) return
+        const jsonValue = String(inner)
 
         caseEntries.push([key, jsonValue])
       }
@@ -506,14 +500,9 @@ export function exportTokensJson(): JsonObject {
 
       const tokenValue = token.$value
       if (tokenValue != null) {
-        let jsonValue: string
-        if (typeof tokenValue === 'string') {
-          jsonValue = tokenValue
-        } else if (isJsonObject(tokenValue) && tokenValue.value != null) {
-          jsonValue = String(tokenValue.value)
-        } else {
-          jsonValue = String(tokenValue)
-        }
+        const inner = isJsonObject(tokenValue) ? tokenValue.value : tokenValue
+        if (inner == null || !isJsonPrimitive(inner)) return
+        const jsonValue = String(inner)
 
         decorationEntries.push([key, jsonValue])
       }
@@ -700,7 +689,7 @@ function normalizeBrandReferences(
         // Core-colors: normalize to theme-agnostic semantic keys
         .replace(
           /{brand\.modes\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
-          (_, _mode, leaf, suffix) => {
+          (_, _mode, leaf: string, suffix: string | undefined) => {
             const sem =
               leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
             return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
@@ -708,7 +697,7 @@ function normalizeBrandReferences(
         )
         .replace(
           /{brand\.(light|dark)\.palettes\.core-colors\.([a-z0-9-]+)(\.tone|\.on-tone)?}/g,
-          (_, _mode, leaf, suffix) => {
+          (_, _mode, leaf: string, suffix: string | undefined) => {
             const sem =
               leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
             return `{brand.palettes.core-colors.${sem}${suffix || '.tone'}}`
@@ -793,7 +782,7 @@ function normalizeUIKitBrandReferences(obj: JsonValue | undefined): JsonValue | 
       // Fix: {brand.palettes.core.black.tone} → {brand.palettes.core-colors.high-contrast.tone}
       .replace(
         /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core\.([a-z0-9-]+)(?:\.(tone|on-tone))?}/g,
-        (_, leaf, suffix) => {
+        (_, leaf: string, suffix: string | undefined) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}${suffix ? '.' + suffix : '.tone'}}`
         },
@@ -801,7 +790,7 @@ function normalizeUIKitBrandReferences(obj: JsonValue | undefined): JsonValue | 
       // ── Core-colors toneless: ensure `.tone` suffix and semantic keys ──
       .replace(
         /{brand(?:\.modes\.(?:light|dark))?\.palettes\.core-colors\.([a-z0-9-]+)}/g,
-        (_, leaf) => {
+        (_, leaf: string) => {
           const sem = leaf === 'black' ? 'high-contrast' : leaf === 'white' ? 'low-contrast' : leaf
           return `{brand.palettes.core-colors.${sem}.tone}`
         },
