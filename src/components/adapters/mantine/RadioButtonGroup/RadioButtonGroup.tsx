@@ -26,7 +26,8 @@ import type { RadioButtonGroupProps } from '../../common/RadioButtonGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButtonGroup({
+export default React.forwardRef<HTMLDivElement, RadioButtonGroupProps>(function RadioButtonGroup(
+  {
     children,
     value,
     onChange,
@@ -40,28 +41,30 @@ export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButton
     labelAlign,
     labelSize,
     mantine,
-}, ref) {
-    return (
-        <MantineRadioGroup
-            value={value}
-            onChange={onChange}
-            label={label}
-            description={description}
-            assistiveText={helpText}
-            error={errorText}
-            required={required}
-            labelOptionalText={optional}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            {...mantine}
-            ref={ref}
-        >
-            <SelectionGroupContext.Provider value={{ group: 'RadioButtonGroup', value, onChange }}>
-                {children}
-            </SelectionGroupContext.Provider>
-        </MantineRadioGroup>
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineRadioGroup
+      value={value}
+      onChange={onChange}
+      label={label}
+      description={description}
+      assistiveText={helpText}
+      error={errorText}
+      required={required}
+      labelOptionalText={optional}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      {...mantine}
+      ref={ref}
+    >
+      <SelectionGroupContext.Provider value={{ group: 'RadioButtonGroup', value, onChange }}>
+        {children}
+      </SelectionGroupContext.Provider>
+    </MantineRadioGroup>
+  )
 })
 
 // Compile-time only — fails the build the moment RadioButtonGroupProps declares a prop with
@@ -74,20 +77,14 @@ export default React.forwardRef<any, RadioButtonGroupProps>(function RadioButton
 // ternary above is the actual translation, and it's what gets type-checked. `orientation` is a
 // genuine adapter gap — see file header.
 type _Wiring = AssertWired<
-    RadioButtonGroupProps,
-    typeof MantineRadioGroup,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'children'
-    | 'layout'
-    | 'orientation',
-    {
-        helpText: 'assistiveText'
-        errorText: 'error'
-        optional: 'labelOptionalText'
-        labelAlign: 'labelAlignment'
-    }
+  RadioButtonGroupProps,
+  typeof MantineRadioGroup,
+  'layer' | 'mantine' | 'className' | 'style' | 'children' | 'layout' | 'orientation',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -25,4 +25,6 @@ function SharedNumberInput(props: NumberInputProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const NumberInput = (isLocalAdapter ? LocalNumberInput : SharedNumberInput) as typeof SharedNumberInput
+export const NumberInput = (
+  isLocalAdapter ? LocalNumberInput : SharedNumberInput
+) as typeof SharedNumberInput

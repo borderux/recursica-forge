@@ -21,39 +21,41 @@
  * (`mantine={{ overStyled: true, style: {...} }}`).
  */
 
-import React from 'react'
 import { HoverCard as MantineHoverCard } from '@recursica/adapter-mantine-v8'
 import type { HoverCardProps } from '../../common/HoverCard'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, HoverCardProps>(function HoverCard({
+export default function HoverCard({
   children,
   content,
   withBeak = false,
   position,
   zIndex,
   mantine,
-}, ref) {
-  const target = children !== undefined ? <MantineHoverCard.Target>{children}</MantineHoverCard.Target> : null
-  const dropdown = content !== undefined ? <MantineHoverCard.Dropdown>{content}</MantineHoverCard.Dropdown> : null
+}: HoverCardProps) {
+  const target =
+    children !== undefined ? <MantineHoverCard.Target>{children}</MantineHoverCard.Target> : null
+  const dropdown =
+    content !== undefined ? <MantineHoverCard.Dropdown>{content}</MantineHoverCard.Dropdown> : null
 
-  // The real HoverCard is a plain function component (not wrapped in React.forwardRef
-  // upstream), so its exported prop type has no `ref` slot at all — spreading `{ ref }` from
-  // an `any`-typed object (rather than a literal `ref={ref}` attribute) avoids a spurious
-  // "not assignable" error from the excess-property check while still attaching the ref at
-  // runtime for whenever upstream adds forwardRef support.
   return position !== undefined || zIndex !== undefined ? (
-    <MantineHoverCard overStyled withBeak={withBeak} position={position} zIndex={zIndex} {...mantine} {...({ ref } as any)}>
+    <MantineHoverCard
+      overStyled
+      withBeak={withBeak}
+      position={position}
+      zIndex={zIndex}
+      {...mantine}
+    >
       {target}
       {dropdown}
     </MantineHoverCard>
   ) : (
-    <MantineHoverCard withBeak={withBeak} {...mantine} {...({ ref } as any)}>
+    <MantineHoverCard withBeak={withBeak} {...mantine}>
       {target}
       {dropdown}
     </MantineHoverCard>
   )
-})
+}
 
 // `children`/`content` are composed into `HoverCard.Target`/`HoverCard.Dropdown` above, not
 // forwarded raw. `isOpen` is dropped per the comment above (no upstream controlled-open hook).
@@ -77,4 +79,4 @@ type _Wiring = AssertWired<
   | 'style'
   | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

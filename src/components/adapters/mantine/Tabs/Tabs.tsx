@@ -29,7 +29,8 @@ import { TabsContext } from '../../common/tabsContext'
 import type { TabsProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsProps>(function Tabs({
+export default React.forwardRef<HTMLDivElement, TabsProps>(function Tabs(
+  {
     value,
     defaultValue,
     onChange,
@@ -41,35 +42,37 @@ export default React.forwardRef<any, TabsProps>(function Tabs({
     layer = 'layer-0',
     children,
     mantine,
-}, ref) {
-    const contextValue = React.useMemo(
-        () => ({ value, onChange, orientation, variant, layer, tabContentAlignment }),
-        [value, onChange, orientation, variant, layer, tabContentAlignment]
-    )
+  },
+  ref,
+) {
+  const contextValue = React.useMemo(
+    () => ({ value, onChange, orientation, variant, layer, tabContentAlignment }),
+    [value, onChange, orientation, variant, layer, tabContentAlignment],
+  )
 
-    return (
-        <TabsContext.Provider value={contextValue}>
-            <MantineTabs
-                ref={ref}
-                value={value}
-                defaultValue={defaultValue}
-                onChange={onChange}
-                orientation={orientation}
-                variant={variant}
-                inverted={inverted}
-                placement={placement}
-                {...mantine}
-            >
-                {children}
-            </MantineTabs>
-        </TabsContext.Provider>
-    )
+  return (
+    <TabsContext.Provider value={contextValue}>
+      <MantineTabs
+        ref={ref}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        orientation={orientation}
+        variant={variant}
+        inverted={inverted}
+        placement={placement}
+        {...mantine}
+      >
+        {children}
+      </MantineTabs>
+    </TabsContext.Provider>
+  )
 })
 
 // Compile-time only. `tabContentAlignment` is excluded: handled outside this file — see header.
 type _Wiring = AssertWired<
-    TabsProps,
-    typeof MantineTabs,
-    'layer' | 'mantine' | 'className' | 'style' | 'tabContentAlignment'
+  TabsProps,
+  typeof MantineTabs,
+  'layer' | 'mantine' | 'className' | 'style' | 'tabContentAlignment'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

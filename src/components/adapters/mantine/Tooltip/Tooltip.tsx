@@ -28,7 +28,6 @@
  * `'end'` map to `"<side>-start"`/`"<side>-end"`. A real fix rather than dropping `alignment`.
  */
 
-import React from 'react'
 import { Tooltip as MantineTooltip } from '@recursica/adapter-mantine-v8'
 import type { TooltipProps } from '../../common/Tooltip'
 import type { AssertWired } from '../../common/wiringCheck'
@@ -42,63 +41,58 @@ import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
  * Reads the `beak-size`/`beak-inset` tokens reactively and returns them as pixel numbers.
  */
 function useBeakPx(property: 'beak-size' | 'beak-inset'): number {
-    const { mode } = useThemeMode()
-    const varName = buildComponentCssVarPath('Tooltip', 'properties', property, mode)
-    const raw = useCssVar(varName)
-    const px = parseFloat(raw)
-    if (Number.isNaN(px)) {
-        throw new Error(`Tooltip: ${varName} is not a dimension (got "${raw}")`)
-    }
-    return px
+  const { mode } = useThemeMode()
+  const varName = buildComponentCssVarPath('Tooltip', 'properties', property, mode)
+  const raw = useCssVar(varName)
+  const px = parseFloat(raw)
+  if (Number.isNaN(px)) {
+    throw new Error(`Tooltip: ${varName} is not a dimension (got "${raw}")`)
+  }
+  return px
 }
 
 function toFloatingPosition(
-    position: NonNullable<TooltipProps['position']>,
-    alignment: NonNullable<TooltipProps['alignment']>
+  position: NonNullable<TooltipProps['position']>,
+  alignment: NonNullable<TooltipProps['alignment']>,
 ): `${typeof position}` | `${typeof position}-start` | `${typeof position}-end` {
-    if (alignment === 'start') return `${position}-start`
-    if (alignment === 'end') return `${position}-end`
-    return position
+  if (alignment === 'start') return `${position}-start`
+  if (alignment === 'end') return `${position}-end`
+  return position
 }
 
-export default React.forwardRef<any, TooltipProps>(function Tooltip({
-    children,
-    label,
-    position = 'top',
-    alignment = 'middle',
-    opened,
-    zIndex,
-    withinPortal,
-    className,
-    style,
-    mantine,
-}, ref) {
-    const arrowSize = useBeakPx('beak-size')
-    const arrowOffset = useBeakPx('beak-inset')
-    // The real Tooltip's exported type is `RecursicaOverStyled`-wrapped, and (like Accordion/
-    // Popover/HoverCard/Menu/Panel) has no `ref` slot at all — spread `{ ref }` from an
-    // `any`-typed object rather than a literal `ref={ref}` attribute to avoid a spurious
-    // excess-property error while still attaching the ref at runtime for whenever upstream
-    // adds support.
-    return (
-        <MantineTooltip
-            {...({ ref } as any)}
-            overStyled
-            label={label}
-            arrowSize={arrowSize}
-            arrowOffset={arrowOffset}
-            position={toFloatingPosition(position, alignment)}
-            opened={opened}
-            zIndex={zIndex}
-            withinPortal={withinPortal}
-            className={className}
-            style={style}
-            {...mantine}
-        >
-            {children}
-        </MantineTooltip>
-    )
-})
+export default function Tooltip({
+  children,
+  label,
+  position = 'top',
+  alignment = 'middle',
+  opened,
+  zIndex,
+  withinPortal,
+  className,
+  style,
+  mantine,
+}: TooltipProps) {
+  const arrowSize = useBeakPx('beak-size')
+  const arrowOffset = useBeakPx('beak-inset')
+
+  return (
+    <MantineTooltip
+      overStyled
+      label={label}
+      arrowSize={arrowSize}
+      arrowOffset={arrowOffset}
+      position={toFloatingPosition(position, alignment)}
+      opened={opened}
+      zIndex={zIndex}
+      withinPortal={withinPortal}
+      className={className}
+      style={style}
+      {...mantine}
+    >
+      {children}
+    </MantineTooltip>
+  )
+}
 
 // Compile-time only — fails the build the moment TooltipProps declares a prop with no real,
 // type-compatible home on the real Tooltip.
@@ -112,8 +106,8 @@ export default React.forwardRef<any, TooltipProps>(function Tooltip({
 // so this generic check would flag them as having "no real field under this name" even though
 // the literal JSX attributes above already type-check them correctly.
 type _Wiring = AssertWired<
-    TooltipProps,
-    typeof MantineTooltip,
-    'layer' | 'elevation' | 'mantine' | 'position' | 'alignment' | 'zIndex' | 'className' | 'style'
+  TooltipProps,
+  typeof MantineTooltip,
+  'layer' | 'elevation' | 'mantine' | 'position' | 'alignment' | 'zIndex' | 'className' | 'style'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

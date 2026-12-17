@@ -23,7 +23,8 @@ import { TransferList as MantineTransferList } from '@recursica/adapter-mantine-
 import type { TransferListProps } from '../../common/TransferList'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TransferListProps>(function TransferList({
+export default React.forwardRef<HTMLDivElement, TransferListProps>(function TransferList(
+  {
     data,
     defaultData,
     onChange,
@@ -39,36 +40,45 @@ export default React.forwardRef<any, TransferListProps>(function TransferList({
     layout,
     state,
     mantine,
-}, ref) {
-    return (
-        <MantineTransferList
-            ref={ref}
-            data={data}
-            defaultData={defaultData}
-            onChange={onChange}
-            label={label}
-            sourceLabel={sourceLabel}
-            targetLabel={targetLabel}
-            assistiveText={helpText}
-            error={errorText}
-            searchable={searchable}
-            searchPlaceholder={searchPlaceholder}
-            required={required}
-            labelOptionalText={optional}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            disabled={state === 'disabled'}
-            {...mantine}
-        />
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineTransferList
+      ref={ref}
+      data={data}
+      defaultData={defaultData}
+      onChange={onChange}
+      label={label}
+      sourceLabel={sourceLabel}
+      targetLabel={targetLabel}
+      assistiveText={helpText}
+      error={errorText}
+      searchable={searchable}
+      searchPlaceholder={searchPlaceholder}
+      required={required}
+      labelOptionalText={optional}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      disabled={state === 'disabled'}
+      {...mantine}
+    />
+  )
 })
 
 // `helpText`/`errorText`/`optional`/`layout`/`state` are excluded: each is translated onto a
 // differently-named or differently-typed real prop above, so its Forge-side shape is not
 // what arrives.
 type _Wiring = AssertWired<
-    TransferListProps,
-    typeof MantineTransferList,
-    | 'layer' | 'mantine' | 'className' | 'style'
-    | 'helpText' | 'errorText' | 'optional' | 'layout' | 'state'
+  TransferListProps,
+  typeof MantineTransferList,
+  | 'layer'
+  | 'mantine'
+  | 'className'
+  | 'style'
+  | 'helpText'
+  | 'errorText'
+  | 'optional'
+  | 'layout'
+  | 'state'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

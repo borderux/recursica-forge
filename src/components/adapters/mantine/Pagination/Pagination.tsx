@@ -17,38 +17,31 @@ import { Pagination as MantinePagination } from '@recursica/adapter-mantine-v8'
 import type { PaginationProps } from '../../common/Pagination'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, PaginationProps>(function Pagination({
-    total,
-    value,
-    defaultValue,
-    onChange,
-    siblings,
-    boundaries,
-    withEdges,
-    disabled,
-    mantine,
-}, ref) {
-    return (
-        <MantinePagination
-            total={total}
-            value={value}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            siblings={siblings}
-            boundaries={boundaries}
-            withEdges={withEdges}
-            disabled={disabled}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<HTMLElement, PaginationProps>(function Pagination(
+  { total, value, defaultValue, onChange, siblings, boundaries, withEdges, disabled, mantine },
+  ref,
+) {
+  return (
+    <MantinePagination
+      total={total}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      siblings={siblings}
+      boundaries={boundaries}
+      withEdges={withEdges}
+      disabled={disabled}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment PaginationProps declares a prop with no
 // real, type-compatible home on the real Pagination. `withPages` has none (see header comment).
 type _Wiring = AssertWired<
-    PaginationProps,
-    typeof MantinePagination,
-    'layer' | 'mantine' | 'className' | 'style' | 'withPages'
+  PaginationProps,
+  typeof MantinePagination,
+  'layer' | 'mantine' | 'className' | 'style' | 'withPages'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

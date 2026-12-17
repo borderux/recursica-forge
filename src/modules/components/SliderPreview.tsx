@@ -1,29 +1,25 @@
+import type { ComponentLayer } from '../../components/registry/types'
 import { useState } from 'react'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { SpeakerLow, SpeakerHigh } from '@phosphor-icons/react'
-
+import { SpeakerLowIcon, SpeakerHighIcon } from '@phosphor-icons/react'
 
 interface SliderPreviewProps {
   selectedVariants: Record<string, string>
-  selectedLayer: string
-  componentElevation?: string
+  selectedLayer: ComponentLayer
 }
 
-export default function SliderPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: SliderPreviewProps) {
+export default function SliderPreview({ selectedVariants, selectedLayer }: SliderPreviewProps) {
   const { mode } = useThemeMode()
 
   // Determine the actual layer to use
-  const actualLayer = selectedLayer as any
+  const actualLayer = selectedLayer
 
   // Determine the selected state variant
-  const selectedState = (selectedVariants?.states || 'default') as 'default' | 'focus' | 'error' | 'disabled'
+  const selectedState = (selectedVariants?.states || 'default') as
+    'default' | 'focus' | 'error' | 'disabled'
 
   // Determine the selected layout variant so a custom layout variant mounts and
   // reflects prop edits (falls back to the built-in default 'stacked').
@@ -68,7 +64,15 @@ export default function SliderPreview({
   return (
     // A single set of representative sliders, all rendered in the currently-selected layout
     // variant (stacked / side-by-side / labels-below / a custom layout) chosen in the toolbar.
-    <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${formVerticalGutterVar})`, width: '100%', maxWidth: 600 }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: `var(${formVerticalGutterVar})`,
+        width: '100%',
+        maxWidth: 600,
+      }}
+    >
       {/* With label, value (read-only), min and max */}
       <Slider
         errorText={selectedState === 'error' ? 'The crystal walls shattered!' : undefined}
@@ -144,8 +148,8 @@ export default function SliderPreview({
         label={label5}
         showInput={true}
         showMinMaxLabels={false}
-        minIcon={<SpeakerLow weight="bold" />}
-        maxIcon={<SpeakerHigh weight="bold" />}
+        minIcon={<SpeakerLowIcon weight="bold" />}
+        maxIcon={<SpeakerHighIcon weight="bold" />}
         state={selectedState}
       />
     </div>

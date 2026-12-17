@@ -41,7 +41,10 @@ export function extractCssVarsFromObject(obj: unknown): ThemeVars {
  * documents. This keeps it that way.
  */
 function isThemeScopedGenericName(name: string): boolean {
-  const n = !name.startsWith('--') || name.startsWith('--recursica_') ? name : `--recursica_${name.slice(2)}`
+  const n =
+    !name.startsWith('--') || name.startsWith('--recursica_')
+      ? name
+      : `--recursica_${name.slice(2)}`
   if (!n.startsWith('--recursica_ui-kit_components_')) return false
   return !/_modes_(light|dark)_/.test(n)
 }
@@ -95,5 +98,3 @@ export function downloadCurrentCssVars(filename = 'theme-variables.json') {
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
 }
-
-

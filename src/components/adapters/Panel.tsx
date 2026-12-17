@@ -26,13 +26,13 @@ import { Panel as LocalPanel } from './local/dispatch/Panel'
 export type { PanelPosition, PanelProps } from './common/Panel'
 
 function SharedPanel(props: PanelProps) {
-    const Component = useComponent('Panel')
+  const Component = useComponent('Panel')
 
-    return (
-        <Suspense fallback={<div className={props.className} style={props.style} />}>
-            <Component {...props} />
-        </Suspense>
-    )
+  return (
+    <Suspense fallback={<div className={props.className} style={props.style} />}>
+      <Component {...props} />
+    </Suspense>
+  )
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.

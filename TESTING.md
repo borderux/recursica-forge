@@ -10,12 +10,14 @@ This project uses a dual testing strategy to ensure reliable CI builds while mai
 ## Why This Approach?
 
 DOM and rendering tests can be flaky in CI environments due to:
+
 - Component loading timing issues
 - Asynchronous UI library initialization
 - Environment-specific rendering differences
 - Resource constraints in CI runners
 
 By separating DOM tests from logic tests, we ensure:
+
 - ✅ Fast, reliable CI builds
 - ✅ Comprehensive local testing
 - ✅ Clear separation of concerns
@@ -65,23 +67,29 @@ npm run test:coverage
 ## Test Utilities
 
 ### `describeDom(name, fn)`
+
 Creates a test suite that only runs locally. Automatically skipped in CI.
 
 ### `itDom(name, fn)`
+
 Creates a single test that only runs locally. Automatically skipped in CI.
 
-### `describeLogic(name, fn)` 
+### `describeLogic(name, fn)`
+
 Alias for `describe` - runs in both CI and local. Use for clarity.
 
 ### `itLogic(name, fn)`
+
 Alias for `it` - runs in both CI and local. Use for clarity.
 
 ### `isCI()`
+
 Returns `true` if running in CI environment.
 
 ## CI Configuration
 
 The CI environment is detected via the `CI` environment variable:
+
 - Set to `true` in GitHub Actions automatically
 - Set manually via `npm run test:ci`
 
@@ -94,18 +102,20 @@ To migrate existing tests:
    - Does it test logic/utilities? → Logic test
 
 2. **Update imports**:
+
    ```typescript
    import { describeDom, itDom } from '../../../test-utils/conditionalTests'
    ```
 
 3. **Replace test declarations**:
+
    ```typescript
    // Before
    describe('Component Tests', () => { ... })
-   
+
    // After (for DOM tests)
    describeDom('Component Tests', () => { ... })
-   
+
    // After (for logic tests)
    describe('Component Tests', () => { ... }) // or describeLogic for clarity
    ```
@@ -114,7 +124,7 @@ To migrate existing tests:
    ```typescript
    // Before
    describe.skip('Flaky Tests', () => { ... })
-   
+
    // After
    describeDom('Flaky Tests', () => { ... })
    ```
@@ -130,6 +140,7 @@ To migrate existing tests:
 ## Examples
 
 See these files for examples:
+
 - `src/components/adapters/__tests__/Button.test.tsx` - DOM tests using `describeDom`
 - `src/components/adapters/__tests__/Button.cssVars.test.tsx` - Mix of DOM and logic tests
 - `src/core/compliance/AAComplianceWatcher.test.ts` - Pure logic tests
@@ -137,13 +148,16 @@ See these files for examples:
 ## Troubleshooting
 
 ### Tests pass locally but fail in CI
+
 - Check if they're DOM tests that should use `describeDom`/`itDom`
 - Verify the test doesn't rely on specific timing or environment setup
 
 ### Tests are skipped locally
+
 - Ensure `CI` environment variable is not set
 - Check that you're using `describeDom`/`itDom` correctly
 
 ### All tests are skipped in CI
+
 - This is expected for DOM-only test files
 - Ensure you have some logic tests that run in CI

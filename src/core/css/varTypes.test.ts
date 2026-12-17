@@ -11,7 +11,9 @@ describe('isTokenVar', () => {
   })
 
   it('should return false for brand vars', () => {
-    expect(isTokenVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe(false)
+    expect(isTokenVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe(
+      false,
+    )
   })
 
   it('should return false for custom vars', () => {
@@ -21,7 +23,9 @@ describe('isTokenVar', () => {
 
 describe('isBrandVar', () => {
   it('should return true for recursica-brand- prefix', () => {
-    expect(isBrandVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe(true)
+    expect(isBrandVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe(
+      true,
+    )
   })
 
   it('should return true for brand- prefix', () => {
@@ -41,7 +45,7 @@ describe('validateCssVarValue', () => {
   it('should validate brand var with var() reference', () => {
     const result = validateCssVarValue(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'var(--recursica_tokens_color_gray_1000)'
+      'var(--recursica_tokens_color_gray_1000)',
     )
     expect(result.valid).toBe(true)
   })
@@ -49,7 +53,7 @@ describe('validateCssVarValue', () => {
   it('should validate brand var with color-mix() containing token reference', () => {
     const result = validateCssVarValue(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'color-mix(in srgb, var(--recursica_tokens_color_gray_1000) 80%, transparent)'
+      'color-mix(in srgb, var(--recursica_tokens_color_gray_1000) 80%, transparent)',
     )
     expect(result.valid).toBe(true)
   })
@@ -57,7 +61,7 @@ describe('validateCssVarValue', () => {
   it('should validate brand var with unprefixed token reference', () => {
     const result = validateCssVarValue(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'var(--tokens-color-gray-1000)'
+      'var(--tokens-color-gray-1000)',
     )
     expect(result.valid).toBe(true)
   })
@@ -65,7 +69,7 @@ describe('validateCssVarValue', () => {
   it('should reject brand var with hardcoded hex value', () => {
     const result = validateCssVarValue(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      '#000000'
+      '#000000',
     )
     expect(result.valid).toBe(false)
     expect(result.error).toContain('must use a token reference')
@@ -74,7 +78,7 @@ describe('validateCssVarValue', () => {
   it('should reject brand var with hardcoded RGB value', () => {
     const result = validateCssVarValue(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'rgb(0, 0, 0)'
+      'rgb(0, 0, 0)',
     )
     expect(result.valid).toBe(false)
   })
@@ -118,4 +122,3 @@ describe('enforceBrandVarValue', () => {
     }).toThrow('must reference a token')
   })
 })
-

@@ -23,4 +23,6 @@ function SharedTableThead(props: TableTheadProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TableThead = (isLocalAdapter ? LocalTableThead : SharedTableThead) as typeof SharedTableThead
+export const TableThead = (
+  isLocalAdapter ? LocalTableThead : SharedTableThead
+) as typeof SharedTableThead

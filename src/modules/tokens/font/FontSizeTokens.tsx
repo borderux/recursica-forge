@@ -1,8 +1,10 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
+import { getJsonPath, isJsonObject, objectAt } from '../../../core/types/json'
+
+const order = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'] as const
 
 type FontSizeTokensProps = {
   autoScale?: boolean
@@ -10,39 +12,35 @@ type FontSizeTokensProps = {
 
 export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProps) {
   const { tokens: tokensJson, updateToken } = useVars()
-  const { mode } = useThemeMode()
-  const [updateKey, setUpdateKey] = useState(0)
-
-  // Listen for CSS variable updates to force re-render of type samples
-  useEffect(() => {
-    const handler = () => setUpdateKey((k) => k + 1)
-    window.addEventListener('cssVarsUpdated', handler as any)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler as any)
-    }
-  }, [])
 
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    try {
-      // Support both plural (sizes) and singular (size) for backwards compatibility
-      const src: any = (tokensJson as any)?.tokens?.font?.sizes || (tokensJson as any)?.tokens?.font?.size || {}
-      Object.keys(src).filter((k) => !k.startsWith('$')).forEach((k) => {
-        const v = src[k]?.$value
-        const num = typeof v === 'number' ? v : (typeof v === 'object' && v && typeof v.value === 'number' ? v.value : Number(v))
+    // Support both plural (sizes) and singular (size) for backwards compatibility
+    const src =
+      objectAt(tokensJson, 'tokens', 'font', 'sizes') ??
+      objectAt(tokensJson, 'tokens', 'font', 'size') ??
+      {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const v = objectAt(src, k)?.$value
+        const num =
+          typeof v === 'number'
+            ? v
+            : isJsonObject(v) && typeof v.value === 'number'
+              ? v.value
+              : Number(v)
         if (Number.isFinite(num)) list.push({ name: `font/size/${k}`, value: num })
       })
-    } catch { }
     return list
   }, [tokensJson])
 
-  const order = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'] as const
   const defaultIdx = order.indexOf('md')
 
   const items = useMemo(() => {
     const weight = (n: string) => {
       const key = n.replace('font/size/', '')
-      const idx = order.indexOf(key as any)
+      const idx = order.findIndex((o) => o === key)
       return idx === -1 ? Number.POSITIVE_INFINITY : idx
     }
     return flattened.slice().sort((a, b) => weight(a.name) - weight(b.name))
@@ -51,9 +49,15 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   const getVal = (name: string): number => {
     const key = name.replace('font/size/', '')
     try {
-      const v = (tokensJson as any)?.tokens?.font?.sizes?.[key]?.$value ||
-        (tokensJson as any)?.tokens?.font?.size?.[key]?.$value
-      const num = typeof v === 'number' ? v : (typeof v === 'object' && v && typeof v.value === 'number' ? v.value : Number(v))
+      const v =
+        getJsonPath(tokensJson, ['tokens', 'font', 'sizes', key, '$value']) ||
+        getJsonPath(tokensJson, ['tokens', 'font', 'size', key, '$value'])
+      const num =
+        typeof v === 'number'
+          ? v
+          : isJsonObject(v) && typeof v.value === 'number'
+            ? v.value
+            : Number(v)
       return Number.isFinite(num) ? num : 16
     } catch {
       return 16
@@ -79,7 +83,7 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     // Process all sizes from items (which includes all sizes in the data)
     items.forEach((it) => {
       const keyName = it.name.replace('font/size/', '')
-      const idx = order.indexOf(keyName as any)
+      const idx = order.findIndex((o) => o === keyName)
 
       if (keyName === 'md') {
         updates[it.name] = def
@@ -102,9 +106,14 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
   }
 
   const scaleByDefault = autoScale
-  const toTitle = (s: string) => (s || '').replace(/[-_/]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()).trim()
+  const toTitle = (s: string) =>
+    (s || '')
+      .replace(/[-_/]+/g, ' ')
+      .replace(/\b\w/g, (m) => m.toUpperCase())
+      .trim()
 
-  const exampleText = "The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal."
+  const exampleText =
+    'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
@@ -116,31 +125,35 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
         const isSmall = keyName === 'sm'
         const disabled = scaleByDefault && !(isDefault || isSmall)
         const fontSizeVar = tokenFont('sizes', keyName)
-        const isLast = index === items.length - 1
 
         return (
-          <div key={it.name} style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto 1fr 350px',
-            gap: 0,
-            alignItems: 'stretch',
-          }}>
-            <label htmlFor={it.name} style={{
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-              minWidth: 60,
-              paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 0,
-              display: 'flex',
-              alignItems: 'center',
-            }}>
+          <div
+            key={it.name}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'auto 1fr 350px',
+              gap: 0,
+              alignItems: 'stretch',
+            }}
+          >
+            <label
+              htmlFor={it.name}
+              style={{
+                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                minWidth: 60,
+                paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 0,
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
               {label}
             </label>
             <div
-              key={`sample-${it.name}-${updateKey}`}
               style={{
                 fontFamily: 'var(--recursica_brand_fonts_primary)',
                 fontSize: `var(${fontSizeVar})`,
@@ -155,21 +168,24 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
                 alignItems: 'center',
                 overflow: 'visible',
                 minWidth: 0,
-              }}>
+              }}
+            >
               {exampleText}
             </div>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 'var(--recursica_brand_dimensions_general_default)',
-              borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
-              paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              width: '350px',
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 'var(--recursica_brand_dimensions_general_default)',
+                borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
+                paddingTop: index === 0 ? 'var(--recursica_brand_dimensions_gutters_vertical)' : 0,
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                width: '350px',
+              }}
+            >
               <Slider
                 min={8}
                 max={120}
@@ -187,7 +203,8 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
                 layer="layer-1"
                 layout="stacked"
                 showMinMaxInput={true}
-                valueLabel={(val: number) => `${Math.round(val)}px`} />
+                valueLabel={(val: number) => `${Math.round(val)}px`}
+              />
             </div>
           </div>
         )
@@ -195,4 +212,3 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
     </div>
   )
 }
-

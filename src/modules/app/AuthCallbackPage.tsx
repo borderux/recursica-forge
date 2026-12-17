@@ -36,11 +36,7 @@ export function AuthCallbackPage() {
   }, [accessToken, errorCode, navigate])
 
   if (accessToken) {
-    return (
-      <div style={{ padding: 24, textAlign: 'center' }}>
-        Sign-in successful. Redirecting…
-      </div>
-    )
+    return <div style={{ padding: 24, textAlign: 'center' }}>Sign-in successful. Redirecting…</div>
   }
 
   if (errorCode) {
@@ -54,9 +50,5 @@ export function AuthCallbackPage() {
     )
   }
 
-  return (
-    <div style={{ padding: 24, textAlign: 'center' }}>
-      Redirecting…
-    </div>
-  )
+  return <div style={{ padding: 24, textAlign: 'center' }}>Redirecting…</div>
 }

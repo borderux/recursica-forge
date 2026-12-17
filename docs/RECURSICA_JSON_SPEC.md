@@ -21,14 +21,14 @@ So: **presence of `$value` ⇒ token; absence ⇒ group.**
 
 ### Reserved properties (DTCG)
 
-| Property      | Applies to | Purpose |
-|---------------|------------|--------|
-| **`$value`**  | Token      | Required. The token's value (literal or alias). |
-| **`$type`**    | Token, Group | Optional. Token type (e.g. `color`, `dimension`, `number`) or default type for a group. |
-| **`$description`** | Token, Group | Optional. Plain string description. |
-| **`$extensions`**  | Token, Group | Optional. Vendor-/tool-specific data. Must be preserved by other tools. |
-| **`$deprecated`**  | Token, Group | Optional. `true`, `false`, or string explanation. |
-| **`$extends`**     | Group      | Optional. Inherit from another group (reference syntax). |
+| Property           | Applies to   | Purpose                                                                                 |
+| ------------------ | ------------ | --------------------------------------------------------------------------------------- |
+| **`$value`**       | Token        | Required. The token's value (literal or alias).                                         |
+| **`$type`**        | Token, Group | Optional. Token type (e.g. `color`, `dimension`, `number`) or default type for a group. |
+| **`$description`** | Token, Group | Optional. Plain string description.                                                     |
+| **`$extensions`**  | Token, Group | Optional. Vendor-/tool-specific data. Must be preserved by other tools.                 |
+| **`$deprecated`**  | Token, Group | Optional. `true`, `false`, or string explanation.                                       |
+| **`$extends`**     | Group        | Optional. Inherit from another group (reference syntax).                                |
 
 All other keys (e.g. `alias` on color scale groups) are non-reserved and treated as group/token names or custom metadata.
 
@@ -53,11 +53,11 @@ Strict DTCG alignment would use fully qualified brand paths (including theme). I
 
 ## 2. File roles and top-level structure
 
-| File | Root key | Role |
-|------|----------|------|
-| **recursica_tokens.json** | `tokens` | Primitive design tokens: color scales, sizes, font, opacities. No theme or layer. |
-| **recursica_brand.json** | `brand` | Theme-aware brand: modes (e.g. light/dark), layers, palettes, dimensions, elevations, states, text-emphasis. References `tokens.*` and `brand.*` paths. |
-| **recursica_ui-kit.json** | `ui-kit` | Component-level design: globals (form, icon, etc.) and per-component properties/variants. References `brand.*` and `tokens.*`. |
+| File                      | Root key | Role                                                                                                                                                    |
+| ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **recursica_tokens.json** | `tokens` | Primitive design tokens: color scales, sizes, font, opacities. No theme or layer.                                                                       |
+| **recursica_brand.json**  | `brand`  | Theme-aware brand: modes (e.g. light/dark), layers, palettes, dimensions, elevations, states, text-emphasis. References `tokens.*` and `brand.*` paths. |
+| **recursica_ui-kit.json** | `ui-kit` | Component-level design: globals (form, icon, etc.) and per-component properties/variants. References `brand.*` and `tokens.*`.                          |
 
 All three are valid JSON and follow the same token/group and reference rules above.
 
@@ -135,15 +135,15 @@ This file defines component-level design tokens; references point at `brand.*` a
 
 ## 6. Summary table (DTCG alignment)
 
-| Aspect | DTCG (Format 2025.10) | Recursica |
-|--------|------------------------|-----------|
-| Token definition | Object with `$value` | Same |
-| Group definition | Object without `$value` | Same |
-| Reserved properties | `$value`, `$type`, `$description`, `$extensions`, `$deprecated`, `$extends` | Same; all others (e.g. `alias`) are custom |
-| Name restrictions | No `$`, `{`, `}`, `.` in names | Same (dots only in paths) |
-| References | Curly-brace `{path.to.token}`; target whole tokens | Same; encourage fully qualified refs to tokens (not groups); no special ref forms in general |
-| Brand refs in ui-kit | — | Exception: theme-agnostic refs allowed in ui-kit only (so one ui-kit works with any theme); brand and rest use fully qualified where possible |
-| Type inheritance | Optional `$type` on group; token can inherit | Used where applicable (e.g. font group `$type`) |
-| Extensions | `$extensions` for vendor/tool data | Used (e.g. `com.google.fonts` in recursica_tokens.json) |
+| Aspect               | DTCG (Format 2025.10)                                                       | Recursica                                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Token definition     | Object with `$value`                                                        | Same                                                                                                                                          |
+| Group definition     | Object without `$value`                                                     | Same                                                                                                                                          |
+| Reserved properties  | `$value`, `$type`, `$description`, `$extensions`, `$deprecated`, `$extends` | Same; all others (e.g. `alias`) are custom                                                                                                    |
+| Name restrictions    | No `$`, `{`, `}`, `.` in names                                              | Same (dots only in paths)                                                                                                                     |
+| References           | Curly-brace `{path.to.token}`; target whole tokens                          | Same; encourage fully qualified refs to tokens (not groups); no special ref forms in general                                                  |
+| Brand refs in ui-kit | —                                                                           | Exception: theme-agnostic refs allowed in ui-kit only (so one ui-kit works with any theme); brand and rest use fully qualified where possible |
+| Type inheritance     | Optional `$type` on group; token can inherit                                | Used where applicable (e.g. font group `$type`)                                                                                               |
+| Extensions           | `$extensions` for vendor/tool data                                          | Used (e.g. `com.google.fonts` in recursica_tokens.json)                                                                                       |
 
 Recursica aims to adhere to the DTCG Format Module: tokens and groups are distinguished by `$value`, naming and reserved properties follow the spec, and references use the specified curly-brace syntax targeting whole tokens (not groups). We encourage fully qualified refs and avoid special ref forms except in the ui-kit, where theme-agnostic brand refs are allowed so one ui-kit can work with any theme. The three files split responsibilities (primitives, brand/theme/layer, component design) while sharing the same token/group and reference rules.

@@ -1,22 +1,19 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { genericLayerProperty, genericLayerText, genericElevation } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  genericElevation,
+} from '../../core/css/cssVarBuilder'
 
 export type InteractiveHoverModalProps = {
   open: boolean
-  newInteractiveHex: string
   onClose: () => void
   onSelect: (option: 'keep' | 'darker' | 'lighter') => void
 }
 
-export function InteractiveHoverModal({
-  open,
-  newInteractiveHex,
-  onClose,
-  onSelect,
-}: InteractiveHoverModalProps) {
+export function InteractiveHoverModal({ open, onClose, onSelect }: InteractiveHoverModalProps) {
   // Close modal when mode changes
   useEffect(() => {
     const handleCloseAll = () => {
@@ -146,7 +143,6 @@ export function InteractiveHoverModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }
-

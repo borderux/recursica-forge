@@ -5,12 +5,17 @@ import { useState, useEffect, useMemo } from 'react'
 import React from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
-import { Button } from '../../components/adapters/Button'
 import { ResetButton } from '../../components/shared/ResetButton'
 import brandDefault from '../../../recursica_brand.json'
-import { iconNameToReactComponent } from '../components/iconUtils'
 import { getVarsStore } from '../../core/store/varsStore'
-import { genericLayerProperty, genericLayerText, layerProperty, layerText } from '../../core/css/cssVarBuilder'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import { ensureObject, objectAt } from '../../core/types/json'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  layerProperty,
+  layerText,
+} from '../../core/css/cssVarBuilder'
 
 export default function LayersPage() {
   const { theme, setTheme } = useVars()
@@ -26,20 +31,35 @@ export default function LayersPage() {
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
   const handleResetAll = () => {
-    const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
-    const modes = root?.modes || root
-    const defaults: any = modes?.[mode]?.layers || modes?.[mode]?.layer || root?.[mode]?.layers || root?.[mode]?.layer || {}
+    const root = brandRoot(brandDefault)
+    const modes = brandModes(brandDefault)
+    const defaults =
+      objectAt(modes, mode, 'layers') ??
+      objectAt(modes, mode, 'layer') ??
+      objectAt(root, mode, 'layers') ??
+      objectAt(root, mode, 'layer') ??
+      {}
 
     // Get all available layer keys dynamically
-    const allLayerKeys = Object.keys(defaults).filter(key => /^layer-\d+$/.test(key))
-    const allLayers = allLayerKeys.map(key => {
-      const match = /^layer-(\d+)$/.exec(key)
-      return match ? parseInt(match[1], 10) : null
-    }).filter((lvl): lvl is number => lvl !== null).sort((a, b) => a - b)
+    const allLayerKeys = Object.keys(defaults).filter((key) => /^layer-\d+$/.test(key))
+    const allLayers = allLayerKeys
+      .map((key) => {
+        const match = /^layer-(\d+)$/.exec(key)
+        return match ? parseInt(match[1], 10) : null
+      })
+      .filter((lvl): lvl is number => lvl !== null)
+      .sort((a, b) => a - b)
 
     // Clear CSS variables for all layers so they regenerate from theme defaults
     const rootEl = document.documentElement
-    const allLayerProperties = ['surface', 'border-color', 'padding', 'border-radius', 'border-size', 'elevation']
+    const allLayerProperties = [
+      'surface',
+      'border-color',
+      'padding',
+      'border-radius',
+      'border-size',
+      'elevation',
+    ]
     const allTextProperties = ['color', 'high-emphasis', 'low-emphasis']
     allLayers.forEach((lvl) => {
       // Scoped vars
@@ -59,22 +79,21 @@ export default function LayersPage() {
     })
 
     // Update theme JSON with defaults for all layers
-    const t: any = theme
-    const themeRoot: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
     const nextTheme = getVarsStore().getLatestThemeCopy()
-    const target = nextTheme.brand || nextTheme
-    const container = target?.modes?.[mode]?.layers || target?.modes?.[mode]?.layer || target?.[mode]?.layers || target?.[mode]?.layer
+    const target = objectAt(nextTheme, 'brand') ?? nextTheme
+    const container =
+      objectAt(target, 'modes', mode, 'layers') ??
+      objectAt(target, 'modes', mode, 'layer') ??
+      objectAt(target, mode, 'layers') ??
+      objectAt(target, mode, 'layer')
 
     if (!container) {
-      if (!target.modes) target.modes = {}
-      if (!target.modes[mode]) target.modes[mode] = {}
-      if (!target.modes[mode].layers) target.modes[mode].layers = {}
-      const newContainer = target.modes[mode].layers
+      const newContainer = ensureObject(ensureObject(ensureObject(target, 'modes'), mode), 'layers')
       allLayers.forEach((lvl) => {
         const key = `layer-${lvl}`
         const def = defaults[key]
         if (def) {
-          newContainer[key] = JSON.parse(JSON.stringify(def))
+          newContainer[key] = structuredClone(def)
         }
       })
     } else {
@@ -82,7 +101,7 @@ export default function LayersPage() {
         const key = `layer-${lvl}`
         const def = defaults[key]
         if (def) {
-          container[key] = JSON.parse(JSON.stringify(def))
+          container[key] = structuredClone(def)
         }
       })
     }
@@ -93,17 +112,17 @@ export default function LayersPage() {
   // Dynamically get all available layers from theme
   const layerModules = useMemo(() => {
     // Try to get layers from current theme, fallback to brandDefault if theme not loaded
-    const sourceTheme: any = theme || brandDefault
     // Theme structure is always { brand: { modes: { light: { layers: {...} }, dark: { layers: {...} } } } }
-    const brand = sourceTheme?.brand || sourceTheme
-    const modes = brand?.modes || {}
-    const layersData: any = modes?.[mode]?.layers || modes?.[mode]?.layer || {}
+    const modes = objectAt(brandRoot(theme || brandDefault), 'modes')
+    const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
 
-    const layerKeys = Object.keys(layersData).filter(key => /^layer-\d+$/.test(key)).sort((a, b) => {
-      const aNum = parseInt(a.replace('layer-', ''), 10)
-      const bNum = parseInt(b.replace('layer-', ''), 10)
-      return aNum - bNum
-    })
+    const layerKeys = Object.keys(layersData)
+      .filter((key) => /^layer-\d+$/.test(key))
+      .sort((a, b) => {
+        const aNum = parseInt(a.replace('layer-', ''), 10)
+        const bNum = parseInt(b.replace('layer-', ''), 10)
+        return aNum - bNum
+      })
 
     if (layerKeys.length === 0) {
       return null
@@ -122,7 +141,9 @@ export default function LayersPage() {
           key={key}
           level={level}
           title={title}
-          onSelect={() => { setSelectedLayerLevels(new Set([level])) }}
+          onSelect={() => {
+            setSelectedLayerLevels(new Set([level]))
+          }}
           isSelected={selectedLayerLevels.has(level)}
         >
           {child}
@@ -134,27 +155,36 @@ export default function LayersPage() {
   }, [theme, mode, selectedLayerLevels])
 
   return (
-    <div id="body" className="antialiased" style={{ backgroundColor: `var(${genericLayerProperty(0, 'surface')})`, color: `var(${genericLayerText(0, 'color')})` }}>
-      <div className="container-padding" style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}>
+    <div
+      id="body"
+      className="antialiased"
+      style={{
+        backgroundColor: `var(${genericLayerProperty(0, 'surface')})`,
+        color: `var(${genericLayerText(0, 'color')})`,
+      }}
+    >
+      <div
+        className="container-padding"
+        style={{ padding: 'var(--recursica_brand_dimensions_general_xl)' }}
+      >
         <div className="section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h1 style={{
-              margin: 0,
-              fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
-              fontSize: 'var(--recursica_brand_typography_h1-font-size)',
-              fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
-              letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
-              lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
-              color: `var(${genericLayerText(0, 'color')})`,
-            }}>Layers</h1>
-            <ResetButton
-              onReset={() => handleResetAll()}
-              layer="layer-1"
-            />
+            <h1
+              style={{
+                margin: 0,
+                fontFamily: 'var(--recursica_brand_typography_h1-font-family)',
+                fontSize: 'var(--recursica_brand_typography_h1-font-size)',
+                fontWeight: 'var(--recursica_brand_typography_h1-font-weight)',
+                letterSpacing: 'var(--recursica_brand_typography_h1-font-letter-spacing)',
+                lineHeight: 'var(--recursica_brand_typography_h1-line-height)',
+                color: `var(${genericLayerText(0, 'color')})`,
+              }}
+            >
+              Layers
+            </h1>
+            <ResetButton onReset={() => handleResetAll()} layer="layer-1" />
           </div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {layerModules}
-          </div>
+          <div style={{ display: 'grid', gap: 12 }}>{layerModules}</div>
         </div>
         {selectedLayerLevels.size > 0 && (
           <LayerStylePanel
@@ -163,28 +193,26 @@ export default function LayersPage() {
             theme={theme}
             onClose={() => setSelectedLayerLevels(new Set())}
             onUpdate={(updater) => {
-              const t: any = theme
-              const root: any = (t as any)?.brand ? (t as any) : ({ brand: t } as any)
               const nextTheme = getVarsStore().getLatestThemeCopy()
-              const target = nextTheme.brand || nextTheme
+              const target = objectAt(nextTheme, 'brand') ?? nextTheme
               // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-              const modes = target?.modes || target
-              const container = modes?.[mode]?.layers || modes?.[mode]?.layer || target?.[mode]?.layers || target?.[mode]?.layer
+              const modes = objectAt(target, 'modes') ?? target
+              const container =
+                objectAt(modes, mode, 'layers') ??
+                objectAt(modes, mode, 'layer') ??
+                objectAt(target, mode, 'layers') ??
+                objectAt(target, mode, 'layer')
               if (!container) {
                 // Create the structure if it doesn't exist
-                if (!modes[mode]) modes[mode] = {}
-                if (!modes[mode].layers) modes[mode].layers = {}
-                const newContainer = modes[mode].layers
+                const newContainer = ensureObject(ensureObject(modes, mode), 'layers')
                 Array.from(selectedLayerLevels).forEach((lvl) => {
                   const key = `layer-${lvl}`
-                  if (!newContainer[key]) newContainer[key] = {}
-                  newContainer[key] = updater(newContainer[key] || {})
+                  newContainer[key] = updater(objectAt(newContainer, key) ?? {})
                 })
               } else {
                 Array.from(selectedLayerLevels).forEach((lvl) => {
                   const key = `layer-${lvl}`
-                  if (!container[key]) container[key] = {}
-                  container[key] = updater(container[key] || {})
+                  container[key] = updater(objectAt(container, key) ?? {})
                 })
               }
               setTheme(nextTheme)
@@ -195,4 +223,3 @@ export default function LayersPage() {
     </div>
   )
 }
-

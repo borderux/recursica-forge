@@ -1,43 +1,42 @@
-import React, { useMemo, useState, useEffect } from 'react'
-import { useThemeMode } from '../../theme/ThemeModeContext'
+import { useMemo, useState, useEffect } from 'react'
 import { useVars } from '../../vars/VarsContext'
 import tokensImport from '../../../../recursica_tokens.json'
 import { Slider } from '../../../components/adapters/Slider'
-import { Button } from '../../../components/adapters/Button'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { Switch } from '../../../components/adapters/Switch'
-import { iconNameToReactComponent } from '../../components/iconUtils'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
 import { tokenSize } from '../../../core/css/cssVarBuilder'
 import { readCssVarNumber } from '../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../components/hooks/useCssVar'
 import { updateCssVar } from '../../../core/css/updateCssVar'
+import { isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 export default function SizeTokens() {
-  const { mode } = useThemeMode()
   const { updateToken } = useVars()
 
   // Original values from the static JSON import (for reset)
   const originalValues = useMemo(() => {
     const map: Record<string, number> = {}
-    try {
-      const src: any = (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
-      Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-')).forEach((k) => {
-        const raw = src[k]?.$value
-        const v = (raw && typeof raw === 'object' && typeof raw.value !== 'undefined') ? raw.value : raw
+    const tokensDoc: JsonValue = tokensImport
+    const src =
+      objectAt(tokensDoc, 'tokens', 'sizes') ?? objectAt(tokensDoc, 'tokens', 'size') ?? {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
+      .forEach((k) => {
+        const raw = objectAt(src, k)?.$value
+        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
         const num = typeof v === 'number' ? v : Number(v)
         if (Number.isFinite(num)) map[k] = num
       })
-    } catch { }
     return map
   }, [])
 
   // Token keys in their original order
   const tokenKeys = useMemo(() => {
-    try {
-      const src: any = (tokensImport as any)?.tokens?.sizes || (tokensImport as any)?.tokens?.size || {}
-      return Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-    } catch { }
-    return []
+    const tokensDoc: JsonValue = tokensImport
+    const src =
+      objectAt(tokensDoc, 'tokens', 'sizes') ?? objectAt(tokensDoc, 'tokens', 'size') ?? {}
+    return Object.keys(src).filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
   }, [])
 
   // Read current values from CSS variables
@@ -49,35 +48,30 @@ export default function SizeTokens() {
     return map
   }
 
-  const [values, setValues] = useState<Record<string, number>>(readAllFromCss)
-
-  // Re-read from CSS vars when cssVarsUpdated fires (e.g., after reset or recompute)
-  useEffect(() => {
-    const handler = () => {
-      setValues(readAllFromCss())
-    }
-    window.addEventListener('cssVarsUpdated', handler)
-    window.addEventListener('tokenOverridesChanged', handler)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handler)
-      window.removeEventListener('tokenOverridesChanged', handler)
-    }
-  }, [tokenKeys])
+  // Re-render on CSS var changes (e.g. after reset or recompute) so the values below stay current
+  useCssVarsRevision()
+  const values = readAllFromCss()
 
   const [scaleByDefault, setScaleByDefault] = useState(true)
 
-  // Listen for the randomizer event to disable auto-scaling and immediately re-read values
+  // Listen for the randomizer event to disable auto-scaling
   useEffect(() => {
     const disableScaleHandler = () => {
-      setScaleByDefault(false);
-      setValues(readAllFromCss());
-    };
-    window.addEventListener('disableAutoScale', disableScaleHandler);
-    return () => window.removeEventListener('disableAutoScale', disableScaleHandler);
-  }, [tokenKeys]);
+      setScaleByDefault(false)
+    }
+    window.addEventListener('disableAutoScale', disableScaleHandler)
+    return () => window.removeEventListener('disableAutoScale', disableScaleHandler)
+  }, [])
 
-  // Local state to track slider values during drag (for smooth UI when auto-scale is on)
+  // Local state to track slider values during drag, so dragging does not write CSS vars
   const [sliderValues, setSliderValues] = useState<Record<string, number>>({})
+  const clearSliderValue = (key: string) => {
+    setSliderValues((prev) => {
+      const copy = { ...prev }
+      delete copy[key]
+      return copy
+    })
+  }
 
   function parseMultiplier(raw: string): number {
     if (raw === 'default') return 1
@@ -99,41 +93,55 @@ export default function SizeTokens() {
     Object.keys(originalValues).forEach((key) => {
       writeSizeCssVar(key, originalValues[key])
     })
-    setValues({ ...originalValues })
   }
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
       {/* Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-      }}>
-        <h2 style={{
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h2-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
-          color: `var(${genericLayerText(0, 'color')})`,
-          opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-        }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h2-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h2-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h2-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h2-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h2-line-height)',
+            color: `var(${genericLayerText(0, 'color')})`,
+            opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+          }}
+        >
           Size
         </h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_general_md)' }}>
-          <ResetButton
-            onReset={() => handleReset()}
-            layer="layer-0"
-          />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-            <span style={{
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-            }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--recursica_brand_dimensions_general_md)',
+          }}
+        >
+          <ResetButton onReset={() => handleReset()} layer="layer-0" />
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--recursica_brand_dimensions_general_sm)',
+            }}
+          >
+            <span
+              style={{
+                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+              }}
+            >
               Auto scale
             </span>
             <Switch
@@ -150,7 +158,6 @@ export default function SizeTokens() {
                       writeSizeCssVar(key, computed)
                     }
                   })
-                  setValues(readAllFromCss())
                 }
               }}
               layer="layer-0"
@@ -161,16 +168,20 @@ export default function SizeTokens() {
 
       {/* Rows */}
       <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
-        {tokenKeys.map((rawKey, index) => {
-          const label = (rawKey === 'default' || rawKey === 'none') ? rawKey.charAt(0).toUpperCase() + rawKey.slice(1) : rawKey
+        {tokenKeys.map((rawKey) => {
+          const label =
+            rawKey === 'default' || rawKey === 'none'
+              ? rawKey.charAt(0).toUpperCase() + rawKey.slice(1)
+              : rawKey
           const isNone = rawKey === 'none'
           const isDefault = rawKey === 'default'
 
           // Get current default value (may be from slider during drag)
           const defaultSliderValue = sliderValues['default']
-          const effectiveDefault = (scaleByDefault && isDefault && defaultSliderValue !== undefined)
-            ? defaultSliderValue
-            : (values['default'] ?? originalValues['default'] ?? 0)
+          const effectiveDefault =
+            scaleByDefault && isDefault && defaultSliderValue !== undefined
+              ? defaultSliderValue
+              : (values['default'] ?? originalValues['default'] ?? 0)
           const currentDefault = Number(effectiveDefault)
           const mul = parseMultiplier(rawKey)
           const computed = Math.round(currentDefault * mul)
@@ -178,30 +189,33 @@ export default function SizeTokens() {
           // Determine displayed value
           const current: number = isNone
             ? 0
-            : (scaleByDefault && isDefault && sliderValues[rawKey] !== undefined)
-              ? sliderValues[rawKey]
-              : (scaleByDefault && !isDefault)
-                ? computed
-                : (values[rawKey] ?? originalValues[rawKey] ?? 0)
+            : scaleByDefault && !isDefault
+              ? computed
+              : (sliderValues[rawKey] ?? values[rawKey] ?? originalValues[rawKey] ?? 0)
 
           const disabled = isNone || (scaleByDefault && !isDefault)
-          const isLast = index === tokenKeys.length - 1
 
           return (
-            <div key={rawKey} style={{
-              display: 'grid',
-              gridTemplateColumns: 'auto 1fr auto auto',
-              gap: 'var(--recursica_brand_dimensions_general_md)',
-              alignItems: 'center',
-              paddingTop: 0,
-              paddingBottom: 0,
-            }}>
-              <label htmlFor={`size/${rawKey}`} style={{
-                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                color: `var(${genericLayerText(0, 'color')})`,
-                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                minWidth: 80,
-              }}>
+            <div
+              key={rawKey}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'auto 1fr auto auto',
+                gap: 'var(--recursica_brand_dimensions_general_md)',
+                alignItems: 'center',
+                paddingTop: 0,
+                paddingBottom: 0,
+              }}
+            >
+              <label
+                htmlFor={`size/${rawKey}`}
+                style={{
+                  fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                  color: `var(${genericLayerText(0, 'color')})`,
+                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                  minWidth: 80,
+                }}
+              >
                 {label}
               </label>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -209,12 +223,9 @@ export default function SizeTokens() {
                   value={Number(current)}
                   onChange={(val) => {
                     const next = typeof val === 'number' ? val : val[0]
-                    if (scaleByDefault && isDefault) {
-                      // Dragging default with auto-scale: update local slider state for smooth UI
+                    if (isDefault || !scaleByDefault) {
+                      // Update local slider state only — no CSS write during drag prevents cssVarsUpdated race
                       setSliderValues((prev) => ({ ...prev, [rawKey]: next }))
-                    } else if (!scaleByDefault) {
-                      // Update local state only — no CSS write during drag prevents cssVarsUpdated race
-                      setValues((prev) => ({ ...prev, [rawKey]: next }))
                     }
                   }}
                   onChangeCommitted={(val) => {
@@ -229,17 +240,11 @@ export default function SizeTokens() {
                           writeSizeCssVar(key, c)
                         }
                       })
-                      // Clear slider drag state
-                      setSliderValues((prev) => {
-                        const copy = { ...prev }
-                        delete copy[rawKey]
-                        return copy
-                      })
-                      setValues(readAllFromCss())
+                      clearSliderValue(rawKey)
                     } else if (!scaleByDefault) {
-                      // Write to CSS once on commit — local state already reflects the value
+                      // Write to CSS once on commit, then drop the drag state
                       writeSizeCssVar(rawKey, next)
-                      setValues(readAllFromCss())
+                      clearSliderValue(rawKey)
                     }
                   }}
                   min={0}
@@ -251,7 +256,8 @@ export default function SizeTokens() {
                   showInput={true}
                   showValueLabel={false}
                   valueLabel={(val: number) => `${Math.round(val)}px`}
-                  showMinMaxLabels={false} />
+                  showMinMaxLabels={false}
+                />
               </div>
             </div>
           )

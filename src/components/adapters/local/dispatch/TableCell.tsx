@@ -1,6 +1,6 @@
 /**
  * TableCell Component Adapter
- * 
+ *
  * Unified TableCell component that renders the appropriate library implementation
  * based on the current UI kit selection.
  */

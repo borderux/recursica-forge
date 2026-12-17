@@ -25,4 +25,6 @@ function SharedDatePicker({ placeholder = 'MM / DD / YY', ...rest }: DatePickerP
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const DatePicker = (isLocalAdapter ? LocalDatePicker : SharedDatePicker) as typeof SharedDatePicker
+export const DatePicker = (
+  isLocalAdapter ? LocalDatePicker : SharedDatePicker
+) as typeof SharedDatePicker

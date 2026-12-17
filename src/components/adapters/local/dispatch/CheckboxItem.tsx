@@ -1,6 +1,6 @@
 /**
  * CheckboxItem Component Adapter
- * 
+ *
  * CheckboxItem represents a Checkbox with a label, configured in the Forge.
  * It resolves its checked state from its CheckboxGroup, or from its own props when
  * standalone (see common/selectionGroup.ts), and wraps the platform-specific implementation.

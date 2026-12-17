@@ -57,7 +57,7 @@ button.recursica-chip-root {
 .recursica-chip-root .recursica-chip-label span,
 .recursica-chip-root .mantine-Badge-label,
 .recursica-chip-root .mantine-Badge-label span,
-.recursica-chip-root span:not([class*="icon"]):not([class*="section"]) {
+.recursica-chip-root span:not([class*='icon']):not([class*='section']) {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   text-align: center !important;

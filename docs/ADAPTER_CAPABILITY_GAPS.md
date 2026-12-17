@@ -2,7 +2,7 @@
 
 Companion to [ADAPTER_GAP_REPORT.md](./ADAPTER_GAP_REPORT.md). That report is generated and
 compares **CSS variable names** — it catches tokens the adapter reads but Forge no longer
-emits, and vice versa. It cannot see missing *props*, missing *components*, or places where
+emits, and vice versa. It cannot see missing _props_, missing _components_, or places where
 both sides use the same word for different behaviour.
 
 This document records those, found by driving Forge against
@@ -43,7 +43,7 @@ resolves both.
 box-shadow: var(--recursica_ui-kit_components_modal_properties_elevation);
 ```
 
-That variable holds `elevation-3` — a token *reference*, not a shadow. `box-shadow: elevation-3`
+That variable holds `elevation-3` — a token _reference_, not a shadow. `box-shadow: elevation-3`
 is invalid, so **no elevation paints at all** (measured: `box-shadow: none`). Forge resolves
 these references in JS before use (`getElevationBoxShadow` / `parseElevationValue`).
 
@@ -60,7 +60,7 @@ useEffect(() => {
 ```
 
 Because `onSelectedChange` is a dependency, this fires on mount and again on every change of
-the callback's *identity* — not only when the user picks a node. A consumer that navigates in
+the callback's _identity_ — not only when the user picks a node. A consumer that navigates in
 that callback gets an infinite loop: navigate → re-render → new callback → fire → navigate.
 Measured in Forge's sidebar before guarding: **250 navigations on load, 150 per click**,
 until Chrome cut it off with "Throttling navigation to prevent the browser from hanging."
@@ -74,7 +74,7 @@ until Chrome cut it off with "Throttling navigation to prevent the browser from 
 ### 2.1 Modal: no anchored positioning, no dragging
 
 The adapter's Modal is a centred Mantine Modal. Forge's colour, palette and opacity pickers
-are *anchored* overlays: they open beside the control being edited and can be dragged aside to
+are _anchored_ overlays: they open beside the control being edited and can be dragged aside to
 see the effect underneath. `PaletteSwatchPicker` passes `position={{x, y}}` and
 `draggable`; both are dropped.
 
@@ -107,7 +107,7 @@ a wrapped component rendered nothing.
 
 ### 2.3 No picker-trigger field; `readOnly` is an execution barrier
 
-A colour row needs a control that *looks* like a field but *acts* like a button: swatch, the
+A colour row needs a control that _looks_ like a field but _acts_ like a button: swatch, the
 resolved token name, opens a picker on click, never typed into. Building it from `TextField`
 with `readOnly` + `leadingIcon` + `onClick` cannot work, because `WithReadOnlyWrapper` swaps
 the entire input for a `ReadOnlyField` text renderer — the swatch, the chevron and the click
@@ -133,7 +133,7 @@ colour scale passes `minWidth={0}` to fit a dense grid — has no way to say so.
 
 ### 2.6 SegmentedControl: items cannot carry an icon or tooltip
 
-The item shape is `{ label: ReactNode, value, disabled }`. An icon can be passed *as* the
+The item shape is `{ label: ReactNode, value, disabled }`. An icon can be passed _as_ the
 label, but there is no `tooltip`, so an icon-only segment has no accessible name. Forge's
 light/dark toggle is exactly this case.
 

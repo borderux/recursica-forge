@@ -165,7 +165,7 @@ const reported = new Set<string>()
  */
 export function applyPropContract(
   componentName: ComponentName,
-  props: Record<string, unknown>
+  props: Record<string, unknown>,
 ): Record<string, unknown> {
   const contract = PROP_CONTRACT[componentName]
   const out: Record<string, unknown> = {}
@@ -195,7 +195,7 @@ export function applyPropContract(
           reported.add(id)
           console.info(
             `[adapter] <${componentName}> prop "${key}" has no equivalent in ` +
-              `@recursica/adapter-mantine-v8 and was dropped. Candidate to raise upstream.`
+              `@recursica/adapter-mantine-v8 and was dropped. Candidate to raise upstream.`,
           )
         }
       }

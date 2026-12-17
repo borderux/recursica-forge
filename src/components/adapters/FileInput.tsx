@@ -25,4 +25,6 @@ function SharedFileInput({ placeholder = 'Choose file...', ...props }: FileInput
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const FileInput = (isLocalAdapter ? LocalFileInput : SharedFileInput) as typeof SharedFileInput
+export const FileInput = (
+  isLocalAdapter ? LocalFileInput : SharedFileInput
+) as typeof SharedFileInput

@@ -17,10 +17,7 @@ export default function TableThead({
   ...props
 }: TableTheadProps) {
   return (
-    <MantineTable.Thead
-      {...mantine}
-      {...props}
-    >
+    <MantineTable.Thead {...mantine} {...props}>
       {children}
     </MantineTable.Thead>
   )

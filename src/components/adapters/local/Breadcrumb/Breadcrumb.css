@@ -27,7 +27,7 @@
 }
 
 /* Interactive items (links) */
-.recursica-breadcrumb-item[data-variant="interactive"] {
+.recursica-breadcrumb-item[data-variant='interactive'] {
   color: var(--breadcrumb-interactive-color) !important;
   font-family: var(--breadcrumb-font-family) !important;
   font-size: var(--breadcrumb-font-size) !important;
@@ -39,12 +39,12 @@
   font-style: var(--breadcrumb-font-style) !important;
 }
 
-.recursica-breadcrumb-item[data-variant="interactive"]:hover {
+.recursica-breadcrumb-item[data-variant='interactive']:hover {
   text-decoration: underline;
 }
 
 /* Read-only items (last item) */
-.recursica-breadcrumb-item[data-variant="read-only"] {
+.recursica-breadcrumb-item[data-variant='read-only'] {
   color: var(--breadcrumb-read-only-color) !important;
   font-family: var(--breadcrumb-font-family) !important;
   font-size: var(--breadcrumb-font-size) !important;
@@ -55,4 +55,3 @@
   text-transform: var(--breadcrumb-text-transform) !important;
   font-style: var(--breadcrumb-font-style) !important;
 }
-

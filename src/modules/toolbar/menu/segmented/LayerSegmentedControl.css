@@ -13,7 +13,7 @@
   flex-shrink: 0;
 }
 
-html[data-theme-mode="dark"] .layer-segmented-control-icon {
+html[data-theme-mode='dark'] .layer-segmented-control-icon {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
@@ -25,7 +25,7 @@ html[data-theme-mode="dark"] .layer-segmented-control-icon {
   flex-shrink: 0;
 }
 
-html[data-theme-mode="dark"] .layer-segmented-control-label {
+html[data-theme-mode='dark'] .layer-segmented-control-label {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
 }
 
@@ -36,7 +36,8 @@ html[data-theme-mode="dark"] .layer-segmented-control-label {
 }
 
 .layer-segmented-control-button {
-  padding: var(--recursica_brand_dimensions_general_default) var(--recursica_brand_dimensions_general_sm);
+  padding: var(--recursica_brand_dimensions_general_default)
+    var(--recursica_brand_dimensions_general_sm);
   border: none;
   border-right: 1px solid var(--recursica_brand_modes_light_layers_layer-0_properties_border-color);
   cursor: pointer;
@@ -46,7 +47,7 @@ html[data-theme-mode="dark"] .layer-segmented-control-label {
   text-align: center;
 }
 
-html[data-theme-mode="dark"] .layer-segmented-control-button {
+html[data-theme-mode='dark'] .layer-segmented-control-button {
   border-right-color: var(--recursica_brand_modes_dark_layers_layer-0_properties_border-color);
 }
 
@@ -58,4 +59,3 @@ html[data-theme-mode="dark"] .layer-segmented-control-button {
   position: relative;
   z-index: 1;
 }
-

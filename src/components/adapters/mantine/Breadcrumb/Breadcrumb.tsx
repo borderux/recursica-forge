@@ -36,16 +36,13 @@ const SEPARATOR_ICON_NAMES = {
   arrow: 'arrow-right',
 } as const satisfies Record<NonNullable<BreadcrumbProps['separator']>, string>
 
-export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb({
-  items,
-  separator = 'slash',
-  separatorNode,
-  showHomeIcon = false,
-  layer = 'layer-0',
-  mantine,
-}, ref) {
+export default React.forwardRef<HTMLDivElement, BreadcrumbProps>(function Breadcrumb(
+  { items, separator = 'slash', separatorNode, showHomeIcon = false, layer = 'layer-0', mantine },
+  ref,
+) {
   const SeparatorIcon = iconNameToReactComponent(SEPARATOR_ICON_NAMES[separator])
-  const separatorElement = separatorNode ?? (SeparatorIcon ? <SeparatorIcon size={14} /> : <span>/</span>)
+  const separatorElement =
+    separatorNode ?? (SeparatorIcon ? <SeparatorIcon size={14} /> : <span>/</span>)
 
   const HomeIcon = showHomeIcon ? iconNameToReactComponent('house') : null
 
@@ -60,7 +57,7 @@ export default React.forwardRef<any, BreadcrumbProps>(function Breadcrumb({
         const isInteractive = !isLast && !!item.href
         return (
           <Link
-            key={`${item.label}-${index}`}
+            key={`${item.href ?? ''}|${item.label}`}
             href={isInteractive ? item.href : undefined}
             layer={layer}
             underline={isInteractive ? 'hover' : 'none'}
@@ -90,4 +87,4 @@ type _Wiring = AssertWired<
   | 'style'
   | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

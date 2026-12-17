@@ -6,8 +6,8 @@
  */
 import { render } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
-import { ThemeModeProvider } from '../modules/theme/ThemeModeContext'
-import { UiKitProvider } from '../modules/uikit/UiKitContext'
+import { ThemeModeProvider } from '../modules/theme/ThemeModeProvider'
+import { UiKitProvider } from '../modules/uikit/UiKitProvider'
 import type { ReactElement } from 'react'
 
 export function renderMantine(ui: ReactElement) {
@@ -16,6 +16,6 @@ export function renderMantine(ui: ReactElement) {
       <ThemeModeProvider>
         <MantineProvider>{ui}</MantineProvider>
       </ThemeModeProvider>
-    </UiKitProvider>
+    </UiKitProvider>,
   )
 }

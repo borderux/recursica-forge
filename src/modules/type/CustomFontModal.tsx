@@ -1,14 +1,21 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useThemeMode } from '../theme/ThemeModeContext'
 import { TextField } from '../../components/adapters/TextField'
 import { Dropdown } from '../../components/adapters/Dropdown'
-import { genericLayerProperty, genericLayerText, genericElevation } from '../../core/css/cssVarBuilder'
+import {
+  genericLayerProperty,
+  genericLayerText,
+  genericElevation,
+} from '../../core/css/cssVarBuilder'
 
 export type CustomFontModalProps = {
   open: boolean
   onClose: () => void
-  onAccept: (fontName: string, fontSource: { type: 'npm' | 'git'; url: string }, sequence?: string) => void
+  onAccept: (
+    fontName: string,
+    fontSource: { type: 'npm' | 'git'; url: string },
+    sequence?: string,
+  ) => void
   currentSequence?: string
   availableSequences?: string[]
 }
@@ -18,7 +25,16 @@ export function CustomFontModal({
   onClose,
   onAccept,
   currentSequence,
-  availableSequences = ['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary'],
+  availableSequences = [
+    'primary',
+    'secondary',
+    'tertiary',
+    'quaternary',
+    'quinary',
+    'senary',
+    'septenary',
+    'octonary',
+  ],
 }: CustomFontModalProps) {
   const [fontName, setFontName] = useState('')
   const [fontSourceType, setFontSourceType] = useState<'npm' | 'git'>('npm')
@@ -26,17 +42,17 @@ export function CustomFontModal({
   const [gitRepo, setGitRepo] = useState('')
   const [fontPath, setFontPath] = useState('')
   const [sourceError, setSourceError] = useState<string>('')
-  const [selectedSequence, setSelectedSequence] = useState<string>(currentSequence || availableSequences[0])
-  const { mode } = useThemeMode()
+  const defaultSequence = currentSequence || availableSequences[0]
+  const [selectedSequence, setSelectedSequence] = useState<string>(defaultSequence)
 
-  // Sync selectedSequence when modal opens or currentSequence changes
-  useEffect(() => {
-    if (open && currentSequence) {
-      setSelectedSequence(currentSequence)
-    } else if (open && !currentSequence) {
-      setSelectedSequence(availableSequences[0])
-    }
-  }, [open, currentSequence, availableSequences])
+  // Sync selectedSequence when modal opens or the default sequence changes
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDefaultSequence, setPrevDefaultSequence] = useState(defaultSequence)
+  if (open !== prevOpen || defaultSequence !== prevDefaultSequence) {
+    setPrevOpen(open)
+    setPrevDefaultSequence(defaultSequence)
+    if (open) setSelectedSequence(defaultSequence)
+  }
 
   const handleAccept = () => {
     const trimmedName = fontName.trim()
@@ -147,9 +163,9 @@ export function CustomFontModal({
 
         <div style={{ display: 'grid', gap: 12 }}>
           <Dropdown
-            items={availableSequences.map(seq => ({
+            items={availableSequences.map((seq) => ({
               value: seq,
-              label: seq.charAt(0).toUpperCase() + seq.slice(1)
+              label: seq.charAt(0).toUpperCase() + seq.slice(1),
             }))}
             value={selectedSequence}
             onChange={(value) => setSelectedSequence(value)}
@@ -174,7 +190,7 @@ export function CustomFontModal({
           <Dropdown
             items={[
               { value: 'npm', label: 'NPM Package' },
-              { value: 'git', label: 'Git Repository' }
+              { value: 'git', label: 'Git Repository' },
             ]}
             value={fontSourceType}
             onChange={(value) => {
@@ -190,9 +206,7 @@ export function CustomFontModal({
 
           {fontSourceType === 'npm' && (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 13, fontWeight: 500 }}>
-                NPM Package Name
-              </span>
+              <span style={{ fontSize: 13, fontWeight: 500 }}>NPM Package Name</span>
               <TextField
                 value={npmPackage}
                 onChange={(e) => {
@@ -203,12 +217,11 @@ export function CustomFontModal({
                 layer="layer-1"
               />
               {sourceError && (
-                <div style={{ fontSize: 12, color: '#d32f2f', marginTop: -4 }}>
-                  {sourceError}
-                </div>
+                <div style={{ fontSize: 12, color: '#d32f2f', marginTop: -4 }}>{sourceError}</div>
               )}
               <div style={{ fontSize: 11, opacity: 0.6, marginTop: -4 }}>
-                Enter the npm package name (e.g., @fontsource/inter). The font will be loaded from unpkg.com CDN.
+                Enter the npm package name (e.g., @fontsource/inter). The font will be loaded from
+                unpkg.com CDN.
               </div>
             </label>
           )}
@@ -216,9 +229,7 @@ export function CustomFontModal({
           {fontSourceType === 'git' && (
             <>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 13, fontWeight: 500 }}>
-                  Git Repository URL
-                </span>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>Git Repository URL</span>
                 <TextField
                   value={gitRepo}
                   onChange={(e) => {
@@ -230,9 +241,7 @@ export function CustomFontModal({
                 />
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 13, fontWeight: 500 }}>
-                  Font Path (Optional)
-                </span>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>Font Path (Optional)</span>
                 <TextField
                   value={fontPath}
                   onChange={(e) => setFontPath(e.target.value)}
@@ -247,12 +256,11 @@ export function CustomFontModal({
                   }}
                 />
                 {sourceError && (
-                  <div style={{ fontSize: 12, color: '#d32f2f', marginTop: -4 }}>
-                    {sourceError}
-                  </div>
+                  <div style={{ fontSize: 12, color: '#d32f2f', marginTop: -4 }}>{sourceError}</div>
                 )}
                 <div style={{ fontSize: 11, opacity: 0.6, marginTop: -4 }}>
-                  Path to font files in the repository (default: fonts). Fonts will be loaded from jsdelivr.com CDN.
+                  Path to font files in the repository (default: fonts). Fonts will be loaded from
+                  jsdelivr.com CDN.
                 </div>
               </label>
             </>
@@ -275,18 +283,33 @@ export function CustomFontModal({
           </button>
           <button
             onClick={handleAccept}
-            disabled={!fontName.trim() || (fontSourceType === 'npm' && !npmPackage.trim()) || (fontSourceType === 'git' && !gitRepo.trim())}
+            disabled={
+              !fontName.trim() ||
+              (fontSourceType === 'npm' && !npmPackage.trim()) ||
+              (fontSourceType === 'git' && !gitRepo.trim())
+            }
             style={{
               padding: '8px 16px',
               borderRadius: 6,
               border: 'none',
-              background: (fontName.trim() && ((fontSourceType === 'npm' && npmPackage.trim()) || (fontSourceType === 'git' && gitRepo.trim())))
-                ? `var(${genericLayerText(1, 'color')})`
-                : 'rgba(0,0,0,0.2)',
-              color: (fontName.trim() && ((fontSourceType === 'npm' && npmPackage.trim()) || (fontSourceType === 'git' && gitRepo.trim())))
-                ? `var(${genericLayerProperty(1, 'surface')})`
-                : 'rgba(0,0,0,0.4)',
-              cursor: (fontName.trim() && ((fontSourceType === 'npm' && npmPackage.trim()) || (fontSourceType === 'git' && gitRepo.trim()))) ? 'pointer' : 'not-allowed',
+              background:
+                fontName.trim() &&
+                ((fontSourceType === 'npm' && npmPackage.trim()) ||
+                  (fontSourceType === 'git' && gitRepo.trim()))
+                  ? `var(${genericLayerText(1, 'color')})`
+                  : 'rgba(0,0,0,0.2)',
+              color:
+                fontName.trim() &&
+                ((fontSourceType === 'npm' && npmPackage.trim()) ||
+                  (fontSourceType === 'git' && gitRepo.trim()))
+                  ? `var(${genericLayerProperty(1, 'surface')})`
+                  : 'rgba(0,0,0,0.4)',
+              cursor:
+                fontName.trim() &&
+                ((fontSourceType === 'npm' && npmPackage.trim()) ||
+                  (fontSourceType === 'git' && gitRepo.trim()))
+                  ? 'pointer'
+                  : 'not-allowed',
               fontSize: 14,
               fontWeight: 500,
             }}
@@ -296,7 +319,6 @@ export function CustomFontModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }
-

@@ -26,4 +26,6 @@ function SharedHoverCard({ layer = 'layer-1', position = 'bottom', ...props }: H
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const HoverCard = (isLocalAdapter ? LocalHoverCard : SharedHoverCard) as typeof SharedHoverCard
+export const HoverCard = (
+  isLocalAdapter ? LocalHoverCard : SharedHoverCard
+) as typeof SharedHoverCard

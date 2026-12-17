@@ -11,7 +11,11 @@ export type AccordionItem = {
   id: string
   title: React.ReactNode
   content: React.ReactNode
-  icon?: React.ComponentType<{ className?: string; size?: number; style?: React.CSSProperties }> | null
+  icon?: React.ComponentType<{
+    className?: string
+    size?: number
+    style?: React.CSSProperties
+  }> | null
   open?: boolean
   defaultOpen?: boolean
   divider?: boolean

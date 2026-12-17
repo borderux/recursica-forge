@@ -1,18 +1,21 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useThemeMode } from '../../theme/ThemeModeContext'
-import { Button } from '../../../components/adapters/Button'
+import { useState, useMemo } from 'react'
 import { Checkbox } from '../../../components/adapters/Checkbox'
 import { TextField } from '../../../components/adapters/TextField'
 import { Dropdown } from '../../../components/adapters/Dropdown'
-import { iconNameToReactComponent } from '../../components/iconUtils'
-import { ensureFontLoaded, getActualFontFamilyName, getCachedFontFamilyName, sanitizeGoogleFontsUrl } from '../../type/fontUtils'
+import { sanitizeGoogleFontsUrl } from '../../type/fontUtils'
 import { Modal } from '../../../components/adapters/Modal'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 
 export type GoogleFontsModalProps = {
   open: boolean
   onClose: () => void
-  onAccept: (fontName: string, url?: string, variants?: Array<{ weight: string; style: string }>, sequence?: string, category?: 'serif' | 'sans-serif' | 'monospace') => void | Promise<void>
+  onAccept: (
+    fontName: string,
+    url?: string,
+    variants?: Array<{ weight: string; style: string }>,
+    sequence?: string,
+    category?: 'serif' | 'sans-serif' | 'monospace',
+  ) => void | Promise<void>
   existingFonts?: string[] // Array of existing font family names to prevent duplicates
   availableSequences?: string[] // Available sequence positions (e.g., ['primary', 'secondary', 'tertiary'])
   currentSequence?: string // Current sequence position if editing
@@ -25,26 +28,36 @@ export function GoogleFontsModal({
   onClose,
   onAccept,
   existingFonts = [],
-  availableSequences = ['primary', 'secondary', 'tertiary', 'quaternary', 'quinary', 'senary', 'septenary', 'octonary'],
+  availableSequences = [
+    'primary',
+    'secondary',
+    'tertiary',
+    'quaternary',
+    'quinary',
+    'senary',
+    'septenary',
+    'octonary',
+  ],
   currentSequence,
 }: GoogleFontsModalProps) {
-  const { mode } = useThemeMode()
   const [activeTab, setActiveTab] = useState<Tab>('google')
   const [googleFontsUrl, setGoogleFontsUrl] = useState('')
   const [customFontName, setCustomFontName] = useState('')
   const [customFontFallback, setCustomFontFallback] = useState<'serif' | 'sans-serif'>('sans-serif')
 
   // Default to last position (new position) if no currentSequence is provided
-  const defaultSequence = currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
+  const defaultSequence =
+    currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
   const [selectedSequence, setSelectedSequence] = useState<string>(defaultSequence)
 
-  // Update selectedSequence when modal opens or currentSequence changes
-  useEffect(() => {
-    if (open) {
-      const newDefault = currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
-      setSelectedSequence(newDefault)
-    }
-  }, [open, currentSequence, availableSequences])
+  // Update selectedSequence when modal opens or the default sequence changes
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDefaultSequence, setPrevDefaultSequence] = useState(defaultSequence)
+  if (open !== prevOpen || defaultSequence !== prevDefaultSequence) {
+    setPrevOpen(open)
+    setPrevDefaultSequence(defaultSequence)
+    if (open) setSelectedSequence(defaultSequence)
+  }
   const [availableFonts, setAvailableFonts] = useState<string[]>([])
   const [selectedFontIndex, setSelectedFontIndex] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -56,14 +69,14 @@ export function GoogleFontsModal({
   const styles = useMemo(() => ['normal', 'italic'], [])
   const allWeightStyleCombos = useMemo(() => {
     const combos: Array<{ weight: number; style: string; id: string }> = []
-    weights.forEach(weight => {
-      styles.forEach(style => {
+    weights.forEach((weight) => {
+      styles.forEach((style) => {
         combos.push({ weight, style, id: `${weight}-${style}` })
       })
     })
     return combos
   }, [weights, styles])
-  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(new Set())
+  const [selectedCombos, setSelectedCombos] = useState<Set<string>>(() => new Set())
 
   // Calculate "All" checkbox state: checked if all selected, indeterminate if some selected
   const allCheckboxState = useMemo(() => {
@@ -73,18 +86,18 @@ export function GoogleFontsModal({
     if (selectedCount === totalCount) return { checked: true, indeterminate: false }
     return { checked: false, indeterminate: true }
   }, [selectedCombos.size, allWeightStyleCombos.length])
-  const layer2Base = `--recursica_brand_layer_2_properties`
-  const layer3Base = `--recursica_brand_layer_3_properties`
 
   // Initialize selectedCombos when modal opens or tab changes
-  useEffect(() => {
-    if (open) {
-      if (activeTab === 'custom' && selectedCombos.size === 0) {
-        // Select all combinations by default for custom tab
-        setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
-      }
+  const [prevCombosOpen, setPrevCombosOpen] = useState(open)
+  const [prevActiveTab, setPrevActiveTab] = useState(activeTab)
+  if (open !== prevCombosOpen || activeTab !== prevActiveTab) {
+    setPrevCombosOpen(open)
+    setPrevActiveTab(activeTab)
+    if (open && activeTab === 'custom' && selectedCombos.size === 0) {
+      // Select all combinations by default for custom tab
+      setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
     }
-  }, [open, activeTab, allWeightStyleCombos])
+  }
 
   // Extract font family names from Google Fonts URL
   const extractFontNamesFromGoogleUrl = (url: string): string[] => {
@@ -111,51 +124,16 @@ export function GoogleFontsModal({
     }
   }
 
-  // Parse weights and styles from Google Fonts URL for a specific font
-  const parseWeightsAndStyles = (url: string, fontName: string): { weights: number[]; styles: string[] } => {
-    try {
-      const urlObj = new URL(url)
-      const familyParams = urlObj.searchParams.getAll('family')
-
-      // Find the family param that matches this font
-      const fontParam = familyParams.find(param => {
-        const name = param.split(':')[0].split('&')[0]
-        const decoded = decodeURIComponent(name).replace(/\+/g, ' ')
-        return decoded.toLowerCase() === fontName.toLowerCase()
-      })
-
-      if (!fontParam) {
-        // If no specific param found, try to parse from first param
-        if (familyParams.length > 0) {
-          return parseWeightsAndStylesFromParam(familyParams[0])
-        }
-        return { weights: [], styles: [] }
-      }
-
-      return parseWeightsAndStylesFromParam(fontParam)
-    } catch {
-      return { weights: [], styles: [] }
-    }
-  }
-
-  // Parse weights and styles from a family parameter string
-  // Always return all standard weights (100-900) and both styles (normal, italic)
-  // This gives users all 18 options to choose from
-  const parseWeightsAndStylesFromParam = (param: string): { weights: number[]; styles: string[] } => {
-    // Always return all standard weights
-    const weights = [100, 200, 300, 400, 500, 600, 700, 800, 900]
-
-    // Always return both styles
-    const styles = ['normal', 'italic']
-
-    return { weights, styles }
-  }
-
   // Build Google Fonts URL with selected weights and styles
   // Google Fonts CSS2 API requires combined axis tuples when using multiple axes
   // Format: family=Font+Name:ital,wght@0,100;0,200;...;1,100;1,200;...
   // Or for weight only: family=Font+Name:wght@100;200;...
-  const buildFontUrl = (baseUrl: string, fontName: string, weights: number[], styles: string[]): string => {
+  const buildFontUrl = (
+    baseUrl: string,
+    fontName: string,
+    weights: number[],
+    styles: string[],
+  ): string => {
     try {
       const urlObj = new URL(sanitizeGoogleFontsUrl(baseUrl))
 
@@ -182,7 +160,7 @@ export function GoogleFontsModal({
         familyParam += `:ital,wght@${tuples.join(';')}`
       } else if (sortedWeights.length > 0 && hasItalic) {
         // Italic only: use combined ital,wght with ital=1
-        const tuples = sortedWeights.map(w => `1,${w}`)
+        const tuples = sortedWeights.map((w) => `1,${w}`)
         familyParam += `:ital,wght@${tuples.join(';')}`
       } else if (sortedWeights.length > 0) {
         // Normal only (or no style specified): use wght axis only
@@ -209,89 +187,6 @@ export function GoogleFontsModal({
       return baseUrl
     }
   }
-
-  // Load font from Google Fonts URL
-  const loadGoogleFontFromUrl = async (url: string, selectedFontName?: string): Promise<string> => {
-    const extractedNames = extractFontNamesFromGoogleUrl(url)
-    if (extractedNames.length === 0) {
-      throw new Error('Could not extract font family name from URL')
-    }
-
-    // Use selected font name if provided, otherwise use the first one
-    const fontNameToLoad = selectedFontName || extractedNames[0]
-
-    // Use the same ID format that ensureFontLoaded expects so it recognizes the font as already loaded
-    // Format: gf-{font-name-lowercase-with-dashes}
-    const linkId = `gf-${fontNameToLoad.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-    let existingLink = document.getElementById(linkId) as HTMLLinkElement | null
-
-    if (!existingLink) {
-      existingLink = document.createElement('link')
-      existingLink.id = linkId
-      existingLink.rel = 'stylesheet'
-      existingLink.href = url
-      document.head.appendChild(existingLink)
-    } else {
-      // Remove old link and create new one to ensure fresh load
-      existingLink.remove()
-      existingLink = document.createElement('link')
-      existingLink.id = linkId
-      existingLink.rel = 'stylesheet'
-      existingLink.href = url
-      document.head.appendChild(existingLink)
-    }
-
-    // Wait for stylesheet to load
-    await new Promise<void>((resolve, reject) => {
-      // Check if already loaded
-      if (existingLink!.sheet) {
-        resolve()
-        return
-      }
-
-      // Set up load/error handlers
-      const timeout = setTimeout(() => {
-        // If sheet is available after timeout, consider it loaded
-        if (existingLink!.sheet) {
-          resolve()
-        } else {
-          reject(new Error('Timeout waiting for Google Fonts stylesheet to load'))
-        }
-      }, 5000) // 5 second timeout
-
-      existingLink!.onload = () => {
-        clearTimeout(timeout)
-        resolve()
-      }
-      existingLink!.onerror = () => {
-        clearTimeout(timeout)
-        reject(new Error('Failed to load Google Fonts stylesheet'))
-      }
-    })
-
-    // Wait a bit for CSS to parse and font to be available
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    // Cache the formatted name immediately so it's available when CSS variables are generated
-    // getCachedFontFamilyName will format it with quotes and fallback, and cache it
-    const { getCachedFontFamilyName } = await import('../../type/fontUtils')
-    const formattedName = getCachedFontFamilyName(fontNameToLoad)
-
-    // Also try getActualFontFamilyName which might detect the font from the link and update cache
-    try {
-      const actualName = await getActualFontFamilyName(fontNameToLoad)
-      // Extract just the font name (first part before comma) for storage
-      // The cache will have the full formatted version with fallback
-      const fontNameOnly = actualName.replace(/^["']|["']$/g, '').split(',')[0].trim()
-      return fontNameOnly || fontNameToLoad
-    } catch (e) {
-      console.warn('Error getting actual font family name:', e)
-    }
-
-    // Return the font name (cache is already set by getCachedFontFamilyName above)
-    return fontNameToLoad
-  }
-
 
   const handleAccept = async () => {
     setError('')
@@ -327,8 +222,8 @@ export function GoogleFontsModal({
 
         // Check if font already exists (case-insensitive comparison)
         const fontToAddLower = fontToLoad.trim().toLowerCase()
-        const isDuplicate = existingFonts.some(existing =>
-          existing.toLowerCase().trim() === fontToAddLower
+        const isDuplicate = existingFonts.some(
+          (existing) => existing.toLowerCase().trim() === fontToAddLower,
         )
 
         if (isDuplicate) {
@@ -339,7 +234,7 @@ export function GoogleFontsModal({
 
         // Extract selected combinations
         const selectedComboArray = Array.from(selectedCombos)
-          .map(id => allWeightStyleCombos.find(c => c.id === id))
+          .map((id) => allWeightStyleCombos.find((c) => c.id === id))
           .filter((c): c is { weight: number; style: string; id: string } => c !== undefined)
 
         if (selectedComboArray.length === 0) {
@@ -349,8 +244,10 @@ export function GoogleFontsModal({
         }
 
         // Extract unique weights and styles from selected combinations
-        const weightsArray = [...new Set(selectedComboArray.map(c => c.weight))].sort((a, b) => a - b)
-        const stylesArray = [...new Set(selectedComboArray.map(c => c.style))]
+        const weightsArray = [...new Set(selectedComboArray.map((c) => c.weight))].sort(
+          (a, b) => a - b,
+        )
+        const stylesArray = [...new Set(selectedComboArray.map((c) => c.style))]
 
         // For variable fonts that use the axis range syntax (e.g. wght@100..900) we keep the
         // original URL verbatim — rebuilding it with discrete weights changes the font from a
@@ -367,21 +264,9 @@ export function GoogleFontsModal({
 
         // Build variants array for token extensions from selected combinations
         const variants: Array<{ weight: string; style: string }> = []
-        const weightMap: Record<number, string> = {
-          100: 'thin',
-          200: 'extra-light',
-          300: 'light',
-          400: 'regular',
-          500: 'medium',
-          600: 'semi-bold',
-          700: 'bold',
-          800: 'extra-bold',
-          900: 'black'
-        }
-
-        selectedComboArray.forEach(combo => {
+        selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
-          let weightKey = 'regular' // default
+          let weightKey: string // default
           if (combo.weight <= 150) weightKey = 'thin'
           else if (combo.weight <= 250) weightKey = 'extra-light'
           else if (combo.weight <= 350) weightKey = 'light'
@@ -394,7 +279,7 @@ export function GoogleFontsModal({
 
           variants.push({
             weight: `{tokens.font.weights.${weightKey}}`,
-            style: `{tokens.font.styles.${combo.style}}`
+            style: `{tokens.font.styles.${combo.style}}`,
           })
         })
 
@@ -407,7 +292,7 @@ export function GoogleFontsModal({
 
           setAvailableFonts([])
           setSelectedFontIndex(0)
-          setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+          setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
           setLoading(false)
           onClose()
         } catch (err) {
@@ -425,7 +310,7 @@ export function GoogleFontsModal({
 
         // Extract selected combinations
         const selectedComboArray = Array.from(selectedCombos)
-          .map(id => allWeightStyleCombos.find(c => c.id === id))
+          .map((id) => allWeightStyleCombos.find((c) => c.id === id))
           .filter((c): c is { weight: number; style: string; id: string } => c !== undefined)
 
         if (selectedComboArray.length === 0) {
@@ -436,8 +321,8 @@ export function GoogleFontsModal({
 
         // Check if font already exists (case-insensitive comparison)
         const fontToAddLower = customFontName.trim().toLowerCase()
-        const isDuplicate = existingFonts.some(existing =>
-          existing.toLowerCase().trim() === fontToAddLower
+        const isDuplicate = existingFonts.some(
+          (existing) => existing.toLowerCase().trim() === fontToAddLower,
         )
 
         if (isDuplicate) {
@@ -448,21 +333,9 @@ export function GoogleFontsModal({
 
         // Build variants array for token extensions from selected combinations
         const variants: Array<{ weight: string; style: string }> = []
-        const weightMap: Record<number, string> = {
-          100: 'thin',
-          200: 'extra-light',
-          300: 'light',
-          400: 'regular',
-          500: 'medium',
-          600: 'semi-bold',
-          700: 'bold',
-          800: 'extra-bold',
-          900: 'black'
-        }
-
-        selectedComboArray.forEach(combo => {
+        selectedComboArray.forEach((combo) => {
           // Map weight to closest token weight name
-          let weightKey = 'regular' // default
+          let weightKey: string // default
           if (combo.weight <= 150) weightKey = 'thin'
           else if (combo.weight <= 250) weightKey = 'extra-light'
           else if (combo.weight <= 350) weightKey = 'light'
@@ -475,7 +348,7 @@ export function GoogleFontsModal({
 
           variants.push({
             weight: `{tokens.font.weights.${weightKey}}`,
-            style: `{tokens.font.styles.${combo.style}}`
+            style: `{tokens.font.styles.${combo.style}}`,
           })
         })
 
@@ -491,7 +364,7 @@ export function GoogleFontsModal({
 
           setAvailableFonts([])
           setSelectedFontIndex(0)
-          setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+          setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
           setLoading(false)
           onClose()
         } catch (err) {
@@ -510,11 +383,12 @@ export function GoogleFontsModal({
     setGoogleFontsUrl('')
     setCustomFontName('')
     setCustomFontFallback('sans-serif')
-    const newDefault = currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
+    const newDefault =
+      currentSequence || availableSequences[availableSequences.length - 1] || availableSequences[0]
     setSelectedSequence(newDefault)
     setAvailableFonts([])
     setSelectedFontIndex(0)
-    setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+    setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
     setError('')
     setActiveTab('google')
     onClose()
@@ -529,17 +403,34 @@ export function GoogleFontsModal({
       title="Add font family"
       layer="layer-2"
       primaryActionLabel={loading ? 'Adding...' : 'Add Font'}
-      onPrimaryAction={handleAccept}
+      onPrimaryAction={() => void handleAccept()}
       secondaryActionLabel="Cancel"
       onSecondaryAction={handleClose}
       showFooter={true}
       scrollable={true}
-      primaryActionDisabled={loading || (activeTab === 'google' && (!googleFontsUrl.trim() || selectedCombos.size === 0)) || (activeTab === 'custom' && (!customFontName.trim() || selectedCombos.size === 0))}
+      primaryActionDisabled={
+        loading ||
+        (activeTab === 'google' && (!googleFontsUrl.trim() || selectedCombos.size === 0)) ||
+        (activeTab === 'custom' && (!customFontName.trim() || selectedCombos.size === 0))
+      }
       secondaryActionDisabled={loading}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_lg)' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_lg)',
+        }}
+      >
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 'var(--recursica_brand_dimensions_general_default)', borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`, flexShrink: 0 }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 'var(--recursica_brand_dimensions_general_default)',
+            borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+            flexShrink: 0,
+          }}
+        >
           <button
             onClick={() => {
               setActiveTab('google')
@@ -550,15 +441,20 @@ export function GoogleFontsModal({
               background: 'transparent',
               padding: 'var(--recursica_brand_dimensions_general_default)',
               borderBottom: `2px solid ${activeTab === 'google' ? `var(--recursica_brand_palettes_core_interactive)` : 'transparent'}`,
-              color: activeTab === 'google'
-                ? `var(--recursica_brand_palettes_core_interactive)`
-                : `var(${genericLayerText(0, 'color')})`,
-              opacity: activeTab === 'google'
-                ? `var(${genericLayerText(0, 'high-emphasis')})`
-                : `var(${genericLayerText(0, 'low-emphasis')})`,
+              color:
+                activeTab === 'google'
+                  ? `var(--recursica_brand_palettes_core_interactive)`
+                  : `var(${genericLayerText(0, 'color')})`,
+              opacity:
+                activeTab === 'google'
+                  ? `var(${genericLayerText(0, 'high-emphasis')})`
+                  : `var(${genericLayerText(0, 'low-emphasis')})`,
               cursor: 'pointer',
               fontSize: 'var(--recursica_brand_typography_body-font-size)',
-              fontWeight: activeTab === 'google' ? 'var(--recursica_brand_typography_body-font-weight)' : '400',
+              fontWeight:
+                activeTab === 'google'
+                  ? 'var(--recursica_brand_typography_body-font-weight)'
+                  : '400',
             }}
           >
             Google Fonts
@@ -568,22 +464,27 @@ export function GoogleFontsModal({
               setActiveTab('custom')
               setError('')
               // Select all combinations by default when switching to custom tab
-              setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+              setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
             }}
             style={{
               border: 'none',
               background: 'transparent',
               padding: 'var(--recursica_brand_dimensions_general_default)',
               borderBottom: `2px solid ${activeTab === 'custom' ? `var(--recursica_brand_palettes_core_interactive)` : 'transparent'}`,
-              color: activeTab === 'custom'
-                ? `var(--recursica_brand_palettes_core_interactive)`
-                : `var(${genericLayerText(0, 'color')})`,
-              opacity: activeTab === 'custom'
-                ? `var(${genericLayerText(0, 'high-emphasis')})`
-                : `var(${genericLayerText(0, 'low-emphasis')})`,
+              color:
+                activeTab === 'custom'
+                  ? `var(--recursica_brand_palettes_core_interactive)`
+                  : `var(${genericLayerText(0, 'color')})`,
+              opacity:
+                activeTab === 'custom'
+                  ? `var(${genericLayerText(0, 'high-emphasis')})`
+                  : `var(${genericLayerText(0, 'low-emphasis')})`,
               cursor: 'pointer',
               fontSize: 'var(--recursica_brand_typography_body-font-size)',
-              fontWeight: activeTab === 'custom' ? 'var(--recursica_brand_typography_body-font-weight)' : '400',
+              fontWeight:
+                activeTab === 'custom'
+                  ? 'var(--recursica_brand_typography_body-font-weight)'
+                  : '400',
             }}
           >
             Custom Font
@@ -592,18 +493,28 @@ export function GoogleFontsModal({
 
         {/* Tab Content - Scrollable area handled by Modal prop */}
         <div>
-          <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_md)', paddingBottom: 'var(--recursica_brand_dimensions_general_md)' }}>
+          <div
+            style={{
+              display: 'grid',
+              gap: 'var(--recursica_brand_dimensions_general_md)',
+              paddingBottom: 'var(--recursica_brand_dimensions_general_md)',
+            }}
+          >
             {activeTab === 'google' ? (
               <>
-                <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_md)' }}>
+                <div
+                  style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_md)' }}
+                >
                   <div>
-                    <label style={{
-                      display: 'block',
-                      marginBottom: 'var(--recursica_brand_dimensions_general_default)',
-                      fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                      color: `var(${genericLayerText(0, 'color')})`,
-                      opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                    }}>
+                    <label
+                      style={{
+                        display: 'block',
+                        marginBottom: 'var(--recursica_brand_dimensions_general_default)',
+                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                        color: `var(${genericLayerText(0, 'color')})`,
+                        opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                      }}
+                    >
                       Google Fonts URL
                     </label>
                     <TextField
@@ -640,25 +551,42 @@ export function GoogleFontsModal({
                                 // Range format: include all standard Google Fonts weights in range
                                 const lo = Number(rangeMatch[1])
                                 const hi = Number(rangeMatch[2])
-                                urlWeights = [100,200,300,400,500,600,700,800,900].filter(w => w >= lo && w <= hi)
+                                urlWeights = [100, 200, 300, 400, 500, 600, 700, 800, 900].filter(
+                                  (w) => w >= lo && w <= hi,
+                                )
                               } else {
-                                urlWeights = raw.split(/[;,]/).map(Number).filter(n => !isNaN(n) && n >= 100 && n <= 900)
+                                urlWeights = raw
+                                  .split(/[;,]/)
+                                  .map(Number)
+                                  .filter((n) => !isNaN(n) && n >= 100 && n <= 900)
                               }
                             }
 
                             if (urlWeights.length > 0) {
                               const defaultCombos = new Set<string>()
-                              urlWeights.forEach(w => {
+                              urlWeights.forEach((w) => {
                                 defaultCombos.add(`${w}-normal`)
                                 if (hasItalicAxis) defaultCombos.add(`${w}-italic`)
                               })
                               setSelectedCombos(defaultCombos)
                             } else {
                               // Could not parse weights — default to all normal combos
-                              setSelectedCombos(new Set(allWeightStyleCombos.filter(c => c.style === 'normal').map(c => c.id)))
+                              setSelectedCombos(
+                                new Set(
+                                  allWeightStyleCombos
+                                    .filter((c) => c.style === 'normal')
+                                    .map((c) => c.id),
+                                ),
+                              )
                             }
                           } catch {
-                            setSelectedCombos(new Set(allWeightStyleCombos.filter(c => c.style === 'normal').map(c => c.id)))
+                            setSelectedCombos(
+                              new Set(
+                                allWeightStyleCombos
+                                  .filter((c) => c.style === 'normal')
+                                  .map((c) => c.id),
+                              ),
+                            )
                           }
                         } else {
                           setAvailableFonts([])
@@ -671,13 +599,16 @@ export function GoogleFontsModal({
                       layer="layer-1"
                       style={{ width: '100%' }}
                     />
-                    <div style={{
-                      marginTop: 'var(--recursica_brand_dimensions_general_default)',
-                      fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                      color: `var(${genericLayerText(0, 'color')})`,
-                      opacity: `var(${genericLayerText(0, 'low-emphasis')})`,
-                    }}>
-                      Paste a Google Fonts URL. The font family name will be extracted automatically.
+                    <div
+                      style={{
+                        marginTop: 'var(--recursica_brand_dimensions_general_default)',
+                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                        color: `var(${genericLayerText(0, 'color')})`,
+                        opacity: `var(${genericLayerText(0, 'low-emphasis')})`,
+                      }}
+                    >
+                      Paste a Google Fonts URL. The font family name will be extracted
+                      automatically.
                     </div>
                   </div>
 
@@ -689,9 +620,9 @@ export function GoogleFontsModal({
                         setSelectedSequence(val)
                         setError('')
                       }}
-                      items={availableSequences.map(seq => ({
+                      items={availableSequences.map((seq) => ({
                         value: seq,
-                        label: seq.charAt(0).toUpperCase() + seq.slice(1)
+                        label: seq.charAt(0).toUpperCase() + seq.slice(1),
                       }))}
                       layer="layer-1"
                       style={{ width: '100%' }}
@@ -708,11 +639,11 @@ export function GoogleFontsModal({
                           const idx = Number(val)
                           setSelectedFontIndex(idx)
                           // Reset selection when font changes
-                          setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+                          setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
                         }}
                         items={availableFonts.map((font, index) => ({
                           value: String(index),
-                          label: font
+                          label: font,
                         }))}
                         layer="layer-1"
                         style={{ width: '100%' }}
@@ -724,12 +655,21 @@ export function GoogleFontsModal({
                   {/* Weight+Style Combination Selection - Table Layout */}
                   {availableFonts.length > 0 && (
                     <div style={{ marginTop: 'var(--recursica_brand_dimensions_general_md)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_general_default)', marginBottom: 'var(--recursica_brand_dimensions_general_md)' }}>
-                        <span style={{
-                          fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                          color: `var(${genericLayerText(0, 'color')})`,
-                          opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                        }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 'var(--recursica_brand_dimensions_general_default)',
+                          marginBottom: 'var(--recursica_brand_dimensions_general_md)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                            color: `var(${genericLayerText(0, 'color')})`,
+                            opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                          }}
+                        >
                           Select weight+style combinations:
                         </span>
                         <Checkbox
@@ -737,7 +677,7 @@ export function GoogleFontsModal({
                           indeterminate={allCheckboxState.indeterminate}
                           onChange={(checked) => {
                             if (checked) {
-                              setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+                              setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
                             } else {
                               setSelectedCombos(new Set())
                             }
@@ -747,72 +687,94 @@ export function GoogleFontsModal({
                       </div>
 
                       {/* Table with weights as rows and styles as columns */}
-                      <div style={{
-                        overflowX: 'auto',
-                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                        borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
-                      }}>
-                        <table style={{
-                          width: '100%',
-                          borderCollapse: 'collapse',
-                          fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                          tableLayout: 'fixed',
-                        }}>
+                      <div
+                        style={{
+                          overflowX: 'auto',
+                          border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                          borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
+                        }}
+                      >
+                        <table
+                          style={{
+                            width: '100%',
+                            borderCollapse: 'collapse',
+                            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                            tableLayout: 'fixed',
+                          }}
+                        >
                           <thead>
                             <tr>
-                              <th style={{
-                                padding: 'var(--recursica_brand_dimensions_general_default)',
-                                textAlign: 'left',
-                                borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                                color: `var(${genericLayerText(0, 'color')})`,
-                                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                                fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                              }}>
-                                Weight
-                              </th>
-                              {styles.map(style => (
-                                <th key={style} style={{
+                              <th
+                                style={{
                                   padding: 'var(--recursica_brand_dimensions_general_default)',
-                                  textAlign: 'center',
+                                  textAlign: 'left',
                                   borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
                                   color: `var(${genericLayerText(0, 'color')})`,
                                   opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
                                   fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                                  textTransform: 'capitalize',
-                                  width: '50%',
-                                }}>
+                                }}
+                              >
+                                Weight
+                              </th>
+                              {styles.map((style) => (
+                                <th
+                                  key={style}
+                                  style={{
+                                    padding: 'var(--recursica_brand_dimensions_general_default)',
+                                    textAlign: 'center',
+                                    borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                                    color: `var(${genericLayerText(0, 'color')})`,
+                                    opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                                    fontWeight:
+                                      'var(--recursica_brand_typography_body-font-weight)',
+                                    textTransform: 'capitalize',
+                                    width: '50%',
+                                  }}
+                                >
                                   {style}
                                 </th>
                               ))}
                             </tr>
                           </thead>
                           <tbody>
-                            {weights.map(weight => (
-                              <tr key={weight} style={{
-                                borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                              }}>
-                                <td style={{
-                                  padding: 'var(--recursica_brand_dimensions_general_default)',
-                                  color: `var(${genericLayerText(0, 'color')})`,
-                                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                                  fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                                }}>
+                            {weights.map((weight) => (
+                              <tr
+                                key={weight}
+                                style={{
+                                  borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                                }}
+                              >
+                                <td
+                                  style={{
+                                    padding: 'var(--recursica_brand_dimensions_general_default)',
+                                    color: `var(${genericLayerText(0, 'color')})`,
+                                    opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                                    fontWeight:
+                                      'var(--recursica_brand_typography_body-font-weight)',
+                                  }}
+                                >
                                   {weight}
                                 </td>
-                                {styles.map(style => {
+                                {styles.map((style) => {
                                   const comboId = `${weight}-${style}`
                                   const isSelected = selectedCombos.has(comboId)
                                   return (
-                                    <td key={style} style={{
-                                      padding: 'var(--recursica_brand_dimensions_general_default)',
-                                      textAlign: 'center',
-                                      verticalAlign: 'middle',
-                                    }}>
-                                      <div style={{
-                                        display: 'inline-flex',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                      }}>
+                                    <td
+                                      key={style}
+                                      style={{
+                                        padding:
+                                          'var(--recursica_brand_dimensions_general_default)',
+                                        textAlign: 'center',
+                                        verticalAlign: 'middle',
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: 'inline-flex',
+                                          justifyContent: 'center',
+                                          alignItems: 'center',
+                                        }}
+                                      >
                                         <Checkbox
                                           checked={isSelected}
                                           onChange={(checked) => {
@@ -837,15 +799,17 @@ export function GoogleFontsModal({
                     </div>
                   )}
                   {availableFonts.length === 1 && (
-                    <div style={{
-                      marginTop: 'var(--recursica_brand_dimensions_general_default)',
-                      padding: 'var(--recursica_brand_dimensions_general_default)',
-                      borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
-                      background: `var(${genericLayerProperty(1, 'surface')})`,
-                      border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                      fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                      color: `var(${genericLayerText(0, 'color')})`,
-                    }}>
+                    <div
+                      style={{
+                        marginTop: 'var(--recursica_brand_dimensions_general_default)',
+                        padding: 'var(--recursica_brand_dimensions_general_default)',
+                        borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
+                        background: `var(${genericLayerProperty(1, 'surface')})`,
+                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                        color: `var(${genericLayerText(0, 'color')})`,
+                      }}
+                    >
                       Font detected: <strong>{availableFonts[0]}</strong>
                     </div>
                   )}
@@ -853,7 +817,9 @@ export function GoogleFontsModal({
               </>
             ) : (
               <>
-                <div style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_md)' }}>
+                <div
+                  style={{ display: 'grid', gap: 'var(--recursica_brand_dimensions_general_md)' }}
+                >
                   <div>
                     <Dropdown
                       label="Sequence"
@@ -862,9 +828,9 @@ export function GoogleFontsModal({
                         setSelectedSequence(val)
                         setError('')
                       }}
-                      items={availableSequences.map(seq => ({
+                      items={availableSequences.map((seq) => ({
                         value: seq,
-                        label: seq.charAt(0).toUpperCase() + seq.slice(1)
+                        label: seq.charAt(0).toUpperCase() + seq.slice(1),
                       }))}
                       layer="layer-1"
                       style={{ width: '100%' }}
@@ -873,13 +839,15 @@ export function GoogleFontsModal({
                   </div>
 
                   <div>
-                    <label style={{
-                      display: 'block',
-                      marginBottom: 'var(--recursica_brand_dimensions_general_default)',
-                      fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                      color: `var(${genericLayerText(0, 'color')})`,
-                      opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                    }}>
+                    <label
+                      style={{
+                        display: 'block',
+                        marginBottom: 'var(--recursica_brand_dimensions_general_default)',
+                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                        color: `var(${genericLayerText(0, 'color')})`,
+                        opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                      }}
+                    >
                       Font Family Name
                     </label>
                     <TextField
@@ -906,7 +874,7 @@ export function GoogleFontsModal({
                       }}
                       items={[
                         { value: 'sans-serif', label: 'Sans-serif' },
-                        { value: 'serif', label: 'Serif' }
+                        { value: 'serif', label: 'Serif' },
                       ]}
                       layer="layer-1"
                       style={{ width: '100%' }}
@@ -915,12 +883,21 @@ export function GoogleFontsModal({
                   </div>
 
                   <div style={{ marginTop: 'var(--recursica_brand_dimensions_general_md)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_general_default)', marginBottom: 'var(--recursica_brand_dimensions_general_md)' }}>
-                      <span style={{
-                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                        color: `var(${genericLayerText(0, 'color')})`,
-                        opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                      }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 'var(--recursica_brand_dimensions_general_default)',
+                        marginBottom: 'var(--recursica_brand_dimensions_general_md)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                          color: `var(${genericLayerText(0, 'color')})`,
+                          opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                        }}
+                      >
                         Select weight+style combinations:
                       </span>
                       <Checkbox
@@ -928,7 +905,7 @@ export function GoogleFontsModal({
                         indeterminate={allCheckboxState.indeterminate}
                         onChange={(checked) => {
                           if (checked) {
-                            setSelectedCombos(new Set(allWeightStyleCombos.map(c => c.id)))
+                            setSelectedCombos(new Set(allWeightStyleCombos.map((c) => c.id)))
                           } else {
                             setSelectedCombos(new Set())
                           }
@@ -937,72 +914,91 @@ export function GoogleFontsModal({
                       />
                     </div>
 
-                    <div style={{
-                      overflowX: 'auto',
-                      border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                      borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
-                    }}>
-                      <table style={{
-                        width: '100%',
-                        borderCollapse: 'collapse',
-                        fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-                        tableLayout: 'fixed',
-                      }}>
+                    <div
+                      style={{
+                        overflowX: 'auto',
+                        border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                        borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
+                      }}
+                    >
+                      <table
+                        style={{
+                          width: '100%',
+                          borderCollapse: 'collapse',
+                          fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                          tableLayout: 'fixed',
+                        }}
+                      >
                         <thead>
                           <tr>
-                            <th style={{
-                              padding: 'var(--recursica_brand_dimensions_general_default)',
-                              textAlign: 'left',
-                              borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                              color: `var(${genericLayerText(0, 'color')})`,
-                              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                              fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                            }}>
-                              Weight
-                            </th>
-                            {styles.map(style => (
-                              <th key={style} style={{
+                            <th
+                              style={{
                                 padding: 'var(--recursica_brand_dimensions_general_default)',
-                                textAlign: 'center',
+                                textAlign: 'left',
                                 borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
                                 color: `var(${genericLayerText(0, 'color')})`,
                                 opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
                                 fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                                textTransform: 'capitalize',
-                                width: '50%',
-                              }}>
+                              }}
+                            >
+                              Weight
+                            </th>
+                            {styles.map((style) => (
+                              <th
+                                key={style}
+                                style={{
+                                  padding: 'var(--recursica_brand_dimensions_general_default)',
+                                  textAlign: 'center',
+                                  borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                                  color: `var(${genericLayerText(0, 'color')})`,
+                                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                                  fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+                                  textTransform: 'capitalize',
+                                  width: '50%',
+                                }}
+                              >
                                 {style}
                               </th>
                             ))}
                           </tr>
                         </thead>
                         <tbody>
-                          {weights.map(weight => (
-                            <tr key={weight} style={{
-                              borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                            }}>
-                              <td style={{
-                                padding: 'var(--recursica_brand_dimensions_general_default)',
-                                color: `var(${genericLayerText(0, 'color')})`,
-                                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-                                fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
-                              }}>
+                          {weights.map((weight) => (
+                            <tr
+                              key={weight}
+                              style={{
+                                borderBottom: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
+                              }}
+                            >
+                              <td
+                                style={{
+                                  padding: 'var(--recursica_brand_dimensions_general_default)',
+                                  color: `var(${genericLayerText(0, 'color')})`,
+                                  opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                                  fontWeight: 'var(--recursica_brand_typography_body-font-weight)',
+                                }}
+                              >
                                 {weight}
                               </td>
-                              {styles.map(style => {
+                              {styles.map((style) => {
                                 const comboId = `${weight}-${style}`
                                 const isSelected = selectedCombos.has(comboId)
                                 return (
-                                  <td key={style} style={{
-                                    padding: 'var(--recursica_brand_dimensions_general_default)',
-                                    textAlign: 'center',
-                                    verticalAlign: 'middle',
-                                  }}>
-                                    <div style={{
-                                      display: 'inline-flex',
-                                      justifyContent: 'center',
-                                      alignItems: 'center',
-                                    }}>
+                                  <td
+                                    key={style}
+                                    style={{
+                                      padding: 'var(--recursica_brand_dimensions_general_default)',
+                                      textAlign: 'center',
+                                      verticalAlign: 'middle',
+                                    }}
+                                  >
+                                    <div
+                                      style={{
+                                        display: 'inline-flex',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                      }}
+                                    >
                                       <Checkbox
                                         checked={isSelected}
                                         onChange={(checked) => {
@@ -1032,16 +1028,18 @@ export function GoogleFontsModal({
         </div>
 
         {error && (
-          <div style={{
-            padding: 'var(--recursica_brand_dimensions_general_default)',
-            borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
-            background: `var(--recursica_brand_palettes_core_error-50_color_tone)`,
-            border: `1px solid var(--recursica_brand_palettes_core_error-200_color_tone)`,
-            fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-            color: `var(--recursica_brand_palettes_core_error-200_color_tone)`,
-            marginTop: 'var(--recursica_brand_dimensions_general_md)',
-            flexShrink: 0
-          }}>
+          <div
+            style={{
+              padding: 'var(--recursica_brand_dimensions_general_default)',
+              borderRadius: 'var(--recursica_brand_dimensions_border-radii_default)',
+              background: `var(--recursica_brand_palettes_core_error-50_color_tone)`,
+              border: `1px solid var(--recursica_brand_palettes_core_error-200_color_tone)`,
+              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+              color: `var(--recursica_brand_palettes_core_error-200_color_tone)`,
+              marginTop: 'var(--recursica_brand_dimensions_general_md)',
+              flexShrink: 0,
+            }}
+          >
             {error}
           </div>
         )}
