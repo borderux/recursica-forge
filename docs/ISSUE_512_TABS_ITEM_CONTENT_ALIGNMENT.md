@@ -35,11 +35,11 @@ With the default Min width (60px) the setting can't make a visible difference.
 
 ### What was checked (localhost, adapter patched with #89)
 
-| Orientation | Setting | Token / `justify-content` | Label text offset in tab |
-| --- | --- | --- | --- |
-| Horizontal | center → right | updates to `right` live | 0 → 0 (no room) |
-| Vertical | left → right | updates to `right` live | "Active tab": 0 → 10px |
-| Horizontal, tab forced to 200px wide | right | `right` | "Active tab": 94px, flush right |
+| Orientation                          | Setting        | Token / `justify-content` | Label text offset in tab        |
+| ------------------------------------ | -------------- | ------------------------- | ------------------------------- |
+| Horizontal                           | center → right | updates to `right` live   | 0 → 0 (no room)                 |
+| Vertical                             | left → right   | updates to `right` live   | "Active tab": 0 → 10px          |
+| Horizontal, tab forced to 200px wide | right          | `right`                   | "Active tab": 94px, flush right |
 
 Without the #89 fix, the label stays centered in every row above (see #509's measurements).
 
@@ -61,10 +61,10 @@ Without the #89 fix, the label stays centered in every row above (see #509's mea
    `node_modules`. In the full-width row, each 200px tab's label text measured (gap left / gap
    right):
 
-   | Orientation | Left | Center | Right |
-   | --- | --- | --- | --- |
+   | Orientation               | Left   | Center  | Right  |
+   | ------------------------- | ------ | ------- | ------ |
    | Horizontal ("Active tab") | 0 / 96 | 48 / 48 | 96 / 0 |
-   | Vertical ("Active tab") | 0 / 94 | 47 / 47 | 94 / 0 |
+   | Vertical ("Active tab")   | 0 / 94 | 47 / 47 | 94 / 0 |
 
    `npx tsc -b`, `npx vitest run` (645 passed, 6 skipped) and `npm run build` pass. Without the
    adapter fix (step 1) the new row still shows every option centered, so this branch shouldn't

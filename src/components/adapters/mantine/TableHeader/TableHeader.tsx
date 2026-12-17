@@ -26,12 +26,21 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableHeaderProps } from '../../common/TableHeader'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableHeaderProps>(function TableHeader({ children, sorted, disabled, onClick, mantine }, ref) {
-    return (
-        <Table.Th ref={ref} sorted={sorted === null ? false : sorted} disabled={disabled} onClick={onClick} {...mantine}>
-            {children}
-        </Table.Th>
-    )
+export default React.forwardRef<HTMLTableCellElement, TableHeaderProps>(function TableHeader(
+  { children, sorted, disabled, onClick, mantine },
+  ref,
+) {
+  return (
+    <Table.Th
+      ref={ref}
+      sorted={sorted === null ? false : sorted}
+      disabled={disabled}
+      onClick={onClick}
+      {...mantine}
+    >
+      {children}
+    </Table.Th>
+  )
 })
 
 // Compile-time only — fails the build the moment TableHeaderProps declares a prop with no
@@ -41,8 +50,8 @@ export default React.forwardRef<any, TableHeaderProps>(function TableHeader({ ch
 // the comment above — it type-matches by coincidence via Mantine's generic StylesApiProps, not
 // because it's a real capability.
 type _Wiring = AssertWired<
-    TableHeaderProps,
-    typeof Table.Th,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'sorted' | 'variant'
+  TableHeaderProps,
+  typeof Table.Th,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'sorted' | 'variant'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

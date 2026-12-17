@@ -26,32 +26,25 @@ import { Button as MantineButton } from '@recursica/adapter-mantine-v8'
 import type { ButtonProps } from '../../common/Button'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ButtonProps>(function Button({
-    children,
-    variant,
-    size,
-    disabled,
-    onClick,
-    type,
-    icon,
-    title,
-    mantine,
-}, ref) {
-    return (
-        <MantineButton
-            variant={variant}
-            size={size}
-            disabled={disabled}
-            onClick={onClick}
-            type={type}
-            icon={icon}
-            title={title}
-            {...mantine}
-            ref={ref}
-        >
-            {children}
-        </MantineButton>
-    )
+export default React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { children, variant, size, disabled, onClick, type, icon, title, mantine },
+  ref,
+) {
+  return (
+    <MantineButton
+      variant={variant}
+      size={size}
+      disabled={disabled}
+      onClick={onClick}
+      type={type}
+      icon={icon}
+      title={title}
+      {...mantine}
+      ref={ref}
+    >
+      {children}
+    </MantineButton>
+  )
 })
 
 // Compile-time only — fails the build the moment ButtonProps declares a prop with no real,
@@ -59,8 +52,8 @@ export default React.forwardRef<any, ButtonProps>(function Button({
 // header comment for why (a real destination that this check's type extraction can't reach
 // on a polymorphic component, not a translation or a drop).
 type _Wiring = AssertWired<
-    ButtonProps,
-    typeof MantineButton,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'onClick' | 'type' | 'title'
+  ButtonProps,
+  typeof MantineButton,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'onClick' | 'type' | 'title'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

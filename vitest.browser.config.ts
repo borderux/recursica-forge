@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin'
+import { playwright } from '@vitest/browser-playwright'
 
 /**
  * Browser test config — component RENDER tests only.
@@ -11,7 +12,7 @@ import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin'
  * (Playwright Chromium), where rendering behaves normally.
  *
  * Run:   npm run test:browser
- * Setup: npm i -D @vitest/browser playwright && npx playwright install chromium
+ * Setup: npx playwright install chromium
  *
  * This is intentionally SEPARATE from the CI gate (`npm run test`) so it never blocks shipping.
  * Enable it in CI only once the suite is green locally (see .github/workflows/browser-tests.yml).
@@ -34,7 +35,7 @@ const LOCAL_ADAPTER_SUITES = [
 // instance, so two projects sharing one `instances` array end up labelled (and run) as one.
 const browser = () => ({
   enabled: true,
-  provider: 'playwright' as const,
+  provider: playwright(),
   headless: true,
   instances: [{ browser: 'chromium' as const }],
 })

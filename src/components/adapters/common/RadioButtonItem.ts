@@ -10,7 +10,8 @@ import type { LibrarySpecificProps } from '../../registry/types'
 import type { SelectionItemState, SelectionItemStateKeys } from './selectionGroup'
 
 /** Everything but the selection props, which depend on whether the item is in a group. */
-export type RadioButtonItemBaseProps = Omit<RadioButtonProps, 'checked' | 'onChange' | 'value'> & LibrarySpecificProps
+export type RadioButtonItemBaseProps = Omit<RadioButtonProps, 'checked' | 'onChange' | 'value'> &
+  LibrarySpecificProps
 
 /** Inside a RadioButtonGroup pass `value`; standalone pass `checked` and `onChange`. */
 export type RadioButtonItemProps = RadioButtonItemBaseProps & SelectionItemState

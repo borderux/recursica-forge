@@ -25,4 +25,6 @@ function SharedTableCell(props: TableCellProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TableCell = (isLocalAdapter ? LocalTableCell : SharedTableCell) as typeof SharedTableCell
+export const TableCell = (
+  isLocalAdapter ? LocalTableCell : SharedTableCell
+) as typeof SharedTableCell

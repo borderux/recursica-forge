@@ -22,12 +22,14 @@ Push your changes (including the changeset) to the `main` branch. This can be do
 ### Step 3: Version Packages PR
 
 The Changesets workflow automatically creates a "Version Packages" pull request that includes:
+
 - Version bump in `package.json` (based on changeset types: patch/minor/major)
 - Updated `CHANGELOG.md` with release notes from all changesets
 
 ### Step 4: Review and Merge
 
 Review the version PR to ensure:
+
 - The version bump is correct
 - The changelog accurately describes the changes
 - All changesets are included
@@ -37,6 +39,7 @@ When ready, merge the version PR.
 ### Step 5: Automatic Release
 
 Once the version PR is merged, the workflow automatically:
+
 - Creates a git tag for the release version (e.g., `v1.2.3`)
 - Creates a GitHub release with changelog and links to PRs/commits
 - Publishes to npm (if configured)

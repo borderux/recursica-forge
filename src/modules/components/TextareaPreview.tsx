@@ -1,155 +1,167 @@
-import { useMemo } from 'react'
+import type { ComponentLayer } from '../../components/registry/types'
 import { Textarea } from '../../components/adapters/Textarea'
 import { iconNameToReactComponent } from './iconUtils'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { h2Style } from './typographyStyles'
-
 
 interface TextareaPreviewProps {
-    selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
-    selectedLayer: string // e.g., "layer-0"
-    componentElevation?: string // Not used for Textarea, but kept for consistency
+  selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
+  selectedLayer: ComponentLayer
 }
 
-export default function TextareaPreview({
-    selectedVariants,
-    selectedLayer,
-    componentElevation,
-}: TextareaPreviewProps) {
-    const { mode } = useThemeMode()
+export default function TextareaPreview({ selectedVariants, selectedLayer }: TextareaPreviewProps) {
+  const { mode } = useThemeMode()
 
-    // Extract variants from selectedVariants
-    const state = selectedVariants.states || 'default'
+  // Extract variants from selectedVariants
+  const state = selectedVariants.states || 'default'
 
-    // Get form vertical gutter CSS variable
-    const formVerticalGutterVar = getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)
+  // Get form vertical gutter CSS variable
+  const formVerticalGutterVar = getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)
 
-    // Get icon components for examples
-    const SmileyIcon = iconNameToReactComponent('star')
-    const HeartIcon = iconNameToReactComponent('warning')
+  // Get icon components for examples
+  const SmileyIcon = iconNameToReactComponent('star')
+  const HeartIcon = iconNameToReactComponent('warning')
 
-    // Show both layouts
-    const layoutsToShow: string[] = selectedVariants.layout
-        ? [selectedVariants.layout]
-        : ['stacked']
+  // Show both layouts
+  const layoutsToShow: string[] = selectedVariants.layout ? [selectedVariants.layout] : ['stacked']
 
-    const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
+  const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
 
-    return (
-        <div style={{
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: verticalGutter,
+        width: '100%',
+        alignItems: 'flex-start',
+      }}
+    >
+      {layoutsToShow.map((layoutVariant) => (
+        <div
+          key={layoutVariant}
+          style={{
+            width: '100%',
+            maxWidth: '500px',
             display: 'flex',
             flexDirection: 'column',
-            gap: verticalGutter,
-            width: '100%',
-            alignItems: 'flex-start'
-        }}>
-            {layoutsToShow.map((layoutVariant) => (
-                <div key={layoutVariant} style={{ width: '100%', maxWidth: '500px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${formVerticalGutterVar})`, width: '100%' }}>
-                        {/* Default state - show two examples: one with value, one with placeholder only */}
-                        {state === 'default' && (
-                            <>
-                                <Textarea
-                                    label="Forge Notes"
-                                    placeholder="Describe the enchantment process..."
-                                    defaultValue="The obsidian gauntlets require three coats of moonstone lacquer before the rune inscription can begin. Each coat must dry under starlight for at least one full cycle."
-                                    state="default"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                                <Textarea
-                                    label="Expedition Log"
-                                    placeholder="Record your journey through the deep mines..."
-                                    helpText="Include any unusual sightings or ore deposits"
-                                    state="default"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                            </>
-                        )}
+            alignItems: 'flex-start',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: `var(${formVerticalGutterVar})`,
+              width: '100%',
+            }}
+          >
+            {/* Default state - show two examples: one with value, one with placeholder only */}
+            {state === 'default' && (
+              <>
+                <Textarea
+                  label="Forge Notes"
+                  placeholder="Describe the enchantment process..."
+                  defaultValue="The obsidian gauntlets require three coats of moonstone lacquer before the rune inscription can begin. Each coat must dry under starlight for at least one full cycle."
+                  state="default"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+                <Textarea
+                  label="Expedition Log"
+                  placeholder="Record your journey through the deep mines..."
+                  helpText="Include any unusual sightings or ore deposits"
+                  state="default"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              </>
+            )}
 
-                        {/* Error state */}
-                        {state === 'error' && (
-                            <>
-                                <Textarea
-                                    label="Forge Notes"
-                                    placeholder="Describe the enchantment process..."
-                                    defaultValue="The obsidian gauntlets require three coats of moonstone lacquer."
-                                    errorText="Incomplete enchantment — missing rune sequence"
-                                    state="error"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                                <Textarea
-                                    label="Expedition Log"
-                                    placeholder="Record your journey through the deep mines..."
-                                    errorText="Log entry cannot be empty"
-                                    state="error"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                            </>
-                        )}
+            {/* Error state */}
+            {state === 'error' && (
+              <>
+                <Textarea
+                  label="Forge Notes"
+                  placeholder="Describe the enchantment process..."
+                  defaultValue="The obsidian gauntlets require three coats of moonstone lacquer."
+                  errorText="Incomplete enchantment — missing rune sequence"
+                  state="error"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+                <Textarea
+                  label="Expedition Log"
+                  placeholder="Record your journey through the deep mines..."
+                  errorText="Log entry cannot be empty"
+                  state="error"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              </>
+            )}
 
-                        {/* Disabled state */}
-                        {state === 'disabled' && (
-                            <>
-                                <Textarea
-                                    label="Forge Notes"
-                                    placeholder="Describe the enchantment process..."
-                                    leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
-                                    state="disabled"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                                <Textarea
-                                    label="Expedition Log"
-                                    placeholder="Record your journey through the deep mines..."
-                                    trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
-                                    state="disabled"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                            </>
-                        )}
+            {/* Disabled state */}
+            {state === 'disabled' && (
+              <>
+                <Textarea
+                  label="Forge Notes"
+                  placeholder="Describe the enchantment process..."
+                  leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
+                  state="disabled"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+                <Textarea
+                  label="Expedition Log"
+                  placeholder="Record your journey through the deep mines..."
+                  trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
+                  state="disabled"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              </>
+            )}
 
-                        {/* Focus state (shows default with focus styling via CSS) */}
-                        {state === 'focus' && (
-                            <>
-                                <Textarea
-                                    label="Forge Notes"
-                                    placeholder="Describe the enchantment process..."
-                                    leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
-                                    state="focus"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                                <Textarea
-                                    label="Expedition Log"
-                                    placeholder="Record your journey through the deep mines..."
-                                    trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
-                                    state="focus"
-                                    layout={layoutVariant}
-                                    layer={selectedLayer as any}
-                                />
-                            </>
-                        )}
+            {/* Focus state (shows default with focus styling via CSS) */}
+            {state === 'focus' && (
+              <>
+                <Textarea
+                  label="Forge Notes"
+                  placeholder="Describe the enchantment process..."
+                  leadingIcon={SmileyIcon ? <SmileyIcon /> : <span>😊</span>}
+                  state="focus"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+                <Textarea
+                  label="Expedition Log"
+                  placeholder="Record your journey through the deep mines..."
+                  trailingIcon={HeartIcon ? <HeartIcon /> : <span>⚠</span>}
+                  state="focus"
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              </>
+            )}
 
-                        {/* Custom/unknown state — renders a basic field so styling changes are visible */}
-                        {state !== 'default' && state !== 'error' && state !== 'disabled' && state !== 'focus' && (
-                            <Textarea
-                                label="Forge Notes"
-                                placeholder="Describe the enchantment process..."
-                                defaultValue="The obsidian gauntlets require three coats of moonstone lacquer."
-                                state={state as any}
-                                layout={layoutVariant as any}
-                                layer={selectedLayer as any}
-                            />
-                        )}
-                    </div>
-                </div>
-            ))}
+            {/* Custom/unknown state — renders a basic field so styling changes are visible */}
+            {state !== 'default' &&
+              state !== 'error' &&
+              state !== 'disabled' &&
+              state !== 'focus' && (
+                <Textarea
+                  label="Forge Notes"
+                  placeholder="Describe the enchantment process..."
+                  defaultValue="The obsidian gauntlets require three coats of moonstone lacquer."
+                  state={state}
+                  layout={layoutVariant}
+                  layer={selectedLayer}
+                />
+              )}
+          </div>
         </div>
-    )
+      ))}
+    </div>
+  )
 }

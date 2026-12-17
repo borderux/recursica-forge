@@ -12,7 +12,6 @@
   padding-bottom: 0 !important;
 }
 
-
 /* Override Mantine slider track colors - these are set via inline styles in the component */
 /* CSS variables are set on the root element via inline styles */
 
@@ -55,11 +54,15 @@
 /* Style Mantine's slider tooltip to match our unified Tooltip component */
 .mantine-Slider-label {
   /* Use Tooltip component's CSS variables for consistent styling */
-  background-color: var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_background-color) !important;
+  background-color: var(
+    --recursica_ui-kit_components_tooltip_properties_colors_layer-1_background-color
+  ) !important;
   color: var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_text-color) !important;
-  border: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
+  border: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid
+    var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
   border-radius: var(--recursica_ui-kit_components_tooltip_properties_border-radius) !important;
-  padding: var(--recursica_ui-kit_components_tooltip_properties_vertical-padding) var(--recursica_ui-kit_components_tooltip_properties_horizontal-padding) !important;
+  padding: var(--recursica_ui-kit_components_tooltip_properties_vertical-padding)
+    var(--recursica_ui-kit_components_tooltip_properties_horizontal-padding) !important;
   min-width: var(--recursica_ui-kit_components_tooltip_properties_min-width) !important;
   max-width: var(--recursica_ui-kit_components_tooltip_properties_max-width) !important;
   min-height: var(--recursica_ui-kit_components_tooltip_properties_min-height) !important;
@@ -68,7 +71,9 @@
   font-family: var(--recursica_ui-kit_components_tooltip_properties_text_font-family) !important;
   font-size: var(--recursica_ui-kit_components_tooltip_properties_text_font-size) !important;
   font-weight: var(--recursica_ui-kit_components_tooltip_properties_text_font-weight) !important;
-  letter-spacing: var(--recursica_ui-kit_components_tooltip_properties_text_letter-spacing) !important;
+  letter-spacing: var(
+    --recursica_ui-kit_components_tooltip_properties_text_letter-spacing
+  ) !important;
   line-height: var(--recursica_ui-kit_components_tooltip_properties_text_line-height) !important;
 
   /* Centering */
@@ -90,9 +95,13 @@
   transform: translateX(-50%) rotate(45deg) !important;
   width: 8px !important;
   height: 8px !important;
-  background-color: var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_background-color) !important;
-  border-right: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
-  border-bottom: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
+  background-color: var(
+    --recursica_ui-kit_components_tooltip_properties_colors_layer-1_background-color
+  ) !important;
+  border-right: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid
+    var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
+  border-bottom: var(--recursica_ui-kit_components_tooltip_properties_border-size) solid
+    var(--recursica_ui-kit_components_tooltip_properties_colors_layer-1_border-color) !important;
 }
 
 /* Step marks for discrete sliders */
@@ -100,7 +109,9 @@
   border-radius: var(--step-indicator-radius, 2px) !important;
   width: var(--step-indicator-width, 2px) !important;
   height: var(--step-indicator-width, 2px) !important;
-  transform: translateY(calc((var(--custom-track-height, 4px) - var(--step-indicator-width, 2px)) / 2)) !important;
+  transform: translateY(
+    calc((var(--custom-track-height, 4px) - var(--step-indicator-width, 2px)) / 2)
+  ) !important;
   border-color: var(--step-indicator-color, transparent) !important;
   background-color: var(--step-indicator-color, transparent) !important;
 }

@@ -3,10 +3,7 @@
     "selection-states": {
       "icon": "check-square",
       "label": "State",
-      "options": [
-        "unselected",
-        "selected"
-      ]
+      "options": ["unselected", "selected"]
     }
   },
   "properties": {

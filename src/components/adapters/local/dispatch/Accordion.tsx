@@ -13,7 +13,11 @@ export type AccordionItem = {
   id: string
   title: React.ReactNode
   content: React.ReactNode
-  icon?: React.ComponentType<{ className?: string; size?: number; style?: React.CSSProperties }> | null
+  icon?: React.ComponentType<{
+    className?: string
+    size?: number
+    style?: React.CSSProperties
+  }> | null
   open?: boolean
   defaultOpen?: boolean
   divider?: boolean
@@ -54,24 +58,24 @@ export function Accordion({
 }: AccordionProps) {
   const Component = useComponent('Accordion')
 
-  const isControlled = useMemo(() => items.some(item => item.open !== undefined), [items])
+  const isControlled = useMemo(() => items.some((item) => item.open !== undefined), [items])
   const controlledOpenItems = useMemo(
-    () => items.filter(item => item.open).map(item => item.id),
-    [items]
+    () => items.filter((item) => item.open).map((item) => item.id),
+    [items],
   )
 
   const [internalOpenItems, setInternalOpenItems] = useState<string[]>(() =>
-    items.filter(item => item.defaultOpen || item.open).map(item => item.id)
+    items.filter((item) => item.defaultOpen || item.open).map((item) => item.id),
   )
 
-  useEffect(() => {
-    if (!isControlled) {
-      // Drop any open items that no longer exist
-      setInternalOpenItems(prev => prev.filter(id => items.some(item => item.id === id)))
-    }
-  }, [items, isControlled])
-
-  const openItems = isControlled ? controlledOpenItems : internalOpenItems
+  // Open items that no longer exist are dropped on read
+  const openItems = useMemo(
+    () =>
+      isControlled
+        ? controlledOpenItems
+        : internalOpenItems.filter((id) => items.some((item) => item.id === id)),
+    [isControlled, controlledOpenItems, internalOpenItems, items],
+  )
   const prevOpenItemsRef = useRef<string[]>(openItems)
 
   useEffect(() => {
@@ -79,8 +83,8 @@ export function Accordion({
   }, [openItems])
 
   const normalizeOpenItems = (nextOpenItems: string[]) => {
-    const unique = Array.from(new Set(nextOpenItems)).filter(id =>
-      items.some(item => item.id === id)
+    const unique = Array.from(new Set(nextOpenItems)).filter((id) =>
+      items.some((item) => item.id === id),
     )
     return allowMultiple ? unique : unique.slice(0, 1)
   }
@@ -97,7 +101,7 @@ export function Accordion({
       const prevSet = new Set(prev)
       const nextSet = new Set(normalized)
       const allIds = new Set([...prevSet, ...nextSet])
-      allIds.forEach(id => {
+      allIds.forEach((id) => {
         const wasOpen = prevSet.has(id)
         const isOpen = nextSet.has(id)
         if (wasOpen !== isOpen) {
@@ -112,7 +116,7 @@ export function Accordion({
       const next = allowMultiple ? [...openItems, id] : [id]
       applyOpenItems(next)
     } else {
-      const next = openItems.filter(itemId => itemId !== id)
+      const next = openItems.filter((itemId) => itemId !== id)
       applyOpenItems(next)
     }
   }
@@ -124,17 +128,26 @@ export function Accordion({
   if (!Component) {
     return (
       <div className={className} style={style}>
-        {items.map((item, index) => {
+        {items.map((item) => {
           const isOpen = openItems.includes(item.id)
           const ItemIcon = item.icon
           const titleWithIcon = ItemIcon ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div
+                style={{
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <ItemIcon style={{ width: '100%', height: '100%', display: 'block' }} />
               </div>
               <span>{item.title}</span>
             </div>
-          ) : item.title
+          ) : (
+            item.title
+          )
           return (
             <div key={item.id}>
               <button
@@ -172,4 +185,3 @@ export function Accordion({
     </Suspense>
   )
 }
-

@@ -1,30 +1,36 @@
 import { useMemo } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import { useThemeMode } from '../../theme/ThemeModeContext'
 import { Slider } from '../../../components/adapters/Slider'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
+import { getJsonPath, isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 type FontLetterSpacingTokensProps = {
   autoScale?: boolean
 }
 
-export default function FontLetterSpacingTokens({ autoScale = false }: FontLetterSpacingTokensProps) {
+export default function FontLetterSpacingTokens({
+  autoScale = false,
+}: FontLetterSpacingTokensProps) {
   const { tokens: tokensJson, updateToken } = useVars()
   const flattened = useMemo(() => {
     const list: Array<{ name: string; value: number }> = []
-    const extractNum = (v: any): number => {
-      if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) return Number((v as any).value)
+    const extractNum = (v: JsonValue | undefined): number => {
+      if (isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value'))
+        return Number(v.value)
       return typeof v === 'number' ? v : Number(v)
     }
-    try {
-      // Support both plural (letter-spacings) and singular (letter-spacing) for backwards compatibility
-      const src: any = (tokensJson as any)?.tokens?.font?.['letter-spacings'] || (tokensJson as any)?.tokens?.font?.['letter-spacing'] || {}
-      Object.keys(src).filter((k) => !k.startsWith('$')).forEach((k) => {
-        const v = src[k]?.$value
+    // Support both plural (letter-spacings) and singular (letter-spacing) for backwards compatibility
+    const src =
+      objectAt(tokensJson, 'tokens', 'font', 'letter-spacings') ??
+      objectAt(tokensJson, 'tokens', 'font', 'letter-spacing') ??
+      {}
+    Object.keys(src)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const v = objectAt(src, k)?.$value
         const num = extractNum(v)
         if (Number.isFinite(num)) list.push({ name: `font/letter-spacing/${k}`, value: num })
       })
-    } catch { }
     return list
   }, [tokensJson])
 
@@ -40,12 +46,19 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
     return out.slice().sort((a, b) => weight(a.name) - weight(b.name))
   }, [flattened])
 
-  const toTitle = (s: string) => (s || '').replace(/[-_/]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()).trim()
+  const toTitle = (s: string) =>
+    (s || '')
+      .replace(/[-_/]+/g, ' ')
+      .replace(/\b\w/g, (m) => m.toUpperCase())
+      .trim()
 
   const order = ['tightest', 'tighter', 'tight', 'default', 'wide', 'wider', 'widest'] as const
   const defaultIdx = 3
   const scaleByTW = autoScale
-  const availableShorts = useMemo(() => new Set(flattened.map((f) => f.name.replace('font/letter-spacing/', ''))), [flattened])
+  const availableShorts = useMemo(
+    () => new Set(flattened.map((f) => f.name.replace('font/letter-spacing/', ''))),
+    [flattened],
+  )
   const resolveShortToActual = (short: string): string => {
     if (availableShorts.has(short)) return short
     if (short === 'tightest' && availableShorts.has('tighest')) return 'tighest'
@@ -57,11 +70,12 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
     const actual = resolveShortToActual(short)
     // Read directly from tokensJson - support both plural and singular
     try {
-      const v = (tokensJson as any)?.tokens?.font?.['letter-spacings']?.[actual]?.$value ||
-        (tokensJson as any)?.tokens?.font?.['letter-spacing']?.[actual]?.$value
+      const v =
+        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacings', actual, '$value']) ||
+        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacing', actual, '$value'])
       // Handle both bare number and { value, unit } dimension object
-      const raw = (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'value')) ? (v as any).value : v
-      const n = typeof raw === 'number' ? raw : parseFloat(raw)
+      const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
+      const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : NaN
       return Number.isFinite(n) ? n : 0
     } catch {
       return 0
@@ -73,7 +87,8 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
     return def - tight
   }
   const applyScaled = (changed: string, nextVal: number) => {
-    const def = changed === 'font/letter-spacing/default' ? nextVal : getVal('font/letter-spacing/default')
+    const def =
+      changed === 'font/letter-spacing/default' ? nextVal : getVal('font/letter-spacing/default')
     let d = computeD()
     if (changed === 'font/letter-spacing/tight') d = def - nextVal
     if (changed === 'font/letter-spacing/wide') d = nextVal - def
@@ -97,12 +112,12 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
     Object.entries(updates).forEach(([n, v]) => updateToken(n, v))
   }
 
-  const { mode } = useThemeMode()
-  const exampleText = "The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal."
+  const exampleText =
+    'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
   return (
     <div style={{ display: 'grid', gap: 0 }}>
-      {items.map((it, index) => {
+      {items.map((it) => {
         const keyName = it.name.replace('font/letter-spacing/', '')
         const label = keyName === 'tighest' ? 'Tightest' : toTitle(keyName)
         const current = Number(it.value)
@@ -111,55 +126,64 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
         const isWide = keyName === 'wide'
         const disabled = scaleByTW && !(isDefault || isTight || isWide)
         const letterSpacingVar = `--recursica_tokens_font_letter-spacings_${keyName === 'tighest' ? 'tightest' : keyName}`
-        const isLast = index === items.length - 1
 
         return (
-          <div key={it.name} style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto 1fr 350px',
-            gap: 0,
-            alignItems: 'start',
-          }}>
-            <label htmlFor={it.name} style={{
-              fontSize: 'var(--recursica_brand_typography_caption-font-size)',
-              color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-              minWidth: 80,
-              paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 0,
-              display: 'flex',
-              alignItems: 'flex-start',
-            }}>
+          <div
+            key={it.name}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'auto 1fr 350px',
+              gap: 0,
+              alignItems: 'start',
+            }}
+          >
+            <label
+              htmlFor={it.name}
+              style={{
+                fontSize: 'var(--recursica_brand_typography_caption-font-size)',
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                minWidth: 80,
+                paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 0,
+                display: 'flex',
+                alignItems: 'flex-start',
+              }}
+            >
               {label}
             </label>
-            <div style={{
-              fontFamily: 'var(--recursica_brand_fonts_primary)',
-              letterSpacing: `var(${letterSpacingVar})`,
-              color: `var(${genericLayerText(0, 'color')})`,
-              opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
-              lineHeight: 1.5,
-              paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-            }}>
+            <div
+              style={{
+                fontFamily: 'var(--recursica_brand_fonts_primary)',
+                letterSpacing: `var(${letterSpacingVar})`,
+                color: `var(${genericLayerText(0, 'color')})`,
+                opacity: `var(${genericLayerText(0, 'high-emphasis')})`,
+                lineHeight: 1.5,
+                paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+              }}
+            >
               {exampleText}
             </div>
-            <div style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'center',
-              gap: 'var(--recursica_brand_dimensions_general_default)',
-              borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
-              paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
-              paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
-              width: '350px',
-              overflow: 'visible',
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'center',
+                gap: 'var(--recursica_brand_dimensions_general_default)',
+                borderLeft: `1px solid var(${genericLayerProperty(0, 'border-color')})`,
+                paddingTop: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingBottom: 'var(--recursica_brand_dimensions_gutters_vertical)',
+                paddingLeft: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                paddingRight: 'var(--recursica_brand_dimensions_gutters_horizontal)',
+                width: '350px',
+                overflow: 'visible',
+              }}
+            >
               <Slider
                 min={-2}
                 max={2}
@@ -186,4 +210,3 @@ export default function FontLetterSpacingTokens({ autoScale = false }: FontLette
     </div>
   )
 }
-

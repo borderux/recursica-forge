@@ -11,57 +11,57 @@ import { useComponent } from '../../../hooks/useComponent'
 import type { LibrarySpecificProps } from '../../../registry/types'
 
 export type TimelineItemData = {
-    title: string
-    description?: string
-    timestamp?: string
-    bullet?: ReactNode
-    lineVariant?: 'solid' | 'dashed' | 'dotted'
+  title: string
+  description?: string
+  timestamp?: string
+  bullet?: ReactNode
+  lineVariant?: 'solid' | 'dashed' | 'dotted'
 }
 
 export type TimelineProps = {
-    active?: number
-    align?: 'left' | 'right'
-    layer?: string
-    children?: ReactNode
-    items?: TimelineItemData[]
-    className?: string
-    style?: React.CSSProperties
+  active?: number
+  align?: 'left' | 'right'
+  layer?: string
+  children?: ReactNode
+  items?: TimelineItemData[]
+  className?: string
+  style?: React.CSSProperties
 } & LibrarySpecificProps
 
 export function Timeline({
-    active = 1,
-    align = 'left',
+  active = 1,
+  align = 'left',
+  layer,
+  children,
+  items,
+  className,
+  style,
+  mantine,
+}: TimelineProps) {
+  const Component = useComponent('Timeline')
+
+  if (!Component) {
+    // Fallback to simple div if component not available
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    )
+  }
+
+  const libraryProps = {
+    active,
+    align,
     layer,
-    children,
     items,
     className,
     style,
     mantine,
-}: TimelineProps) {
-    const Component = useComponent('Timeline')
+  }
 
-    if (!Component) {
-        // Fallback to simple div if component not available
-        return (
-            <div className={className} style={style}>
-                {children}
-            </div>
-        )
-    }
-
-    const libraryProps = {
-        active,
-        align,
-        layer,
-        items,
-        className,
-        style,
-        mantine,
-    }
-
-    return (
-        <Suspense fallback={<span />}>
-            <Component {...libraryProps}>{children}</Component>
-        </Suspense>
-    )
+  return (
+    <Suspense fallback={<span />}>
+      <Component {...libraryProps}>{children}</Component>
+    </Suspense>
+  )
 }

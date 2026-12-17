@@ -1,23 +1,17 @@
-import React, { useMemo } from 'react'
-import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../components/utils/cssVarNames'
+import { useMemo } from 'react'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+} from '../../../components/utils/cssVarNames'
 
 type SwitchProps = {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
   layer?: string // e.g., "layer-0"
-  colorVariant?: string // e.g., "default"
-  sizeVariant?: string // e.g., "default"
 }
 
-export function Switch({ 
-  checked, 
-  onChange, 
-  disabled = false,
-  layer = 'layer-0',
-  colorVariant = 'default',
-  sizeVariant = 'default',
-}: SwitchProps) {
+export function Switch({ checked, onChange, disabled = false, layer = 'layer-0' }: SwitchProps) {
   // Build UIKit CSS var names using buildComponentCssVarPath (automatically includes mode)
   // Switch structure: components.switch.properties.colors.layer-0.thumb-selected
   const thumbSelectedVar = useMemo(() => {
@@ -40,14 +34,10 @@ export function Switch({
     return getComponentLevelCssVar('Switch', 'track-border-radius')
   }, [])
 
-  const thumbSizeVar = useMemo(() => {
-    return buildComponentCssVarPath('Switch', 'properties', 'thumb-width')
-  }, [])
-
   // CSS variables already include the layer in the path
   // e.g., --recursica_ui-kit_components_switch_color_layer-0_variant_default_thumb
   // These will resolve to the correct layer-specific values from recursica_ui-kit.json
-  
+
   return (
     <button
       type="button"
@@ -61,9 +51,7 @@ export function Switch({
         height: '24px',
         borderRadius: `var(${borderRadiusVar})`,
         border: 'none',
-        background: checked 
-          ? `var(${trackSelectedVar})` 
-          : `var(${trackUnselectedVar})`,
+        background: checked ? `var(${trackSelectedVar})` : `var(${trackUnselectedVar})`,
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background-color 0.2s',
         padding: '2px',
@@ -85,9 +73,7 @@ export function Switch({
           width: '20px',
           height: '20px',
           borderRadius: `var(${borderRadiusVar})`,
-          background: checked 
-            ? `var(${thumbSelectedVar})` 
-            : `var(${thumbUnselectedVar})`,
+          background: checked ? `var(${thumbSelectedVar})` : `var(${thumbUnselectedVar})`,
           zIndex: 1,
           transition: 'left 0.2s',
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
@@ -96,4 +82,3 @@ export function Switch({
     </button>
   )
 }
-

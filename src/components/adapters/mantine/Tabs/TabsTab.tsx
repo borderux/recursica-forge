@@ -15,24 +15,27 @@ import { Tabs as MantineTabs } from '@recursica/adapter-mantine-v8'
 import type { TabsTabProps } from '../../common/Tabs'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TabsTabProps>(function TabsTab({ value, children, leftSection, rightSection, disabled, style, className }, ref) {
-    return (
-        <MantineTabs.Tab
-            overStyled
-            value={value}
-            leftSection={leftSection}
-            rightSection={rightSection}
-            disabled={disabled}
-            style={style}
-            className={className}
-            ref={ref}
-        >
-            {children}
-        </MantineTabs.Tab>
-    )
+export default React.forwardRef<HTMLButtonElement, TabsTabProps>(function TabsTab(
+  { value, children, leftSection, rightSection, disabled, style, className },
+  ref,
+) {
+  return (
+    <MantineTabs.Tab
+      overStyled
+      value={value}
+      leftSection={leftSection}
+      rightSection={rightSection}
+      disabled={disabled}
+      style={style}
+      className={className}
+      ref={ref}
+    >
+      {children}
+    </MantineTabs.Tab>
+  )
 })
 
 // Compile-time only — fails the build the moment TabsTabProps declares a prop with no real,
 // type-compatible home on the real Tabs.Tab.
 type _Wiring = AssertWired<TabsTabProps, typeof MantineTabs.Tab>
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

@@ -32,11 +32,5 @@ export function OnToneModalProvider() {
     setTimeout(() => setConflict(null), 300)
   }, [])
 
-  return (
-    <OnToneModal
-      isOpen={isOpen}
-      onClose={handleClose}
-      conflict={conflict}
-    />
-  )
+  return <OnToneModal isOpen={isOpen} onClose={handleClose} conflict={conflict} />
 }

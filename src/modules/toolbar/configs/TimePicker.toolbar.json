@@ -40,10 +40,7 @@
           "icon": "arrows-left-right",
           "label": "Size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {

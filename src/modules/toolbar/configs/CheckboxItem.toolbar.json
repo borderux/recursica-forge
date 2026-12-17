@@ -14,10 +14,7 @@
         "properties.size": {
           "label": "Checkbox size",
           "propertyType": "slider",
-          "range": [
-            4,
-            100
-          ],
+          "range": [4, 100],
           "step": 1
         },
         "properties.border-radius": {
@@ -26,19 +23,13 @@
         "properties.border-size": {
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.icon-size": {
           "label": "Checkmark size",
           "propertyType": "slider",
-          "range": [
-            4,
-            100
-          ],
+          "range": [4, 100],
           "step": 1
         },
         "properties.label-gap": {
@@ -47,10 +38,7 @@
         "properties.max-width": {
           "label": "Value max width",
           "propertyType": "slider",
-          "range": [
-            200,
-            1000
-          ],
+          "range": [200, 1000],
           "step": 1
         }
       }

@@ -46,24 +46,37 @@ describe('useSelectionItem', () => {
 
     it('removes its value from the group when unchecked', () => {
       const onChange = vi.fn()
-      resolve({ value: 'a' }, { group: 'CheckboxGroup', value: ['a', 'b'], onChange }).onChange(false)
+      resolve({ value: 'a' }, { group: 'CheckboxGroup', value: ['a', 'b'], onChange }).onChange(
+        false,
+      )
       expect(onChange).toHaveBeenCalledWith(['b'])
     })
   })
 
   describe('in a radio group', () => {
-    const radio = (value: string | null, onChange = vi.fn()) =>
-      ({ group: 'RadioButtonGroup' as const, value, onChange })
+    const radio = (value: string | null, onChange = vi.fn()) => ({
+      group: 'RadioButtonGroup' as const,
+      value,
+      onChange,
+    })
 
     it('is checked only when it is the group value', () => {
-      expect(resolve({ value: 'a' }, radio('a'), 'RadioButtonItem', 'RadioButtonGroup').checked).toBe(true)
-      expect(resolve({ value: 'b' }, radio('a'), 'RadioButtonItem', 'RadioButtonGroup').checked).toBe(false)
-      expect(resolve({ value: 'a' }, radio(null), 'RadioButtonItem', 'RadioButtonGroup').checked).toBe(false)
+      expect(
+        resolve({ value: 'a' }, radio('a'), 'RadioButtonItem', 'RadioButtonGroup').checked,
+      ).toBe(true)
+      expect(
+        resolve({ value: 'b' }, radio('a'), 'RadioButtonItem', 'RadioButtonGroup').checked,
+      ).toBe(false)
+      expect(
+        resolve({ value: 'a' }, radio(null), 'RadioButtonItem', 'RadioButtonGroup').checked,
+      ).toBe(false)
     })
 
     it('selects its value when checked', () => {
       const onChange = vi.fn()
-      resolve({ value: 'b' }, radio('a', onChange), 'RadioButtonItem', 'RadioButtonGroup').onChange(true)
+      resolve({ value: 'b' }, radio('a', onChange), 'RadioButtonItem', 'RadioButtonGroup').onChange(
+        true,
+      )
       expect(onChange).toHaveBeenCalledWith('b')
     })
   })
@@ -94,7 +107,9 @@ describe('useSelectionItem', () => {
     })
 
     it('throws for an item inside a different kind of group', () => {
-      expect(() => resolve({ value: 'a' }, group, 'SwitchItem', 'SwitchGroup')).toThrow(/can't be placed inside a CheckboxGroup/)
+      expect(() => resolve({ value: 'a' }, group, 'SwitchItem', 'SwitchGroup')).toThrow(
+        /can't be placed inside a CheckboxGroup/,
+      )
     })
   })
 })

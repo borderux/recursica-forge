@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { getComplianceService } from './ComplianceService'
+import { getComplianceService, type ComplianceService } from './ComplianceService'
 import realTokens from '../../../recursica_tokens.json'
 import { buildTokenIndex } from '../resolvers/tokens'
+import { getJsonPath, type JsonObject } from '../types/json'
 import { resolveCssVarToHex } from './layerColorStepping'
 import { contrastRatio } from '../../modules/theme/contrastUtil'
 
@@ -22,23 +23,23 @@ vi.mock('../store/varsStore', () => ({
                           'layer-0': {
                             'text-color': '{brand.palettes.core-colors.interactive.on-tone}',
                             'icon-color': '{brand.palettes.core-colors.interactive.on-tone}',
-                            background: null
-                          }
-                        }
+                            background: null,
+                          },
+                        },
                       },
                       inactive: {
                         colors: {
                           'layer-0': {
                             'text-color': '{brand.palettes.core-colors.interactive.tone}',
                             'icon-color': '{brand.palettes.core-colors.interactive.tone}',
-                            background: null
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
+                            background: null,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
             link: {
               variants: {
@@ -48,23 +49,23 @@ vi.mock('../store/varsStore', () => ({
                       colors: {
                         'layer-0': {
                           text: '{brand.palettes.core-colors.interactive.tone}',
-                          icon: '{brand.palettes.core-colors.interactive.tone}'
-                        }
-                      }
-                    }
-                  }
-                }
-              }
+                          icon: '{brand.palettes.core-colors.interactive.tone}',
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
             tooltip: {
               properties: {
                 colors: {
                   'layer-0': {
                     background: '{brand.palettes.neutral.1000.color.tone}',
-                    text: '{brand.palettes.neutral.050.color.tone}'
-                  }
-                }
-              }
+                    text: '{brand.palettes.neutral.050.color.tone}',
+                  },
+                },
+              },
             },
             button: {
               variants: {
@@ -74,13 +75,13 @@ vi.mock('../store/varsStore', () => ({
                       colors: {
                         'layer-0': {
                           'background-color': '{brand.palettes.core-colors.interactive.tone}',
-                          'text-color': '{brand.palettes.core-colors.interactive.on-tone}'
-                        }
-                      }
-                    }
-                  }
-                }
-              }
+                          'text-color': '{brand.palettes.core-colors.interactive.on-tone}',
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
             toast: {
               variants: {
@@ -93,20 +94,20 @@ vi.mock('../store/varsStore', () => ({
                           // The fixture previously used `background` / `text`, which only
                           // matched the audit's own incorrect key names.
                           'background-color': '{brand.palettes.neutral.050.color.tone}',
-                          'text-color': '{brand.palettes.neutral.050.color.on-tone}'
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                          'text-color': '{brand.palettes.neutral.050.color.on-tone}',
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     })),
-    writeCssVarsDirect: vi.fn()
-  }))
+    writeCssVarsDirect: vi.fn(),
+  })),
 }))
 
 const mockTokens = {
@@ -115,10 +116,10 @@ const mockTokens = {
       gray: {
         '000': { $value: '#ffffff' },
         '1000': { $value: '#000000' },
-        '500': { $value: '#808080' }
-      }
-    }
-  }
+        '500': { $value: '#808080' },
+      },
+    },
+  },
 }
 
 const mockTheme = {
@@ -129,120 +130,126 @@ const mockTheme = {
           'core-colors': {
             'high-contrast': { $value: '{tokens.colors.scale-02.1000}' },
             'low-contrast': { $value: '{tokens.colors.scale-02.000}' },
-            interactive: { $value: '{tokens.colors.scale-02.500}' }
-          }
+            interactive: { $value: '{tokens.colors.scale-02.500}' },
+          },
         },
         layers: {
           'layer-0': {
             properties: {
-              surface: { $value: '{tokens.colors.scale-02.000}' }
-            }
-          }
-        }
+              surface: { $value: '{tokens.colors.scale-02.000}' },
+            },
+          },
+        },
       },
       dark: {
         palettes: {
           'core-colors': {
             'high-contrast': { $value: '{tokens.colors.scale-02.000}' },
             'low-contrast': { $value: '{tokens.colors.scale-02.1000}' },
-            interactive: { $value: '{tokens.colors.scale-02.500}' }
-          }
+            interactive: { $value: '{tokens.colors.scale-02.500}' },
+          },
         },
         layers: {
           'layer-0': {
             properties: {
-              surface: { $value: '{tokens.colors.scale-02.1000}' }
-            }
-          }
-        }
-      }
-    }
-  }
+              surface: { $value: '{tokens.colors.scale-02.1000}' },
+            },
+          },
+        },
+      },
+    },
+  },
 }
 
 describe('ComplianceService Components Audit', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = ''
-    
+
     // Set up light mode variables
     document.documentElement.style.setProperty('--recursica_tokens_color_gray_000', '#ffffff')
     document.documentElement.style.setProperty('--recursica_tokens_color_gray_500', '#808080')
     document.documentElement.style.setProperty('--recursica_tokens_color_gray_1000', '#000000')
-    
-    document.documentElement.style.setProperty('--recursica_brand_modes_light_layers_layer-0_properties_surface', '#ffffff')
-    document.documentElement.style.setProperty('--recursica_brand_modes_dark_layers_layer-0_properties_surface', '#000000')
+
+    document.documentElement.style.setProperty(
+      '--recursica_brand_modes_light_layers_layer-0_properties_surface',
+      '#ffffff',
+    )
+    document.documentElement.style.setProperty(
+      '--recursica_brand_modes_dark_layers_layer-0_properties_surface',
+      '#000000',
+    )
 
     // Inactive tabs and link text have low contrast (e.g. gray #cccccc on white #ffffff background in light mode)
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_tabs_variants_styles_default_properties_inactive_colors_layer-0_text-color',
-      '#cccccc'
+      '#cccccc',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_tabs_variants_styles_default_properties_inactive_colors_layer-0_icon-color',
-      '#cccccc'
+      '#cccccc',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_link_variants_states_default_properties_colors_layer-0_text',
-      '#cccccc'
+      '#cccccc',
     )
-    
+
     // Set up dark mode variables with low contrast (e.g. #333333 on #000000)
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_tabs_variants_styles_default_properties_inactive_colors_layer-0_text-color',
-      '#333333'
+      '#333333',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_tabs_variants_styles_default_properties_inactive_colors_layer-0_icon-color',
-      '#333333'
+      '#333333',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_link_variants_states_default_properties_colors_layer-0_text',
-      '#333333'
+      '#333333',
     )
 
     // Active tabs text has high contrast
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_tabs_variants_styles_default_properties_active_colors_layer-0_text-color',
-      '#000000'
+      '#000000',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_tabs_variants_styles_default_properties_active_colors_layer-0_text-color',
-      '#ffffff'
+      '#ffffff',
     )
 
     // Set up tooltip and toast variables with low contrast
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_tooltip_properties_colors_layer-0_background',
-      '#ffffff'
+      '#ffffff',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_tooltip_properties_colors_layer-0_text',
-      '#cccccc'
+      '#cccccc',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_toast_variants_styles_default_properties_colors_layer-0_background-color',
-      '#ffffff'
+      '#ffffff',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_light_components_toast_variants_styles_default_properties_colors_layer-0_text-color',
-      '#cccccc'
+      '#cccccc',
     )
 
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_tooltip_properties_colors_layer-0_background',
-      '#000000'
+      '#000000',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_tooltip_properties_colors_layer-0_text',
-      '#333333'
+      '#333333',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_toast_variants_styles_default_properties_colors_layer-0_background-color',
-      '#000000'
+      '#000000',
     )
     document.documentElement.style.setProperty(
       '--recursica_ui-kit_modes_dark_components_toast_variants_styles_default_properties_colors_layer-0_text-color',
-      '#333333'
+      '#333333',
     )
   })
 
@@ -260,13 +267,16 @@ describe('ComplianceService Components Audit', () => {
 
   it('reports the button solid label when it matches its own background (1.00:1)', () => {
     const service = getComplianceService()
-    service.connect(() => mockTokens, () => mockTheme)
+    service.connect(
+      () => mockTokens,
+      () => mockTheme,
+    )
     service.runFullScan()
     const componentIssues = service.getComponentIssues()
-    const buttonIssues = componentIssues.filter(i => i.componentName === 'button')
+    const buttonIssues = componentIssues.filter((i) => i.componentName === 'button')
 
     expect(buttonIssues.length).toBeGreaterThan(0)
-    const textIssue = buttonIssues.find(i => i.location.includes('Text'))
+    const textIssue = buttonIssues.find((i) => i.location.includes('Text'))
     expect(textIssue).toBeDefined()
     expect(textIssue?.light.passes).toBe(false)
     expect(textIssue?.dark.passes).toBe(false)
@@ -274,7 +284,10 @@ describe('ComplianceService Components Audit', () => {
 
   it('should detect low contrast issues for tabs, links, tooltips, and toasts', () => {
     const service = getComplianceService()
-    service.connect(() => mockTokens, () => mockTheme)
+    service.connect(
+      () => mockTokens,
+      () => mockTheme,
+    )
 
     // Run the scan
     service.runFullScan()
@@ -282,10 +295,10 @@ describe('ComplianceService Components Audit', () => {
     const componentIssues = service.getComponentIssues()
 
     // Filter issues for components
-    const tabIssues = componentIssues.filter(i => i.componentName === 'tabs')
-    const linkIssues = componentIssues.filter(i => i.componentName === 'link')
-    const tooltipIssues = componentIssues.filter(i => i.componentName === 'tooltip')
-    const toastIssues = componentIssues.filter(i => i.componentName === 'toast')
+    const tabIssues = componentIssues.filter((i) => i.componentName === 'tabs')
+    const linkIssues = componentIssues.filter((i) => i.componentName === 'link')
+    const tooltipIssues = componentIssues.filter((i) => i.componentName === 'tooltip')
+    const toastIssues = componentIssues.filter((i) => i.componentName === 'toast')
 
     expect(tabIssues.length).toBeGreaterThan(0)
     expect(linkIssues.length).toBeGreaterThan(0)
@@ -293,12 +306,16 @@ describe('ComplianceService Components Audit', () => {
     expect(toastIssues.length).toBeGreaterThan(0)
 
     // Verify tooltip and toast issues
-    const tooltipTextIssue = tooltipIssues.find(i => i.location.includes('Tooltip') && i.location.includes('Text'))
+    const tooltipTextIssue = tooltipIssues.find(
+      (i) => i.location.includes('Tooltip') && i.location.includes('Text'),
+    )
     expect(tooltipTextIssue).toBeDefined()
     expect(tooltipTextIssue?.light.passes).toBe(false)
     expect(tooltipTextIssue?.dark.passes).toBe(false)
 
-    const toastTextIssue = toastIssues.find(i => i.location.includes('Toast') && i.location.includes('Text'))
+    const toastTextIssue = toastIssues.find(
+      (i) => i.location.includes('Toast') && i.location.includes('Text'),
+    )
     expect(toastTextIssue).toBeDefined()
     expect(toastTextIssue?.light.passes).toBe(false)
     expect(toastTextIssue?.dark.passes).toBe(false)
@@ -329,70 +346,70 @@ describe('ComplianceService interactive-color write path (2.1.0)', () => {
               interactive: {
                 tone: { $type: 'color', $value: '{tokens.colors.scale-06.60}' },
                 color: { $type: 'color', $value: '{tokens.colors.scale-06.80}' },
-                'on-tone': { $type: 'color', $value: '{tokens.colors.scale-06.10}' }
-              }
-            }
-          }
-        }
-      }
-    }
+                'on-tone': { $type: 'color', $value: '{tokens.colors.scale-06.10}' },
+              },
+            },
+          },
+        },
+      },
+    },
   })
 
-  const interOf = (t: any) => t.modes.dark.layers['layer-3'].elements.interactive
+  const interOf = (t: JsonObject, ...keys: string[]) =>
+    getJsonPath(t, ['modes', 'dark', 'layers', 'layer-3', 'elements', 'interactive', ...keys])
   const VAR = '--recursica_brand_modes_dark_layers_layer-3_elements_interactive-color'
   const TONE_VAR = '--recursica_brand_modes_dark_layers_layer-3_elements_interactive-tone'
   const FIXED = '{tokens.colors.scale-06.100}'
 
-  let svc: any
-  let original: any
+  const svc = getComplianceService()
+  let original: ComplianceService['cssVarRefToJsonRef']
 
   beforeEach(() => {
     // getComplianceService() is a singleton, so stash and restore the real resolver.
-    svc = getComplianceService() as any
-    original = svc.cssVarRefToJsonRef
-    svc.cssVarRefToJsonRef = () => FIXED
+    original = svc['cssVarRefToJsonRef']
+    svc['cssVarRefToJsonRef'] = () => FIXED
   })
 
   afterEach(() => {
-    svc.cssVarRefToJsonRef = original
+    svc['cssVarRefToJsonRef'] = original
   })
 
   it('writes the fixed value to elements.interactive.color', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color.$value).toBe(FIXED)
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color', '$value')).toBe(FIXED)
   })
 
   it('leaves elements.interactive.tone (the fill) untouched', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).tone.$value).toBe('{tokens.colors.scale-06.60}')
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'tone', '$value')).toBe('{tokens.colors.scale-06.60}')
   })
 
   it('does not delete elements.interactive.color as a side effect', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color).toBeDefined()
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color')).toBeDefined()
   })
 
   it('does not cascade an on-tone fix when only the readable colour changed', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme)['on-tone'].$value).toBe('{tokens.colors.scale-06.10}')
+    svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'on-tone', '$value')).toBe('{tokens.colors.scale-06.10}')
   })
 
   it('still routes interactive-tone to the fill, independently', () => {
     const theme = makeThemeCopy()
-    svc.applyFixToThemeCopy(theme, TONE_VAR, 'var(--whatever)')
-    expect(interOf(theme).tone.$value).toBe(FIXED)
-    expect(interOf(theme).color.$value).toBe('{tokens.colors.scale-06.80}')
+    svc['applyFixToThemeCopy'](theme, TONE_VAR, 'var(--whatever)')
+    expect(interOf(theme, 'tone', '$value')).toBe(FIXED)
+    expect(interOf(theme, 'color', '$value')).toBe('{tokens.colors.scale-06.80}')
   })
 
   it('is idempotent across repeated scans', () => {
     const theme = makeThemeCopy()
-    for (let i = 0; i < 3; i++) svc.applyFixToThemeCopy(theme, VAR, 'var(--whatever)')
-    expect(interOf(theme).color.$value).toBe(FIXED)
-    expect(interOf(theme).tone.$value).toBe('{tokens.colors.scale-06.60}')
+    for (let i = 0; i < 3; i++) svc['applyFixToThemeCopy'](theme, VAR, 'var(--whatever)')
+    expect(interOf(theme, 'color', '$value')).toBe(FIXED)
+    expect(interOf(theme, 'tone', '$value')).toBe('{tokens.colors.scale-06.60}')
   })
 })
 
@@ -414,12 +431,15 @@ describe('ComplianceService interactive on-tone issue (flat var fallback)', () =
 
   it('raises a core-on-tone issue when the interactive on-tone matches its tone', () => {
     const service = getComplianceService()
-    service.connect(() => mockTokens, () => mockTheme)
+    service.connect(
+      () => mockTokens,
+      () => mockTheme,
+    )
     service.runFullScan()
 
-    const issue = service.getIssues().find(
-      i => i.type === 'core-on-tone' && i.location.includes('Interactive default')
-    )
+    const issue = service
+      .getIssues()
+      .find((i) => i.type === 'core-on-tone' && i.location.includes('Interactive default'))
     expect(issue).toBeDefined()
     expect(issue?.contrastRatio).toBeCloseTo(1, 2)
   })
@@ -430,26 +450,32 @@ describe('ComplianceService interactive on-tone issue (flat var fallback)', () =
     // paletteCore(mode, 'interactive', 'tone'). If the issue's toneCssVar does not
     // equal that builder's output, the warning never becomes clickable.
     const service = getComplianceService()
-    service.connect(() => mockTokens, () => mockTheme)
+    service.connect(
+      () => mockTokens,
+      () => mockTheme,
+    )
     service.runFullScan()
 
     const cellToneVar = '--recursica_brand_modes_light_palettes_core-colors_interactive_tone'
     const cellOnToneVar = '--recursica_brand_modes_light_palettes_core-colors_interactive_on-tone'
 
-    const match = service.getThemeIssues().find(
-      i => i.suggestion?.targetCssVar === cellOnToneVar || i.toneCssVar === cellToneVar
-    )
+    const match = service
+      .getThemeIssues()
+      .find((i) => i.suggestion?.targetCssVar === cellOnToneVar || i.toneCssVar === cellToneVar)
     expect(match).toBeDefined()
   })
 
   it('carries a suggestion so the tone-suggestion modal has something to show', () => {
     const service = getComplianceService()
-    service.connect(() => mockTokens, () => mockTheme)
+    service.connect(
+      () => mockTokens,
+      () => mockTheme,
+    )
     service.runFullScan()
 
-    const issue = service.getIssues().find(
-      i => i.type === 'core-on-tone' && i.location.includes('Interactive default')
-    )
+    const issue = service
+      .getIssues()
+      .find((i) => i.type === 'core-on-tone' && i.location.includes('Interactive default'))
     expect(issue?.toneCssVar).toContain('core-colors_interactive_tone')
     expect(issue?.suggestion).toBeDefined()
   })
@@ -474,18 +500,30 @@ describe('ComplianceService per-mode component fix', () => {
     document.documentElement.style.cssText = ''
     document.documentElement.style.setProperty(BRAND_LIGHT, '#359ead')
     document.documentElement.style.setProperty(
-      FG_TEMPLATE.replace('_modes_MODE_', '_modes_light_'), componentValue
+      FG_TEMPLATE.replace('_modes_MODE_', '_modes_light_'),
+      componentValue,
     )
     document.documentElement.style.setProperty(
-      BG_TEMPLATE.replace('_modes_MODE_', '_modes_light_'), '#f9f9f9'
+      BG_TEMPLATE.replace('_modes_MODE_', '_modes_light_'),
+      '#f9f9f9',
     )
   }
 
   const call = () => {
-    const svc = getComplianceService() as any
-    return svc.generatePerModeSuggestion(
-      'light', failingLight, FG_TEMPLATE, BG_TEMPLATE, realTokens, buildTokenIndex(realTokens as any)
+    return getComplianceService()['generatePerModeSuggestion'](
+      'light',
+      failingLight,
+      FG_TEMPLATE,
+      BG_TEMPLATE,
+      realTokens,
+      buildTokenIndex(realTokens),
     )
+  }
+
+  const callExpectingFix = () => {
+    const fix = call()
+    if (!fix) throw new Error('expected a per-mode suggestion')
+    return fix
   }
 
   it('produces a fix for the failing mode', () => {
@@ -495,7 +533,7 @@ describe('ComplianceService per-mode component fix', () => {
 
   it('targets the mode-scoped brand var, not the shared component binding', () => {
     setup(`var(${BRAND_LIGHT})`)
-    const s = call()
+    const s = callExpectingFix()
     // Writing the component var would move both modes; the brand var is per-mode.
     expect(s.targetCssVar).toBe(BRAND_LIGHT)
     expect(s.targetCssVar).toContain('_modes_light_')
@@ -504,15 +542,15 @@ describe('ComplianceService per-mode component fix', () => {
 
   it('suggests a colour that actually clears 4.5:1 in that mode', () => {
     setup(`var(${BRAND_LIGHT})`)
-    const s = call()
-    const hex = resolveCssVarToHex(s.suggestedValue, buildTokenIndex(realTokens as any) as any)
+    const s = callExpectingFix()
+    const hex = resolveCssVarToHex(s.suggestedValue, buildTokenIndex(realTokens))
     expect(hex).toBeTruthy()
     expect(contrastRatio('#f9f9f9', hex as string)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('labels the suggestion as mode-scoped', () => {
     setup(`var(${BRAND_LIGHT})`)
-    expect(call().description).toContain('light mode only')
+    expect(callExpectingFix().description).toContain('light mode only')
   })
 
   it('returns null when the component colour is a literal, not a brand reference', () => {

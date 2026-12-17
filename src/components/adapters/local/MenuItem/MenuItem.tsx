@@ -1,14 +1,19 @@
 /**
  * Mantine MenuItem Implementation
- * 
+ *
  * Mantine-specific MenuItem component that uses CSS variables for theming.
  */
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { MenuItemProps as AdapterMenuItemProps } from '../dispatch/MenuItem'
-import { getComponentLevelCssVar, buildComponentCssVarPath, getComponentTextCssVar } from '../../../utils/cssVarNames'
+import {
+  getComponentLevelCssVar,
+  buildComponentCssVarPath,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import './MenuItem.css'
 
 export default function MenuItem({
@@ -31,19 +36,14 @@ export default function MenuItem({
   mantine,
   ...props
 }: AdapterMenuItemProps) {
-  const [, forceUpdate] = useState(0)
-
-  useEffect(() => {
-    const handleUpdate = () => forceUpdate(prev => prev + 1)
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    return () => window.removeEventListener('cssVarsUpdated', handleUpdate)
-  }, [])
+  useCssVarsRevision()
 
   // The built-in selection-states are `selected` / `unselected`. Any other value is a CUSTOM
   // selection-state created in the editor; it reuses the "selected/active" visual slot but sources
   // its colours from its own colour group, so edits to a user-created state are reflected.
   const BUILTIN_SELECTION_STATES = ['selected', 'unselected']
-  const isCustomSelectionState = !!selectionState && !BUILTIN_SELECTION_STATES.includes(selectionState)
+  const isCustomSelectionState =
+    !!selectionState && !BUILTIN_SELECTION_STATES.includes(selectionState)
 
   // Determine effective variant (used for the CSS class / data-variant only).
   let effectiveVariant = variant
@@ -58,12 +58,23 @@ export default function MenuItem({
   // A custom selection-state resolves to its own name and renders in the selected/active visual.
   const resolvedSelectionState: string = isCustomSelectionState
     ? (selectionState as string)
-    : (selected ? 'selected' : 'unselected')
+    : selected
+      ? 'selected'
+      : 'unselected'
 
   // Selection-state colors are variants (like segmented-control-item):
   // variants/selection-states/<state>/properties/colors/<layer>/<prop>.
   const itemColor = (state: string, prop: string) =>
-    buildComponentCssVarPath('MenuItem', 'variants', 'selection-states', state, 'properties', 'colors', layer, prop)
+    buildComponentCssVarPath(
+      'MenuItem',
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
 
   // Resolve state-specific vars from the resolved selection state (built-in or custom).
   const finalBgVar = itemColor(resolvedSelectionState, 'background-color')
@@ -92,23 +103,58 @@ export default function MenuItem({
   const fontStyleVar = getComponentTextCssVar('MenuItem', 'text', 'font-style')
 
   // Get supporting text styling CSS variables
-  const supportingFontFamilyVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-family')
+  const supportingFontFamilyVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'font-family',
+  )
   const supportingFontSizeVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-size')
-  const supportingFontWeightVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-weight')
-  const supportingLetterSpacingVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'letter-spacing')
-  const supportingLineHeightVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'line-height')
-  const supportingTextDecorationVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'text-decoration')
-  const supportingTextTransformVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'text-transform')
+  const supportingFontWeightVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'font-weight',
+  )
+  const supportingLetterSpacingVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'letter-spacing',
+  )
+  const supportingLineHeightVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'line-height',
+  )
+  const supportingTextDecorationVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'text-decoration',
+  )
+  const supportingTextTransformVar = getComponentTextCssVar(
+    'MenuItem',
+    'supporting-text',
+    'text-transform',
+  )
   const supportingFontStyleVar = getComponentTextCssVar('MenuItem', 'supporting-text', 'font-style')
 
   // Hover is a GLOBAL state (Theme › States) — no per-component hover vars.
   // Disabled opacity is per selection-state: variants/selection-states/<state>/variants/states/
   // disabled/properties/opacity — so selected and unselected can be dimmed independently.
-  const disabledOpacityVar = buildComponentCssVarPath('MenuItem', 'variants', 'selection-states', resolvedSelectionState, 'variants', 'states', 'disabled', 'properties', 'opacity')
+  const disabledOpacityVar = buildComponentCssVarPath(
+    'MenuItem',
+    'variants',
+    'selection-states',
+    resolvedSelectionState,
+    'variants',
+    'states',
+    'disabled',
+    'properties',
+    'opacity',
+  )
 
   // Determine background
   const finalBgColorValue = readCssVar(finalBgVar)
-  const finalHasBackground = finalBgColorValue && finalBgColorValue !== 'transparent' && finalBgColorValue !== 'null'
+  const finalHasBackground =
+    finalBgColorValue && finalBgColorValue !== 'transparent' && finalBgColorValue !== 'null'
 
   return (
     <button
@@ -120,28 +166,30 @@ export default function MenuItem({
       data-selected={selected}
       data-disabled={disabled}
       data-leading-icon-type={leadingIconType}
-      style={{
-        ['--menu-item-bg' as string]: finalHasBackground ? `var(${finalBgVar})` : 'transparent',
-        ['--menu-item-text' as string]: `var(${finalTextVar})`,
-        ['--menu-item-border-radius' as string]: `var(${borderRadiusVar})`,
-        ['--menu-item-vertical-padding' as string]: `var(${verticalPaddingVar})`,
-        ['--menu-item-horizontal-padding' as string]: `var(${horizontalPaddingVar})`,
-        ['--menu-item-icon-text-gap' as string]: `var(${iconTextGapVar}, 8px)`,
-        ['--menu-item-text-gap' as string]: `var(${textGapVar}, 4px)`,
-        ['--menu-item-leading-icon-size' as string]: `var(${leadingIconSizeVar}, 20px)`,
-        ['--menu-item-trailing-icon-size' as string]: `var(${trailingIconSizeVar}, 20px)`,
-        ['--menu-item-leading-icon-color' as string]: `var(${finalLeadingIconColorVar})`,
-        ['--menu-item-trailing-icon-color' as string]: `var(${finalTrailingIconColorVar})`,
-        ['--menu-item-supporting-text-color' as string]: `var(${finalSupportingTextColorVar})`,
-        ['--menu-item-opacity' as string]: disabled ? `var(${disabledOpacityVar})` : '1',
-        // Apply cascading-safe text styles on the button (these cascade cleanly to children)
-        fontFamily: fontFamilyVar ? `var(${fontFamilyVar})` : undefined,
-        fontSize: fontSizeVar ? `var(${fontSizeVar})` : undefined,
-        fontWeight: fontWeightVar ? `var(${fontWeightVar})` : undefined,
-        letterSpacing: letterSpacingVar ? `var(${letterSpacingVar})` : undefined,
-        lineHeight: lineHeightVar ? `var(${lineHeightVar})` : undefined,
-        ...style,
-      } as React.CSSProperties}
+      style={
+        {
+          ['--menu-item-bg' as string]: finalHasBackground ? `var(${finalBgVar})` : 'transparent',
+          ['--menu-item-text' as string]: `var(${finalTextVar})`,
+          ['--menu-item-border-radius' as string]: `var(${borderRadiusVar})`,
+          ['--menu-item-vertical-padding' as string]: `var(${verticalPaddingVar})`,
+          ['--menu-item-horizontal-padding' as string]: `var(${horizontalPaddingVar})`,
+          ['--menu-item-icon-text-gap' as string]: `var(${iconTextGapVar}, 8px)`,
+          ['--menu-item-text-gap' as string]: `var(${textGapVar}, 4px)`,
+          ['--menu-item-leading-icon-size' as string]: `var(${leadingIconSizeVar}, 20px)`,
+          ['--menu-item-trailing-icon-size' as string]: `var(${trailingIconSizeVar}, 20px)`,
+          ['--menu-item-leading-icon-color' as string]: `var(${finalLeadingIconColorVar})`,
+          ['--menu-item-trailing-icon-color' as string]: `var(${finalTrailingIconColorVar})`,
+          ['--menu-item-supporting-text-color' as string]: `var(${finalSupportingTextColorVar})`,
+          ['--menu-item-opacity' as string]: disabled ? `var(${disabledOpacityVar})` : '1',
+          // Apply cascading-safe text styles on the button (these cascade cleanly to children)
+          fontFamily: fontFamilyVar ? `var(${fontFamilyVar})` : undefined,
+          fontSize: fontSizeVar ? `var(${fontSizeVar})` : undefined,
+          fontWeight: fontWeightVar ? `var(${fontWeightVar})` : undefined,
+          letterSpacing: letterSpacingVar ? `var(${letterSpacingVar})` : undefined,
+          lineHeight: lineHeightVar ? `var(${lineHeightVar})` : undefined,
+          ...style,
+        } as React.CSSProperties
+      }
       {...mantine}
       {...props}
     >
@@ -149,14 +197,16 @@ export default function MenuItem({
         <span
           className="mantine-menu-item-leading-icon"
           data-icon-type={leadingIconType}
-          style={{
-            width: `var(${leadingIconSizeVar}, 20px)`,
-            height: `var(${leadingIconSizeVar}, 20px)`,
-            minWidth: `var(${leadingIconSizeVar}, 20px)`,
-            minHeight: `var(${leadingIconSizeVar}, 20px)`,
-            maxWidth: `var(${leadingIconSizeVar}, 20px)`,
-            maxHeight: `var(${leadingIconSizeVar}, 20px)`,
-          } as React.CSSProperties}
+          style={
+            {
+              width: `var(${leadingIconSizeVar}, 20px)`,
+              height: `var(${leadingIconSizeVar}, 20px)`,
+              minWidth: `var(${leadingIconSizeVar}, 20px)`,
+              minHeight: `var(${leadingIconSizeVar}, 20px)`,
+              maxWidth: `var(${leadingIconSizeVar}, 20px)`,
+              maxHeight: `var(${leadingIconSizeVar}, 20px)`,
+            } as React.CSSProperties
+          }
         >
           {leadingIconType === 'radio' && !leadingIcon && (
             <span className={`mantine-menu-item-radio-icon ${selected ? 'selected' : ''}`} />
@@ -170,25 +220,37 @@ export default function MenuItem({
       <div className="mantine-menu-item-content">
         <span
           className="mantine-menu-item-text"
-          style={{
-            textDecoration: textDecorationVar ? `var(${textDecorationVar})` : 'none',
-            textTransform: textTransformVar ? `var(${textTransformVar})` : 'none',
-            fontStyle: fontStyleVar ? `var(${fontStyleVar})` : 'normal',
-          } as React.CSSProperties}
-        >{children}</span>
+          style={
+            {
+              textDecoration: textDecorationVar ? `var(${textDecorationVar})` : 'none',
+              textTransform: textTransformVar ? `var(${textTransformVar})` : 'none',
+              fontStyle: fontStyleVar ? `var(${fontStyleVar})` : 'normal',
+            } as React.CSSProperties
+          }
+        >
+          {children}
+        </span>
         {supportingText && (
           <span
             className="mantine-menu-item-supporting-text"
-            style={{
-              fontFamily: supportingFontFamilyVar ? `var(${supportingFontFamilyVar})` : undefined,
-              fontSize: supportingFontSizeVar ? `var(${supportingFontSizeVar})` : undefined,
-              fontWeight: supportingFontWeightVar ? `var(${supportingFontWeightVar})` : undefined,
-              letterSpacing: supportingLetterSpacingVar ? `var(${supportingLetterSpacingVar})` : undefined,
-              lineHeight: supportingLineHeightVar ? `var(${supportingLineHeightVar})` : undefined,
-              textDecoration: supportingTextDecorationVar ? `var(${supportingTextDecorationVar})` : 'none',
-              textTransform: supportingTextTransformVar ? `var(${supportingTextTransformVar})` : 'none',
-              fontStyle: supportingFontStyleVar ? `var(${supportingFontStyleVar})` : 'normal',
-            } as React.CSSProperties}
+            style={
+              {
+                fontFamily: supportingFontFamilyVar ? `var(${supportingFontFamilyVar})` : undefined,
+                fontSize: supportingFontSizeVar ? `var(${supportingFontSizeVar})` : undefined,
+                fontWeight: supportingFontWeightVar ? `var(${supportingFontWeightVar})` : undefined,
+                letterSpacing: supportingLetterSpacingVar
+                  ? `var(${supportingLetterSpacingVar})`
+                  : undefined,
+                lineHeight: supportingLineHeightVar ? `var(${supportingLineHeightVar})` : undefined,
+                textDecoration: supportingTextDecorationVar
+                  ? `var(${supportingTextDecorationVar})`
+                  : 'none',
+                textTransform: supportingTextTransformVar
+                  ? `var(${supportingTextTransformVar})`
+                  : 'none',
+                fontStyle: supportingFontStyleVar ? `var(${supportingFontStyleVar})` : 'normal',
+              } as React.CSSProperties
+            }
           >
             {supportingText}
           </span>
@@ -197,16 +259,23 @@ export default function MenuItem({
       {(trailingIcon || selected) && (
         <span
           className="mantine-menu-item-trailing-icon"
-          style={{
-            width: `var(${trailingIconSizeVar}, 20px)`,
-            height: `var(${trailingIconSizeVar}, 20px)`,
-            minWidth: `var(${trailingIconSizeVar}, 20px)`,
-            minHeight: `var(${trailingIconSizeVar}, 20px)`,
-            maxWidth: `var(${trailingIconSizeVar}, 20px)`,
-            maxHeight: `var(${trailingIconSizeVar}, 20px)`,
-          } as React.CSSProperties}
+          style={
+            {
+              width: `var(${trailingIconSizeVar}, 20px)`,
+              height: `var(${trailingIconSizeVar}, 20px)`,
+              minWidth: `var(${trailingIconSizeVar}, 20px)`,
+              minHeight: `var(${trailingIconSizeVar}, 20px)`,
+              maxWidth: `var(${trailingIconSizeVar}, 20px)`,
+              maxHeight: `var(${trailingIconSizeVar}, 20px)`,
+            } as React.CSSProperties
+          }
         >
-          {trailingIcon || (selected && iconNameToReactComponent('check') ? React.createElement(iconNameToReactComponent('check')!) : (selected ? '✓' : null))}
+          {trailingIcon ||
+            (selected && iconNameToReactComponent('check')
+              ? React.createElement(iconNameToReactComponent('check')!)
+              : selected
+                ? '✓'
+                : null)}
         </span>
       )}
     </button>

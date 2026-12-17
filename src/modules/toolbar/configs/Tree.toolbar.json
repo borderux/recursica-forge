@@ -42,10 +42,7 @@
         },
         "properties.border-size": {
           "label": "Border size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },

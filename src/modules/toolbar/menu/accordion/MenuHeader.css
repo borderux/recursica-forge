@@ -2,7 +2,7 @@
   border-bottom: 1px solid var(--recursica_brand_modes_light_layers_layer-0_properties_border-color);
 }
 
-html[data-theme-mode="dark"] .menu-header-section {
+html[data-theme-mode='dark'] .menu-header-section {
   border-bottom-color: var(--recursica_brand_modes_dark_layers_layer-0_properties_border-color);
 }
 
@@ -20,11 +20,17 @@ html[data-theme-mode="dark"] .menu-header-section {
 }
 
 .menu-header:hover {
-  background: var(--recursica_brand_modes_light_layers_layer-0_properties_surface-hover, var(--recursica_brand_modes_light_layers_layer-0_properties_surface));
+  background: var(
+    --recursica_brand_modes_light_layers_layer-0_properties_surface-hover,
+    var(--recursica_brand_modes_light_layers_layer-0_properties_surface)
+  );
 }
 
-html[data-theme-mode="dark"] .menu-header:hover {
-  background: var(--recursica_brand_modes_dark_layers_layer-0_properties_surface-hover, var(--recursica_brand_modes_dark_layers_layer-0_properties_surface));
+html[data-theme-mode='dark'] .menu-header:hover {
+  background: var(
+    --recursica_brand_modes_dark_layers_layer-0_properties_surface-hover,
+    var(--recursica_brand_modes_dark_layers_layer-0_properties_surface)
+  );
 }
 
 .menu-header-content {
@@ -41,7 +47,7 @@ html[data-theme-mode="dark"] .menu-header:hover {
   opacity: var(--recursica_brand_modes_light_layers_layer-0_elements_text-low-emphasis);
 }
 
-html[data-theme-mode="dark"] .menu-header-icon {
+html[data-theme-mode='dark'] .menu-header-icon {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
@@ -52,7 +58,7 @@ html[data-theme-mode="dark"] .menu-header-icon {
   color: var(--recursica_brand_modes_light_layers_layer-0_elements_text-color);
 }
 
-html[data-theme-mode="dark"] .menu-header-title {
+html[data-theme-mode='dark'] .menu-header-title {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
 }
 
@@ -68,8 +74,7 @@ html[data-theme-mode="dark"] .menu-header-title {
   opacity: var(--recursica_brand_modes_light_layers_layer-0_elements_text-low-emphasis);
 }
 
-html[data-theme-mode="dark"] .menu-header-selected-value {
+html[data-theme-mode='dark'] .menu-header-selected-value {
   color: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-color);
   opacity: var(--recursica_brand_modes_dark_layers_layer-0_elements_text-low-emphasis);
 }
-

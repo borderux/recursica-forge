@@ -1,9 +1,9 @@
 /**
  * Pagination Component Adapter
- * 
+ *
  * Unified Pagination component that renders the appropriate library implementation
  * based on the current UI kit selection.
- * 
+ *
  * Wraps the Mantine Pagination component with Recursica's CSS variable theming.
  */
 

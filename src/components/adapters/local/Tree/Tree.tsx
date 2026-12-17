@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { Tree as MantineTree, useTree } from '@mantine/core'
 import type { TreeProps as AdapterTreeProps } from '../dispatch/Tree'
+import type { TreeNode } from '../../common/Tree'
+import type { CssVarStyle } from '../../../utils/cssVarStyle'
 import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { Button } from '../dispatch/Button'
@@ -15,7 +17,6 @@ export default function Tree({
   style,
   forceHover = false,
   mantine,
-  ...props
 }: AdapterTreeProps) {
   const indentVar = getComponentLevelCssVar('Tree', 'indent')
   const itemGapVar = getComponentLevelCssVar('Tree', 'item-gap')
@@ -28,7 +29,7 @@ export default function Tree({
     const state: Record<string, boolean> = {}
     if (!selected || selected.length === 0) return state
 
-    function traverse(nodes: any[], parentValue?: string) {
+    function traverse(nodes: TreeNode[], parentValue?: string) {
       for (const node of nodes) {
         if (selected.includes(node.value) && parentValue) {
           state[parentValue] = true
@@ -36,7 +37,7 @@ export default function Tree({
         if (node.children) {
           traverse(node.children, node.value)
           // If any child is expanded, parent must be expanded too
-          if (node.children.some((c: any) => state[c.value])) {
+          if (node.children.some((c) => state[c.value])) {
             state[node.value] = true
           }
         }
@@ -47,23 +48,49 @@ export default function Tree({
   }, [data, selected])
 
   const treeController = useTree({
-    initialExpandedState
+    initialExpandedState,
   })
 
   const selectedKey = selected.join(',')
   const horizontalPaddingVar = getComponentLevelCssVar('Tree', 'horizontal-padding')
-  
+
   const borderSizeVar = getComponentLevelCssVar('Tree', 'border-size')
   const borderRadiusVar = getComponentLevelCssVar('Tree', 'border-radius')
 
   // Colors + text style live under variants.selection-states.<sel>.properties…
   // (hover is a GLOBAL state now — no per-component hover colors)
   const baseColorVar = (sel: string, prop: string) =>
-    buildComponentCssVarPath('Tree', 'variants', 'selection-states', sel, 'properties', 'colors', layer, prop)
+    buildComponentCssVarPath(
+      'Tree',
+      'variants',
+      'selection-states',
+      sel,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
   const textStyleVar = (sel: string, prop: string) =>
-    buildComponentCssVarPath('Tree', 'variants', 'selection-states', sel, 'properties', 'text', prop)
+    buildComponentCssVarPath(
+      'Tree',
+      'variants',
+      'selection-states',
+      sel,
+      'properties',
+      'text',
+      prop,
+    )
 
-  const TEXT_PROPS = ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-decoration', 'text-transform', 'font-style']
+  const TEXT_PROPS = [
+    'font-family',
+    'font-size',
+    'font-weight',
+    'letter-spacing',
+    'line-height',
+    'text-decoration',
+    'text-transform',
+    'font-style',
+  ]
 
   const treeVars: Record<string, string> = {
     '--tree-indent': `var(${indentVar}, 16px)`,
@@ -88,7 +115,7 @@ export default function Tree({
   }
 
   return (
-    <div 
+    <div
       className={`recursica-tree mantine-tree ${forceHover ? 'force-hover' : ''} ${className || ''}`}
       style={{ ...treeVars, ...style } as React.CSSProperties}
     >
@@ -103,15 +130,13 @@ export default function Tree({
           const ChevronRightIcon = iconNameToReactComponent('chevron-right')
           const ChevronDownIcon = iconNameToReactComponent('chevron-down')
 
-          const { paddingLeft, paddingInlineStart, ...otherStyles } = (elementProps.style as any) || {}
+          const { paddingLeft, paddingInlineStart, ...otherStyles } = elementProps.style ?? {}
+          const nodeStyle: CssVarStyle = { ...otherStyles, '--tree-node-level': level }
 
           return (
             <div
               {...elementProps}
-              style={{
-                ...otherStyles,
-                '--tree-node-level': level
-              } as React.CSSProperties}
+              style={nodeStyle}
               onClick={(e) => {
                 if (!expanded) {
                   elementProps.onClick?.(e)
@@ -122,7 +147,7 @@ export default function Tree({
               }}
               className={`recursica-tree-node ${isSelected ? 'selected' : ''}`}
             >
-              <div 
+              <div
                 className={`recursica-tree-chevron`}
                 style={{ visibility: hasChildren ? 'visible' : 'hidden' }}
               >
@@ -132,12 +157,27 @@ export default function Tree({
                     size="small"
                     /* Not a separate tab stop — the tree node (treeitem) is the focus target
                        and gets the global focus glow; the chevron toggles expand on node click. */
-                    {...({ tabIndex: -1, 'aria-hidden': true } as any)}
-                    icon={expanded ? (
-                      ChevronDownIcon ? <ChevronDownIcon /> : '▼'
-                    ) : (
-                      ChevronRightIcon ? <ChevronRightIcon /> : '▶'
-                    )}
+                    /* Never take focus on click — it's aria-hidden, and a focused aria-hidden
+                       element is an a11y violation. preventDefault on mousedown stops focus while
+                       still letting onClick toggle. Focus stays on the treeitem. */
+                    mantine={{
+                      tabIndex: -1,
+                      'aria-hidden': true,
+                      onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+                    }}
+                    icon={
+                      expanded ? (
+                        ChevronDownIcon ? (
+                          <ChevronDownIcon />
+                        ) : (
+                          '▼'
+                        )
+                      ) : ChevronRightIcon ? (
+                        <ChevronRightIcon />
+                      ) : (
+                        '▶'
+                      )
+                    }
                     style={{
                       padding: 0,
                       minWidth: 0,
@@ -148,12 +188,8 @@ export default function Tree({
                       justifyContent: 'center',
                       backgroundColor: 'transparent',
                       border: 'none',
-                      color: 'inherit'
+                      color: 'inherit',
                     }}
-                    /* Never take focus on click — it's aria-hidden, and a focused aria-hidden
-                       element is an a11y violation. preventDefault on mousedown stops focus while
-                       still letting onClick toggle. Focus stays on the treeitem. */
-                    onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
                     onClick={(e) => {
                       e.stopPropagation()
                       elementProps.onClick?.(e)

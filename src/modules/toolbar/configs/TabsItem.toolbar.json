@@ -3,28 +3,18 @@
     "style": {
       "icon": "diamonds-four",
       "label": "Style",
-      "options": [
-        "default",
-        "pills",
-        "outline"
-      ]
+      "options": ["default", "pills", "outline"]
     },
     "selection-states": {
       "icon": "check-square",
       "label": "State",
-      "options": [
-        "inactive",
-        "active"
-      ],
+      "options": ["inactive", "active"],
       "fixedOptions": true
     },
     "orientation": {
       "icon": "arrows-out-cardinal",
       "label": "Orientation",
-      "options": [
-        "horizontal",
-        "vertical"
-      ],
+      "options": ["horizontal", "vertical"],
       "fixedOptions": true
     }
   },
@@ -63,10 +53,7 @@
           "icon": "arrows-left-right",
           "label": "Border size",
           "propertyType": "slider",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1
         },
         "properties.border-radius": {

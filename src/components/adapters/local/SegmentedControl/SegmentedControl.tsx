@@ -1,18 +1,20 @@
 /**
  * Mantine SegmentedControl Implementation
- * 
+ *
  * Mantine-specific SegmentedControl component that uses CSS variables for theming.
  */
 
-import { SegmentedControl as MantineSegmentedControl, Tooltip as MantineTooltip } from '@mantine/core'
+import { SegmentedControl as MantineSegmentedControl } from '@mantine/core'
 import type { SegmentedControlProps as AdapterSegmentedControlProps } from '../dispatch/SegmentedControl'
-import { getComponentLevelCssVar, getComponentTextCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { useState, useEffect, useRef } from 'react'
+import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
+import { useEffect, useRef } from 'react'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
-import { useCssVar } from '../../../hooks/useCssVar'
+import { readCssVar } from '../../../../core/css/readCssVar'
+import { useCssVar, useCssVarsRevision } from '../../../hooks/useCssVar'
 import './SegmentedControl.css'
+import { passThroughStyles } from '../mantinePassThrough'
+import type { CssVarStyle } from '../../../utils/cssVarStyle'
 
 export default function SegmentedControl({
   items,
@@ -25,7 +27,7 @@ export default function SegmentedControl({
   elevation,
   disabled = false,
   showLabel = true,
-  componentNameForCssVars = 'SegmentedControl',
+  componentNameForCssVars: _componentNameForCssVars,
   selectionState,
   className,
   style,
@@ -33,6 +35,7 @@ export default function SegmentedControl({
   ...props
 }: AdapterSegmentedControlProps) {
   const { mode } = useThemeMode()
+  useCssVarsRevision()
 
   // Map unified orientation to Mantine orientation
   const mantineOrientation = orientation === 'vertical' ? 'vertical' : 'horizontal'
@@ -40,30 +43,84 @@ export default function SegmentedControl({
   const isVertical = orientation === 'vertical'
 
   // Get CSS variables - container properties (always from SegmentedControl)
-  const containerBgVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'colors', layer, 'background-color')
-  const containerBorderColorVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'colors', layer, 'border-color')
-  const containerBorderSizeVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'border-size')
-  const containerBorderRadiusVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'border-radius')
-  const containerElevationVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'elevation')
-  const containerPaddingHorizontalVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'padding-horizontal')
-  const containerPaddingVerticalVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'padding-vertical')
+  const containerBgVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'colors',
+    layer,
+    'background-color',
+  )
+  const containerBorderColorVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+  const containerBorderSizeVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'border-size',
+  )
+  const containerBorderRadiusVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'border-radius',
+  )
+  const containerElevationVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'elevation',
+  )
+  const containerPaddingHorizontalVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'padding-horizontal',
+  )
+  const containerPaddingVerticalVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'padding-vertical',
+  )
 
   // Get CSS variables - padding (applied to all items) - always use SegmentedControlItem for item properties
-  const paddingHorizontalVar = buildComponentCssVarPath('SegmentedControlItem', 'properties', 'item', 'padding-horizontal')
+  const paddingHorizontalVar = buildComponentCssVarPath(
+    'SegmentedControlItem',
+    'properties',
+    'item',
+    'padding-horizontal',
+  )
   const heightVar = buildComponentCssVarPath('SegmentedControlItem', 'properties', 'item', 'height')
 
   // Selected/unselected are now selection-state variants on SegmentedControlItem:
   // variants/selection-states/<selected|unselected>/properties/{colors,border-size,border-radius,elevation,text}.
   const sciColor = (state: string, prop: string) =>
-    buildComponentCssVarPath('SegmentedControlItem', 'variants', 'selection-states', state, 'properties', 'colors', layer, prop)
+    buildComponentCssVarPath(
+      'SegmentedControlItem',
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      'colors',
+      layer,
+      prop,
+    )
   const sciProp = (state: string, prop: string) =>
-    buildComponentCssVarPath('SegmentedControlItem', 'variants', 'selection-states', state, 'properties', prop)
+    buildComponentCssVarPath(
+      'SegmentedControlItem',
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      prop,
+    )
 
   // The selected segment reads from the 'selected' state by default, but a custom selection-state
   // (any name other than the built-in selected/unselected) overrides it so its edits are reflected.
-  const selectedStateName = selectionState && selectionState !== 'selected' && selectionState !== 'unselected'
-    ? selectionState
-    : 'selected'
+  const selectedStateName =
+    selectionState && selectionState !== 'selected' && selectionState !== 'unselected'
+      ? selectionState
+      : 'selected'
 
   // Get CSS variables - selected properties
   const selectedBgVar = sciColor(selectedStateName, 'background-color')
@@ -81,15 +138,30 @@ export default function SegmentedControl({
   const unselectedTextColorVar = sciColor('unselected', 'text-color')
 
   // Get CSS variables - item properties (applied to all items; shared dims, not per-state)
-  const itemBorderRadiusVar = buildComponentCssVarPath('SegmentedControlItem', 'properties', 'item', 'border-radius')
+  const itemBorderRadiusVar = buildComponentCssVarPath(
+    'SegmentedControlItem',
+    'properties',
+    'item',
+    'border-radius',
+  )
 
   // Selected text color
   const selectedTextVar = sciColor(selectedStateName, 'text-color')
 
   // Get other properties - always use SegmentedControlItem for item properties, SegmentedControl for container properties
   const itemGapVar = getComponentLevelCssVar('SegmentedControl', 'item-gap')
-  const iconSizeVar = buildComponentCssVarPath('SegmentedControlItem', 'properties', 'item', 'icon-size')
-  const iconGapVar = buildComponentCssVarPath('SegmentedControlItem', 'properties', 'item', 'icon-text-gap')
+  const iconSizeVar = buildComponentCssVarPath(
+    'SegmentedControlItem',
+    'properties',
+    'item',
+    'icon-size',
+  )
+  const iconGapVar = buildComponentCssVarPath(
+    'SegmentedControlItem',
+    'properties',
+    'item',
+    'icon-text-gap',
+  )
 
   // Read padding and icon gap values
   const paddingHorizontalValue = readCssVar(paddingHorizontalVar)
@@ -99,12 +171,26 @@ export default function SegmentedControl({
   const iconGapValueForStyles = iconGapVar ? readCssVar(iconGapVar) : null
 
   // Get divider properties
-  const dividerColorVar = buildComponentCssVarPath('SegmentedControl', 'properties', 'colors', layer, 'divider-color')
+  const dividerColorVar = buildComponentCssVarPath(
+    'SegmentedControl',
+    'properties',
+    'colors',
+    layer,
+    'divider-color',
+  )
   const dividerSizeVar = getComponentLevelCssVar('SegmentedControl', 'divider-size')
 
   // Text style now lives under each selection-state variant: variants/selection-states/<state>/properties/text/*
   const sciText = (state: string, prop: string) =>
-    buildComponentCssVarPath('SegmentedControlItem', 'variants', 'selection-states', state, 'properties', 'text', prop)
+    buildComponentCssVarPath(
+      'SegmentedControlItem',
+      'variants',
+      'selection-states',
+      state,
+      'properties',
+      'text',
+      prop,
+    )
 
   // Get selected text properties
   const selectedFontFamilyVar = sciText(selectedStateName, 'font-family')
@@ -133,7 +219,7 @@ export default function SegmentedControl({
   const dividerSizeValue = useCssVar(dividerSizeVar, '1px')
 
   // Convert items to Mantine format with icons and labels
-  const mantineData = items.map(item => {
+  const mantineData = items.map((item) => {
     const hasIcon = !!item.icon
     const hasLabel = !!item.label && showLabel
     let label: React.ReactNode = null
@@ -141,28 +227,41 @@ export default function SegmentedControl({
     // If item has both icon and label, combine them
     if (hasIcon && hasLabel) {
       label = (
-        <span style={{ display: 'flex', alignItems: 'center', gap: iconGapVar && iconGapValueForStyles ? `var(${iconGapVar})` : (iconGapVar && !iconGapValueForStyles ? '0px' : '8px') }}>
-          <span style={{
+        <span
+          style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            width: iconSizeVar ? `var(${iconSizeVar})` : '16px',
-            height: iconSizeVar ? `var(${iconSizeVar})` : '16px',
-            flexShrink: 0,
-          }}>
-            <span style={{
+            gap:
+              iconGapVar && iconGapValueForStyles
+                ? `var(${iconGapVar})`
+                : iconGapVar && !iconGapValueForStyles
+                  ? '0px'
+                  : '8px',
+          }}
+        >
+          <span
+            style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '100%',
-              height: '100%',
-            }}>
+              width: iconSizeVar ? `var(${iconSizeVar})` : '16px',
+              height: iconSizeVar ? `var(${iconSizeVar})` : '16px',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100%',
+              }}
+            >
               {item.icon}
             </span>
           </span>
-          <span>
-            {item.label}
-          </span>
+          <span>{item.label}</span>
         </span>
       )
     } else if (hasIcon && !hasLabel) {
@@ -177,13 +276,15 @@ export default function SegmentedControl({
             height: iconSizeVar ? `var(${iconSizeVar})` : '16px',
           }}
         >
-          <span style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '100%',
-            height: '100%',
-          }}>
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '100%',
+              height: '100%',
+            }}
+          >
             {item.icon}
           </span>
         </span>
@@ -200,127 +301,28 @@ export default function SegmentedControl({
     }
   })
 
-  // Get elevation from CSS vars if not provided as props
-  const [containerElevationFromVar, setContainerElevationFromVar] = useState<string | undefined>(() => {
-    if (!containerElevationVar) return undefined
-    const value = readCssVar(containerElevationVar)
+  // Elevations are read in JS (to build box-shadows), so they are re-read on every CSS var change
+  const readElevation = (cssVar: string) => {
+    const value = readCssVar(cssVar)
     return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!containerElevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(containerElevationVar)) {
-        const value = readCssVar(containerElevationVar)
-        setContainerElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(containerElevationVar)
-      setContainerElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [containerElevationVar])
-
-  // Get selected elevation
-  const [selectedElevationFromVar, setSelectedElevationFromVar] = useState<string | undefined>(() => {
-    if (!selectedElevationVar) return undefined
-    const value = readCssVar(selectedElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!selectedElevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(selectedElevationVar)) {
-        const value = readCssVar(selectedElevationVar)
-        setSelectedElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(selectedElevationVar)
-      setSelectedElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [selectedElevationVar])
-
-  // Get unselected elevation
-  const [unselectedElevationFromVar, setUnselectedElevationFromVar] = useState<string | undefined>(() => {
-    if (!unselectedElevationVar) return undefined
-    const value = readCssVar(unselectedElevationVar)
-    return value ? parseElevationValue(value) : undefined
-  })
-
-  useEffect(() => {
-    if (!unselectedElevationVar) return
-
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      if (!detail?.cssVars || detail.cssVars.includes(unselectedElevationVar)) {
-        const value = readCssVar(unselectedElevationVar)
-        setUnselectedElevationFromVar(value ? parseElevationValue(value) : undefined)
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    const observer = new MutationObserver(() => {
-      const value = readCssVar(unselectedElevationVar)
-      setUnselectedElevationFromVar(value ? parseElevationValue(value) : undefined)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-    }
-  }, [unselectedElevationVar])
+  }
+  const containerElevationFromVar = readElevation(containerElevationVar)
+  const selectedElevationFromVar = readElevation(selectedElevationVar)
+  const unselectedElevationFromVar = readElevation(unselectedElevationVar)
 
   const componentElevation = elevation ?? containerElevationFromVar ?? undefined
-  const elevationBoxShadow = componentElevation && componentElevation !== 'elevation-0'
-    ? getElevationBoxShadow(mode, componentElevation)
-    : undefined
-  const selectedElevationBoxShadow = selectedElevationFromVar && selectedElevationFromVar !== 'elevation-0'
-    ? getElevationBoxShadow(mode, selectedElevationFromVar)
-    : undefined
-  const unselectedElevationBoxShadow = unselectedElevationFromVar && unselectedElevationFromVar !== 'elevation-0'
-    ? getElevationBoxShadow(mode, unselectedElevationFromVar)
-    : undefined
+  const elevationBoxShadow =
+    componentElevation && componentElevation !== 'elevation-0'
+      ? getElevationBoxShadow(mode, componentElevation)
+      : undefined
+  const selectedElevationBoxShadow =
+    selectedElevationFromVar && selectedElevationFromVar !== 'elevation-0'
+      ? getElevationBoxShadow(mode, selectedElevationFromVar)
+      : undefined
+  const unselectedElevationBoxShadow =
+    unselectedElevationFromVar && unselectedElevationFromVar !== 'elevation-0'
+      ? getElevationBoxShadow(mode, unselectedElevationFromVar)
+      : undefined
 
   const wrapperRef = useRef<HTMLDivElement>(null)
 
@@ -341,16 +343,16 @@ export default function SegmentedControl({
         // Explicitly set margins via inline styles with !important to override CSS
         if (isFirst) {
           if (isVertical) {
-            ; (control as HTMLElement).style.setProperty('margin-top', '0', 'important')
+            ;(control as HTMLElement).style.setProperty('margin-top', '0', 'important')
           } else {
-            ; (control as HTMLElement).style.setProperty('margin-left', '0', 'important')
+            ;(control as HTMLElement).style.setProperty('margin-left', '0', 'important')
           }
         }
         if (isLast) {
           if (isVertical) {
-            ; (control as HTMLElement).style.setProperty('margin-bottom', '0', 'important')
+            ;(control as HTMLElement).style.setProperty('margin-bottom', '0', 'important')
           } else {
-            ; (control as HTMLElement).style.setProperty('margin-right', '0', 'important')
+            ;(control as HTMLElement).style.setProperty('margin-right', '0', 'important')
           }
         }
       })
@@ -358,7 +360,7 @@ export default function SegmentedControl({
 
     // Remove existing dividers
     const existingDividers = root.querySelectorAll('.recursica-segmented-control-divider')
-    existingDividers.forEach(divider => divider.remove())
+    existingDividers.forEach((divider) => divider.remove())
 
     const controls = root.querySelectorAll('.mantine-SegmentedControl-control')
 
@@ -396,14 +398,26 @@ export default function SegmentedControl({
     return () => {
       observer.disconnect()
     }
-  }, [items, value, defaultValue, orientation, isVertical, itemGapVar, dividerSizeVar, dividerColorVar, containerBorderColorVar, unselectedTextColorVar])
+  }, [
+    items,
+    value,
+    defaultValue,
+    orientation,
+    isVertical,
+    itemGapVar,
+    dividerSizeVar,
+    dividerColorVar,
+    containerBorderColorVar,
+    unselectedTextColorVar,
+  ])
 
   // Add tooltips to segments when labels are hidden using Mantine Tooltip
   useEffect(() => {
     if (showLabel || !wrapperRef.current) return
 
     const controls = wrapperRef.current.querySelectorAll('.mantine-SegmentedControl-control')
-    const tooltipInstances: Array<{ control: Element; tooltip: HTMLElement; cleanup: () => void }> = []
+    const tooltipInstances: Array<{ control: Element; tooltip: HTMLElement; cleanup: () => void }> =
+      []
 
     controls.forEach((control, index) => {
       const item = items[index]
@@ -418,21 +432,67 @@ export default function SegmentedControl({
       tooltipEl.textContent = tooltipText
 
       // Get tooltip CSS variables using the proper utility function
-      const tooltipBg = buildComponentCssVarPath('Tooltip', 'properties', 'colors', 'layer-0', 'background-color')
-      const tooltipTextColor = buildComponentCssVarPath('Tooltip', 'properties', 'colors', 'layer-0', 'text-color')
-      const tooltipBorderColor = buildComponentCssVarPath('Tooltip', 'properties', 'colors', 'layer-0', 'border-color')
+      const tooltipBg = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'colors',
+        'layer-0',
+        'background-color',
+      )
+      const tooltipTextColor = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'colors',
+        'layer-0',
+        'text-color',
+      )
+      const tooltipBorderColor = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'colors',
+        'layer-0',
+        'border-color',
+      )
       const tooltipBorderSize = buildComponentCssVarPath('Tooltip', 'properties', 'border-size')
       const tooltipBorderRadius = buildComponentCssVarPath('Tooltip', 'properties', 'border-radius')
-      const tooltipVerticalPadding = buildComponentCssVarPath('Tooltip', 'properties', 'vertical-padding')
-      const tooltipHorizontalPadding = buildComponentCssVarPath('Tooltip', 'properties', 'horizontal-padding')
+      const tooltipVerticalPadding = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'vertical-padding',
+      )
+      const tooltipHorizontalPadding = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'horizontal-padding',
+      )
       const tooltipMinWidth = buildComponentCssVarPath('Tooltip', 'properties', 'min-width')
       const tooltipMaxWidth = buildComponentCssVarPath('Tooltip', 'properties', 'max-width')
       const tooltipMinHeight = buildComponentCssVarPath('Tooltip', 'properties', 'min-height')
-      const tooltipFontFamily = buildComponentCssVarPath('Tooltip', 'properties', 'text', 'font-family')
+      const tooltipFontFamily = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'text',
+        'font-family',
+      )
       const tooltipFontSize = buildComponentCssVarPath('Tooltip', 'properties', 'text', 'font-size')
-      const tooltipFontWeight = buildComponentCssVarPath('Tooltip', 'properties', 'text', 'font-weight')
-      const tooltipLetterSpacing = buildComponentCssVarPath('Tooltip', 'properties', 'text', 'letter-spacing')
-      const tooltipLineHeight = buildComponentCssVarPath('Tooltip', 'properties', 'text', 'line-height')
+      const tooltipFontWeight = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'text',
+        'font-weight',
+      )
+      const tooltipLetterSpacing = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'text',
+        'letter-spacing',
+      )
+      const tooltipLineHeight = buildComponentCssVarPath(
+        'Tooltip',
+        'properties',
+        'text',
+        'line-height',
+      )
 
       // Use the same CSS variables as the Tooltip component for consistent styling
       tooltipEl.style.cssText = `
@@ -463,7 +523,7 @@ export default function SegmentedControl({
 
       let timeoutId: NodeJS.Timeout | null = null
 
-      const showTooltip = (e: MouseEvent) => {
+      const showTooltip = () => {
         if (timeoutId) clearTimeout(timeoutId)
         timeoutId = setTimeout(() => {
           const rect = control.getBoundingClientRect()
@@ -490,7 +550,7 @@ export default function SegmentedControl({
           control.removeEventListener('mouseleave', hideTooltip as EventListener)
           if (timeoutId) clearTimeout(timeoutId)
           document.body.removeChild(tooltipEl)
-        }
+        },
       })
     })
 
@@ -498,190 +558,6 @@ export default function SegmentedControl({
       tooltipInstances.forEach(({ cleanup }) => cleanup())
     }
   }, [items, showLabel, value, defaultValue, mode])
-
-  // Force re-render when CSS variables change (including divider vars)
-  const [, forceUpdate] = useState(0)
-
-  // Track CSS vars updated via events to prevent MutationObserver from double-handling
-  const eventUpdatedVars = useRef<Set<string>>(new Set())
-  const eventUpdateTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    // Build list of CSS variables this component cares about
-    const relevantCssVars = new Set([
-      dividerSizeVar,
-      dividerColorVar,
-      selectedTextDecorationVar,
-      selectedTextTransformVar,
-      selectedFontStyleVar,
-      unselectedTextDecorationVar,
-      unselectedTextTransformVar,
-      unselectedFontStyleVar,
-      selectedTextVar,
-      selectedElevationVar,
-      selectedBorderSizeVar,
-      unselectedBgVar,
-      unselectedBorderColorVar,
-      unselectedBorderSizeVar,
-      unselectedElevationVar,
-      unselectedTextColorVar,
-      paddingHorizontalVar,
-      heightVar,
-      selectedBgVar,
-      selectedBorderColorVar,
-      itemBorderRadiusVar,
-      iconGapVar,
-      iconSizeVar,
-    ].filter(Boolean))
-
-    // CSS vars that are pure colors/text - these resolve automatically via CSS, no re-render needed
-    const colorOnlyVars = new Set([
-      selectedBgVar,
-      selectedTextVar,
-      selectedBorderColorVar,
-      unselectedBgVar,
-      unselectedBorderColorVar,
-      unselectedTextColorVar,
-      dividerColorVar,
-    ].filter(Boolean))
-
-    const handleCssVarUpdate = (e?: Event) => {
-      const detail = (e as CustomEvent)?.detail
-      const updatedVars = detail?.cssVars || []
-
-      // CRITICAL: Filter out UIKit CSS variables - they're silent and don't need re-renders
-      const nonUIKitVars = updatedVars.filter((v: string) =>
-        !v.startsWith('--recursica_ui-kit_components_') &&
-        !v.startsWith('--recursica_ui-kit_globals_')
-      )
-
-      // Only update if a relevant CSS variable was updated (excluding UIKit vars)
-      // If no specific vars listed (cssVarsReset case), check if there are any non-UIKit vars
-      // If all vars are UIKit vars (nonUIKitVars.length === 0), don't update
-      const shouldUpdate = updatedVars.length === 0
-        ? false // cssVarsReset with no vars - don't update
-        : nonUIKitVars.length > 0 && nonUIKitVars.some((v: string) => relevantCssVars.has(v))
-
-      // Mark relevant vars as updated via event (excluding UIKit vars)
-      if (shouldUpdate) {
-        nonUIKitVars.forEach((v: string) => {
-          if (relevantCssVars.has(v)) {
-            eventUpdatedVars.current.add(v)
-          }
-        })
-        // Clear the set after a delay (longer than MutationObserver debounce)
-        if (eventUpdateTimeout.current) {
-          clearTimeout(eventUpdateTimeout.current)
-        }
-        eventUpdateTimeout.current = setTimeout(() => {
-          eventUpdatedVars.current.clear()
-        }, 100) // Clear after 100ms (longer than MutationObserver debounce of 16ms)
-      }
-
-      // CRITICAL: Don't force re-render for pure color CSS var changes - CSS variables resolve automatically
-      // The inline styles use var() references which automatically pick up changes from document.documentElement
-      // Only re-render if non-color vars changed (like border-size, elevation, padding which are read in JS)
-      if (shouldUpdate) {
-        const relevantUpdatedVars = nonUIKitVars.filter((v: string) => relevantCssVars.has(v))
-        const onlyColorVarsChanged = relevantUpdatedVars.length > 0 && relevantUpdatedVars.every((v: string) => colorOnlyVars.has(v))
-        if (!onlyColorVarsChanged) {
-          // Non-color vars changed (border-size, elevation, padding, etc.) - need re-render to read new values
-          forceUpdate(prev => prev + 1)
-        }
-        // If only color vars changed, skip re-render - CSS will automatically apply the new colors
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleCssVarUpdate)
-    window.addEventListener('cssVarsReset', handleCssVarUpdate)
-
-    let lastMutationTime = 0
-    const mutationDebounceMs = 16 // ~1 frame at 60fps
-    let lastValues = new Map<string, string>()
-
-    // Initialize last values
-    for (const cssVar of relevantCssVars) {
-      const value = readCssVar(cssVar)
-      if (value !== undefined && value !== null) {
-        lastValues.set(cssVar, value)
-      }
-    }
-
-    const observer = new MutationObserver(() => {
-      const now = Date.now()
-      // Debounce mutations to avoid excessive updates
-      if (now - lastMutationTime < mutationDebounceMs) {
-        return
-      }
-      lastMutationTime = now
-
-      if (wrapperRef.current) {
-        const root = wrapperRef.current.querySelector('.mantine-SegmentedControl-root')
-        if (root) {
-          const indicator = root.querySelector('.mantine-SegmentedControl-indicator')
-          if (indicator) {
-            // Hide Mantine indicator (we use our own divider)
-            ; (indicator as HTMLElement).style.setProperty('display', 'none', 'important')
-              ; (indicator as HTMLElement).style.setProperty('visibility', 'hidden', 'important')
-              ; (indicator as HTMLElement).style.setProperty('opacity', '0', 'important')
-              ; (indicator as HTMLElement).style.setProperty('background-color', 'transparent', 'important')
-              ; (indicator as HTMLElement).style.setProperty('background-color', 'transparent', 'important')
-              ; (indicator as HTMLElement).style.setProperty('border-color', 'transparent', 'important')
-          }
-        }
-      }
-
-      // Check if any relevant CSS variables actually changed
-      let hasRelevantChange = false
-      const changedVars: string[] = []
-      for (const cssVar of relevantCssVars) {
-        // CRITICAL: Skip UIKit CSS variables entirely - they're managed via toolbar
-        // and don't need component re-renders (CSS var() references resolve automatically)
-        const isUIKitVar = cssVar.startsWith('--recursica_ui-kit_components_') || cssVar.startsWith('--recursica_ui-kit_globals_')
-        if (isUIKitVar) {
-          continue // Skip UIKit vars - they don't need re-renders
-        }
-
-        // Skip if this var was already updated via cssVarsUpdated event
-        if (eventUpdatedVars.current.has(cssVar)) {
-          continue
-        }
-        const currentValue = readCssVar(cssVar)
-        const lastValue = lastValues.get(cssVar)
-        if (currentValue !== undefined && currentValue !== null && currentValue !== lastValue) {
-          hasRelevantChange = true
-          changedVars.push(cssVar)
-          lastValues.set(cssVar, currentValue)
-        }
-      }
-
-      // CRITICAL: Don't force re-render for pure color CSS var changes - CSS variables resolve automatically
-      // The inline styles use var() references which automatically pick up changes from document.documentElement
-      // Only re-render if non-color vars changed (like border-size, elevation, padding which are read in JS)
-      if (hasRelevantChange) {
-        const changedColorVars = changedVars.filter(v => colorOnlyVars.has(v))
-        const onlyColorVarsChanged = changedVars.length > 0 && changedVars.every(v => colorOnlyVars.has(v))
-        if (!onlyColorVarsChanged) {
-          // Non-color vars changed (border-size, elevation, padding, etc.) - need re-render to read new values
-          forceUpdate(prev => prev + 1)
-        }
-        // If only color vars changed, skip re-render - CSS will automatically apply the new colors
-      }
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleCssVarUpdate)
-      window.removeEventListener('cssVarsReset', handleCssVarUpdate)
-      observer.disconnect()
-      if (eventUpdateTimeout.current) {
-        clearTimeout(eventUpdateTimeout.current)
-      }
-    }
-  }, [dividerSizeVar, dividerColorVar, dividerSizeValue, selectedTextDecorationVar, selectedTextTransformVar, selectedFontStyleVar, unselectedTextDecorationVar, unselectedTextTransformVar, unselectedFontStyleVar, selectedTextVar, selectedElevationVar, selectedBorderSizeVar, unselectedBgVar, unselectedBorderColorVar, unselectedBorderSizeVar, unselectedElevationVar, unselectedTextColorVar, paddingHorizontalVar, heightVar, selectedBgVar, selectedBorderColorVar, itemBorderRadiusVar, iconGapVar, iconSizeVar, componentNameForCssVars, layer])
 
   const mantineProps = {
     data: mantineData,
@@ -692,7 +568,8 @@ export default function SegmentedControl({
     disabled,
     // Don't pass fullWidth to Mantine - we control it entirely via our CSS and inline styles
     // Mantine's fullWidth prop might conflict with our custom flex behavior
-    className: `${className || ''} ${fullWidth ? 'recursica-full-width' : 'recursica-auto-width'}`.trim(),
+    className:
+      `${className || ''} ${fullWidth ? 'recursica-full-width' : 'recursica-auto-width'}`.trim(),
     styles: {
       root: {
         '--segmented-control-bg': `var(${containerBgVar})`,
@@ -715,37 +592,74 @@ export default function SegmentedControl({
         '--segmented-control-selected-elevation-shadow': selectedElevationBoxShadow || 'none',
         '--segmented-control-unselected-elevation': unselectedElevationFromVar || 'elevation-0',
         '--segmented-control-unselected-elevation-shadow': unselectedElevationBoxShadow || 'none',
-        '--segmented-control-padding-horizontal': paddingHorizontalValue ? `var(${paddingHorizontalVar})` : '0px',
+        '--segmented-control-padding-horizontal': paddingHorizontalValue
+          ? `var(${paddingHorizontalVar})`
+          : '0px',
         '--segmented-control-height': heightValue ? `var(${heightVar})` : 'auto',
-        '--segmented-control-container-padding-horizontal': containerPaddingHorizontalValue ? `var(${containerPaddingHorizontalVar})` : '0px',
-        '--segmented-control-container-padding-vertical': containerPaddingVerticalValue ? `var(${containerPaddingVerticalVar})` : '0px',
-        paddingTop: containerPaddingVerticalValue ? `var(${containerPaddingVerticalVar})` : undefined,
-        paddingBottom: containerPaddingVerticalValue ? `var(${containerPaddingVerticalVar})` : undefined,
-        paddingLeft: containerPaddingHorizontalValue ? `var(${containerPaddingHorizontalVar})` : undefined,
-        paddingRight: containerPaddingHorizontalValue ? `var(${containerPaddingHorizontalVar})` : undefined,
+        '--segmented-control-container-padding-horizontal': containerPaddingHorizontalValue
+          ? `var(${containerPaddingHorizontalVar})`
+          : '0px',
+        '--segmented-control-container-padding-vertical': containerPaddingVerticalValue
+          ? `var(${containerPaddingVerticalVar})`
+          : '0px',
+        paddingTop: containerPaddingVerticalValue
+          ? `var(${containerPaddingVerticalVar})`
+          : undefined,
+        paddingBottom: containerPaddingVerticalValue
+          ? `var(${containerPaddingVerticalVar})`
+          : undefined,
+        paddingLeft: containerPaddingHorizontalValue
+          ? `var(${containerPaddingHorizontalVar})`
+          : undefined,
+        paddingRight: containerPaddingHorizontalValue
+          ? `var(${containerPaddingHorizontalVar})`
+          : undefined,
         '--segmented-control-item-gap': `var(${itemGapVar})`,
-        '--segmented-control-icon-text-gap': iconGapVar && iconGapValueForStyles ? `var(${iconGapVar})` : '0px',
+        '--segmented-control-icon-text-gap':
+          iconGapVar && iconGapValueForStyles ? `var(${iconGapVar})` : '0px',
         '--segmented-control-divider-color': `var(${dividerColorVar || containerBorderColorVar || unselectedTextColorVar})`,
         '--segmented-control-divider-size': dividerSizeValue,
         '--segmented-control-selected-font-family': `var(${selectedFontFamilyVar})`,
         '--segmented-control-selected-font-size': `var(${selectedFontSizeVar})`,
         '--segmented-control-selected-font-weight': `var(${selectedFontWeightVar})`,
-        '--segmented-control-selected-letter-spacing': selectedLetterSpacingVar ? `var(${selectedLetterSpacingVar})` : 'normal',
+        '--segmented-control-selected-letter-spacing': selectedLetterSpacingVar
+          ? `var(${selectedLetterSpacingVar})`
+          : 'normal',
         '--segmented-control-selected-line-height': `var(${selectedLineHeightVar})`,
-        '--segmented-control-selected-text-decoration': selectedTextDecorationVar ? `var(${selectedTextDecorationVar})` : 'none',
-        '--segmented-control-selected-text-transform': selectedTextTransformVar ? `var(${selectedTextTransformVar})` : 'none',
-        '--segmented-control-selected-font-style': selectedFontStyleVar ? `var(${selectedFontStyleVar})` : 'normal',
+        '--segmented-control-selected-text-decoration': selectedTextDecorationVar
+          ? `var(${selectedTextDecorationVar})`
+          : 'none',
+        '--segmented-control-selected-text-transform': selectedTextTransformVar
+          ? `var(${selectedTextTransformVar})`
+          : 'none',
+        '--segmented-control-selected-font-style': selectedFontStyleVar
+          ? `var(${selectedFontStyleVar})`
+          : 'normal',
         '--segmented-control-unselected-font-family': `var(${unselectedFontFamilyVar})`,
         '--segmented-control-unselected-font-size': `var(${unselectedFontSizeVar})`,
         '--segmented-control-unselected-font-weight': `var(${unselectedFontWeightVar})`,
-        '--segmented-control-unselected-letter-spacing': unselectedLetterSpacingVar ? `var(${unselectedLetterSpacingVar})` : 'normal',
+        '--segmented-control-unselected-letter-spacing': unselectedLetterSpacingVar
+          ? `var(${unselectedLetterSpacingVar})`
+          : 'normal',
         '--segmented-control-unselected-line-height': `var(${unselectedLineHeightVar})`,
-        '--segmented-control-unselected-text-decoration': unselectedTextDecorationVar ? `var(${unselectedTextDecorationVar})` : 'none',
-        '--segmented-control-unselected-text-transform': unselectedTextTransformVar ? `var(${unselectedTextTransformVar})` : 'none',
-        '--segmented-control-unselected-font-style': unselectedFontStyleVar ? `var(${unselectedFontStyleVar})` : 'normal',
+        '--segmented-control-unselected-text-decoration': unselectedTextDecorationVar
+          ? `var(${unselectedTextDecorationVar})`
+          : 'none',
+        '--segmented-control-unselected-text-transform': unselectedTextTransformVar
+          ? `var(${unselectedTextTransformVar})`
+          : 'none',
+        '--segmented-control-unselected-font-style': unselectedFontStyleVar
+          ? `var(${unselectedFontStyleVar})`
+          : 'normal',
         '--segmented-control-full-width': fullWidth ? '1' : '0',
         // Ensure root element doesn't become block-level when fullWidth is false
-        display: isVertical ? (fullWidth ? 'flex' : 'inline-flex') : (fullWidth ? 'flex' : 'inline-flex'),
+        display: isVertical
+          ? fullWidth
+            ? 'flex'
+            : 'inline-flex'
+          : fullWidth
+            ? 'flex'
+            : 'inline-flex',
         flexDirection: fullWidth ? (isVertical ? 'column' : 'row') : undefined,
         width: fullWidth ? '100%' : 'auto',
         // Explicitly set border-color to prevent white flash
@@ -753,7 +667,7 @@ export default function SegmentedControl({
         // Disable transitions to prevent flash
         transition: 'none',
         ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
-        ...mantine?.styles?.root,
+        ...passThroughStyles(mantine?.styles)?.root,
       },
       control: {
         // DO NOT set border: 'none' here — inline styles override CSS !important rules.
@@ -769,7 +683,7 @@ export default function SegmentedControl({
         width: fullWidth && isVertical ? '100%' : 'auto',
         // Disable transitions to prevent flash
         transition: 'none',
-        ...mantine?.styles?.control,
+        ...passThroughStyles(mantine?.styles)?.control,
       },
       // Apply elevation to the control element when selected, not the indicator
       // We'll use CSS to apply this since Mantine's structure makes it complex
@@ -779,7 +693,7 @@ export default function SegmentedControl({
         justifyContent: 'center',
         flexGrow: 1, // Always fill the button area for full clickability
         width: '100%', // Always fill the button width for full clickability
-        ...mantine?.styles?.label,
+        ...passThroughStyles(mantine?.styles)?.label,
       },
       indicator: {
         // Hide Mantine's indicator completely - we apply selected background directly to control element
@@ -794,10 +708,10 @@ export default function SegmentedControl({
         borderBottom: 'none',
         boxShadow: 'none',
         background: 'transparent',
-        ...mantine?.styles?.indicator,
+        ...passThroughStyles(mantine?.styles)?.indicator,
       },
-      ...mantine?.styles,
-    },
+      ...passThroughStyles(mantine?.styles),
+    } satisfies Record<string, CssVarStyle>,
     style: {
       ...style,
     },

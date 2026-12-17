@@ -16,32 +16,23 @@ import { Toast as MantineToast } from '@recursica/adapter-mantine-v8'
 import type { ToastProps } from '../../common/Toast'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ToastProps>(function Toast({
-    children,
-    variant,
-    icon,
-    onClose,
-    mantine,
-}, ref) {
-    return (
-        <MantineToast
-            ref={ref}
-            variant={variant}
-            icon={icon}
-            onClose={onClose}
-            {...mantine}
-        >
-            {children}
-        </MantineToast>
-    )
+export default React.forwardRef<HTMLDivElement, ToastProps>(function Toast(
+  { children, variant, icon, onClose, mantine },
+  ref,
+) {
+  return (
+    <MantineToast ref={ref} variant={variant} icon={icon} onClose={onClose} {...mantine}>
+      {children}
+    </MantineToast>
+  )
 })
 
 // Compile-time only — fails the build the moment ToastProps declares a prop with no real,
 // type-compatible home on the real Toast. `action` is excluded with no rename: confirmed no
 // real slot exists on Mantine's Notification for a caller-supplied action node.
 type _Wiring = AssertWired<
-    ToastProps,
-    typeof MantineToast,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'action'
+  ToastProps,
+  typeof MantineToast,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'action'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

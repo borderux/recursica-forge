@@ -30,12 +30,25 @@ import { Table } from '@recursica/adapter-mantine-v8'
 import type { TableCellProps } from '../../common/TableCell'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TableCellProps>(function TableCell({ children, isHeader, variant, disabled, colSpan, mantine }, ref) {
-    return isHeader ? (
-        <Table.Th ref={ref} disabled={disabled} colSpan={colSpan} {...mantine}>{children}</Table.Th>
-    ) : (
-        <Table.Td ref={ref} variant={variant as 'default' | 'currency' | undefined} disabled={disabled} colSpan={colSpan} {...mantine}>{children}</Table.Td>
-    )
+export default React.forwardRef<HTMLTableCellElement, TableCellProps>(function TableCell(
+  { children, isHeader, variant, disabled, colSpan, mantine },
+  ref,
+) {
+  return isHeader ? (
+    <Table.Th ref={ref} disabled={disabled} colSpan={colSpan} {...mantine}>
+      {children}
+    </Table.Th>
+  ) : (
+    <Table.Td
+      ref={ref}
+      variant={variant as 'default' | 'currency' | undefined}
+      disabled={disabled}
+      colSpan={colSpan}
+      {...mantine}
+    >
+      {children}
+    </Table.Td>
+  )
 })
 
 // Compile-time only — fails the build the moment TableCellProps declares a prop with no real,
@@ -45,8 +58,8 @@ export default React.forwardRef<any, TableCellProps>(function TableCell({ childr
 // component. `variant` is excluded: Forge's wider `string` is narrowed with a cast above (see
 // header) — the literal attribute is what actually gets checked.
 type _Wiring = AssertWired<
-    TableCellProps,
-    typeof Table.Td,
-    'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'isHeader' | 'variant'
+  TableCellProps,
+  typeof Table.Td,
+  'layer' | 'elevation' | 'mantine' | 'className' | 'style' | 'isHeader' | 'variant'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

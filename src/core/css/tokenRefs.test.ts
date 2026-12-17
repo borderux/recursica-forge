@@ -11,14 +11,14 @@ describe('findTokenByHex', () => {
           '050': { $value: '#f5f5f5' },
           '100': { $value: '#e0e0e0' },
           '500': { $value: '#808080' },
-          '900': { $value: '#000000' } // Note: 1000 is normalized to 900
+          '900': { $value: '#000000' }, // Note: 1000 is normalized to 900
         },
         'scale-05': {
           alias: 'salmon',
-          '500': { $value: '#ff6b6b' }
-        }
-      }
-    }
+          '500': { $value: '#ff6b6b' },
+        },
+      },
+    },
   }
 
   it('should find token by exact hex match', () => {
@@ -61,20 +61,20 @@ describe('tokenToCssVar', () => {
           '000': { $value: '#ffffff' },
           '500': { $value: '#808080' },
           '900': { $value: '#000000' },
-          '1000': { $value: '#000000' }
+          '1000': { $value: '#000000' },
         },
         'scale-05': {
           alias: 'salmon',
-          '500': { $value: '#ff6b6b' }
-        }
+          '500': { $value: '#ff6b6b' },
+        },
       },
       opacities: {
-        solid: { $value: 1 }
+        solid: { $value: 1 },
       },
       sizes: {
-        sm: { $value: 8 }
-      }
-    }
+        sm: { $value: 8 },
+      },
+    },
   }
 
   it('should convert token path to CSS variable', () => {
@@ -84,12 +84,12 @@ describe('tokenToCssVar', () => {
     expect(result1).toContain('--recursica_tokens_colors_scale-0')
     // Note: 1000 is preserved as-is in tokenToCssVar (not normalized to 900)
     expect(result1).toContain('_1000')
-    
+
     const result2 = tokenToCssVar('color/gray/500', mockTokens)
     expect(result2).toBeTruthy()
     expect(result2).toContain('--recursica_tokens_colors_scale-0')
     expect(result2).toContain('_500') // Uses scale
-    
+
     expect(tokenToCssVar('color/nonexistent/500', mockTokens)).toBeNull() // nonexistent not in mock tokens
   })
 
@@ -113,12 +113,13 @@ describe('tokenToCssVar', () => {
         colors: {
           'scale-01': {
             alias: 'gray-blue',
-            '100': { $value: '#e0e0e0' }
-          }
-        }
-      }
+            '100': { $value: '#e0e0e0' },
+          },
+        },
+      },
     }
-    expect(tokenToCssVar('color/gray-blue/100', tokensWithHyphen)).toMatch(/var\(--recursica_tokens_colors_scale-0\d+_100\)/)
+    expect(tokenToCssVar('color/gray-blue/100', tokensWithHyphen)).toMatch(
+      /var\(--recursica_tokens_colors_scale-0\d+_100\)/,
+    )
   })
 })
-

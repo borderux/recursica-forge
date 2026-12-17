@@ -22,10 +22,7 @@
         },
         "properties.border-size": {
           "label": "Size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -46,10 +43,7 @@
         },
         "properties.divider-size": {
           "label": "Size",
-          "range": [
-            0,
-            10
-          ],
+          "range": [0, 10],
           "step": 1
         }
       }
@@ -60,18 +54,12 @@
       "group": {
         "properties.min-width": {
           "label": "Min width",
-          "range": [
-            20,
-            200
-          ],
+          "range": [20, 200],
           "step": 1
         },
         "properties.max-width": {
           "label": "Max width",
-          "range": [
-            100,
-            500
-          ],
+          "range": [100, 500],
           "step": 1
         }
       }

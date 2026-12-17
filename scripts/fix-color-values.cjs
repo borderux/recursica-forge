@@ -1,30 +1,30 @@
-const fs = require('fs');
-const path = require('path').resolve(__dirname, '../recursica_tokens.json');
+const fs = require('fs')
+const path = require('path').resolve(__dirname, '../recursica_tokens.json')
 
 function transform(value) {
-  if (!value) return value;
-  if (Array.isArray(value)) return value.map(transform);
+  if (!value) return value
+  if (Array.isArray(value)) return value.map(transform)
   if (typeof value === 'object') {
     // If it's a color token with "$value": { hex: "#..." }, convert to string "#..."
     if (value.$type === 'color' && value.$value && typeof value.$value === 'object') {
-      const val = value.$value;
+      const val = value.$value
       if (val && typeof val.hex === 'string') {
-        return { $type: 'color', $value: val.hex };
+        return { $type: 'color', $value: val.hex }
       }
     }
-    const out = Array.isArray(value) ? [] : {};
+    const out = Array.isArray(value) ? [] : {}
     for (const [k, v] of Object.entries(value)) {
-      out[k] = transform(v);
+      out[k] = transform(v)
     }
-    return out;
+    return out
   }
-  return value;
+  return value
 }
 
-(function main(){
-  const raw = fs.readFileSync(path, 'utf8');
-  const data = JSON.parse(raw);
-  const fixed = transform(data);
-  fs.writeFileSync(path, JSON.stringify(fixed, null, 2) + '\n', 'utf8');
-  console.log('Converted color $value.hex objects to string hex values.');
-})();
+;(function main() {
+  const raw = fs.readFileSync(path, 'utf8')
+  const data = JSON.parse(raw)
+  const fixed = transform(data)
+  fs.writeFileSync(path, JSON.stringify(fixed, null, 2) + '\n', 'utf8')
+  console.log('Converted color $value.hex objects to string hex values.')
+})()

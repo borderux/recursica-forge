@@ -47,4 +47,6 @@ function SharedAutocomplete({
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const Autocomplete = (isLocalAdapter ? LocalAutocomplete : SharedAutocomplete) as typeof SharedAutocomplete
+export const Autocomplete = (
+  isLocalAdapter ? LocalAutocomplete : SharedAutocomplete
+) as typeof SharedAutocomplete

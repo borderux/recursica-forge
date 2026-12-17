@@ -27,20 +27,20 @@ Spec for the create-PR endpoint at **api.recursica.com**. Recursica Theme Forge 
 
 ### Headers
 
-| Header             | Required | Description                                                                 |
-| ------------------ | -------- | --------------------------------------------------------------------------- |
-| `Authorization`    | Yes      | `Bearer <token>` where the token is a valid GitHub user token (e.g. OAuth access token). Used to identify the user for branch naming and PR assignment. |
-| `Content-Type`     | Yes      | `application/json`                                                          |
+| Header          | Required | Description                                                                                                                                             |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization` | Yes      | `Bearer <token>` where the token is a valid GitHub user token (e.g. OAuth access token). Used to identify the user for branch naming and PR assignment. |
+| `Content-Type`  | Yes      | `application/json`                                                                                                                                      |
 
 ### Body
 
 JSON object:
 
-| Field         | Type   | Required | Description                                                                 |
-| ------------- | ------ | -------- | --------------------------------------------------------------------------- |
-| `files`      | object | Yes      | Map of file path (key) to UTF-8 file content (string). **Flat paths only** (no `/`; no folders). **1–10 entries.** Each file ≤ 2 MB. Filenames are cleaned for special characters (alphanumeric, `_`, `-`, `.` only). Empty file content is rejected. |
-| `description`| string | No       | Optional PR body/description. If provided, set as the PR body when creating the PR. |
-| `title`      | string | No       | Optional PR title. Max 100 characters. Default: `Recursica tokens update`. |
+| Field         | Type   | Required | Description                                                                                                                                                                                                                                           |
+| ------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`       | object | Yes      | Map of file path (key) to UTF-8 file content (string). **Flat paths only** (no `/`; no folders). **1–10 entries.** Each file ≤ 2 MB. Filenames are cleaned for special characters (alphanumeric, `_`, `-`, `.` only). Empty file content is rejected. |
+| `description` | string | No       | Optional PR body/description. If provided, set as the PR body when creating the PR.                                                                                                                                                                   |
+| `title`       | string | No       | Optional PR title. Max 100 characters. Default: `Recursica tokens update`.                                                                                                                                                                            |
 
 Example:
 
@@ -77,13 +77,13 @@ Example:
 
 ### Errors
 
-| Status | When |
-| ------ | ---- |
-| `400` | Missing or invalid `files`; path contains `/`; empty file content; file count not 1–10; file exceeds 2 MB; invalid `description` or `title` type; title exceeds 100 characters. |
-| `401` | Missing or invalid `Authorization`; token validation against GitHub failed. |
-| `413` | Request body too large. |
-| `429` | Rate limit exceeded for this user. Include `Retry-After` header (seconds). |
-| `5xx` | Server or GitHub API error; return a clear message. |
+| Status | When                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Missing or invalid `files`; path contains `/`; empty file content; file count not 1–10; file exceeds 2 MB; invalid `description` or `title` type; title exceeds 100 characters. |
+| `401`  | Missing or invalid `Authorization`; token validation against GitHub failed.                                                                                                     |
+| `413`  | Request body too large.                                                                                                                                                         |
+| `429`  | Rate limit exceeded for this user. Include `Retry-After` header (seconds).                                                                                                      |
+| `5xx`  | Server or GitHub API error; return a clear message.                                                                                                                             |
 
 Error body shape: `{ "error": "<message>" }`.
 
@@ -138,16 +138,16 @@ Error body shape: `{ "error": "<message>" }`.
 
 All Create-PR config uses the **SANDBOX_** prefix.
 
-| Variable                               | Description                                      |
-| -------------------------------------- | ------------------------------------------------ |
-| `SANDBOX_GITHUB_APP_ID`                | GitHub App ID.                                   |
-| `SANDBOX_GITHUB_APP_PRIVATE_KEY`       | GitHub App private key (PEM). Single line with `\n` for newlines in env/file. |
-| `SANDBOX_GITHUB_APP_INSTALLATION_ID`   | Installation ID for the target repo.             |
-| `SANDBOX_GITHUB_REPO_OWNER`            | Target repo owner (e.g. org or user).             |
-| `SANDBOX_GITHUB_REPO_NAME`             | Target repo name (e.g. `recursica-sandbox`).     |
-| `SANDBOX_GITHUB_DEFAULT_BRANCH`        | Optional; default `main`.                         |
-| `SANDBOX_CREATE_PR_RATE_LIMIT_COUNT`   | Optional; default `5` (requests per window).     |
-| `SANDBOX_CREATE_PR_RATE_LIMIT_WINDOW_SECONDS` | Optional; default `3600` (1 hour).        |
+| Variable                                      | Description                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `SANDBOX_GITHUB_APP_ID`                       | GitHub App ID.                                                                |
+| `SANDBOX_GITHUB_APP_PRIVATE_KEY`              | GitHub App private key (PEM). Single line with `\n` for newlines in env/file. |
+| `SANDBOX_GITHUB_APP_INSTALLATION_ID`          | Installation ID for the target repo.                                          |
+| `SANDBOX_GITHUB_REPO_OWNER`                   | Target repo owner (e.g. org or user).                                         |
+| `SANDBOX_GITHUB_REPO_NAME`                    | Target repo name (e.g. `recursica-sandbox`).                                  |
+| `SANDBOX_GITHUB_DEFAULT_BRANCH`               | Optional; default `main`.                                                     |
+| `SANDBOX_CREATE_PR_RATE_LIMIT_COUNT`          | Optional; default `5` (requests per window).                                  |
+| `SANDBOX_CREATE_PR_RATE_LIMIT_WINDOW_SECONDS` | Optional; default `3600` (1 hour).                                            |
 
 ---
 

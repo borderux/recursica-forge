@@ -1,4 +1,5 @@
 # recursica-forge
+
 A tool for managing Recursica variables, themes, and token definitions
 
 ## Development
@@ -17,7 +18,7 @@ This project uses [Changesets](https://github.com/changesets/changesets) to mana
 
 ## Architecture Overview
 
-- VarsContext (`src/modules/vars/VarsContext.tsx`)
+- VarsProvider (`src/modules/vars/VarsProvider.tsx`) and the `useVars` hook (`src/modules/vars/VarsContext.ts`)
   - Central store for `tokens`, `theme` (Brand), `uikit`, and `palettes`
   - Seeds/persists localStorage, applies core CSS variables
   - Computes minimal `resolvedTheme` for palette mappings (light/dark)
@@ -53,4 +54,3 @@ This project uses [Changesets](https://github.com/changesets/changesets) to mana
 - Tokens: Nested under `tokens.*` (e.g., `tokens.font.size.md.$value`)
 - Brand Theme: `brand.*` (e.g., `brand.light.palette.neutral.500.text['high-emphasis'].$value`)
 - UIKit: `recursica_ui-kit.json`
-

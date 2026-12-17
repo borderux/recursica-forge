@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
 }
-:root[data-recursica-theme="dark"] {
+:root[data-recursica-theme='dark'] {
   color-scheme: dark;
 }
 body {

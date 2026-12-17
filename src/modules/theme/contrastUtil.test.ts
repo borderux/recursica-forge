@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { hexToRgb, relativeLuminance, contrastRatio, pickAAOnTone, pickAAColorStepInFamily } from './contrastUtil'
+import {
+  hexToRgb,
+  relativeLuminance,
+  contrastRatio,
+  pickAAOnTone,
+  pickAAColorStepInFamily,
+} from './contrastUtil'
 
 describe('hexToRgb', () => {
   it('should convert hex to RGB', () => {
@@ -104,7 +110,7 @@ describe('pickAAColorStepInFamily', () => {
     const steps = [
       { level: '100', hex: '#f0f0f0' },
       { level: '500', hex: '#333333' }, // Darker gray that meets AA on white
-      { level: '900', hex: '#000000' }
+      { level: '900', hex: '#000000' },
     ]
     const result = pickAAColorStepInFamily('#ffffff', steps, '500')
     expect(result.level).toBe('500')
@@ -114,7 +120,7 @@ describe('pickAAColorStepInFamily', () => {
     const steps = [
       { level: '100', hex: '#f0f0f0' }, // Low contrast on white
       { level: '500', hex: '#808080' }, // Medium contrast
-      { level: '900', hex: '#000000' } // High contrast
+      { level: '900', hex: '#000000' }, // High contrast
     ]
     const result = pickAAColorStepInFamily('#ffffff', steps, '100')
     expect(result.level).toBe('900') // Should pick the one that meets AA
@@ -124,12 +130,12 @@ describe('pickAAColorStepInFamily', () => {
     const steps = [
       { level: '100', hex: '#eeeeee' }, // Very low contrast
       { level: '200', hex: '#dddddd' }, // Low contrast
-      { level: '300', hex: '#cccccc' } // Medium-low contrast
+      { level: '300', hex: '#cccccc' }, // Medium-low contrast
     ]
     const result = pickAAColorStepInFamily('#ffffff', steps)
     // Should return the one with highest contrast even if none meet AA
     expect(result).toBeDefined()
-    expect(steps.map(s => s.level)).toContain(result.level)
+    expect(steps.map((s) => s.level)).toContain(result.level)
   })
 
   it('should handle empty steps array', () => {
@@ -138,4 +144,3 @@ describe('pickAAColorStepInFamily', () => {
     expect(result.hex).toBe('#000000')
   })
 })
-

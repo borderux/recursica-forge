@@ -26,7 +26,8 @@ import type { SwitchGroupProps } from '../../common/SwitchGroup'
 import { SelectionGroupContext } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
+export default React.forwardRef<HTMLDivElement, SwitchGroupProps>(function SwitchGroup(
+  {
     children,
     value,
     onChange,
@@ -39,27 +40,29 @@ export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
     labelAlign,
     labelSize,
     mantine,
-}, ref) {
-    return (
-        <MantineSwitchGroup
-            value={value}
-            onChange={onChange}
-            label={label}
-            assistiveText={helpText}
-            error={errorText}
-            required={required}
-            labelOptionalText={optional}
-            formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
-            labelAlignment={labelAlign}
-            labelSize={labelSize}
-            {...mantine}
-            ref={ref}
-        >
-            <SelectionGroupContext.Provider value={{ group: 'SwitchGroup', value, onChange }}>
-                {children}
-            </SelectionGroupContext.Provider>
-        </MantineSwitchGroup>
-    )
+  },
+  ref,
+) {
+  return (
+    <MantineSwitchGroup
+      value={value}
+      onChange={onChange}
+      label={label}
+      assistiveText={helpText}
+      error={errorText}
+      required={required}
+      labelOptionalText={optional}
+      formLayout={layout === 'side-by-side' ? 'side-by-side' : 'stacked'}
+      labelAlignment={labelAlign}
+      labelSize={labelSize}
+      {...mantine}
+      ref={ref}
+    >
+      <SelectionGroupContext.Provider value={{ group: 'SwitchGroup', value, onChange }}>
+        {children}
+      </SelectionGroupContext.Provider>
+    </MantineSwitchGroup>
+  )
 })
 
 // Compile-time only — fails the build the moment SwitchGroupProps declares a prop with no
@@ -70,20 +73,14 @@ export default React.forwardRef<any, SwitchGroupProps>(function SwitchGroup({
 // than the real `formLayout` union — the ternary above is the actual translation.
 // `orientation` is a genuine adapter gap — see file header.
 type _Wiring = AssertWired<
-    SwitchGroupProps,
-    typeof MantineSwitchGroup,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'children'
-    | 'layout'
-    | 'orientation',
-    {
-        helpText: 'assistiveText'
-        errorText: 'error'
-        optional: 'labelOptionalText'
-        labelAlign: 'labelAlignment'
-    }
+  SwitchGroupProps,
+  typeof MantineSwitchGroup,
+  'layer' | 'mantine' | 'className' | 'style' | 'children' | 'layout' | 'orientation',
+  {
+    helpText: 'assistiveText'
+    errorText: 'error'
+    optional: 'labelOptionalText'
+    labelAlign: 'labelAlignment'
+  }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

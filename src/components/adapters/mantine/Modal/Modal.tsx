@@ -64,7 +64,8 @@ import { Button } from '../../Button'
 import type { ModalProps } from '../../common/Modal'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, ModalProps>(function Modal({
+export default React.forwardRef<HTMLDivElement, ModalProps>(function Modal(
+  {
     children,
     content,
     isOpen,
@@ -87,54 +88,56 @@ export default React.forwardRef<any, ModalProps>(function Modal({
     onSecondaryAction,
     secondaryActionDisabled,
     mantine,
-}, ref) {
-    const hasFooterContent = showFooter !== false && (primaryActionLabel || secondaryActionLabel)
-    const footer = hasFooterContent ? (
-        <MantineModal.Footer>
-            {showSecondaryButton !== false && secondaryActionLabel && (
-                <Button
-                    variant="text"
-                    layer={layer}
-                    onClick={onSecondaryAction}
-                    disabled={secondaryActionDisabled}
-                >
-                    {secondaryActionLabel}
-                </Button>
-            )}
-            {primaryActionLabel && (
-                <Button
-                    variant="solid"
-                    layer={layer}
-                    onClick={onPrimaryAction}
-                    disabled={primaryActionDisabled}
-                >
-                    {primaryActionLabel}
-                </Button>
-            )}
-        </MantineModal.Footer>
-    ) : null
-
-    return (
-        <MantineModal
-            overStyled
-            opened={isOpen}
-            onClose={onClose}
-            title={title}
-            padding={padding === false ? 0 : undefined}
-            withOverlay={withOverlay}
-            centered={centered}
-            trapFocus={trapFocus}
-            zIndex={zIndex}
-            className={className}
-            style={style}
-            {...mantine}
-            ref={ref}
+  },
+  ref,
+) {
+  const hasFooterContent = showFooter !== false && (primaryActionLabel || secondaryActionLabel)
+  const footer = hasFooterContent ? (
+    <MantineModal.Footer>
+      {showSecondaryButton !== false && secondaryActionLabel && (
+        <Button
+          variant="text"
+          layer={layer}
+          onClick={onSecondaryAction}
+          disabled={secondaryActionDisabled}
         >
-            {content}
-            {children}
-            {footer}
-        </MantineModal>
-    )
+          {secondaryActionLabel}
+        </Button>
+      )}
+      {primaryActionLabel && (
+        <Button
+          variant="solid"
+          layer={layer}
+          onClick={onPrimaryAction}
+          disabled={primaryActionDisabled}
+        >
+          {primaryActionLabel}
+        </Button>
+      )}
+    </MantineModal.Footer>
+  ) : null
+
+  return (
+    <MantineModal
+      overStyled
+      opened={isOpen}
+      onClose={onClose}
+      title={title}
+      padding={padding === false ? 0 : undefined}
+      withOverlay={withOverlay}
+      centered={centered}
+      trapFocus={trapFocus}
+      zIndex={zIndex}
+      className={className}
+      style={style}
+      {...mantine}
+      ref={ref}
+    >
+      {content}
+      {children}
+      {footer}
+    </MantineModal>
+  )
 })
 
 // Compile-time only — fails the build the moment ModalProps declares a prop with no real,
@@ -158,14 +161,31 @@ export default React.forwardRef<any, ModalProps>(function Modal({
 // `showHeader`/`scrollable`/`position`/`draggable`/`onPositionChange`/`showCloseButton` have no
 // real destination at all (see header comment for why).
 type _Wiring = AssertWired<
-    ModalProps,
-    typeof MantineModal,
-    | 'layer' | 'elevation' | 'mantine'
-    | 'content' | 'children' | 'padding' | 'zIndex' | 'className' | 'style'
-    | 'showHeader' | 'showFooter' | 'scrollable' | 'showSecondaryButton'
-    | 'primaryActionLabel' | 'onPrimaryAction' | 'primaryActionDisabled'
-    | 'secondaryActionLabel' | 'onSecondaryAction' | 'secondaryActionDisabled'
-    | 'position' | 'draggable' | 'onPositionChange' | 'showCloseButton',
-    { isOpen: 'opened' }
+  ModalProps,
+  typeof MantineModal,
+  | 'layer'
+  | 'elevation'
+  | 'mantine'
+  | 'content'
+  | 'children'
+  | 'padding'
+  | 'zIndex'
+  | 'className'
+  | 'style'
+  | 'showHeader'
+  | 'showFooter'
+  | 'scrollable'
+  | 'showSecondaryButton'
+  | 'primaryActionLabel'
+  | 'onPrimaryAction'
+  | 'primaryActionDisabled'
+  | 'secondaryActionLabel'
+  | 'onSecondaryAction'
+  | 'secondaryActionDisabled'
+  | 'position'
+  | 'draggable'
+  | 'onPositionChange'
+  | 'showCloseButton',
+  { isOpen: 'opened' }
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)
