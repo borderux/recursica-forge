@@ -19,27 +19,23 @@ import type { SwitchItemProps, SwitchItemWiringProps } from '../../common/Switch
 import { useSelectionItem } from '../../common/selectionGroup'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, SwitchItemProps>(function SwitchItem({
-    value,
-    checked,
-    onChange,
-    disabled,
-    label,
-    mantine,
-}, ref) {
-    // Inside a SwitchGroup, Mantine's Switch.Group derives checked from `value`.
-    const selection = useSelectionItem('SwitchItem', 'SwitchGroup', { value, checked, onChange })
-    return (
-        <MantineSwitch
-            value={selection.inGroup ? selection.value : undefined}
-            checked={selection.checked}
-            onChange={(event) => selection.onChange(event.currentTarget.checked)}
-            disabled={disabled}
-            label={label}
-            {...mantine}
-            ref={ref}
-        />
-    )
+export default React.forwardRef<HTMLInputElement, SwitchItemProps>(function SwitchItem(
+  { value, checked, onChange, disabled, label, mantine },
+  ref,
+) {
+  // Inside a SwitchGroup, Mantine's Switch.Group derives checked from `value`.
+  const selection = useSelectionItem('SwitchItem', 'SwitchGroup', { value, checked, onChange })
+  return (
+    <MantineSwitch
+      value={selection.inGroup ? selection.value : undefined}
+      checked={selection.checked}
+      onChange={(event) => selection.onChange(event.currentTarget.checked)}
+      disabled={disabled}
+      label={label}
+      {...mantine}
+      ref={ref}
+    />
+  )
 })
 
 // Compile-time only — fails the build the moment SwitchItemProps declares a prop with no
@@ -48,13 +44,8 @@ export default React.forwardRef<any, SwitchItemProps>(function SwitchItem({
 // adapter gap — see file header. `colorVariant`/`sizeVariant` removed from the type entirely
 // (2026-08), no longer need excluding.
 type _Wiring = AssertWired<
-    SwitchItemWiringProps,
-    typeof MantineSwitch,
-    | 'layer'
-    | 'mantine'
-    | 'className'
-    | 'style'
-    | 'onChange'
-    | 'elevation'
+  SwitchItemWiringProps,
+  typeof MantineSwitch,
+  'layer' | 'mantine' | 'className' | 'style' | 'onChange' | 'elevation'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

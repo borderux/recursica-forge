@@ -1,4 +1,4 @@
-import { AppShell, Group, Text, Title } from '@mantine/core'
+import { Text, Title } from '@mantine/core'
 
 export function App() {
   return (

@@ -1,6 +1,6 @@
 /**
  * Centralized CSS Variable Update Function
- * 
+ *
  * All CSS variable updates should go through this function to ensure:
  * - Validation (brand vars must reference tokens)
  * - Consistency (all updates use same path)
@@ -16,10 +16,11 @@ import { checkForGlobalRef } from './globalRefInterceptor'
 import { checkForOnToneConflict, readCurrentDtcgRef } from './onToneInterceptor'
 import { updateBrandValue } from './updateBrandValue'
 import { typographySubVars } from './typographySubVars'
+import { getJsonPath, isJsonObject, type JsonValue } from '../types/json'
 
 // Global flag to suppress events during bulk updates
 let suppressEvents = false
-let pendingCssVars: Set<string> = new Set()
+const pendingCssVars: Set<string> = new Set()
 let batchTimeout: ReturnType<typeof setTimeout> | null = null
 
 // Debounce map for CSS properties
@@ -59,10 +60,12 @@ function fireBatchedEvent() {
     if (pendingCssVars.size > 0 && !suppressEvents) {
       const varsToDispatch = Array.from(pendingCssVars)
       try {
-        window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: varsToDispatch }
-        }))
-      } catch (e) {
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', {
+            detail: { cssVars: varsToDispatch },
+          }),
+        )
+      } catch {
         // Ignore errors if window is not available (SSR)
       }
       pendingCssVars.clear()
@@ -70,7 +73,6 @@ function fireBatchedEvent() {
     batchTimeout = null
   }, 50) // Small delay to batch multiple rapid updates
 }
-
 
 /**
  * Layer geometry is mode-independent, but is stored per theme.
@@ -90,7 +92,9 @@ function fireBatchedEvent() {
 const MODE_INDEPENDENT_LAYER_PROPS = new Set(['padding', 'border-radius', 'border-size'])
 
 export function modeIndependentLayerCounterpart(cssVarName: string): string | null {
-  const m = /^--recursica_brand_modes_(light|dark)_layers_layer-\d+_properties_(.+)$/.exec(cssVarName)
+  const m = /^--recursica_brand_modes_(light|dark)_layers_layer-\d+_properties_(.+)$/.exec(
+    cssVarName,
+  )
   if (!m) return null
   if (!MODE_INDEPENDENT_LAYER_PROPS.has(m[2])) return null
   return m[1] === 'light'
@@ -100,7 +104,7 @@ export function modeIndependentLayerCounterpart(cssVarName: string): string | nu
 
 /**
  * Updates a single CSS variable with validation
- * 
+ *
  * @param cssVarName - The CSS variable name (e.g., '--recursica_brand_light_palettes_core_black')
  * @param value - The value to set (must be a token reference for brand vars)
  * @param tokens - Optional tokens object for auto-fixing hex values
@@ -110,17 +114,19 @@ export function modeIndependentLayerCounterpart(cssVarName: string): string | nu
 export function updateCssVar(
   cssVarName: string,
   value: string,
-  tokens?: any,
-  options?: { silent?: boolean; immediate?: boolean; noGlobalRefCheck?: boolean; noOnToneCheck?: boolean } | boolean,
+  tokens?: JsonValue,
+  options?:
+    | { silent?: boolean; immediate?: boolean; noGlobalRefCheck?: boolean; noOnToneCheck?: boolean }
+    | boolean,
   immediate?: boolean,
-  noGlobalRefCheck?: boolean
+  noGlobalRefCheck?: boolean,
 ): boolean {
   // Support both legacy positional args and new options object
   const opts = options && typeof options === 'object' ? options : {}
-  const resolvedSilent    = opts.silent          ?? (typeof options === 'boolean' ? options : false)
-  const resolvedImmediate = opts.immediate        ?? immediate ?? false
-  const resolvedNoGRC     = opts.noGlobalRefCheck ?? noGlobalRefCheck ?? false
-  const resolvedNoOTC     = opts.noOnToneCheck    ?? false
+  const resolvedSilent = opts.silent ?? (typeof options === 'boolean' ? options : false)
+  const resolvedImmediate = opts.immediate ?? immediate ?? false
+  const resolvedNoGRC = opts.noGlobalRefCheck ?? noGlobalRefCheck ?? false
+  const resolvedNoOTC = opts.noOnToneCheck ?? false
   const root = document.documentElement
   const trimmedValue = value.trim()
 
@@ -128,7 +134,9 @@ export function updateCssVar(
   // and don't need to trigger component re-renders (CSS var() references resolve automatically)
   // UIKit vars should never dispatch cssVarsUpdated events - they update the DOM directly
   // and CSS automatically picks up the changes via var() references
-  const isUIKitVar = cssVarName.includes('_ui-kit_') && (cssVarName.includes('_components_') || cssVarName.includes('_globals_'))
+  const isUIKitVar =
+    cssVarName.includes('_ui-kit_') &&
+    (cssVarName.includes('_components_') || cssVarName.includes('_globals_'))
   // UIKit vars are ALWAYS silent, regardless of the silent parameter
   // For non-UIKit vars, respect the silent parameter
   const shouldBeSilent = isUIKitVar || resolvedSilent
@@ -166,7 +174,6 @@ export function updateCssVar(
     root.style.setProperty(layerCounterpart, trimmedValue)
   }
 
-
   // For mode-independent UIKit vars (dimensions, border-radius, padding, etc.), also
   // mirror the change to the opposite-mode themed var immediately.
   // Without this, the preservation loop in recomputeAndApplyAll reads the stale
@@ -189,7 +196,9 @@ export function updateCssVar(
   if (isUIKitVar) {
     const counterpart = cssVarName.includes('_modes_light_')
       ? cssVarName.replace('_modes_light_', '_modes_dark_')
-      : cssVarName.includes('_modes_dark_') ? cssVarName.replace('_modes_dark_', '_modes_light_') : null
+      : cssVarName.includes('_modes_dark_')
+        ? cssVarName.replace('_modes_dark_', '_modes_light_')
+        : null
     for (const name of counterpart ? [cssVarName, counterpart] : [cssVarName]) {
       for (const [sub, subValue] of Object.entries(typographySubVars(name, trimmedValue) ?? {})) {
         root.style.setProperty(sub, subValue)
@@ -212,9 +221,10 @@ export function updateCssVar(
   } else if (isUIKitVar) {
     // Capture the current DTCG ref BEFORE the write for the on-tone interceptor.
     // updateUIKitValue overwrites the value, so we must read it first.
-    const oldDtcgRef = (!resolvedNoOTC && cssVarName.includes('_properties_colors_'))
-      ? readCurrentDtcgRef(cssVarName)
-      : null
+    const oldDtcgRef =
+      !resolvedNoOTC && cssVarName.includes('_properties_colors_')
+        ? readCurrentDtcgRef(cssVarName)
+        : null
 
     updateUIKitValue(cssVarName, trimmedValue)
 
@@ -264,7 +274,7 @@ export function updateCssVar(
 
 /**
  * Updates multiple CSS variables at once
- * 
+ *
  * @param vars - Map of CSS variable names to values
  * @param tokens - Optional tokens object for auto-fixing
  * @param silent - If true, don't dispatch cssVarsUpdated event (for bulk updates)
@@ -272,8 +282,8 @@ export function updateCssVar(
  */
 export function updateCssVars(
   vars: Record<string, string>,
-  tokens?: any,
-  silent?: boolean
+  tokens?: JsonValue,
+  silent?: boolean,
 ): number {
   let successCount = 0
   for (const [cssVar, value] of Object.entries(vars)) {
@@ -287,7 +297,7 @@ export function updateCssVars(
 /**
  * Tries to fix a brand CSS variable value by finding a matching token
  */
-function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): string | null {
+function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: JsonValue): string | null {
   const trimmed = value.trim()
 
   // If it's a hex color, try to find matching token
@@ -296,21 +306,26 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
       const tokenMatch = findTokenByHex(trimmed, tokens)
       if (tokenMatch) {
         // Always use scale key - findTokenByHex returns scale in the scale property
-        const scaleKey = tokenMatch.scale || (tokenMatch.family.startsWith('scale-') ? tokenMatch.family : null)
+        const scaleKey =
+          tokenMatch.scale || (tokenMatch.family.startsWith('scale-') ? tokenMatch.family : null)
         if (scaleKey) {
-          const normalizedLevel = tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
+          const normalizedLevel =
+            tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
           return `var(--recursica_tokens_colors_${scaleKey}_${normalizedLevel})`
         }
         // If no scale found, try to resolve alias to scale key
-        const tokensRoot: any = (tokens as any)?.tokens || tokens || {}
-        const colorsRoot: any = tokensRoot?.colors || {}
-        const resolvedScaleKey = Object.keys(colorsRoot).find(key => {
-          if (!key.startsWith('scale-')) return false
-          const scale = colorsRoot[key]
-          return scale && typeof scale === 'object' && scale.alias === tokenMatch.family
-        })
+        const tokensRoot = (isJsonObject(tokens) && tokens.tokens) || tokens
+        const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+        const resolvedScaleKey = isJsonObject(colorsRoot)
+          ? Object.keys(colorsRoot).find((key) => {
+              if (!key.startsWith('scale-')) return false
+              const scale = colorsRoot[key]
+              return isJsonObject(scale) && scale.alias === tokenMatch.family
+            })
+          : undefined
         if (resolvedScaleKey) {
-          const normalizedLevel = tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
+          const normalizedLevel =
+            tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
           return `var(--recursica_tokens_colors_${resolvedScaleKey}_${normalizedLevel})`
         }
         // Last resort: use tokenToCssVar which will handle it
@@ -318,13 +333,15 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
         let tokenName = `colors/${tokenMatch.family}/${tokenMatch.level}`
         let cssVar = tokenToCssVar(tokenName, tokens)
         // If that didn't work and we have old format tokens, try old format (color/...)
-        if (!cssVar && tokens?.tokens?.colors) {
+        const legacyColors = getJsonPath(tokens, ['tokens', 'colors'])
+        if (!cssVar && legacyColors) {
           tokenName = `color/${tokenMatch.family}/${tokenMatch.level}`
           cssVar = tokenToCssVar(tokenName, tokens)
         }
         // If still no CSS var and we have old format, generate old format CSS var directly
-        if (!cssVar && tokens?.tokens?.colors && !tokenMatch.scale) {
-          const normalizedLevel = tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
+        if (!cssVar && legacyColors && !tokenMatch.scale) {
+          const normalizedLevel =
+            tokenMatch.level === '1000' ? '1000' : String(tokenMatch.level).padStart(3, '0')
           return `var(--recursica_tokens_color_${tokenMatch.family}_${normalizedLevel})`
         }
         if (cssVar) return cssVar
@@ -344,7 +361,7 @@ function tryFixBrandVarValue(cssVarName: string, value: string, tokens?: any): s
 
 /**
  * Removes a CSS variable
- * 
+ *
  * @param cssVarName - The CSS variable name to remove
  * @param silent - If true, don't dispatch cssVarsUpdated event (for bulk updates)
  */
@@ -358,8 +375,10 @@ export function removeCssVar(cssVarName: string, silent?: boolean): void {
     root.style.removeProperty(unprefixed)
   }
 
-  // Ensure UIKit removal syncs with JSON store 
-  const isUIKitVar = cssVarName.includes('_ui-kit_') && (cssVarName.includes('_components_') || cssVarName.includes('_globals_'))
+  // Ensure UIKit removal syncs with JSON store
+  const isUIKitVar =
+    cssVarName.includes('_ui-kit_') &&
+    (cssVarName.includes('_components_') || cssVarName.includes('_globals_'))
   if (isUIKitVar) {
     removeUIKitValue(cssVarName)
   }
@@ -374,4 +393,3 @@ export function removeCssVar(cssVarName: string, silent?: boolean): void {
     pendingCssVars.add(cssVarName)
   }
 }
-

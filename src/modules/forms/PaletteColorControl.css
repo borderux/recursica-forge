@@ -10,7 +10,7 @@
   font-family: inherit;
 }
 
-html[data-theme-mode="dark"] .palette-color-control {
+html[data-theme-mode='dark'] .palette-color-control {
   border-color: var(--recursica_brand_modes_dark_layers_layer-3_properties_border-color);
 }
 
@@ -18,7 +18,7 @@ html[data-theme-mode="dark"] .palette-color-control {
   background: var(--recursica_brand_modes_light_layers_layer-3_properties_surface-hover);
 }
 
-html[data-theme-mode="dark"] .palette-color-control:hover {
+html[data-theme-mode='dark'] .palette-color-control:hover {
   background: var(--recursica_brand_modes_dark_layers_layer-3_properties_surface-hover);
 }
 
@@ -30,7 +30,7 @@ html[data-theme-mode="dark"] .palette-color-control:hover {
   color: var(--recursica_brand_modes_light_layers_layer-3_elements_text-color);
 }
 
-html[data-theme-mode="dark"] .palette-color-control-label {
+html[data-theme-mode='dark'] .palette-color-control-label {
   color: var(--recursica_brand_modes_dark_layers_layer-3_elements_text-color);
 }
 
@@ -57,7 +57,7 @@ html[data-theme-mode="dark"] .palette-color-control-label {
   z-index: 1;
 }
 
-html[data-theme-mode="dark"] .palette-color-control-swatch::before {
+html[data-theme-mode='dark'] .palette-color-control-swatch::before {
   border-color: var(--recursica_brand_modes_dark_palettes_neutral_500_color_tone);
 }
 
@@ -93,17 +93,19 @@ html[data-theme-mode="dark"] .palette-color-control-swatch::before {
   flex-shrink: 0;
   padding: 1px 4px;
   border-radius: 3px;
-  transition: background-color 0.15s, text-decoration 0.15s;
+  transition:
+    background-color 0.15s,
+    text-decoration 0.15s;
 }
 
 .palette-color-control-compliance-link:hover {
   text-decoration: underline;
 }
 
-html[data-theme-mode="dark"] .palette-color-control-compliance-link {
+html[data-theme-mode='dark'] .palette-color-control-compliance-link {
   color: var(--recursica_brand_modes_dark_palettes_core-colors_alert_tone);
 }
 
-html[data-theme-mode="dark"] .palette-color-control-compliance-link:hover {
+html[data-theme-mode='dark'] .palette-color-control-compliance-link:hover {
   text-decoration: underline;
 }

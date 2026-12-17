@@ -25,4 +25,6 @@ function SharedTimePicker(props: TimePickerProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const TimePicker = (isLocalAdapter ? LocalTimePicker : SharedTimePicker) as typeof SharedTimePicker
+export const TimePicker = (
+  isLocalAdapter ? LocalTimePicker : SharedTimePicker
+) as typeof SharedTimePicker

@@ -40,10 +40,7 @@
       "group": {
         "properties.max-width": {
           "label": "Max width",
-          "range": [
-            100,
-            500
-          ],
+          "range": [100, 500],
           "step": 1
         },
         "properties.top-margin": {

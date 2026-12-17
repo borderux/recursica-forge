@@ -28,20 +28,26 @@
  */
 
 import React from 'react'
-import { Timeline as MantineTimeline, TimelineItem as MantineTimelineItem } from '@recursica/adapter-mantine-v8'
+import {
+  Timeline as MantineTimeline,
+  TimelineItem as MantineTimelineItem,
+} from '@recursica/adapter-mantine-v8'
 import type { TimelineProps } from '../../common/Timeline'
 import type { AssertWired } from '../../common/wiringCheck'
 
-export default React.forwardRef<any, TimelineProps>(function Timeline({
-  active,
-  align = 'left',
-  items = [],
-  mantine,
-}, ref) {
+export default React.forwardRef<HTMLDivElement, TimelineProps>(function Timeline(
+  { active, align = 'left', items = [], mantine },
+  ref,
+) {
   return (
     <MantineTimeline ref={ref} active={active} align={align} {...mantine}>
-      {items.map((item, index) => (
-        <MantineTimelineItem key={index} title={item.title} bullet={item.bullet} timestamp={item.timestamp}>
+      {items.map((item) => (
+        <MantineTimelineItem
+          key={`${item.timestamp ?? ''}|${item.title}`}
+          title={item.title}
+          bullet={item.bullet}
+          timestamp={item.timestamp}
+        >
           {item.description}
         </MantineTimelineItem>
       ))}
@@ -57,4 +63,4 @@ type _Wiring = AssertWired<
   typeof MantineTimeline,
   'items' | 'children' | 'layer' | 'className' | 'style' | 'mantine'
 >
-const _wiringCheck: _Wiring = true
+void (true satisfies _Wiring)

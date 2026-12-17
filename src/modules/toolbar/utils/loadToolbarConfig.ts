@@ -72,7 +72,6 @@ export interface ToolbarPropConfig {
   componentRef?: string
 }
 
-
 export interface ToolbarVariantConfig {
   icon: string
   label: string
@@ -102,7 +101,7 @@ export interface ToolbarConfig {
 function mergeExtensionGroups(config: ToolbarConfig, componentKey: string): ToolbarConfig {
   const extensionGroups = buildComponentExtensionGroups(componentKey)
   const baseProps = config.properties || config.props || {}
-  
+
   if (extensionGroups.length === 0) {
     return { ...config, props: baseProps, properties: baseProps }
   }
@@ -134,151 +133,203 @@ export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
   // Convert component name to kebab-case for file name and uikit lookup
   const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
 
-  let staticConfig: ToolbarConfig | null = null
+  let staticConfig: ToolbarConfig | null
 
   switch (componentKey) {
     case 'button':
-      staticConfig = ButtonConfig as unknown as ToolbarConfig; break
+      staticConfig = ButtonConfig as unknown as ToolbarConfig
+      break
     case 'switch-item':
     case 'switch group item':
     case 'switch-group-item':
-      staticConfig = SwitchItemConfig as unknown as ToolbarConfig; break
+      staticConfig = SwitchItemConfig as unknown as ToolbarConfig
+      break
     case 'switch-group':
     case 'switch group':
-      staticConfig = SwitchGroupConfig as unknown as ToolbarConfig; break
+      staticConfig = SwitchGroupConfig as unknown as ToolbarConfig
+      break
     case 'avatar':
-      staticConfig = AvatarConfig as unknown as ToolbarConfig; break
+      staticConfig = AvatarConfig as unknown as ToolbarConfig
+      break
     case 'toast':
-      staticConfig = ToastConfig as unknown as ToolbarConfig; break
+      staticConfig = ToastConfig as unknown as ToolbarConfig
+      break
     case 'badge':
-      staticConfig = BadgeConfig as unknown as ToolbarConfig; break
+      staticConfig = BadgeConfig as unknown as ToolbarConfig
+      break
     case 'chip':
-      staticConfig = ChipConfig as unknown as ToolbarConfig; break
+      staticConfig = ChipConfig as unknown as ToolbarConfig
+      break
     case 'label':
-      staticConfig = LabelConfig as unknown as ToolbarConfig; break
+      staticConfig = LabelConfig as unknown as ToolbarConfig
+      break
     case 'breadcrumb':
-      staticConfig = BreadcrumbConfig as unknown as ToolbarConfig; break
+      staticConfig = BreadcrumbConfig as unknown as ToolbarConfig
+      break
     case 'accordion':
-      staticConfig = AccordionConfig as unknown as ToolbarConfig; break
+      staticConfig = AccordionConfig as unknown as ToolbarConfig
+      break
     case 'accordion-item':
     case 'accordion item':
-      staticConfig = AccordionItemConfig as unknown as ToolbarConfig; break
+      staticConfig = AccordionItemConfig as unknown as ToolbarConfig
+      break
     case 'accordion-header':
     case 'accordion header':
-      staticConfig = AccordionHeaderConfig as unknown as ToolbarConfig; break
+      staticConfig = AccordionHeaderConfig as unknown as ToolbarConfig
+      break
     case 'accordion-content':
     case 'accordion content':
-      staticConfig = AccordionContentConfig as unknown as ToolbarConfig; break
+      staticConfig = AccordionContentConfig as unknown as ToolbarConfig
+      break
     case 'menu-item':
     case 'menu item':
-      staticConfig = MenuItemConfig as unknown as ToolbarConfig; break
+      staticConfig = MenuItemConfig as unknown as ToolbarConfig
+      break
     case 'menu':
-      staticConfig = MenuConfig as unknown as ToolbarConfig; break
+      staticConfig = MenuConfig as unknown as ToolbarConfig
+      break
     case 'slider':
-      staticConfig = SliderConfig as unknown as ToolbarConfig; break
+      staticConfig = SliderConfig as unknown as ToolbarConfig
+      break
     case 'segmented-control':
     case 'segmented control':
-      staticConfig = SegmentedControlConfig as unknown as ToolbarConfig; break
+      staticConfig = SegmentedControlConfig as unknown as ToolbarConfig
+      break
     case 'segmented-control-item':
     case 'segmented control item':
-      staticConfig = SegmentedControlItemConfig as unknown as ToolbarConfig; break
+      staticConfig = SegmentedControlItemConfig as unknown as ToolbarConfig
+      break
     case 'assistive-element':
     case 'assistive element':
-      staticConfig = AssistiveElementConfig as unknown as ToolbarConfig; break
+      staticConfig = AssistiveElementConfig as unknown as ToolbarConfig
+      break
     case 'text-field':
     case 'text field':
-      staticConfig = TextFieldConfig as unknown as ToolbarConfig; break
+      staticConfig = TextFieldConfig as unknown as ToolbarConfig
+      break
     case 'textarea':
-      staticConfig = TextareaConfig as unknown as ToolbarConfig; break
+      staticConfig = TextareaConfig as unknown as ToolbarConfig
+      break
     case 'checkbox-item':
     case 'checkbox item':
     case 'checkbox-group-item':
-      staticConfig = CheckboxItemConfig as unknown as ToolbarConfig; break
+      staticConfig = CheckboxItemConfig as unknown as ToolbarConfig
+      break
     case 'checkbox-group':
     case 'checkbox group':
-      staticConfig = CheckboxGroupConfig as unknown as ToolbarConfig; break
+      staticConfig = CheckboxGroupConfig as unknown as ToolbarConfig
+      break
     case 'radio-button-item':
     case 'radio button item':
     case 'radio-button-group-item':
-      staticConfig = RadioButtonItemConfig as unknown as ToolbarConfig; break
+      staticConfig = RadioButtonItemConfig as unknown as ToolbarConfig
+      break
     case 'radio-button-group':
     case 'radio button group':
-      staticConfig = RadioButtonGroupConfig as unknown as ToolbarConfig; break
+      staticConfig = RadioButtonGroupConfig as unknown as ToolbarConfig
+      break
     case 'number-input':
     case 'number input':
     case 'numberinput':
-      staticConfig = NumberInputConfig as unknown as ToolbarConfig; break
+      staticConfig = NumberInputConfig as unknown as ToolbarConfig
+      break
     case 'modal':
-      staticConfig = ModalConfig as unknown as ToolbarConfig; break
+      staticConfig = ModalConfig as unknown as ToolbarConfig
+      break
     case 'dropdown':
-      staticConfig = DropdownConfig as unknown as ToolbarConfig; break
+      staticConfig = DropdownConfig as unknown as ToolbarConfig
+      break
     case 'autocomplete':
-      staticConfig = AutocompleteConfig as unknown as ToolbarConfig; break
+      staticConfig = AutocompleteConfig as unknown as ToolbarConfig
+      break
     case 'tabs':
-      staticConfig = TabsConfig as unknown as ToolbarConfig; break
+      staticConfig = TabsConfig as unknown as ToolbarConfig
+      break
     case 'tabs-item':
     case 'tabs item':
-      staticConfig = TabsItemConfig as unknown as ToolbarConfig; break
+      staticConfig = TabsItemConfig as unknown as ToolbarConfig
+      break
     case 'tooltip':
-      staticConfig = TooltipConfig as unknown as ToolbarConfig; break
+      staticConfig = TooltipConfig as unknown as ToolbarConfig
+      break
     case 'link':
-      staticConfig = LinkConfig as unknown as ToolbarConfig; break
+      staticConfig = LinkConfig as unknown as ToolbarConfig
+      break
     case 'read-only-field':
     case 'read only field':
     case 'readonlyfield':
-      staticConfig = ReadOnlyFieldConfig as unknown as ToolbarConfig; break
+      staticConfig = ReadOnlyFieldConfig as unknown as ToolbarConfig
+      break
     case 'file-input':
     case 'file input':
-      staticConfig = FileInputConfig as unknown as ToolbarConfig; break
+      staticConfig = FileInputConfig as unknown as ToolbarConfig
+      break
     case 'file-upload':
     case 'file upload':
-      staticConfig = FileUploadConfig as unknown as ToolbarConfig; break
+      staticConfig = FileUploadConfig as unknown as ToolbarConfig
+      break
     case 'panel':
-      staticConfig = PanelConfig as unknown as ToolbarConfig; break
+      staticConfig = PanelConfig as unknown as ToolbarConfig
+      break
     case 'pagination':
-      staticConfig = PaginationConfig as unknown as ToolbarConfig; break
+      staticConfig = PaginationConfig as unknown as ToolbarConfig
+      break
     case 'hover-card-/-popover':
     case 'hover-card-popover':
     case 'hover card / popover':
     case 'hovercard':
     case 'hovercardpopover':
-      staticConfig = HoverCardPopoverConfig as unknown as ToolbarConfig; break
+      staticConfig = HoverCardPopoverConfig as unknown as ToolbarConfig
+      break
     case 'card':
-      staticConfig = CardConfig as unknown as ToolbarConfig; break
+      staticConfig = CardConfig as unknown as ToolbarConfig
+      break
     case 'time-picker':
     case 'time picker':
     case 'timepicker':
-      staticConfig = TimePickerConfig as unknown as ToolbarConfig; break
+      staticConfig = TimePickerConfig as unknown as ToolbarConfig
+      break
     case 'date-picker':
     case 'date picker':
     case 'datepicker':
-      staticConfig = DatePickerConfig as unknown as ToolbarConfig; break
+      staticConfig = DatePickerConfig as unknown as ToolbarConfig
+      break
     case 'loader':
-      staticConfig = LoaderConfig as unknown as ToolbarConfig; break
+      staticConfig = LoaderConfig as unknown as ToolbarConfig
+      break
     case 'stepper':
-      staticConfig = StepperConfig as unknown as ToolbarConfig; break
+      staticConfig = StepperConfig as unknown as ToolbarConfig
+      break
     case 'timeline':
-      staticConfig = TimelineConfig as unknown as ToolbarConfig; break
+      staticConfig = TimelineConfig as unknown as ToolbarConfig
+      break
     case 'timeline-bullet':
     case 'timeline bullet':
-      staticConfig = TimelineBulletConfig as unknown as ToolbarConfig; break
+      staticConfig = TimelineBulletConfig as unknown as ToolbarConfig
+      break
     case 'transfer-list':
     case 'transfer list':
     case 'transferlist':
-      staticConfig = TransferListConfig as unknown as ToolbarConfig; break
+      staticConfig = TransferListConfig as unknown as ToolbarConfig
+      break
     case 'tree':
-      staticConfig = TreeConfig as unknown as ToolbarConfig; break
+      staticConfig = TreeConfig as unknown as ToolbarConfig
+      break
     case 'table':
-      staticConfig = TableConfig as unknown as ToolbarConfig; break
+      staticConfig = TableConfig as unknown as ToolbarConfig
+      break
     case 'table-cell':
     case 'table cell':
-      staticConfig = TableCellConfig as unknown as ToolbarConfig; break
+      staticConfig = TableCellConfig as unknown as ToolbarConfig
+      break
     case 'table-header':
     case 'table header':
-      staticConfig = TableHeaderConfig as unknown as ToolbarConfig; break
+      staticConfig = TableHeaderConfig as unknown as ToolbarConfig
+      break
     case 'table-footer':
     case 'table footer':
-      staticConfig = TableFooterConfig as unknown as ToolbarConfig; break
+      staticConfig = TableFooterConfig as unknown as ToolbarConfig
+      break
     default:
       staticConfig = null
   }
@@ -296,14 +347,19 @@ export function loadToolbarConfig(componentName: string): ToolbarConfig | null {
   return mergeExtensionGroups(staticConfig, componentKey)
 }
 
-function findInGroup(group: Record<string, ToolbarPropConfig> | undefined, propKey: string): ToolbarPropConfig | null {
+function findInGroup(
+  group: Record<string, ToolbarPropConfig> | undefined,
+  propKey: string,
+): ToolbarPropConfig | null {
   if (!group) return null
   if (group[propKey]) return group[propKey]
   const match = Object.entries(group).find(([key]) => {
     const keyLower = key.toLowerCase()
-    return keyLower === propKey ||
-           keyLower.endsWith('.' + propKey) ||
-           keyLower === 'properties.' + propKey
+    return (
+      keyLower === propKey ||
+      keyLower.endsWith('.' + propKey) ||
+      keyLower === 'properties.' + propKey
+    )
   })
   return match ? match[1] : null
 }
@@ -311,10 +367,7 @@ function findInGroup(group: Record<string, ToolbarPropConfig> | undefined, propK
 /**
  * Gets the config for a specific prop, including searching inside groups
  */
-export function getPropConfig(
-  componentName: string,
-  propName: string
-): ToolbarPropConfig | null {
+export function getPropConfig(componentName: string, propName: string): ToolbarPropConfig | null {
   const config = loadToolbarConfig(componentName)
   if (!config) return null
 
@@ -355,14 +408,10 @@ export function getPropLabel(componentName: string, propName: string): string | 
   return config?.label || null
 }
 
-
 /**
  * Checks if a prop is grouped under another prop
  */
-export function getGroupedPropParent(
-  componentName: string,
-  propName: string
-): string | null {
+export function getGroupedPropParent(componentName: string, propName: string): string | null {
   const config = loadToolbarConfig(componentName)
   if (!config) return null
 
@@ -384,7 +433,7 @@ export function getGroupedPropParent(
 export function getGroupedPropConfig(
   componentName: string,
   parentPropName: string,
-  groupedPropName: string
+  groupedPropName: string,
 ): ToolbarPropConfig | null {
   const config = getPropConfig(componentName, parentPropName)
   if (!config || !config.group) return null
@@ -398,7 +447,7 @@ export function getGroupedPropConfig(
  */
 export function getGroupedProps(
   componentName: string,
-  parentPropName: string
+  parentPropName: string,
 ): Record<string, ToolbarPropConfig> | null {
   const config = getPropConfig(componentName, parentPropName)
   return config?.group || null
@@ -409,7 +458,7 @@ export function getGroupedProps(
  */
 export function getVariantConfig(
   componentName: string,
-  variantPropName: string
+  variantPropName: string,
 ): ToolbarVariantConfig | null {
   const config = loadToolbarConfig(componentName)
   if (!config || !config.variants) return null
@@ -437,10 +486,7 @@ export function getVariantLabel(componentName: string, variantPropName: string):
 /**
  * Returns whether a variant axis is a fixed/closed set that must not offer a "New variant" option.
  */
-export function getVariantFixedOptions(
-  componentName: string,
-  variantPropName: string
-): boolean {
+export function getVariantFixedOptions(componentName: string, variantPropName: string): boolean {
   const config = getVariantConfig(componentName, variantPropName)
   return config?.fixedOptions === true
 }
@@ -452,9 +498,8 @@ export function getVariantFixedOptions(
 export function getVariantOptionLabel(
   componentName: string,
   variantPropName: string,
-  optionValue: string
+  optionValue: string,
 ): string | null {
   const config = getVariantConfig(componentName, variantPropName)
   return config?.optionLabels?.[optionValue] ?? null
 }
-

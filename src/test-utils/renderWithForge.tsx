@@ -18,9 +18,9 @@ import '@mantine/core/styles.css'
 import '@mantine/dates/styles.css'
 import '@recursica/adapter-mantine-v8/style.css'
 import { bootstrapTheme } from '../core/bootstrap'
-import { UiKitProvider } from '../modules/uikit/UiKitContext'
-import { ThemeModeProvider } from '../modules/theme/ThemeModeContext'
-import { VarsProvider } from '../modules/vars/VarsContext'
+import { UiKitProvider } from '../modules/uikit/UiKitProvider'
+import { ThemeModeProvider } from '../modules/theme/ThemeModeProvider'
+import { VarsProvider } from '../modules/vars/VarsProvider'
 import { UnifiedThemeProvider } from '../components/providers/UnifiedThemeProvider'
 
 let bootstrapped = false
@@ -37,6 +37,6 @@ export function renderWithForge(ui: ReactElement) {
           <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
         </VarsProvider>
       </ThemeModeProvider>
-    </UiKitProvider>
+    </UiKitProvider>,
   )
 }

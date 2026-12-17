@@ -1,21 +1,51 @@
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
-import { Dropdown } from '../../components/adapters/Dropdown'
-import { Button } from '../../components/adapters/Button'
 import { Panel } from '../../components/adapters/Panel'
 import { readCssVar } from '../../core/css/readCssVar'
-import { updateCssVar as updateCssVarFn, modeIndependentLayerCounterpart } from '../../core/css/updateCssVar'
+import {
+  updateCssVar as updateCssVarFn,
+  modeIndependentLayerCounterpart,
+} from '../../core/css/updateCssVar'
 import brandDefault from '../../../recursica_brand.json'
-import { iconNameToReactComponent } from '../components/iconUtils'
-import { parseTokenReference, type TokenReferenceContext } from '../../core/utils/tokenReferenceParser'
-import { buildTokenIndex } from '../../core/resolvers/tokens'
 import { getGlobalCssVar } from '../../components/utils/cssVarNames'
-import { genericLayerProperty, genericLayerText, layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
+import { layerProperty, layerText, parseBrandCssVar } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
+import type { ComponentLayer } from '../../components/registry/types'
+import { brandModes, brandRoot } from '../../core/types/brand'
+import {
+  ensureObject,
+  getJsonPath,
+  isDtcgToken,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
+import { isComponentLayer } from '../preview/componentLayer'
+
+/**
+ * A mode's layer specs (`layer-0`, `layer-1`, …) from a brand document, wrapped or not. Supports
+ * both the old structure (brand.light.layer) and the new one (brand.modes.light.layers).
+ */
+function layerSpecs(theme: JsonValue | undefined, mode: string): JsonObject | undefined {
+  const modes = brandModes(theme)
+  const root = brandRoot(theme)
+  return (
+    objectAt(modes, mode, 'layers') ??
+    objectAt(modes, mode, 'layer') ??
+    objectAt(root, mode, 'layers') ??
+    objectAt(root, mode, 'layer')
+  )
+}
+
+/** A layer's border size when it is stored as a plain number, else 0. */
+function borderSizeOf(spec: JsonValue | undefined): number {
+  const value = getJsonPath(spec, ['properties', 'border-size', '$value'])
+  return typeof value === 'number' ? value : 0
+}
 
 // Helper to format dimension label from key
 const formatDimensionLabel = (key: string): string => {
@@ -23,20 +53,20 @@ const formatDimensionLabel = (key: string): string => {
   if (key === 'none') return 'None'
   if (key === '2xl') return '2Xl'
   const sizeMap: Record<string, string> = {
-    'xs': 'Xs',
-    'sm': 'Sm',
-    'md': 'Md',
-    'lg': 'Lg',
-    'xl': 'Xl',
+    xs: 'Xs',
+    sm: 'Sm',
+    md: 'Md',
+    lg: 'Lg',
+    xl: 'Xl',
   }
   if (sizeMap[key]) return sizeMap[key]
   return key.charAt(0).toUpperCase() + key.slice(1)
 }
 
 // Extract the last segment from a token reference like "{brand.dimensions.general.xl}" -> "xl"
-const extractDimensionKey = (tokenRef: any): string | undefined => {
+const extractDimensionKey = (tokenRef: JsonValue | undefined): string | undefined => {
   if (!tokenRef) return undefined
-  const val = typeof tokenRef === 'object' && '$value' in tokenRef ? tokenRef.$value : tokenRef
+  const val = isDtcgToken(tokenRef) ? tokenRef.$value : tokenRef
   if (typeof val !== 'string') return undefined
   const match = val.match(/\{[^}]*\.([^.}]+)\}$/)
   return match ? match[1] : undefined
@@ -59,19 +89,19 @@ function BrandDimensionSliderInline({
   initialKey?: string
 }) {
   const { theme } = useVars()
-  const { mode } = useThemeMode()
 
   // Stabilize: only recompute when dimension keys change, not on every theme render
   const dimensionKeys = useMemo(() => {
     try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      const dimensions = root?.dimensions || {}
-      const dimensionCategoryData = dimensions[dimensionCategory] || {}
-      return Object.keys(dimensionCategoryData).filter(k => {
-        const v = dimensionCategoryData[k]
-        return v && typeof v === 'object' && '$value' in v
-      }).sort().join(',')
-    } catch { return '' }
+      const dimensionCategoryData =
+        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
+      return Object.keys(dimensionCategoryData)
+        .filter((k) => isDtcgToken(dimensionCategoryData[k]))
+        .sort()
+        .join(',')
+    } catch {
+      return ''
+    }
   }, [theme, dimensionCategory])
 
   const tokens = useMemo(() => {
@@ -79,11 +109,13 @@ function BrandDimensionSliderInline({
 
     try {
       const keys = dimensionKeys.split(',').filter(Boolean)
-      keys.forEach(dimensionKey => {
+      keys.forEach((dimensionKey) => {
         const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
         let numericValue: number | undefined
         if (typeof document !== 'undefined') {
-          const computed = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
+          const computed = getComputedStyle(document.documentElement)
+            .getPropertyValue(cssVar)
+            .trim()
           if (computed) {
             const match = computed.match(/^(-?\d+(?:\.\d+)?)/)
             if (match) numericValue = parseFloat(match[1])
@@ -104,7 +136,7 @@ function BrandDimensionSliderInline({
         if (b.key === 'none') return 1
         return (a.value ?? 0) - (b.value ?? 0)
       })
-    } catch (error) {
+    } catch {
       return []
     }
   }, [dimensionKeys, dimensionCategory])
@@ -112,7 +144,7 @@ function BrandDimensionSliderInline({
   const [selectedIndex, setSelectedIndex] = useState<number>(() => {
     // Initialize from JSON-derived key if available
     if (initialKey && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.key === initialKey)
+      const idx = tokens.findIndex((t) => t.key === initialKey)
       if (idx >= 0) return idx
     }
     return 0
@@ -121,15 +153,21 @@ function BrandDimensionSliderInline({
   const hasInteractedRef = useRef(false)
 
   // Re-sync when initialKey or tokens change (handles async token loading, layer switching, and resets).
-  // Also resets the interaction flag so the slider accepts the new initialKey.
-  useEffect(() => {
-    hasInteractedRef.current = false
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey)
+  const [prevTokens, setPrevTokens] = useState(tokens)
+  if (initialKey !== prevInitialKey || tokens !== prevTokens) {
+    setPrevInitialKey(initialKey)
+    setPrevTokens(tokens)
     if (initialKey && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.key === initialKey)
+      const idx = tokens.findIndex((t) => t.key === initialKey)
       if (idx >= 0) setSelectedIndex(idx)
     }
-  }, [initialKey, tokens])
+  }
 
+  // Reset the interaction flag so the slider accepts the new initialKey.
+  useEffect(() => {
+    hasInteractedRef.current = false
+  }, [initialKey, tokens])
 
   const readInitialValue = useCallback(() => {
     // Don't read if we just set a value ourselves
@@ -140,16 +178,22 @@ function BrandDimensionSliderInline({
     const currentValue = readCssVar(targetCssVar)
 
     if (!currentValue || currentValue === 'null' || currentValue === '') {
-      const noneIndex = tokens.findIndex(t => t.key === 'none')
+      const noneIndex = tokens.findIndex((t) => t.key === 'none')
       setSelectedIndex(noneIndex >= 0 ? noneIndex : 0)
       return
     }
 
     // Try to match by dimension var name in the value string
     if (currentValue.trim().startsWith('var(--recursica_')) {
-      const matchingIndex = tokens.findIndex(t => {
-        const dimensionName = t.name.replace(`--recursica_brand_dimensions_${dimensionCategory}_`, '')
-        return currentValue.includes(`${dimensionCategory}_${dimensionName}`) || currentValue.includes(`dimensions_${dimensionCategory}_${dimensionName}`)
+      const matchingIndex = tokens.findIndex((t) => {
+        const dimensionName = t.name.replace(
+          `--recursica_brand_dimensions_${dimensionCategory}_`,
+          '',
+        )
+        return (
+          currentValue.includes(`${dimensionCategory}_${dimensionName}`) ||
+          currentValue.includes(`dimensions_${dimensionCategory}_${dimensionName}`)
+        )
       })
       if (matchingIndex >= 0) {
         setSelectedIndex(matchingIndex)
@@ -159,13 +203,15 @@ function BrandDimensionSliderInline({
 
     // Fallback: resolve to pixel value and match by closest token
     if (typeof document !== 'undefined') {
-      const computedValue = getComputedStyle(document.documentElement).getPropertyValue(targetCssVar).trim()
+      const computedValue = getComputedStyle(document.documentElement)
+        .getPropertyValue(targetCssVar)
+        .trim()
       if (computedValue) {
         const match = computedValue.match(/^(-?\d+(?:\.\d+)?)px/i)
         if (match) {
           const pxValue = parseFloat(match[1])
           if (pxValue === 0) {
-            const noneIndex = tokens.findIndex(t => t.key === 'none')
+            const noneIndex = tokens.findIndex((t) => t.key === 'none')
             if (noneIndex >= 0) {
               setSelectedIndex(noneIndex)
               return
@@ -174,12 +220,17 @@ function BrandDimensionSliderInline({
           // Resolve each token's actual pixel value at match time
           const closest = tokens
             .map((t, idx) => {
-              const tokenComputed = getComputedStyle(document.documentElement).getPropertyValue(t.name).trim()
+              const tokenComputed = getComputedStyle(document.documentElement)
+                .getPropertyValue(t.name)
+                .trim()
               const tokenMatch = tokenComputed.match(/^(-?\d+(?:\.\d+)?)/)
               const tokenPx = tokenMatch ? parseFloat(tokenMatch[1]) : (t.value ?? 0)
               return { token: t, index: idx, diff: Math.abs(tokenPx - pxValue) }
             })
-            .reduce((best, cur) => (!best || cur.diff < best.diff) ? cur : best, undefined as { token: typeof tokens[0]; index: number; diff: number } | undefined)
+            .reduce(
+              (best, cur) => (!best || cur.diff < best.diff ? cur : best),
+              undefined as { token: (typeof tokens)[0]; index: number; diff: number } | undefined,
+            )
           if (closest && closest.diff < 1) {
             setSelectedIndex(closest.index)
             return
@@ -200,7 +251,7 @@ function BrandDimensionSliderInline({
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
     const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === targetCssVar || v.includes('layer'))) {
@@ -263,30 +314,23 @@ function BrandDimensionSliderInline({
     }
   }
 
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (token) {
+        return token.label || (token.key ? formatDimensionLabel(token.key) : String(index))
+      }
+      return String(index)
+    },
+    [tokens],
+  )
+
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-  const currentToken = tokens[safeSelectedIndex]
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-  const minLabel = minToken?.label || 'None'
-  const maxLabel = maxToken?.label || 'Xl'
-
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (token) {
-      return token.label || (token.key ? formatDimensionLabel(token.key) : String(index))
-    }
-    return String(index)
-  }, [tokens])
 
   return (
     <Slider
@@ -303,9 +347,20 @@ function BrandDimensionSliderInline({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={getValueLabel}
-      label={<Label layer={layer} layout="stacked">{label}</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          {label}
+        </Label>
+      }
     />
   )
+}
+
+// Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
+function getElevationNumber(token: { name: string } | undefined): number {
+  if (!token) return 0
+  const match = token.name.match(/elevation-(\d+)/)
+  return match ? parseInt(match[1], 10) : 0
 }
 
 // Inline elevation slider for LayerStylePanel
@@ -344,16 +399,17 @@ function ElevationSliderInline({
     }
 
     if (initialElevationName) {
-      const matchingIndex = tokens.findIndex(t => t.name === initialElevationName)
+      const matchingIndex = tokens.findIndex((t) => t.name === initialElevationName)
       if (matchingIndex >= 0) {
         setSelectedIndex(matchingIndex)
         return
       }
     }
 
-    const inlineValue = typeof document !== 'undefined'
-      ? document.documentElement.style.getPropertyValue(primaryVar).trim()
-      : ''
+    const inlineValue =
+      typeof document !== 'undefined'
+        ? document.documentElement.style.getPropertyValue(primaryVar).trim()
+        : ''
 
     const currentValue = inlineValue || readCssVar(primaryVar)
 
@@ -378,16 +434,20 @@ function ElevationSliderInline({
       }
     }
 
-    const matchingIndex = tokens.findIndex(t => t.name === elevationName)
+    const matchingIndex = tokens.findIndex((t) => t.name === elevationName)
     setSelectedIndex(matchingIndex >= 0 ? matchingIndex : 0)
   }, [primaryVar, tokens, initialElevationName])
 
-  useEffect(() => {
+  const [prevInitialElevationName, setPrevInitialElevationName] = useState<string | undefined>()
+  const [prevTokens, setPrevTokens] = useState<typeof tokens | undefined>()
+  if (initialElevationName !== prevInitialElevationName || tokens !== prevTokens) {
+    setPrevInitialElevationName(initialElevationName)
+    setPrevTokens(tokens)
     if (initialElevationName && tokens.length > 0) {
-      const idx = tokens.findIndex(t => t.name === initialElevationName)
+      const idx = tokens.findIndex((t) => t.name === initialElevationName)
       if (idx >= 0) setSelectedIndex(idx)
     }
-  }, [initialElevationName, tokens])
+  }
 
   useEffect(() => {
     const frameId = requestAnimationFrame(() => readInitialValue())
@@ -397,7 +457,7 @@ function ElevationSliderInline({
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
     const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === primaryVar || v.includes('layer'))) {
@@ -458,41 +518,22 @@ function ElevationSliderInline({
     }
   }
 
+  const getValueLabel = useCallback(
+    (value: number) => {
+      const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
+      const token = tokens[index]
+      if (!token) return 'None'
+      const elevationNum = getElevationNumber(token)
+      return elevationNum === 0 ? 'None' : String(elevationNum)
+    },
+    [tokens],
+  )
+
   if (tokens.length === 0) {
-    return (
-      <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>
-        Loading tokens...
-      </div>
-    )
+    return <div style={{ padding: '8px', fontSize: 12, opacity: 0.7 }}>Loading tokens...</div>
   }
 
   const safeSelectedIndex = Math.max(0, Math.min(selectedIndex, tokens.length - 1))
-
-  const minToken = tokens[0]
-  const maxToken = tokens[tokens.length - 1]
-
-  // Extract elevation number from token name (e.g., "elevation-0" -> 0, "elevation-4" -> 4)
-  const getElevationNumber = (token: typeof tokens[0] | undefined): number => {
-    if (!token) return 0
-    const match = token.name.match(/elevation-(\d+)/)
-    return match ? parseInt(match[1], 10) : 0
-  }
-
-  // Min label: "None" for elevation-0, otherwise the number
-  const minElevationNum = getElevationNumber(minToken)
-  const minLabel = minElevationNum === 0 ? 'None' : String(minElevationNum)
-
-  // Max label: just the number
-  const maxElevationNum = getElevationNumber(maxToken)
-  const maxLabel = String(maxElevationNum)
-
-  const getValueLabel = useCallback((value: number) => {
-    const index = Math.max(0, Math.min(Math.round(value), tokens.length - 1))
-    const token = tokens[index]
-    if (!token) return 'None'
-    const elevationNum = getElevationNumber(token)
-    return elevationNum === 0 ? 'None' : String(elevationNum)
-  }, [tokens])
 
   return (
     <Slider
@@ -509,7 +550,11 @@ function ElevationSliderInline({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={getValueLabel}
-      label={<Label layer={layer} layout="stacked">{label}</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          {label}
+        </Label>
+      }
     />
   )
 }
@@ -525,15 +570,15 @@ function BorderSizeSlider({
   borderSizeCssVar: string
   initialValue: number
   updateValue: (path: string[], raw: string) => void
-  tokensJson: any
-  layer?: "layer-0" | "layer-1" | "layer-2" | "layer-3"
+  tokensJson: JsonObject
+  layer?: 'layer-0' | 'layer-1' | 'layer-2' | 'layer-3'
 }) {
   const [localValue, setLocalValue] = useState(initialValue)
-
-
-  useEffect(() => {
+  const [prevInitialValue, setPrevInitialValue] = useState(initialValue)
+  if (initialValue !== prevInitialValue) {
+    setPrevInitialValue(initialValue)
     setLocalValue(initialValue)
-  }, [initialValue])
+  }
 
   // Derive scoped var for live preview
   const scopedBorderSizeVar = useMemo(() => {
@@ -571,16 +616,12 @@ function BorderSizeSlider({
       showValueLabel={true}
       showMinMaxLabels={false}
       valueLabel={(val) => `${val}px`}
-      label={<Label layer={layer} layout="stacked">Border Size</Label>}
+      label={
+        <Label layer={layer} layout="stacked">
+          Border Size
+        </Label>
+      }
     />
-  )
-}
-
-type Json = any
-
-function toTitleCase(str: string): string {
-  return str.replace(/[-_/]+/g, ' ').replace(/\w\S*/g, (txt) =>
-    txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
   )
 }
 
@@ -593,79 +634,28 @@ export default function LayerStylePanel({
 }: {
   open: boolean
   selectedLevels: number[]
-  theme: Json
+  theme: JsonValue | undefined
   onClose: () => void
-  onUpdate: (updater: (layerSpec: any) => any) => void
+  onUpdate: (updater: (layerSpec: JsonObject) => JsonObject) => void
 }) {
   const { tokens: tokensJson, theme: themeJson } = useVars()
   const { mode } = useThemeMode()
-  const layerKey = useMemo(() => (selectedLevels.length ? `layer-${selectedLevels[0]}` : ''), [selectedLevels])
-  const spec = useMemo(() => {
-    try {
-      const root: any = (theme as any)?.brand ? (theme as any).brand : theme
-      // Support both old structure (brand.light.layer) and new structure (brand.modes.light.layers)
-      const modes = root?.modes || root
-      // For regular layers
-      return modes?.[mode]?.layers?.[layerKey] || modes?.[mode]?.layer?.[layerKey] || root?.[mode]?.layers?.[layerKey] || root?.[mode]?.layer?.[layerKey] || {}
-    } catch {
-      return {}
-    }
-  }, [theme, layerKey, mode])
-  const sizeOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const rec: any = (tokensJson as any)?.tokens?.sizes || {}
-      // Exclude elevation tokens - those are only in brand, not tokens
-      Object.keys(rec).filter((k) => !k.startsWith('elevation-')).forEach((k) => out.push({ label: k, value: `{tokens.sizes.${k}}` }))
-    } catch { }
-    return out
-  }, [tokensJson])
-  const opacityOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const rec: any = (tokensJson as any)?.tokens?.opacities || {}
-      Object.keys(rec).forEach((k) => out.push({ label: k, value: `{tokens.opacities.${k}}` }))
-    } catch { }
-    return out
-  }, [tokensJson])
-  const colorOptions = useMemo(() => {
-    const out: Array<{ label: string; value: string }> = []
-    try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const light: any = modes?.light?.palettes || root?.light?.palettes || {}
-      const core: any = light?.['core-colors']?.['$value'] || light?.['core-colors'] || light?.['core']?.['$value'] || light?.['core'] || {}
-      Object.keys(core || {}).forEach((name) => {
-        // Skip interactive since it has nested structure
-        if (name === 'interactive' && typeof core[name] === 'object' && !core[name].$value) return
-        out.push({ label: `core/${name}`, value: `{brand.modes.light.palettes.core-colors.${name}}` })
-      })
-      const neutral: any = light?.neutral || {}
-      Object.keys(neutral || {}).forEach((lvl) => {
-        if (/^\d{2,4}|000$/.test(lvl)) out.push({ label: `neutral/${lvl}`, value: `{brand.modes.light.palettes.neutral.${lvl}.color.tone}` })
-      })
-      const dynamicPaletteKeys = Object.keys(light).filter(
-          (pk) => pk !== 'neutral' && pk !== 'core' && pk !== 'core-colors' && !pk.startsWith('$')
-        )
-        dynamicPaletteKeys.forEach((pk) => {
-          const group: any = light?.[pk] || {}
-          Object.keys(group || {}).forEach((lvl) => {
-            if (/^\d{2,4}|000$/.test(lvl)) out.push({ label: `${pk}/${lvl}`, value: `{brand.modes.light.palettes.${pk}.${lvl}.color.tone}` })
-          })
-          if (group?.default?.['$value']) out.push({ label: `${pk}/default`, value: `{brand.modes.light.palettes.${pk}.default.color.tone}` })
-        })
-
-    } catch { }
-    return out
-  }, [themeJson])
+  const layerKey = useMemo(
+    () => (selectedLevels.length ? `layer-${selectedLevels[0]}` : ''),
+    [selectedLevels],
+  )
+  const panelLayer: ComponentLayer = isComponentLayer(layerKey) ? layerKey : 'layer-0'
+  const spec = useMemo(() => layerSpecs(theme, mode)?.[layerKey], [theme, layerKey, mode])
   const elevationOptions = useMemo(() => {
     try {
-      const root: any = (themeJson as any)?.brand ? (themeJson as any).brand : themeJson
       // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = root?.modes || root
-      const elev: any = modes?.[mode]?.elevations || root?.[mode]?.elevations || {}
-      const names = Object.keys(elev).filter((k) => /^elevation-\d+$/.test(k)).sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+      const elev =
+        objectAt(brandModes(themeJson), mode, 'elevations') ??
+        objectAt(brandRoot(themeJson), mode, 'elevations') ??
+        {}
+      const names = Object.keys(elev)
+        .filter((k) => /^elevation-\d+$/.test(k))
+        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
       return names.map((n) => {
         const idx = Number(n.split('-')[1])
         const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
@@ -696,21 +686,16 @@ export default function LayerStylePanel({
   }, [selectedLevels, mode, layerKey, isOnlyLayer0])
 
   const updateValue = (path: string[], raw: string) => {
-    const value: any = (() => {
-      if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw)
-      return raw
-    })()
-    onUpdate((layerSpec: any) => {
-      const next = JSON.parse(JSON.stringify(layerSpec || {}))
-      let node = next as any
+    const value = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw
+    onUpdate((layerSpec) => {
+      const next = structuredClone(layerSpec)
+      let node = next
       for (let i = 0; i < path.length - 1; i += 1) {
-        const p = path[i]
-        if (!node[p] || typeof node[p] !== 'object') node[p] = {}
-        node = node[p]
+        node = ensureObject(node, path[i])
       }
       const leaf = path[path.length - 1]
       const cur = node[leaf]
-      if (cur && typeof cur === 'object' && ('$value' in cur)) {
+      if (isDtcgToken(cur)) {
         node[leaf] = { ...cur, $value: value }
       } else {
         node[leaf] = { $value: value }
@@ -718,86 +703,12 @@ export default function LayerStylePanel({
       return next
     })
   }
-  const Field: React.FC<{ label: string; path: string[]; current: any }> = ({ label, path, current }) => {
-    const val = (typeof current === 'object' && current && ('$value' in current)) ? current.$value : current
-    const typeHint = (typeof current === 'object' && current && ('$type' in current)) ? String(current.$type) : undefined
-    const pathKey = path.join('.')
-    const isColor = typeHint === 'color' || /(color|hover-color)$/.test(pathKey)
-    const isOpacity = typeHint === 'number' && /(high-emphasis|low-emphasis)$/.test(pathKey)
-    const isSize = typeHint === 'number' && /(padding|border-radius|border-size)$/.test(pathKey)
-    const options = isColor ? colorOptions : isOpacity ? opacityOptions : isSize ? sizeOptions : []
-    const isSelect = options.length > 0
-
-    // Build CSS variable name for this field
-    const fieldLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
-    const fieldCssVar = `${layerProperty(mode, fieldLvl, pathKey.replace(/\./g, '-'))}`
-
-    // For element-text-color, check contrast against surface
-    // For surface, check contrast against element-text-color
-    let contrastColorCssVar: string | undefined
-    // Check if this is element-text-color (pathKey might be "element.text.color" with dots)
-    const isElementTextColor = pathKey.includes('element-text-color') || pathKey.includes('element.text.color')
-    if (isColor && isElementTextColor) {
-      contrastColorCssVar = `${layerProperty(mode, fieldLvl, 'surface')}`
-    } else if (isColor && (pathKey === 'surface' || pathKey.includes('surface'))) {
-      contrastColorCssVar = `${layerText(mode, fieldLvl, 'color')}`
-    }
-
-    // For color fields, use PaletteColorControl instead of select
-    if (isColor && !isSelect) {
-      return (
-        <PaletteColorControl
-          label={label}
-          targetCssVar={fieldCssVar}
-          currentValueCssVar={fieldCssVar}
-          swatchSize={14}
-          fontSize={13}
-          contrastColorCssVar={contrastColorCssVar}
-        />
-      )
-    }
-
-    return (
-      <div style={{ display: 'grid', gap: 4 }}>
-        {isSelect ? (
-          <Dropdown
-            label={label}
-            items={options}
-            value={typeof val === 'string' ? val : ''}
-            onChange={(v) => updateValue(path, v)}
-            placeholder="-- select --"
-            layer="layer-1"
-            layout="stacked"
-            disableTopBottomMargin={true}
-          />
-        ) : (
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 12, opacity: 0.7 }}>{label}</span>
-            <input
-              type={(typeof val === 'number') ? 'number' : 'text'}
-              value={val ?? ''}
-              onChange={(e) => updateValue(path, e.currentTarget.value)}
-              style={{
-                padding: '6px 8px',
-                border: `1px solid var(${genericLayerProperty(1, 'border-color')})`,
-                borderRadius: 6,
-                backgroundColor: `var(${genericLayerProperty(1, 'surface')})`,
-                color: `var(${genericLayerText(1, 'color')})`,
-                fontSize: 14,
-              }}
-            />
-          </label>
-        )}
-      </div>
-    )
-  }
   const renderPaletteButton = (target: 'surface' | 'border-color', title: string) => {
     // Build CSS variables for all selected layers
-    const paletteLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
+    const paletteLvl =
+      selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
     const targetCssVar = `${layerProperty(mode, paletteLvl, target)}`
-    const targetCssVars = selectedLevels.map(level =>
-      `${layerProperty(mode, level, target)}`
-    )
+    const targetCssVars = selectedLevels.map((level) => `${layerProperty(mode, level, target)}`)
 
     // For surface color, check contrast against element-text-color (the label text color)
     // For element-text-color, check contrast against surface
@@ -818,30 +729,23 @@ export default function LayerStylePanel({
       />
     )
   }
-  const RenderGroup: React.FC<{ basePath: string[]; obj: any; title?: string }> = ({ basePath, obj, title }) => {
-    if (!obj || typeof obj !== 'object') return null
-    const entries = Object.entries(obj)
-    return (
-      <div style={{ display: 'grid', gap: 8 }}>
-        {title ? <div style={{ fontWeight: 600, marginTop: 4 }}>{title}</div> : null}
-        {entries.map(([k, v]) => {
-          if (v && typeof v === 'object' && !('$value' in (v as any))) {
-            return <RenderGroup key={k} basePath={[...basePath, k]} obj={v} title={k} />
-          }
-          return <Field key={k} label={k} path={[...basePath, k]} current={v} />
-        })}
-      </div>
-    )
-  }
-  const panelTitle = selectedLevels.length === 1 ? `Layer ${selectedLevels[0]}` : `Layers ${selectedLevels.join(', ')}`
+  const panelTitle =
+    selectedLevels.length === 1
+      ? `Layer ${selectedLevels[0]}`
+      : `Layers ${selectedLevels.join(', ')}`
 
   const handleReset = () => {
-    const root: any = (brandDefault as any)?.brand ? (brandDefault as any).brand : brandDefault
-    const modes = root?.modes || root
-    const defaults: any = modes?.[mode]?.layers || modes?.[mode]?.layer || root?.[mode]?.layers || root?.[mode]?.layer || {}
+    const defaults = layerSpecs(brandDefault, mode) ?? {}
     const levels = selectedLevels.slice()
     const rootEl = document.documentElement
-    const allLayerProperties = ['surface', 'border-color', 'padding', 'border-radius', 'border-size', 'elevation']
+    const allLayerProperties = [
+      'surface',
+      'border-color',
+      'padding',
+      'border-radius',
+      'border-size',
+      'elevation',
+    ]
     const allTextProperties = ['color', 'high-emphasis', 'low-emphasis']
     levels.forEach((lvl) => {
       allLayerProperties.forEach((prop) => {
@@ -859,9 +763,9 @@ export default function LayerStylePanel({
     })
     levels.forEach((lvl) => {
       const key = `layer-${lvl}`
-      const def = defaults[key]
+      const def = objectAt(defaults, key)
       if (def) {
-        onUpdate(() => JSON.parse(JSON.stringify(def)))
+        onUpdate(() => structuredClone(def))
       }
     })
     requestAnimationFrame(() => {
@@ -875,18 +779,15 @@ export default function LayerStylePanel({
         updatedVars.push(layerProperty(mode, lvl, 'elevation'))
         updatedVars.push(layerText(mode, lvl, 'color'))
       })
-      window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-        detail: { cssVars: updatedVars }
-      }))
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: updatedVars },
+        }),
+      )
     })
   }
 
-  const panelFooter = (
-    <ResetButton
-      onReset={handleReset}
-      layer="layer-0"
-    />
-  )
+  const panelFooter = <ResetButton onReset={handleReset} layer="layer-0" />
 
   return (
     <Panel
@@ -897,59 +798,67 @@ export default function LayerStylePanel({
       footer={panelFooter}
       width="400px"
       zIndex={10000}
-      layer={(layerKey || 'layer-0') as any}
+      layer={panelLayer}
       style={{
         transform: open ? 'translateX(0)' : 'translateX(100%)',
         transition: 'transform 200ms ease',
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})` }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: `var(${getGlobalCssVar('form', 'properties', 'vertical-item-gap', mode)})`,
+        }}
+      >
         {/* Palette color pickers: Surface (all layers, including 0) and Border Color (non-0 layers) */}
         {renderPaletteButton('surface', 'Surface Color')}
         {!isOnlyLayer0 && renderPaletteButton('border-color', 'Border Color')}
-        {!isOnlyLayer0 && (() => {
-          const elevLvl = selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
-          const elevationCssVar = `${layerProperty(mode, elevLvl, 'elevation')}`
+        {!isOnlyLayer0 &&
+          (() => {
+            const elevLvl =
+              selectedLevels.length > 0 ? selectedLevels[0] : layerKey.replace('layer-', '')
+            const elevationCssVar = `${layerProperty(mode, elevLvl, 'elevation')}`
 
-          const elevationJson = spec?.properties?.elevation?.$value
-          let initialElevationName: string | undefined
-          if (typeof elevationJson === 'string') {
-            const match = elevationJson.match(/elevations?[._](elevation-\d+)/i)
-            if (match) initialElevationName = match[1]
-            else if (/^elevation-\d+$/.test(elevationJson.trim())) initialElevationName = elevationJson.trim()
-          }
+            const elevationJson = getJsonPath(spec, ['properties', 'elevation', '$value'])
+            let initialElevationName: string | undefined
+            if (typeof elevationJson === 'string') {
+              const match = elevationJson.match(/elevations?[._](elevation-\d+)/i)
+              if (match) initialElevationName = match[1]
+              else if (/^elevation-\d+$/.test(elevationJson.trim()))
+                initialElevationName = elevationJson.trim()
+            }
 
-          return (
-            <ElevationSliderInline
-              primaryVar={elevationCssVar}
-              label="Elevation"
-              elevationOptions={elevationOptions}
-              mode={mode}
-              onUpdate={updateValue}
-              layer={(layerKey || 'layer-0') as any}
-              initialElevationName={initialElevationName}
-            />
-          )
-        })()}
+            return (
+              <ElevationSliderInline
+                primaryVar={elevationCssVar}
+                label="Elevation"
+                elevationOptions={elevationOptions}
+                mode={mode}
+                onUpdate={updateValue}
+                layer={panelLayer}
+                initialElevationName={initialElevationName}
+              />
+            )
+          })()}
         {paddingCssVar && (
           <BrandDimensionSliderInline
             targetCssVar={paddingCssVar}
             label="Padding"
             dimensionCategory="general"
-            layer={(layerKey || 'layer-0') as any}
+            layer={panelLayer}
             onUpdate={(_cssVar, tokenValue) => {
               const parsed = parseBrandCssVar(tokenValue)
               if (parsed && parsed.type === 'dimension' && parsed.category === 'general') {
                 const tokenRef = `{brand.dimensions.general.${parsed.key}}`
-                onUpdate((layerSpec: any) => {
-                  const next = JSON.parse(JSON.stringify(layerSpec || {}))
-                  if (!next.properties) next.properties = {}
-                  next.properties.padding = { $type: 'number', $value: tokenRef }
+                onUpdate((layerSpec) => {
+                  const next = structuredClone(layerSpec)
+                  ensureObject(next, 'properties').padding = { $type: 'number', $value: tokenRef }
                   return next
                 })
               }
             }}
-            initialKey={extractDimensionKey(spec?.properties?.padding)}
+            initialKey={extractDimensionKey(getJsonPath(spec, ['properties', 'padding']))}
           />
         )}
         {!isOnlyLayer0 && borderRadiusCssVar && (
@@ -957,33 +866,37 @@ export default function LayerStylePanel({
             targetCssVar={borderRadiusCssVar}
             label="Border Radius"
             dimensionCategory="border-radii"
-            layer={(layerKey || 'layer-0') as any}
+            layer={panelLayer}
             onUpdate={(_cssVar, tokenValue) => {
               const parsed = parseBrandCssVar(tokenValue)
               if (parsed && parsed.type === 'dimension' && parsed.category === 'border-radii') {
                 const tokenRef = `{brand.dimensions.border-radii.${parsed.key}}`
-                onUpdate((layerSpec: any) => {
-                  const next = JSON.parse(JSON.stringify(layerSpec || {}))
-                  if (!next.properties) next.properties = {}
-                  next.properties['border-radius'] = { $type: 'number', $value: tokenRef }
+                onUpdate((layerSpec) => {
+                  const next = structuredClone(layerSpec)
+                  ensureObject(next, 'properties')['border-radius'] = {
+                    $type: 'number',
+                    $value: tokenRef,
+                  }
                   return next
                 })
               }
             }}
-            initialKey={extractDimensionKey(spec?.properties?.['border-radius'])}
+            initialKey={extractDimensionKey(getJsonPath(spec, ['properties', 'border-radius']))}
           />
         )}
-        {!isOnlyLayer0 && borderSizeCssVar && (() => {
-          return (
-            <BorderSizeSlider
-              borderSizeCssVar={borderSizeCssVar}
-              initialValue={typeof (spec as any)?.properties?.['border-size']?.$value === 'number' ? (spec as any).properties['border-size'].$value : 0}
-              updateValue={updateValue}
-              tokensJson={tokensJson}
-              layer={(layerKey || 'layer-0') as any}
-            />
-          )
-        })()}
+        {!isOnlyLayer0 &&
+          borderSizeCssVar &&
+          (() => {
+            return (
+              <BorderSizeSlider
+                borderSizeCssVar={borderSizeCssVar}
+                initialValue={borderSizeOf(spec)}
+                updateValue={updateValue}
+                tokensJson={tokensJson}
+                layer={panelLayer}
+              />
+            )
+          })()}
       </div>
     </Panel>
   )

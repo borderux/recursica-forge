@@ -9,9 +9,7 @@
  * navigating with the keyboard, and gate the input-field glow on that attribute.
  */
 
-const NAV_KEYS = new Set([
-  'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
-])
+const NAV_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
 export function initFocusModality() {
   if (typeof window === 'undefined') return
@@ -21,7 +19,13 @@ export function initFocusModality() {
     else root.removeAttribute('data-recursica-kbd')
   }
   // Keyboard navigation enables the glow; pointer interaction disables it.
-  window.addEventListener('keydown', (e) => { if (NAV_KEYS.has(e.key)) set(true) }, true)
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (NAV_KEYS.has(e.key)) set(true)
+    },
+    true,
+  )
   window.addEventListener('pointerdown', () => set(false), true)
   window.addEventListener('mousedown', () => set(false), true)
   window.addEventListener('touchstart', () => set(false), true)

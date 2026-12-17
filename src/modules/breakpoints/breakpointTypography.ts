@@ -12,6 +12,17 @@
  * the stored delta never grows stale entries that say nothing.
  */
 
+import { brandRoot } from '../../core/types/brand'
+import {
+  ensureObject,
+  getJsonPath,
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
+
 /** The typography sub-properties, each with the token group it draws from. */
 export const TYPE_PROPS = [
   { key: 'fontFamily', label: 'Font family', group: 'brand.fonts' },
@@ -44,7 +55,10 @@ export const CSS_PROP_TO_TYPE_PROP: Record<string, { key: TypeProp; group: strin
 
 /** `{tokens.font.sizes.4xl}` → `var(--recursica_tokens_font_sizes_4xl)`. */
 export const refToVar = (ref: string) =>
-  `var(--recursica_${ref.replace(/^\{|\}$/g, '').split('.').join('_')})`
+  `var(--recursica_${ref
+    .replace(/^\{|\}$/g, '')
+    .split('.')
+    .join('_')})`
 
 /**
  * Splits `--recursica_brand_typography_h1-font-size` into the style and the property, matching the
@@ -62,38 +76,59 @@ export function parseTypographyVar(name: string): { style: string; cssProp: stri
   return style ? { style, cssProp } : null
 }
 
-const brandRoot = (themeJson: any) => themeJson?.brand ?? themeJson
-const tokensRoot = (tokensJson: any) => tokensJson?.tokens ?? tokensJson
+const tokensRoot = (tokensJson: JsonValue | undefined) =>
+  objectAt(tokensJson, 'tokens') ?? objectAt(tokensJson)
 
 /** Walks a dotted group path in whichever file it belongs to. */
-function groupNode(group: string, tokensJson: any, themeJson: any): any {
-  const segments = group.split('.')
-  let node = segments[0] === 'brand' ? brandRoot(themeJson) : tokensRoot(tokensJson)
-  for (const seg of segments.slice(1)) node = node?.[seg]
-  return node ?? {}
+function groupNode(
+  group: string,
+  tokensJson: JsonValue | undefined,
+  themeJson: JsonValue | undefined,
+): JsonObject {
+  const [file, ...segments] = group.split('.')
+  const root = file === 'brand' ? brandRoot(themeJson) : tokensRoot(tokensJson)
+  return objectAt(root, ...segments) ?? {}
 }
 
 /** The choices for one property: the keys of its token group. */
-export function optionsFor(group: string, tokensJson: any, themeJson: any): string[] {
+export function optionsFor(
+  group: string,
+  tokensJson: JsonValue | undefined,
+  themeJson: JsonValue | undefined,
+): string[] {
   return Object.keys(groupNode(group, tokensJson, themeJson)).filter((k) => !k.startsWith('$'))
 }
 
 /** The `$type` the referenced token carries, so the override declares the same one. */
-export function typeOfToken(group: string, key: string, tokensJson: any, themeJson: any): string | undefined {
+export function typeOfToken(
+  group: string,
+  key: string,
+  tokensJson: JsonValue | undefined,
+  themeJson: JsonValue | undefined,
+): string | undefined {
   const node = groupNode(group, tokensJson, themeJson)[key]
-  return node && typeof node === 'object' ? node.$type : undefined
+  return isJsonObject(node) && typeof node.$type === 'string' ? node.$type : undefined
 }
 
 /** The base value for a style's property, as a `{...}` reference. */
-export function inheritedRef(themeJson: any, style: string, prop: TypeProp): string {
-  const value = brandRoot(themeJson)?.typography?.[style]?.$value?.[prop]
+export function inheritedRef(
+  themeJson: JsonValue | undefined,
+  style: string,
+  prop: TypeProp,
+): string {
+  const value = getJsonPath(brandRoot(themeJson), ['typography', style, '$value', prop])
   return typeof value === 'string' ? value : ''
 }
 
 /** The breakpoint's override for a style's property, or '' when it inherits. */
-export function overrideRef(themeJson: any, bp: string, style: string, prop: TypeProp): string {
-  const node = brandRoot(themeJson)?.breakpoints?.[bp]?.typography?.[style]?.[prop]
-  const value = node && typeof node === 'object' && '$value' in node ? node.$value : node
+export function overrideRef(
+  themeJson: JsonValue | undefined,
+  bp: string,
+  style: string,
+  prop: TypeProp,
+): string {
+  const node = getJsonPath(brandRoot(themeJson), ['breakpoints', bp, 'typography', style, prop])
+  const value = isDtcgToken(node) ? node.$value : node
   return typeof value === 'string' ? value : ''
 }
 
@@ -104,8 +139,8 @@ export function keyOfRef(ref: string): string {
 }
 
 /** Styles this breakpoint overrides at all. */
-export function overriddenStyles(themeJson: any, bp: string): Set<string> {
-  return new Set(Object.keys(brandRoot(themeJson)?.breakpoints?.[bp]?.typography ?? {}))
+export function overriddenStyles(themeJson: JsonValue | undefined, bp: string): Set<string> {
+  return new Set(Object.keys(objectAt(brandRoot(themeJson), 'breakpoints', bp, 'typography') ?? {}))
 }
 
 /**
@@ -113,7 +148,7 @@ export function overriddenStyles(themeJson: any, bp: string): Set<string> {
  * Mutates the brand object it is given; empty groups are removed on the way out.
  */
 export function writeTypeOverride(
-  brand: any,
+  brand: JsonObject,
   bp: string,
   style: string,
   prop: TypeProp,
@@ -121,19 +156,20 @@ export function writeTypeOverride(
   $type: string | undefined,
 ): void {
   if (ref) {
-    if (!brand.breakpoints) brand.breakpoints = {}
-    if (!brand.breakpoints[bp]) brand.breakpoints[bp] = {}
-    if (!brand.breakpoints[bp].typography) brand.breakpoints[bp].typography = {}
-    if (!brand.breakpoints[bp].typography[style]) brand.breakpoints[bp].typography[style] = {}
-    brand.breakpoints[bp].typography[style][prop] = $type ? { $type, $value: ref } : { $value: ref }
+    const breakpoints = ensureObject(brand, 'breakpoints')
+    const styles = ensureObject(ensureObject(breakpoints, bp), 'typography')
+    ensureObject(styles, style)[prop] = $type ? { $type, $value: ref } : { $value: ref }
     return
   }
 
-  const styles = brand.breakpoints?.[bp]?.typography
-  if (!styles?.[style]) return
-  delete styles[style][prop]
-  if (Object.keys(styles[style]).length === 0) delete styles[style]
-  if (Object.keys(styles).length === 0) delete brand.breakpoints[bp].typography
-  if (Object.keys(brand.breakpoints[bp]).length === 0) delete brand.breakpoints[bp]
-  if (Object.keys(brand.breakpoints).length === 0) delete brand.breakpoints
+  const breakpoints = objectAt(brand, 'breakpoints')
+  const bpNode = objectAt(breakpoints, bp)
+  const styles = objectAt(bpNode, 'typography')
+  const styleNode = objectAt(styles, style)
+  if (!breakpoints || !bpNode || !styles || !styleNode) return
+  delete styleNode[prop]
+  if (Object.keys(styleNode).length === 0) delete styles[style]
+  if (Object.keys(styles).length === 0) delete bpNode.typography
+  if (Object.keys(bpNode).length === 0) delete breakpoints[bp]
+  if (Object.keys(breakpoints).length === 0) delete brand.breakpoints
 }

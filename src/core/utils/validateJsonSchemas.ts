@@ -12,24 +12,44 @@
 import { expandLayers } from '../uikit/expandLayers'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
+import type { ErrorObject } from 'ajv'
 import brandSchema from '../../../schemas/brand.schema.json'
 import tokensSchema from '../../../schemas/tokens.schema.json'
 import uikitSchema from '../../../schemas/uikit.schema.json'
 import type { JsonLike } from '../resolvers/tokens'
+import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
 
 const ajv = new Ajv({ allErrors: true, strict: false })
 addFormats(ajv)
 
 // DTCG v2025.10 defined token types
 const DTCG_STANDARD_TYPES = new Set([
-  'color', 'dimension', 'fontFamily', 'fontWeight', 'fontStyle',
-  'number', 'duration', 'cubicBezier', 'boolean', 'string',
-  'strokeStyle', 'border', 'transition', 'shadow', 'gradient', 'typography',
+  'color',
+  'dimension',
+  'fontFamily',
+  'fontWeight',
+  'fontStyle',
+  'number',
+  'duration',
+  'cubicBezier',
+  'boolean',
+  'string',
+  'strokeStyle',
+  'border',
+  'transition',
+  'shadow',
+  'gradient',
+  'typography',
 ])
 
 // DTCG reserved $-prefixed property names
 const DTCG_RESERVED_KEYS = new Set([
-  '$value', '$type', '$description', '$extensions', '$deprecated', '$extends',
+  '$value',
+  '$type',
+  '$description',
+  '$extensions',
+  '$deprecated',
+  '$extends',
 ])
 
 /**
@@ -62,17 +82,28 @@ export function validateDtcgStructure(json: JsonLike, filename: string): void {
         nonStandardTypes.push(`${path} → $type="${t}" (move to $extensions.recursica.type)`)
       }
 
-      const extType = (record.$extensions as Record<string, unknown> | undefined)?.['recursica.type']
-      const resolvedType = typeof t === 'string' ? t : (typeof extType === 'string' ? extType : undefined)
+      const extType = (record.$extensions as Record<string, unknown> | undefined)?.[
+        'recursica.type'
+      ]
+      const resolvedType =
+        typeof t === 'string' ? t : typeof extType === 'string' ? extType : undefined
 
       if (resolvedType === 'dimension') {
         const val = record.$value
         const isNullOrUndefined = val === null || val === undefined
-        const isRef = typeof val === 'string' && val.trim().startsWith('{') && val.trim().endsWith('}')
-        const isValidObj = val !== null && typeof val === 'object' && !Array.isArray(val) && 'value' in val && 'unit' in val
+        const isRef =
+          typeof val === 'string' && val.trim().startsWith('{') && val.trim().endsWith('}')
+        const isValidObj =
+          val !== null &&
+          typeof val === 'object' &&
+          !Array.isArray(val) &&
+          'value' in val &&
+          'unit' in val
 
         if (!isNullOrUndefined && !isRef && !isValidObj) {
-          invalidDimensionValues.push(`${path} → type is "dimension" but value is not an object containing "value" and "unit" (got ${JSON.stringify(val)})`)
+          invalidDimensionValues.push(
+            `${path} → type is "dimension" but value is not an object containing "value" and "unit" (got ${JSON.stringify(val)})`,
+          )
         }
       }
 
@@ -89,25 +120,31 @@ export function validateDtcgStructure(json: JsonLike, filename: string): void {
   check(json, '')
 
   const errors: string[] = [
-    ...unknownKeys.map(e => `  [unknown-$-key] ${e}`),
-    ...nonStandardTypes.map(e => `  [non-standard-$type] ${e}`),
-    ...invalidDimensionValues.map(e => `  [invalid-dimension-token] ${e}`),
+    ...unknownKeys.map((e) => `  [unknown-$-key] ${e}`),
+    ...nonStandardTypes.map((e) => `  [non-standard-$type] ${e}`),
+    ...invalidDimensionValues.map((e) => `  [invalid-dimension-token] ${e}`),
   ]
 
   if (errors.length > 0) {
     throw new Error(
-      `${filename} DTCG compliance failed (${errors.length} violation(s)):\n${errors.join('\n')}`
+      `${filename} DTCG compliance failed (${errors.length} violation(s)):\n${errors.join('\n')}`,
     )
   }
+}
+
+/** `ui-kit.components` from a ui-kit document, wrapped in `ui-kit` or not. */
+function uikitComponents(uikitJson: JsonLike): JsonObject {
+  const components = getJsonPath(uikitJson, ['ui-kit', 'components']) ?? uikitJson.components
+  return isJsonObject(components) ? components : {}
 }
 
 /**
  * Filters validation errors to only critical ones
  */
-function filterCriticalErrors(errors: any[] | null | undefined): any[] {
+function filterCriticalErrors(errors: ErrorObject[] | null | undefined): ErrorObject[] {
   if (!errors) return []
 
-  return errors.filter(e => {
+  return errors.filter((e) => {
     // Ignore additionalProperties errors
     if (e.keyword === 'additionalProperties') return false
     // Ignore errors in typography/grid sections (they're flexible)
@@ -115,9 +152,15 @@ function filterCriticalErrors(errors: any[] | null | undefined): any[] {
     // Ignore enum errors for $type (flexible)
     if (e.keyword === 'enum' && e.instancePath?.includes('$type')) return false
     // Ignore oneOf/required/false schema errors for palette default fields (known structural issue - default can be $value or color object)
-    if ((e.keyword === 'oneOf' || e.keyword === 'required' || e.keyword === 'false schema') && e.instancePath?.includes('/default') && e.instancePath?.includes('/palettes/')) return false
+    if (
+      (e.keyword === 'oneOf' || e.keyword === 'required' || e.keyword === 'false schema') &&
+      e.instancePath?.includes('/default') &&
+      e.instancePath?.includes('/palettes/')
+    )
+      return false
     // Ignore oneOf errors for palette pattern properties (known structural flexibility)
-    if (e.keyword === 'oneOf' && e.instancePath?.match(/\/palettes\/[^/]+\/\d{2,4}|000|050$/)) return false
+    if (e.keyword === 'oneOf' && e.instancePath?.match(/\/palettes\/[^/]+\/\d{2,4}|000|050$/))
+      return false
     return true
   })
 }
@@ -135,7 +178,7 @@ export function validateBrandJson(brandJson: JsonLike): void {
     if (criticalErrors.length > 0) {
       throw new Error(
         `recursica_brand.json validation failed with ${criticalErrors.length} critical error(s). ` +
-        `First error: ${JSON.stringify(criticalErrors[0])}`
+          `First error: ${JSON.stringify(criticalErrors[0])}`,
       )
     }
   }
@@ -157,7 +200,7 @@ export function validateTokensJson(tokensJson: JsonLike): void {
     if (criticalErrors.length > 0) {
       throw new Error(
         `recursica_tokens.json validation failed with ${criticalErrors.length} critical error(s). ` +
-        `First error: ${JSON.stringify(criticalErrors[0])}`
+          `First error: ${JSON.stringify(criticalErrors[0])}`,
       )
     }
   }
@@ -171,9 +214,9 @@ export function validateTokensJson(tokensJson: JsonLike): void {
  * Returns an array of paths where theme references were found
  */
 function findThemeReferences(
-  obj: any,
+  obj: unknown,
   path: string[] = [],
-  themeRefs: Array<{ path: string; value: string }> = []
+  themeRefs: Array<{ path: string; value: string }> = [],
 ): Array<{ path: string; value: string }> {
   if (obj === null || obj === undefined) {
     return themeRefs
@@ -191,7 +234,7 @@ function findThemeReferences(
         if (matches) {
           themeRefs.push({
             path: currentPath.join('.'),
-            value: value
+            value: value,
           })
         }
       } else if (Array.isArray(value)) {
@@ -214,7 +257,14 @@ function findThemeReferences(
  * directly on a variant *value* node, it signals a missing `variants` wrapper.
  */
 const UIKIT_VARIANT_CATEGORY_KEYS = new Set([
-  'styles', 'sizes', 'layouts', 'orientation', 'fill-width', 'types', 'states', 'content',
+  'styles',
+  'sizes',
+  'layouts',
+  'orientation',
+  'fill-width',
+  'types',
+  'states',
+  'content',
 ])
 
 /**
@@ -224,7 +274,9 @@ const UIKIT_VARIANT_CATEGORY_KEYS = new Set([
 function looksLikeVariantCategory(node: unknown): boolean {
   if (node === null || typeof node !== 'object') return false
   if (Object.prototype.hasOwnProperty.call(node, '$value')) return false
-  const children = Object.entries(node as Record<string, unknown>).filter(([k]) => !k.startsWith('$'))
+  const children = Object.entries(node as Record<string, unknown>).filter(
+    ([k]) => !k.startsWith('$'),
+  )
   if (children.length === 0) return false
   return children.every(([, v]) => {
     if (v === null || typeof v !== 'object') return false
@@ -253,10 +305,7 @@ function looksLikeVariantCategory(node: unknown): boolean {
  * Throws if violations are found.
  */
 export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ??
-    (uikitJson as any)?.components ??
-    {}
+  const components = uikitComponents(uikitJson)
 
   const errors: string[] = []
 
@@ -265,24 +314,28 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
     if (Object.prototype.hasOwnProperty.call(node, '$value')) return
 
     const obj = node as Record<string, unknown>
-    const nonDollarKeys = Object.keys(obj).filter(k => !k.startsWith('$'))
-    const badKeys = nonDollarKeys.filter(k => k !== 'variants' && k !== 'properties')
+    const nonDollarKeys = Object.keys(obj).filter((k) => !k.startsWith('$'))
+    const badKeys = nonDollarKeys.filter((k) => k !== 'variants' && k !== 'properties')
 
     for (const bk of badKeys) {
       const bv = obj[bk]
       if (
-        UIKIT_VARIANT_CATEGORY_KEYS.has(bk) && looksLikeVariantCategory(bv)
-        || (!UIKIT_VARIANT_CATEGORY_KEYS.has(bk) && looksLikeVariantCategory(bv))
+        (UIKIT_VARIANT_CATEGORY_KEYS.has(bk) && looksLikeVariantCategory(bv)) ||
+        (!UIKIT_VARIANT_CATEGORY_KEYS.has(bk) && looksLikeVariantCategory(bv))
       ) {
         errors.push(
           `${path}: key "${bk}" looks like a variant dimension category but is not wrapped in a "variants" node. ` +
-          `Expected structure: { variants: { ${bk}: { ... } } }`
+            `Expected structure: { variants: { ${bk}: { ... } } }`,
         )
       }
     }
 
     // Recurse into nested variants
-    if (obj.variants && typeof obj.variants === 'object' && !Object.prototype.hasOwnProperty.call(obj.variants, '$value')) {
+    if (
+      obj.variants &&
+      typeof obj.variants === 'object' &&
+      !Object.prototype.hasOwnProperty.call(obj.variants, '$value')
+    ) {
       checkVariantsContainer(`${path}.variants`, obj.variants)
     }
   }
@@ -301,7 +354,7 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
     }
   }
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (compData === null || typeof compData !== 'object') continue
     const compObj = compData as Record<string, unknown>
     if (compObj.variants) {
@@ -312,7 +365,7 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
   if (errors.length > 0) {
     throw new Error(
       `recursica_ui-kit.json variant structure validation failed (${errors.length} error(s)):\n` +
-      errors.map(e => `  - ${e}`).join('\n')
+        errors.map((e) => `  - ${e}`).join('\n'),
     )
   }
 }
@@ -333,31 +386,33 @@ export function validateUIKitVariantStructure(uikitJson: JsonLike): void {
  * Throws if violations are found.
  */
 export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ??
-    (uikitJson as any)?.components ??
-    {}
+  const components = uikitComponents(uikitJson)
 
   type Chain = Array<[string, string]>
   const errors: string[] = []
 
-  const isNode = (v: unknown): v is Record<string, unknown> =>
-    v !== null && typeof v === 'object'
+  const isNode = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object'
 
   function collect(
     node: Record<string, unknown>,
     chain: Chain,
     path: string[],
-    out: Map<string, Chain[]>
+    out: Map<string, Chain[]>,
   ): void {
     for (const [key, val] of Object.entries(node)) {
       if (key.startsWith('$') || !isNode(val)) continue
       if (Object.prototype.hasOwnProperty.call(val, '$value')) {
         if (chain.some(([dim]) => dim === 'states')) continue
-        const id = [...path, key].filter(seg => !/^layer-\d+$/.test(seg)).join('/')
+        const id = [...path, key].filter((seg) => !/^layer-\d+$/.test(seg)).join('/')
         const chains = out.get(id) ?? []
         // Layer variants of one property share a chain; record each chain once
-        if (!chains.some(c => c.length === chain.length && c.every(([d, v], i) => d === chain[i][0] && v === chain[i][1]))) {
+        if (
+          !chains.some(
+            (c) =>
+              c.length === chain.length &&
+              c.every(([d, v], i) => d === chain[i][0] && v === chain[i][1]),
+          )
+        ) {
           chains.push(chain)
         }
         out.set(id, chains)
@@ -378,9 +433,11 @@ export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
   }
 
   const describe = (chain: Chain): string =>
-    chain.length === 0 ? 'component root' : chain.map(([dim, value]) => `${dim}.${value}`).join(' > ')
+    chain.length === 0
+      ? 'component root'
+      : chain.map(([dim, value]) => `${dim}.${value}`).join(' > ')
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (!isNode(compData)) continue
     const owners = new Map<string, Chain[]>()
     collect(compData, [], [], owners)
@@ -392,7 +449,7 @@ export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
           if (compatible) {
             errors.push(
               `components.${compName}: property "${id}" is defined under both ` +
-              `[${describe(chains[i])}] and [${describe(chains[j])}]. A property must have one owner.`
+                `[${describe(chains[i])}] and [${describe(chains[j])}]. A property must have one owner.`,
             )
           }
         }
@@ -403,7 +460,7 @@ export function validateUIKitSinglePropOwner(uikitJson: JsonLike): void {
   if (errors.length > 0) {
     throw new Error(
       `recursica_ui-kit.json single-owner validation failed (${errors.length} error(s)):\n` +
-      errors.map(e => `  - ${e}`).join('\n')
+        errors.map((e) => `  - ${e}`).join('\n'),
     )
   }
 }
@@ -423,16 +480,12 @@ export const UIKIT_STATE_PRIORITY = ['visited', 'active', 'error', 'disabled'] a
  * Throws if violations are found.
  */
 export function validateUIKitStateNames(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ??
-    (uikitJson as any)?.components ??
-    {}
+  const components = uikitComponents(uikitJson)
 
   const allowed = new Set<string>(UIKIT_STATE_PRIORITY)
   const errors: string[] = []
 
-  const isNode = (v: unknown): v is Record<string, unknown> =>
-    v !== null && typeof v === 'object'
+  const isNode = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object'
 
   function visit(path: string, node: Record<string, unknown>): void {
     const variants = node.variants
@@ -444,7 +497,7 @@ export function validateUIKitStateNames(uikitJson: JsonLike): void {
         if (dim === 'states' && !allowed.has(value)) {
           errors.push(
             `${path}.variants.states.${value}: "${value}" is not a defined state. ` +
-            `Allowed: ${UIKIT_STATE_PRIORITY.join(', ')}.`
+              `Allowed: ${UIKIT_STATE_PRIORITY.join(', ')}.`,
           )
         }
         visit(`${path}.variants.${dim}.${value}`, sub)
@@ -452,14 +505,14 @@ export function validateUIKitStateNames(uikitJson: JsonLike): void {
     }
   }
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (isNode(compData)) visit(`components.${compName}`, compData)
   }
 
   if (errors.length > 0) {
     throw new Error(
       `recursica_ui-kit.json state name validation failed (${errors.length} error(s)):\n` +
-      errors.map(e => `  - ${e}`).join('\n')
+        errors.map((e) => `  - ${e}`).join('\n'),
     )
   }
 }
@@ -479,22 +532,18 @@ export function validateUIKitStateNames(uikitJson: JsonLike): void {
  * Throws if violations are found.
  */
 export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void {
-  const components =
-    (uikitJson as any)?.['ui-kit']?.components ??
-    (uikitJson as any)?.components ??
-    {}
+  const components = uikitComponents(uikitJson)
 
   const errors: string[] = []
 
-  const isNode = (v: unknown): v is Record<string, unknown> =>
-    v !== null && typeof v === 'object'
+  const isNode = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object'
 
   const valueNames = (node: Record<string, unknown>): string[] =>
     Object.entries(node)
       .filter(([k, v]) => !k.startsWith('$') && isNode(v))
       .map(([k]) => k)
 
-  for (const [compName, compData] of Object.entries(components as Record<string, unknown>)) {
+  for (const [compName, compData] of Object.entries(components)) {
     if (!isNode(compData)) continue
     // dimension chain -> list of { where, values } for each parent value that nests it
     const groups = new Map<string, Array<{ where: string; values: string[] }>>()
@@ -539,7 +588,7 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
         if (entry.dims.join(', ') !== reference) {
           errors.push(
             `components.${compName}: under "${key}", ${entry.where} nests [${entry.dims.join(', ')}] ` +
-            `but ${list[0].where} nests [${reference}]. Parents must nest the same dimensions.`
+              `but ${list[0].where} nests [${reference}]. Parents must nest the same dimensions.`,
           )
         }
       }
@@ -551,7 +600,7 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
         if (entry.values.join(', ') !== reference) {
           errors.push(
             `components.${compName}: "${key}" lists [${entry.values.join(', ')}] under ${entry.where} ` +
-            `but [${reference}] under ${list[0].where}. A nested dimension must use the same values under every parent.`
+              `but [${reference}] under ${list[0].where}. A nested dimension must use the same values under every parent.`,
           )
         }
       }
@@ -561,7 +610,7 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
   if (errors.length > 0) {
     throw new Error(
       `recursica_ui-kit.json nested variant validation failed (${errors.length} error(s)):\n` +
-      errors.map(e => `  - ${e}`).join('\n')
+        errors.map((e) => `  - ${e}`).join('\n'),
     )
   }
 }
@@ -582,8 +631,9 @@ export function validateUIKitNestedVariantConsistency(uikitJson: JsonLike): void
  * Throws if any violation is found.
  */
 export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
-  const uikit = (uikitJson as any)?.['ui-kit'] ?? uikitJson as any
-  const components: Record<string, unknown> = uikit?.components ?? {}
+  const uikit = uikitJson['ui-kit'] ?? uikitJson
+  const componentsNode = isJsonObject(uikit) ? uikit.components : undefined
+  const components: JsonObject = isJsonObject(componentsNode) ? componentsNode : {}
 
   const errors: string[] = []
 
@@ -607,8 +657,14 @@ export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
     contextPath: string,
   ): void {
     if (selectedVariants === undefined) return
-    if (typeof selectedVariants !== 'object' || selectedVariants === null || Array.isArray(selectedVariants)) {
-      errors.push(`${contextPath}.$extensions[recursica.component]: "selected-variants" must be a plain object`)
+    if (
+      typeof selectedVariants !== 'object' ||
+      selectedVariants === null ||
+      Array.isArray(selectedVariants)
+    ) {
+      errors.push(
+        `${contextPath}.$extensions[recursica.component]: "selected-variants" must be a plain object`,
+      )
       return
     }
     const targetComp = components[targetCompName] as Record<string, unknown>
@@ -619,16 +675,20 @@ export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
       if (typeof dimVal !== 'string') {
         errors.push(
           `${contextPath}.$extensions[recursica.component].selected-variants.${dimKey}: ` +
-          `value must be a string (got ${JSON.stringify(dimVal)})`
+            `value must be a string (got ${JSON.stringify(dimVal)})`,
         )
       }
       // Map singular toolbar key names ("style", "size") → plural JSON dimension keys ("styles", "sizes")
       const dimensionKeyPlural = dimKey.endsWith('s') ? dimKey : `${dimKey}s`
-      if (validDimensions.size > 0 && !validDimensions.has(dimKey) && !validDimensions.has(dimensionKeyPlural)) {
+      if (
+        validDimensions.size > 0 &&
+        !validDimensions.has(dimKey) &&
+        !validDimensions.has(dimensionKeyPlural)
+      ) {
         errors.push(
           `${contextPath}.$extensions[recursica.component].selected-variants: ` +
-          `dimension "${dimKey}" is not a recognised variant category on component "${targetCompName}". ` +
-          `Valid dimensions: ${[...validDimensions].join(', ')}`
+            `dimension "${dimKey}" is not a recognised variant category on component "${targetCompName}". ` +
+            `Valid dimensions: ${[...validDimensions].join(', ')}`,
         )
       }
     }
@@ -651,10 +711,12 @@ export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
         if (!compName) {
           errors.push(
             `${path}.$extensions[recursica.component]: $value must be a reference to a ui-kit component ` +
-            `(e.g. "{ui-kit.components.button}"), got ${JSON.stringify(o.$value)}`
+              `(e.g. "{ui-kit.components.button}"), got ${JSON.stringify(o.$value)}`,
           )
         } else if (!(compName in components)) {
-          errors.push(`${path}.$extensions[recursica.component]: component "${compName}" does not exist in ui-kit.components`)
+          errors.push(
+            `${path}.$extensions[recursica.component]: component "${compName}" does not exist in ui-kit.components`,
+          )
         } else {
           validateSelectedVariants(compExt['selected-variants'], compName, path)
         }
@@ -677,7 +739,7 @@ export function validateUIKitComponentExtensions(uikitJson: JsonLike): void {
   if (errors.length > 0) {
     throw new Error(
       `recursica_ui-kit.json component extension validation failed (${errors.length} error(s)):\n` +
-      errors.map(e => `  - ${e}`).join('\n')
+        errors.map((e) => `  - ${e}`).join('\n'),
     )
   }
 }
@@ -693,10 +755,9 @@ export function validateUIKitJson(uikitJson: JsonLike): void {
     const criticalErrors = filterCriticalErrors(validate.errors)
 
     if (criticalErrors.length > 0) {
-
       throw new Error(
         `recursica_ui-kit.json validation failed with ${criticalErrors.length} critical error(s). ` +
-        `First error: ${JSON.stringify(criticalErrors[0])}`
+          `First error: ${JSON.stringify(criticalErrors[0])}`,
       )
     }
   }
@@ -705,15 +766,12 @@ export function validateUIKitJson(uikitJson: JsonLike): void {
   const themeRefs = findThemeReferences(uikitJson)
 
   if (themeRefs.length > 0) {
-    const errorMessages = themeRefs.map(ref =>
-      `  - ${ref.path}: "${ref.value}"`
-    ).join('\n')
-
+    const errorMessages = themeRefs.map((ref) => `  - ${ref.path}: "${ref.value}"`).join('\n')
 
     throw new Error(
       `recursica_ui-kit.json validation failed: Found ${themeRefs.length} theme reference(s). ` +
-      `All token references must be theme-agnostic (use {brand.*} instead of {brand.modes.light.*} or {brand.modes.dark.*}).\n` +
-      `Theme references found:\n${errorMessages}`
+        `All token references must be theme-agnostic (use {brand.*} instead of {brand.modes.light.*} or {brand.modes.dark.*}).\n` +
+        `Theme references found:\n${errorMessages}`,
     )
   }
 
@@ -779,13 +837,14 @@ function collectRefs(
   obj: unknown,
   jsonPath: string[] = [],
   out: Array<{ ref: string; location: string; isCssVar?: boolean; inExtensions?: boolean }> = [],
-  inExtensions = false
+  inExtensions = false,
 ): Array<{ ref: string; location: string; isCssVar?: boolean; inExtensions?: boolean }> {
   if (obj === null || obj === undefined) return out
 
   if (typeof obj === 'string') {
     if (isReferenceString(obj)) out.push({ ref: obj, location: jsonPath.join('.'), inExtensions })
-    else if ((obj as string).includes('var(--')) out.push({ ref: obj, location: jsonPath.join('.'), isCssVar: true })
+    else if ((obj as string).includes('var(--'))
+      out.push({ ref: obj, location: jsonPath.join('.'), isCssVar: true })
     return out
   }
 
@@ -797,7 +856,14 @@ function collectRefs(
   // DTCG reserved properties that hold token data and should be traversed.
   // Any other $-prefixed key (e.g. $overrides, $metadata) is non-token metadata and must be skipped
   // to avoid false "CSS variable leak" errors from raw var() strings stored in those fields.
-  const DTCG_TOKEN_KEYS = new Set(['$value', '$type', '$description', '$extensions', '$deprecated', '$extends'])
+  const DTCG_TOKEN_KEYS = new Set([
+    '$value',
+    '$type',
+    '$description',
+    '$extensions',
+    '$deprecated',
+    '$extends',
+  ])
 
   if (typeof obj === 'object') {
     for (const [key, value] of Object.entries(obj)) {
@@ -843,7 +909,7 @@ function resolveRefToToken(
   path: string,
   combined: Record<string, unknown>,
   referrerLocation: string,
-  allowedWorkarounds: ReadonlySet<RefWorkaroundId>
+  allowedWorkarounds: ReadonlySet<RefWorkaroundId>,
 ): { resolved: true; workaround?: RefWorkaroundId } | { resolved: false; message: string } {
   const strict = getAtPath(combined, path)
   if (isToken(strict)) return { resolved: true }
@@ -859,7 +925,11 @@ function resolveRefToToken(
       const prop = typoSub[2]
       if (parent && typeof parent === 'object' && '$value' in parent) {
         const val = (parent as Record<string, unknown>).$value
-        if (val !== null && typeof val === 'object' && Object.prototype.hasOwnProperty.call(val, prop)) {
+        if (
+          val !== null &&
+          typeof val === 'object' &&
+          Object.prototype.hasOwnProperty.call(val, prop)
+        ) {
           return { resolved: true, workaround: 'typography-composite-subproperty' }
         }
       }
@@ -869,12 +939,22 @@ function resolveRefToToken(
   if (root === 'brand' && allowedWorkarounds.has('brand-theme-agnostic→modes.light|dark')) {
     if (!path.includes('.modes.')) {
       const rest = path.replace(/^brand\./, '')
-      const themeAgnosticPrefixes = ['layers.', 'palettes.', 'elevations.', 'states.', 'text-emphasis.']
+      const themeAgnosticPrefixes = [
+        'layers.',
+        'palettes.',
+        'elevations.',
+        'states.',
+        'text-emphasis.',
+      ]
       if (themeAgnosticPrefixes.some((p) => rest.startsWith(p))) {
         for (const theme of ['light', 'dark'] as const) {
           const alt = `brand.modes.${theme}.${rest}`
-          if (isToken(getAtPath(combined, alt))) return { resolved: true, workaround: 'brand-theme-agnostic→modes.light|dark' }
-          if (allowedWorkarounds.has('palette-default→indirection') && /^palettes\.([a-z][a-z0-9-]*)\.default\.color\.(tone|on-tone)$/.test(rest)) {
+          if (isToken(getAtPath(combined, alt)))
+            return { resolved: true, workaround: 'brand-theme-agnostic→modes.light|dark' }
+          if (
+            allowedWorkarounds.has('palette-default→indirection') &&
+            /^palettes\.([a-z][a-z0-9-]*)\.default\.color\.(tone|on-tone)$/.test(rest)
+          ) {
             const defaultTonePath = `brand.modes.${theme}.${rest.replace(/\.(tone|on-tone)$/, '.tone')}`
             const defaultToneToken = getAtPath(combined, defaultTonePath)
             if (isToken(defaultToneToken)) {
@@ -882,9 +962,13 @@ function resolveRefToToken(
               if (typeof stepRef === 'string') {
                 const stepPath = extractRefPath(stepRef.startsWith('{') ? stepRef : `{${stepRef}}`)
                 const wantOnTone = rest.endsWith('on-tone')
-                const stepLeaf = stepPath.replace(/\.color\.tone$/, wantOnTone ? '.color.on-tone' : '.color.tone')
+                const stepLeaf = stepPath.replace(
+                  /\.color\.tone$/,
+                  wantOnTone ? '.color.on-tone' : '.color.tone',
+                )
                 if (stepPath !== stepLeaf || !wantOnTone) {
-                  if (isToken(getAtPath(combined, stepLeaf))) return { resolved: true, workaround: 'brand-theme-agnostic→modes.light|dark' }
+                  if (isToken(getAtPath(combined, stepLeaf)))
+                    return { resolved: true, workaround: 'brand-theme-agnostic→modes.light|dark' }
                 }
               }
             }
@@ -895,7 +979,9 @@ function resolveRefToToken(
   }
 
   if (root === 'brand' && allowedWorkarounds.has('typography-kebab→camelCase')) {
-    const typoMatch = path.match(/^brand\.typography\.([^.]+)\.(font-family|font-size|font-weight|letter-spacing|line-height|font-style|text-transform|text-case|text-decoration)$/)
+    const typoMatch = path.match(
+      /^brand\.typography\.([^.]+)\.(font-family|font-size|font-weight|letter-spacing|line-height|font-style|text-transform|text-case|text-decoration)$/,
+    )
     if (typoMatch) {
       const kebabToCamel: Record<string, string> = {
         'font-family': 'fontFamily',
@@ -908,25 +994,36 @@ function resolveRefToToken(
         'text-case': 'textCase',
         'text-decoration': 'textDecoration',
       }
-      const camel = kebabToCamel[typoMatch[2]] ?? typoMatch[2].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+      const camel =
+        kebabToCamel[typoMatch[2]] ??
+        typoMatch[2].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
       const alt = `brand.typography.${typoMatch[1]}.${camel}`
-      if (isToken(getAtPath(combined, alt))) return { resolved: true, workaround: 'typography-kebab→camelCase' }
+      if (isToken(getAtPath(combined, alt)))
+        return { resolved: true, workaround: 'typography-kebab→camelCase' }
     }
   }
 
   if (root === 'brand' && allowedWorkarounds.has('palette-default→indirection')) {
-    const defaultMatch = path.match(/^brand\.modes\.(light|dark)\.palettes\.([a-z][a-z0-9-]*)\.default\.(.*)$/)
+    const defaultMatch = path.match(
+      /^brand\.modes\.(light|dark)\.palettes\.([a-z][a-z0-9-]*)\.default\.(.*)$/,
+    )
     if (defaultMatch) {
       const [, theme, palette, rest] = defaultMatch
       const defaultNode = getAtPath(combined, `brand.modes.${theme}.palettes.${palette}.default`)
       if (defaultNode && typeof defaultNode === 'object') {
         const defaultVal = (defaultNode as Record<string, unknown>).$value
-        const refToStep = typeof defaultVal === 'string' && isReferenceString(defaultVal) ? extractRefPath(defaultVal) : null
+        const refToStep =
+          typeof defaultVal === 'string' && isReferenceString(defaultVal)
+            ? extractRefPath(defaultVal)
+            : null
         if (refToStep) {
-          const stepPath = refToStep.startsWith('brand.') ? refToStep : `brand.modes.${theme}.${refToStep.replace(/^brand\./, '')}`
+          const stepPath = refToStep.startsWith('brand.')
+            ? refToStep
+            : `brand.modes.${theme}.${refToStep.replace(/^brand\./, '')}`
           const fullPath = rest ? `${stepPath}.${rest}` : stepPath
           const withLeaf = fullPath.includes('.color.') ? fullPath : `${fullPath}.color.tone`
-          if (isToken(getAtPath(combined, withLeaf))) return { resolved: true, workaround: 'palette-default→indirection' }
+          if (isToken(getAtPath(combined, withLeaf)))
+            return { resolved: true, workaround: 'palette-default→indirection' }
         }
       }
     }
@@ -946,7 +1043,11 @@ function resolveRefToToken(
   // recursica.component tokens use $value to reference the component group itself
   // (e.g. {ui-kit.components.button}). Accept any existing ui-kit component group.
   if (allowedWorkarounds.has('recursica-component-token')) {
-    if (path.startsWith('ui-kit.components.') && !path.includes('.variants.') && !path.includes('.properties.')) {
+    if (
+      path.startsWith('ui-kit.components.') &&
+      !path.includes('.variants.') &&
+      !path.includes('.properties.')
+    ) {
       if (strict !== undefined && typeof strict === 'object' && !isToken(strict)) {
         return { resolved: true, workaround: 'recursica-component-token' }
       }
@@ -958,19 +1059,21 @@ function resolveRefToToken(
     if (parts.length >= 3) {
       const family = parts[2]
       const level = parts[3] || '500'
-      const colorsRoot: any = (combined.tokens as any)?.colors || {}
+      const tokensNode = combined.tokens
+      const colorsNode = isJsonObject(tokensNode) ? tokensNode.colors : undefined
+      const colorsRoot: JsonObject = isJsonObject(colorsNode) ? colorsNode : {}
 
       // 1. Try finding by key, alias, or friendlyName
       for (const [key, scaleObj] of Object.entries(colorsRoot)) {
-        const s: any = scaleObj
+        const friendlyName = getJsonPath(scaleObj, ['$extensions', 'com.recursica.friendlyName'])
         if (
           key === family ||
-          s?.alias === family ||
-          (typeof s?.$extensions?.['com.recursica.friendlyName'] === 'string' &&
-            s.$extensions['com.recursica.friendlyName'].toLowerCase() === family.toLowerCase())
+          (isJsonObject(scaleObj) && scaleObj.alias === family) ||
+          (typeof friendlyName === 'string' && friendlyName.toLowerCase() === family.toLowerCase())
         ) {
-          const targetToken = s?.[level]
-          if (isToken(targetToken)) return { resolved: true, workaround: 'color-scale-alias-resolution' }
+          const targetToken = getJsonPath(scaleObj, [level])
+          if (isToken(targetToken))
+            return { resolved: true, workaround: 'color-scale-alias-resolution' }
         }
       }
 
@@ -979,22 +1082,21 @@ function resolveRefToToken(
       const scaleIndex = scaleMatch ? parseInt(scaleMatch[1], 10) - 1 : -1
       const scaleEntries = Object.values(colorsRoot)
       if (scaleIndex >= 0 && scaleIndex < scaleEntries.length) {
-        const targetScale: any = scaleEntries[scaleIndex]
-        const targetToken = targetScale?.[level]
-        if (isToken(targetToken)) return { resolved: true, workaround: 'color-scale-alias-resolution' }
+        const targetToken = getJsonPath(scaleEntries[scaleIndex], [level])
+        if (isToken(targetToken))
+          return { resolved: true, workaround: 'color-scale-alias-resolution' }
       }
 
       // 3. Fallback: clamped index or any scale in colorsRoot containing the level
       if (scaleEntries.length > 0) {
         if (scaleIndex >= 0) {
           const clampedIndex = Math.min(Math.max(0, scaleIndex), scaleEntries.length - 1)
-          const clampedScale: any = scaleEntries[clampedIndex]
-          if (isToken(clampedScale?.[level])) {
+          if (isToken(getJsonPath(scaleEntries[clampedIndex], [level]))) {
             return { resolved: true, workaround: 'color-scale-alias-resolution' }
           }
         }
         for (const scaleObj of scaleEntries) {
-          if (isToken((scaleObj as any)?.[level])) {
+          if (isToken(getJsonPath(scaleObj, [level]))) {
             return { resolved: true, workaround: 'color-scale-alias-resolution' }
           }
         }
@@ -1003,7 +1105,10 @@ function resolveRefToToken(
   }
 
   if (strict !== undefined) {
-    return { resolved: false, message: `Reference targets a group (path has no $value token at "${path}"). DTCG: refs must point to a token.` }
+    return {
+      resolved: false,
+      message: `Reference targets a group (path has no $value token at "${path}"). DTCG: refs must point to a token.`,
+    }
   }
   return { resolved: false, message: `Reference target does not exist: "${path}".` }
 }
@@ -1020,7 +1125,7 @@ export function validateReferences(
   brandJson: JsonLike,
   tokensJson: JsonLike,
   uikitJson: JsonLike,
-  allowedWorkarounds: ReadonlySet<RefWorkaroundId> = DEFAULT_ALLOWED_REF_WORKAROUNDS
+  allowedWorkarounds: ReadonlySet<RefWorkaroundId> = DEFAULT_ALLOWED_REF_WORKAROUNDS,
 ): RefValidationResult[] {
   // A ui-kit written in the short layer form names only `layer-0` explicitly. Expanding here keeps
   // the rule identical — every layer must still resolve — and means validation can never
@@ -1044,7 +1149,12 @@ export function validateReferences(
 
   for (const { ref, location, isCssVar, inExtensions } of refs) {
     if (isCssVar) {
-      results.push({ ref, location, valid: false, message: 'Invalid exported value: Found CSS variable leaky state.' })
+      results.push({
+        ref,
+        location,
+        valid: false,
+        message: 'Invalid exported value: Found CSS variable leaky state.',
+      })
       errors.push(`  ${location}: ${ref} (CSS variable leak detected)`)
       continue
     }
@@ -1063,7 +1173,12 @@ export function validateReferences(
       if (node !== undefined) {
         results.push({ ref, location, valid: true, workaroundUsed: 'recursica-component-token' })
       } else {
-        results.push({ ref, location, valid: false, message: `Reference target does not exist: "${path}".` })
+        results.push({
+          ref,
+          location,
+          valid: false,
+          message: `Reference target does not exist: "${path}".`,
+        })
         errors.push(`  ${location}: ${ref} → Reference target does not exist: "${path}".`)
       }
       continue
@@ -1098,11 +1213,10 @@ export function validateReferences(
 export function validateAllJsonSchemas(
   brandJson: JsonLike,
   tokensJson: JsonLike,
-  uikitJson: JsonLike
+  uikitJson: JsonLike,
 ): void {
   validateBrandJson(brandJson)
   validateTokensJson(tokensJson)
   validateUIKitJson(uikitJson)
   validateReferences(brandJson, tokensJson, uikitJson)
 }
-

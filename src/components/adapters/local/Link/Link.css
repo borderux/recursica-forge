@@ -16,7 +16,10 @@
 .mantine-Anchor-root:visited {
   color: var(--link-visited-color, var(--link-color)) !important;
   font-weight: var(--link-visited-font-weight, var(--link-font-weight));
-  text-decoration: var(--link-visited-text-decoration, var(--link-text-decoration, underline)) !important;
+  text-decoration: var(
+    --link-visited-text-decoration,
+    var(--link-text-decoration, underline)
+  ) !important;
   text-transform: var(--link-visited-text-transform, var(--link-text-transform, none));
   font-style: var(--link-visited-font-style, var(--link-font-style, normal));
 }
@@ -26,7 +29,10 @@
      text treatment (weight / decoration / style) from Theme › States. Colour is
      intentionally left unchanged on hover. */
   font-weight: var(--recursica_brand_states_link_weight, var(--link-font-weight)) !important;
-  text-decoration: var(--recursica_brand_states_link_decoration, var(--link-text-decoration, underline)) !important;
+  text-decoration: var(
+    --recursica_brand_states_link_decoration,
+    var(--link-text-decoration, underline)
+  ) !important;
   text-decoration-color: currentColor !important;
   font-style: var(--recursica_brand_states_link_style, var(--link-font-style, normal)) !important;
 }
@@ -61,54 +67,90 @@
 
 .mantine-Anchor-root:visited:hover {
   color: var(--link-visited-hover-color, var(--link-hover-color)) !important;
-  font-weight: var(--link-visited-hover-font-weight, var(--link-hover-font-weight, var(--link-font-weight)));
-  text-decoration: var(--link-visited-hover-text-decoration, var(--link-hover-text-decoration, var(--link-text-decoration, underline))) !important;
+  font-weight: var(
+    --link-visited-hover-font-weight,
+    var(--link-hover-font-weight, var(--link-font-weight))
+  );
+  text-decoration: var(
+    --link-visited-hover-text-decoration,
+    var(--link-hover-text-decoration, var(--link-text-decoration, underline))
+  ) !important;
   text-decoration-color: currentColor !important;
-  text-transform: var(--link-visited-hover-text-transform, var(--link-hover-text-transform, var(--link-text-transform, none)));
-  font-style: var(--link-visited-hover-font-style, var(--link-hover-font-style, var(--link-font-style, normal)));
+  text-transform: var(
+    --link-visited-hover-text-transform,
+    var(--link-hover-text-transform, var(--link-text-transform, none))
+  );
+  font-style: var(
+    --link-visited-hover-font-style,
+    var(--link-hover-font-style, var(--link-font-style, normal))
+  );
 }
 
 .mantine-Anchor-root:visited:hover .recursica-link-icon-start,
 .mantine-Anchor-root:visited:hover .recursica-link-icon-end {
-  color: var(--link-visited-hover-icon-color, var(--link-hover-icon-color, var(--link-icon-color, currentColor)));
+  color: var(
+    --link-visited-hover-icon-color,
+    var(--link-hover-icon-color, var(--link-icon-color, currentColor))
+  );
 }
 
 /* Force state overrides for preview - bypasses CSS pseudo-states */
-.mantine-Anchor-root[data-force-state="hover"] {
+.mantine-Anchor-root[data-force-state='hover'] {
   color: var(--link-hover-color) !important;
   font-weight: var(--link-hover-font-weight, var(--link-font-weight));
-  text-decoration: var(--link-hover-text-decoration, var(--link-text-decoration, underline)) !important;
+  text-decoration: var(
+    --link-hover-text-decoration,
+    var(--link-text-decoration, underline)
+  ) !important;
   text-transform: var(--link-hover-text-transform, var(--link-text-transform, none));
   font-style: var(--link-hover-font-style, var(--link-font-style, normal));
 }
 
-.mantine-Anchor-root[data-force-state="hover"] .recursica-link-icon-start,
-.mantine-Anchor-root[data-force-state="hover"] .recursica-link-icon-end {
+.mantine-Anchor-root[data-force-state='hover'] .recursica-link-icon-start,
+.mantine-Anchor-root[data-force-state='hover'] .recursica-link-icon-end {
   color: var(--link-hover-icon-color, var(--link-icon-color, currentColor));
 }
 
-.mantine-Anchor-root[data-force-state="visited"] {
+.mantine-Anchor-root[data-force-state='visited'] {
   color: var(--link-visited-color, var(--link-color)) !important;
   font-weight: var(--link-visited-font-weight, var(--link-font-weight));
-  text-decoration: var(--link-visited-text-decoration, var(--link-text-decoration, underline)) !important;
+  text-decoration: var(
+    --link-visited-text-decoration,
+    var(--link-text-decoration, underline)
+  ) !important;
   text-transform: var(--link-visited-text-transform, var(--link-text-transform, none));
   font-style: var(--link-visited-font-style, var(--link-font-style, normal));
 }
 
-.mantine-Anchor-root[data-force-state="visited"] .recursica-link-icon-start,
-.mantine-Anchor-root[data-force-state="visited"] .recursica-link-icon-end {
+.mantine-Anchor-root[data-force-state='visited'] .recursica-link-icon-start,
+.mantine-Anchor-root[data-force-state='visited'] .recursica-link-icon-end {
   color: var(--link-visited-icon-color, var(--link-icon-color, currentColor));
 }
 
-.mantine-Anchor-root[data-force-state="visited-hover"] {
+.mantine-Anchor-root[data-force-state='visited-hover'] {
   color: var(--link-visited-hover-color, var(--link-hover-color)) !important;
-  font-weight: var(--link-visited-hover-font-weight, var(--link-hover-font-weight, var(--link-font-weight)));
-  text-decoration: var(--link-visited-hover-text-decoration, var(--link-hover-text-decoration, var(--link-text-decoration, underline))) !important;
-  text-transform: var(--link-visited-hover-text-transform, var(--link-hover-text-transform, var(--link-text-transform, none)));
-  font-style: var(--link-visited-hover-font-style, var(--link-hover-font-style, var(--link-font-style, normal)));
+  font-weight: var(
+    --link-visited-hover-font-weight,
+    var(--link-hover-font-weight, var(--link-font-weight))
+  );
+  text-decoration: var(
+    --link-visited-hover-text-decoration,
+    var(--link-hover-text-decoration, var(--link-text-decoration, underline))
+  ) !important;
+  text-transform: var(
+    --link-visited-hover-text-transform,
+    var(--link-hover-text-transform, var(--link-text-transform, none))
+  );
+  font-style: var(
+    --link-visited-hover-font-style,
+    var(--link-hover-font-style, var(--link-font-style, normal))
+  );
 }
 
-.mantine-Anchor-root[data-force-state="visited-hover"] .recursica-link-icon-start,
-.mantine-Anchor-root[data-force-state="visited-hover"] .recursica-link-icon-end {
-  color: var(--link-visited-hover-icon-color, var(--link-hover-icon-color, var(--link-icon-color, currentColor)));
+.mantine-Anchor-root[data-force-state='visited-hover'] .recursica-link-icon-start,
+.mantine-Anchor-root[data-force-state='visited-hover'] .recursica-link-icon-end {
+  color: var(
+    --link-visited-hover-icon-color,
+    var(--link-hover-icon-color, var(--link-icon-color, currentColor))
+  );
 }

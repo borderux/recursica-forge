@@ -3,8 +3,25 @@
  * Can be called from browser console: window.auditCssVars()
  */
 
-import { auditRecursicaCssVars, deepAuditCssVars, type DeepAuditIssue } from './auditCssVars'
+import {
+  auditRecursicaCssVars,
+  deepAuditCssVars,
+  type BrokenReference,
+  type DeepAuditIssue,
+} from './auditCssVars'
 import { getCssAuditAutoRun } from './cssAuditPreference'
+import { objectAt, parseJson } from '../types/json'
+
+type RoutedIssue = DeepAuditIssue & { routes: string[] }
+
+declare global {
+  interface Window {
+    auditCssVars?: typeof runCssVarAudit
+    deepAuditCssVars?: typeof deepAuditCssVars
+    getAllCssVars?: () => string[]
+    auditAllRoutes?: (routes?: string[]) => Promise<Record<string, AuditSummary>>
+  }
+}
 
 export interface AuditSummary {
   totalVars: number
@@ -12,7 +29,7 @@ export interface AuditSummary {
   missingVars: string[]
   allVars: string[]
   deepIssues?: DeepAuditIssue[]
-  broken?: any[]
+  broken?: BrokenReference[]
 }
 
 export function runCssVarAudit(silent: boolean = false): AuditSummary {
@@ -82,11 +99,11 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors
   }
 
@@ -116,7 +133,9 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
         const allFixInstructions = new Set<string>()
 
         for (const [file, fileIssues] of Array.from(byFile.entries()).sort()) {
-          console.log(`\n📁 ${file} (${fileIssues.length} issue${fileIssues.length > 1 ? 's' : ''}):`)
+          console.log(
+            `\n📁 ${file} (${fileIssues.length} issue${fileIssues.length > 1 ? 's' : ''}):`,
+          )
           console.log('='.repeat(80))
 
           for (const issue of fileIssues) {
@@ -141,9 +160,11 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
         if (allFixInstructions.size > 0) {
           console.log(`\n${'='.repeat(80)}`)
           console.log(`\n🤖 FIX INSTRUCTIONS:`)
-          Array.from(allFixInstructions).sort().forEach((instruction) => {
-            console.log(`   ${instruction}`)
-          })
+          Array.from(allFixInstructions)
+            .sort()
+            .forEach((instruction) => {
+              console.log(`   ${instruction}`)
+            })
         }
       } else {
         // Fall back to basic audit if deep audit didn't find issues
@@ -173,17 +194,23 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
       console.log(`\n${'='.repeat(80)}`)
       console.log(`\n📋 SUMMARY:`)
       console.log(`   Total issues: ${totalIssues}`)
-      console.log(`   Files affected: ${deepIssues.length > 0 ? new Set(deepIssues.map(i => i.sourceFile).filter(Boolean)).size : 'unknown'}`)
+      console.log(
+        `   Files affected: ${deepIssues.length > 0 ? new Set(deepIssues.map((i) => i.sourceFile).filter(Boolean)).size : 'unknown'}`,
+      )
 
       // Only output "Remember" section if there are issues
       if (totalIssues > 0) {
         console.log(`\n💡 Remember:`)
         console.log(`   - NEVER add fallback values`)
-        console.log(`   - NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json`)
+        console.log(
+          `   - NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json`,
+        )
         console.log(`   - Always fix the code using the variable, not the normalization process`)
         console.log(`   - Never create CSS aliases for the same variable`)
         console.log(`   - Always normalize CSS variables using utility functions`)
-        console.log(`   - ALWAYS use scale-n CSS variable references (e.g., scale-01, scale-02), NEVER use alias references (e.g., cornflower, gray, greensheen)`)
+        console.log(
+          `   - ALWAYS use scale-n CSS variable references (e.g., scale-01, scale-02), NEVER use alias references (e.g., cornflower, gray, greensheen)`,
+        )
       }
     } else {
       // No issues found - log success message
@@ -194,13 +221,13 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
   const summary: AuditSummary = {
     totalVars: allVarsArray.length,
     brokenRefs: broken.length,
-    missingVars: broken.filter(b => b.reason === 'not-defined').map(b => b.referencedVar),
+    missingVars: broken.filter((b) => b.reason === 'not-defined').map((b) => b.referencedVar),
     allVars: allVarsArray,
     deepIssues,
     broken,
   }
 
-  return summary as any
+  return summary
 }
 
 // Helper function to get all CSS variables
@@ -261,11 +288,11 @@ function getAllCssVars(): string[] {
             }
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore errors
   }
 
@@ -273,14 +300,16 @@ function getAllCssVars(): string[] {
 }
 
 // Make it available globally for easy console access (dev mode only)
-if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_ENV === 'development')) {
-  const win = window as any
-  win.auditCssVars = runCssVarAudit
-  win.deepAuditCssVars = deepAuditCssVars
-  win.getAllCssVars = getAllCssVars
+if (
+  typeof window !== 'undefined' &&
+  (import.meta.env.DEV || process.env.NODE_ENV === 'development')
+) {
+  window.auditCssVars = runCssVarAudit
+  window.deepAuditCssVars = deepAuditCssVars
+  window.getAllCssVars = getAllCssVars
 
   // Helper to run audit on multiple routes
-  win.auditAllRoutes = async function auditAllRoutes(routes?: string[]) {
+  window.auditAllRoutes = async function auditAllRoutes(routes?: string[]) {
     // Default routes include all main routes and sub-routes from left navigation
     const defaultRoutes = [
       // Tokens routes (path-based navigation)
@@ -302,17 +331,20 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     try {
       // Fetch recursica_ui-kit.json to get the list of mapped components
       const response = await fetch('/recursica_ui-kit.json')
-      const uikitJson = await response.json()
-      const components = uikitJson?.['ui-kit']?.components || {}
+      const uikitJson = parseJson(await response.text())
+      const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
 
       // Convert component keys to routes (e.g., "button" -> "/components/button")
       const componentRoutes = Object.keys(components)
         .sort()
-        .map(name => `/components/${name}`)
+        .map((name) => `/components/${name}`)
 
       defaultRoutes.push(...componentRoutes)
     } catch (error) {
-      console.warn('Failed to load recursica_ui-kit.json for component routes, using base routes only:', error)
+      console.warn(
+        'Failed to load recursica_ui-kit.json for component routes, using base routes only:',
+        error,
+      )
     }
 
     const routesToAudit = routes || defaultRoutes
@@ -321,8 +353,8 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     console.log(`🚀 Starting CSS variable audit on ${routesToAudit.length} route(s)...\n`)
 
     // Collect all issues across routes with route tracking
-    const allDeepIssues: (DeepAuditIssue & { routes: string[] })[] = []
-    const allBroken: any[] = []
+    const allDeepIssues: RoutedIssue[] = []
+    const allBroken: BrokenReference[] = []
 
     for (let i = 0; i < routesToAudit.length; i++) {
       const route = routesToAudit[i]
@@ -334,7 +366,7 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
       window.dispatchEvent(new PopStateEvent('popstate', { state: {} }))
 
       // Wait for page to load and CSS vars to be applied
-      await new Promise(resolve => setTimeout(resolve, 3000))
+      await new Promise((resolve) => setTimeout(resolve, 3000))
 
       // Run audit silently
       const result = runCssVarAudit(true)
@@ -342,7 +374,7 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
 
       // Collect issues with route information
       if (result.deepIssues) {
-        result.deepIssues.forEach(issue => {
+        result.deepIssues.forEach((issue) => {
           allDeepIssues.push({ ...issue, routes: [route] })
         })
       }
@@ -357,9 +389,10 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     console.log('='.repeat(80))
 
     // Deduplicate broken references
-    const brokenKey = (ref: any) => `${ref.variable}|${ref.element || ref.location || 'unknown'}`
+    const brokenKey = (ref: BrokenReference) =>
+      `${ref.variable}|${ref.element || ref.location || 'unknown'}`
     const seenBroken = new Set<string>()
-    const uniqueBroken: any[] = []
+    const uniqueBroken: BrokenReference[] = []
     for (const ref of allBroken) {
       const key = brokenKey(ref)
       if (!seenBroken.has(key)) {
@@ -371,7 +404,7 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     // Deduplicate deep issues while preserving route information
     const issueKey = (issue: DeepAuditIssue) =>
       `${issue.sourceFile || 'unknown'}|${issue.cssVar}|${issue.elementPath}`
-    const issueMap = new Map<string, DeepAuditIssue & { routes: string[] }>()
+    const issueMap = new Map<string, RoutedIssue>()
     for (const issue of allDeepIssues) {
       const key = issueKey(issue)
       if (issueMap.has(key)) {
@@ -390,7 +423,9 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     if (totalIssues === 0) {
       console.log(`✅ No CSS variable issues found across all ${routesToAudit.length} route(s)!`)
     } else {
-      console.log(`❌ Found ${totalIssues} unique issue(s) across ${routesWithIssues.length} route(s):\n`)
+      console.log(
+        `❌ Found ${totalIssues} unique issue(s) across ${routesWithIssues.length} route(s):\n`,
+      )
 
       // Group issues by route for summary
       routesWithIssues.forEach(([route, result]) => {
@@ -399,7 +434,7 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
 
       // Output all deep issues grouped by file (already deduplicated above)
       if (uniqueDeepIssues.length > 0) {
-        const byFile = new Map<string, DeepAuditIssue[]>()
+        const byFile = new Map<string, RoutedIssue[]>()
         for (const issue of uniqueDeepIssues) {
           const file = issue.sourceFile || 'unknown'
           if (!byFile.has(file)) {
@@ -412,7 +447,9 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
         const allFixInstructions = new Set<string>()
 
         for (const [file, fileIssues] of Array.from(byFile.entries()).sort()) {
-          console.log(`\n📁 ${file} (${fileIssues.length} issue${fileIssues.length > 1 ? 's' : ''}):`)
+          console.log(
+            `\n📁 ${file} (${fileIssues.length} issue${fileIssues.length > 1 ? 's' : ''}):`,
+          )
           console.log('='.repeat(80))
 
           for (const issue of fileIssues) {
@@ -423,8 +460,8 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
             console.log(`   Issue Type: ${issue.issueType}`)
 
             // Display routes where this issue was found
-            if ((issue as any).routes && (issue as any).routes.length > 0) {
-              const routes = (issue as any).routes
+            if (issue.routes.length > 0) {
+              const routes = issue.routes
               if (routes.length === 1) {
                 console.log(`   Found on route: ${routes[0]}`)
               } else {
@@ -447,9 +484,11 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
         if (allFixInstructions.size > 0) {
           console.log(`\n${'='.repeat(80)}`)
           console.log(`\n🤖 FIX INSTRUCTIONS:`)
-          Array.from(allFixInstructions).sort().forEach((instruction) => {
-            console.log(`   ${instruction}`)
-          })
+          Array.from(allFixInstructions)
+            .sort()
+            .forEach((instruction) => {
+              console.log(`   ${instruction}`)
+            })
         }
       } else if (uniqueBroken.length > 0) {
         // Fall back to basic audit if deep audit didn't find issues
@@ -480,15 +519,21 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
       console.log(`\n📋 SUMMARY:`)
       console.log(`   Total unique issues: ${totalIssues}`)
       console.log(`   Routes with issues: ${routesWithIssues.length}`)
-      console.log(`   Files affected: ${uniqueDeepIssues.length > 0 ? new Set(uniqueDeepIssues.map(i => i.sourceFile).filter(Boolean)).size : 'unknown'}`)
+      console.log(
+        `   Files affected: ${uniqueDeepIssues.length > 0 ? new Set(uniqueDeepIssues.map((i) => i.sourceFile).filter(Boolean)).size : 'unknown'}`,
+      )
 
       console.log(`\n💡 Remember:`)
       console.log(`   - NEVER add fallback values`)
-      console.log(`   - NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json`)
+      console.log(
+        `   - NEVER modify recursica_tokens.json, recursica_brand.json, or recursica_ui-kit.json`,
+      )
       console.log(`   - Always fix the code using the variable, not the normalization process`)
       console.log(`   - Never create CSS aliases for the same variable`)
       console.log(`   - Always normalize CSS variables using utility functions`)
-      console.log(`   - ALWAYS use scale-n CSS variable references (e.g., scale-01, scale-02), NEVER use alias references (e.g., cornflower, gray, greensheen)`)
+      console.log(
+        `   - ALWAYS use scale-n CSS variable references (e.g., scale-01, scale-02), NEVER use alias references (e.g., cornflower, gray, greensheen)`,
+      )
     }
 
     return results
@@ -516,4 +561,3 @@ if (typeof window !== 'undefined' && (import.meta.env.DEV || process.env.NODE_EN
     }
   }
 }
-

@@ -1,4 +1,3 @@
-import React from 'react'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
 
@@ -45,7 +44,13 @@ export default function NumericSlider({
         showMinMaxLabels={false}
         showValueLabel={true}
         valueLabel={displayLabel}
-        label={label ? <Label layer="layer-3" layout="stacked">{label}</Label> : undefined}
+        label={
+          label ? (
+            <Label layer="layer-3" layout="stacked">
+              {label}
+            </Label>
+          ) : undefined
+        }
       />
     </div>
   )

@@ -11,6 +11,7 @@
 import { tokenColorFamilyName } from '../css/cssVarBuilder'
 import { readCssVar } from '../css/readCssVar'
 import { getVarsStore } from '../store/varsStore'
+import { isJsonObject, type JsonObject, type JsonValue } from '../types/json'
 
 /**
  * Get the display name for a color scale by scaleKey.
@@ -23,10 +24,11 @@ export function getFamilyName(scaleKey: string): string | undefined {
   return value || undefined
 }
 
-function resolveTokensRoot(tokens: any): any {
-  if (!tokens || typeof tokens !== 'object') return {}
-  if (tokens.tokens && typeof tokens.tokens === 'object' && (tokens.tokens.colors || tokens.tokens.font || tokens.tokens.sizes || tokens.tokens.opacities)) {
-    return tokens.tokens
+function resolveTokensRoot(tokens: JsonValue | undefined): JsonObject {
+  if (!isJsonObject(tokens)) return {}
+  const inner = tokens.tokens
+  if (isJsonObject(inner) && (inner.colors || inner.font || inner.sizes || inner.opacities)) {
+    return inner
   }
   return tokens
 }
@@ -35,9 +37,9 @@ function resolveTokensRoot(tokens: any): any {
  * Get a map of ALL family names { alias → displayName } by scanning CSS vars.
  * Reads from the store's in-memory tokens if no tokensJson is provided.
  */
-export function getAllFamilyNames(tokensJson?: any): Record<string, string> {
+export function getAllFamilyNames(tokensJson?: JsonValue): Record<string, string> {
   const names: Record<string, string> = {}
-  let tokensRoot: any
+  let tokensRoot: JsonObject
   if (tokensJson) {
     tokensRoot = resolveTokensRoot(tokensJson)
   } else {
@@ -49,17 +51,19 @@ export function getAllFamilyNames(tokensJson?: any): Record<string, string> {
       tokensRoot = {}
     }
   }
-  const colorsRoot = tokensRoot?.colors || {}
+  const colorsRoot = tokensRoot.colors
 
-  if (colorsRoot && typeof colorsRoot === 'object') {
+  if (isJsonObject(colorsRoot)) {
     Object.keys(colorsRoot).forEach((scaleKey) => {
       if (!scaleKey.startsWith('scale-')) return
       const scale = colorsRoot[scaleKey]
-      if (!scale || typeof scale !== 'object') return
-      const alias = scale.alias || scaleKey
+      if (!isJsonObject(scale)) return
+      const alias = (typeof scale.alias === 'string' && scale.alias) || scaleKey
 
       // Check JSON extensions first!
-      const friendlyNameExt = scale.$extensions?.['com.recursica.friendlyName']
+      const friendlyNameExt = isJsonObject(scale.$extensions)
+        ? scale.$extensions['com.recursica.friendlyName']
+        : undefined
       if (friendlyNameExt && typeof friendlyNameExt === 'string') {
         names[alias] = friendlyNameExt
         names[scaleKey] = friendlyNameExt
@@ -70,7 +74,9 @@ export function getAllFamilyNames(tokensJson?: any): Record<string, string> {
       const cssVar = tokenColorFamilyName(scaleKey)
       const displayName = readCssVar(cssVar)
       if (displayName) {
-        const formatted = displayName.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+        const formatted = displayName
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (c: string) => c.toUpperCase())
         names[alias] = formatted
         names[scaleKey] = formatted
       } else {
@@ -88,8 +94,8 @@ export function getAllFamilyNames(tokensJson?: any): Record<string, string> {
 /**
  * Find the scaleKey for a given alias (e.g., 'blue' → 'scale-05').
  */
-export function findScaleKeyByAlias(alias: string, tokensJson?: any): string | undefined {
-  let tokensRoot: any
+export function findScaleKeyByAlias(alias: string, tokensJson?: JsonValue): string | undefined {
+  let tokensRoot: JsonObject
   if (tokensJson) {
     tokensRoot = resolveTokensRoot(tokensJson)
   } else {
@@ -101,10 +107,11 @@ export function findScaleKeyByAlias(alias: string, tokensJson?: any): string | u
       return undefined
     }
   }
-  const colorsRoot = tokensRoot?.colors || {}
+  const colorsRoot = tokensRoot.colors
+  if (!isJsonObject(colorsRoot)) return undefined
   return Object.keys(colorsRoot).find((key) => {
     const scale = colorsRoot[key]
-    return scale && typeof scale === 'object' && (scale.alias === alias || key === alias)
+    return isJsonObject(scale) && (scale.alias === alias || key === alias)
   })
 }
 
@@ -126,28 +133,31 @@ export function setFamilyName(scaleKey: string, displayName: string): void {
  * @param displayName — e.g., "Sky Blue"
  * @param tokensJson — optional tokens JSON for lookup
  */
-export function setFamilyNameByAlias(alias: string, displayName: string, tokensJson?: any): void {
+export function setFamilyNameByAlias(
+  alias: string,
+  displayName: string,
+  tokensJson?: JsonValue,
+): void {
   const scaleKey = findScaleKeyByAlias(alias, tokensJson)
   if (scaleKey) {
     setFamilyName(scaleKey, displayName)
-    try {
-      const store = getVarsStore()
-      const currentTokens = store.getState().tokens
-      const root = resolveTokensRoot(currentTokens)
-      const colors = root?.colors
-      if (colors && colors[scaleKey]) {
-        if (!colors[scaleKey].$extensions) colors[scaleKey].$extensions = {}
-        if (colors[scaleKey].$extensions['com.recursica.friendlyName'] !== displayName) {
-          colors[scaleKey].$extensions['com.recursica.friendlyName'] = displayName
-          store.setTokens(currentTokens)
-        }
+    const store = getVarsStore()
+    const currentTokens = store.getState().tokens
+    const root = resolveTokensRoot(currentTokens)
+    const scale = isJsonObject(root.colors) ? root.colors[scaleKey] : undefined
+    if (isJsonObject(scale)) {
+      const extensions: JsonObject = isJsonObject(scale.$extensions) ? scale.$extensions : {}
+      scale.$extensions = extensions
+      if (extensions['com.recursica.friendlyName'] !== displayName) {
+        extensions['com.recursica.friendlyName'] = displayName
+        store.setTokens(currentTokens)
       }
-    } catch { }
+    }
   }
   // Always dispatch event so listeners update
-  try {
-    window.dispatchEvent(new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }))
-  } catch { }
+  window.dispatchEvent(
+    new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+  )
 }
 
 /**
@@ -166,7 +176,7 @@ export function renameFamilyName(
   oldAlias: string,
   newAlias: string,
   displayName: string,
-  tokensJson?: any
+  tokensJson?: JsonValue,
 ): void {
   // Remove old name if it was on a different scale
   const oldScaleKey = findScaleKeyByAlias(oldAlias, tokensJson)
@@ -178,7 +188,7 @@ export function renameFamilyName(
   if (newScaleKey) {
     setFamilyName(newScaleKey, displayName)
   }
-  try {
-    window.dispatchEvent(new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }))
-  } catch { }
+  window.dispatchEvent(
+    new CustomEvent('familyNamesChanged', { detail: getAllFamilyNames(tokensJson) }),
+  )
 }

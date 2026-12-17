@@ -24,10 +24,7 @@
           "icon": "rows",
           "label": "Horizontal divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.horizontal-divider-color": {
@@ -38,10 +35,7 @@
           "icon": "columns",
           "label": "Vertical divider size",
           "propertyType": "slider",
-          "range": [
-            0,
-            8
-          ],
+          "range": [0, 8],
           "step": 1
         },
         "properties.vertical-divider-color": {

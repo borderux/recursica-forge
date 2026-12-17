@@ -26,4 +26,6 @@ function SharedRadioButtonGroup(props: RadioButtonGroupProps) {
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const RadioButtonGroup = (isLocalAdapter ? LocalRadioButtonGroup : SharedRadioButtonGroup) as typeof SharedRadioButtonGroup
+export const RadioButtonGroup = (
+  isLocalAdapter ? LocalRadioButtonGroup : SharedRadioButtonGroup
+) as typeof SharedRadioButtonGroup

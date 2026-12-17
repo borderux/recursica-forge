@@ -27,6 +27,7 @@ import { Slider } from '../../../components/adapters/Slider'
 import { Label } from '../../../components/adapters/Label'
 import { readCssVar, readCssVarResolved } from '../../../core/css/readCssVar'
 import { getVarsStore } from '../../../core/store/varsStore'
+import { getJsonPath, isJsonObject, type JsonValue } from '../../../core/types/json'
 import OpacitySlider from '../utils/OpacitySlider'
 
 function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string; label: string }) {
@@ -61,9 +62,11 @@ function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string;
     const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
     setValue(clampedValue)
     updateCssVar(targetCssVar, `${clampedValue}px`)
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-      detail: { cssVars: [targetCssVar] }
-    }))
+    window.dispatchEvent(
+      new CustomEvent('cssVarsUpdated', {
+        detail: { cssVars: [targetCssVar] },
+      }),
+    )
   }
 
   const handleChangeCommitted = (val: number | [number, number]) => {
@@ -71,9 +74,11 @@ function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string;
     const clampedValue = Math.max(0, Math.min(10, Math.round(numValue)))
     setValue(clampedValue)
     updateCssVar(targetCssVar, `${clampedValue}px`)
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-      detail: { cssVars: [targetCssVar] }
-    }))
+    window.dispatchEvent(
+      new CustomEvent('cssVarsUpdated', {
+        detail: { cssVars: [targetCssVar] },
+      }),
+    )
   }
 
   return (
@@ -101,11 +106,16 @@ function BorderSizeSliderInline({ targetCssVar, label }: { targetCssVar: string;
   )
 }
 
-
 export interface GlobalRefModalProps {
   isOpen: boolean
   onClose: () => void
   conflict: GlobalRefConflict | null
+}
+
+/** A DTCG value as text. Objects and arrays are written as JSON rather than "[object Object]". */
+function dtcgValueText(value: JsonValue | undefined): string {
+  if (value !== null && typeof value === 'object') return JSON.stringify(value)
+  return String(value)
 }
 
 export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProps) {
@@ -120,18 +130,14 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   // Scan uikit for components using the same global variable reference
   const otherComponents = useMemo(() => {
     if (!uikit || !conflict || !conflict.originalDtcgRef) return []
-    const componentsObj = uikit?.['ui-kit']?.components || uikit?.components || {}
+    const componentsObj = getJsonPath(uikit, ['ui-kit', 'components']) ?? uikit.components
+    if (!isJsonObject(componentsObj)) return []
     const matches: string[] = []
 
-    function hasValue(obj: any, val: string): boolean {
-      if (typeof obj === 'string') {
-        return obj === val
-      }
-      if (obj && typeof obj === 'object') {
-        for (const key of Object.keys(obj)) {
-          if (hasValue(obj[key], val)) return true
-        }
-      }
+    function hasValue(obj: JsonValue | undefined, val: string): boolean {
+      if (typeof obj === 'string') return obj === val
+      if (Array.isArray(obj)) return obj.some((item) => hasValue(item, val))
+      if (isJsonObject(obj)) return Object.values(obj).some((item) => hasValue(item, val))
       return false
     }
 
@@ -143,71 +149,66 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
 
     // Filter out the current component key
     const currentSlug = conflict.componentName.toLowerCase().replace(/\s+/g, '-')
-    const currentCompKey = conflict.cssVarName.replace(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/, '').split('_')[0].toLowerCase()
+    const currentCompKey = conflict.cssVarName
+      .replace(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/, '')
+      .split('_')[0]
+      .toLowerCase()
 
-    return matches.filter(c => {
+    return matches.filter((c) => {
       const norm = c.toLowerCase()
-      return norm !== currentSlug && 
-             norm !== `${currentSlug}-group` && 
-             norm.replace(/-group$/, '') !== currentSlug &&
-             norm !== currentCompKey &&
-             norm !== `${currentCompKey}-group` &&
-             norm.replace(/-group$/, '') !== currentCompKey
+      return (
+        norm !== currentSlug &&
+        norm !== `${currentSlug}-group` &&
+        norm.replace(/-group$/, '') !== currentSlug &&
+        norm !== currentCompKey &&
+        norm !== `${currentCompKey}-group` &&
+        norm.replace(/-group$/, '') !== currentCompKey
+      )
     })
   }, [uikit, conflict])
 
   const treeData = useMemo(() => {
-    const children = otherComponents.length === 0
-      ? [{ value: 'none', label: 'None' }]
-      : otherComponents.map(compKey => {
-          const displayLabel = compKey
-            .split('-')
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ')
-          return {
-            value: compKey,
-            label: displayLabel
-          }
-        }).sort((a, b) => a.label.localeCompare(b.label))
+    const children =
+      otherComponents.length === 0
+        ? [{ value: 'none', label: 'None' }]
+        : otherComponents
+            .map((compKey) => {
+              const displayLabel = compKey
+                .split('-')
+                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ')
+              return {
+                value: compKey,
+                label: displayLabel,
+              }
+            })
+            .sort((a, b) => a.label.localeCompare(b.label))
 
     return [
       {
         value: 'other-components-root',
         label: 'Components using global variable',
-        children
-      }
+        children,
+      },
     ]
   }, [otherComponents])
 
   // Store the initial value of the global variable from the UIKit JSON when the modal opens
-  const [initialGlobalDtcgValue, setInitialGlobalDtcgValue] = useState<any>(null)
-  
-  useEffect(() => {
-    if (!isOpen) {
-      setInitialGlobalDtcgValue(null)
-      return
-    }
+  const [initialGlobalDtcgValue, setInitialGlobalDtcgValue] = useState<JsonValue>(null)
 
-    if (isOpen && conflict?.globalRefPath && uikit && initialGlobalDtcgValue === null) {
-      const path = conflict.globalRefPath.split('.')
-      let node: any = uikit
-      for (const seg of path) {
-        if (node && typeof node === 'object') node = node[seg]
-        else {
-          node = undefined
-          break
-        }
-      }
-      if (node && typeof node === 'object' && node.$value !== undefined) {
-        setInitialGlobalDtcgValue(node.$value)
-      }
+  if (!isOpen && initialGlobalDtcgValue !== null) {
+    setInitialGlobalDtcgValue(null)
+  } else if (isOpen && conflict?.globalRefPath && uikit && initialGlobalDtcgValue === null) {
+    const node = getJsonPath(uikit, conflict.globalRefPath)
+    if (isJsonObject(node) && node.$value !== undefined && node.$value !== null) {
+      setInitialGlobalDtcgValue(node.$value)
     }
-  }, [isOpen, conflict?.globalRefPath, uikit, initialGlobalDtcgValue])
+  }
 
   useEffect(() => {
     if (!conflict?.globalCssVarName) return
     const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
+      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
       if (!detail?.cssVars || detail.cssVars.includes(conflict.globalCssVarName)) {
         setHasChanged(true)
       }
@@ -225,71 +226,66 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   const handleOverride = () => {
     let resolvedValue = ''
     if (conflict.originalDtcgRef && uikit) {
-      const globalPath = conflict.originalDtcgRef.slice(1, -1).split('.')
-      let node: any = uikit
-      for (const seg of globalPath) {
-        if (node && typeof node === 'object') {
-          node = node[seg]
+      const node = getJsonPath(uikit, conflict.originalDtcgRef.slice(1, -1))
+      if (isJsonObject(node)) {
+        const rawVal = node.$value ?? ''
+        if (isJsonObject(rawVal)) {
+          resolvedValue = `${dtcgValueText(rawVal.value)}${dtcgValueText(rawVal.unit || '')}`
         } else {
-          node = undefined
-          break
-        }
-      }
-      if (node && typeof node === 'object') {
-        let rawVal = node.$value ?? ''
-        if (rawVal && typeof rawVal === 'object') {
-          resolvedValue = `${(rawVal as any).value}${(rawVal as any).unit || ''}`
-        } else {
-          resolvedValue = rawVal
+          resolvedValue = dtcgValueText(rawVal)
         }
       }
     }
 
     if (!resolvedValue) {
-      resolvedValue = conflict.newValue || (conflict.globalCssVarName ? document.documentElement.style.getPropertyValue(conflict.globalCssVarName).trim() || `var(${conflict.globalCssVarName})` : '')
+      resolvedValue =
+        conflict.newValue ||
+        (conflict.globalCssVarName
+          ? document.documentElement.style.getPropertyValue(conflict.globalCssVarName).trim() ||
+            `var(${conflict.globalCssVarName})`
+          : '')
     }
-    
+
     const conflictWithResolved = { ...conflict, newValue: resolvedValue }
-    
+
     resolveGlobalRefConflict('override', conflictWithResolved, rememberChoice)
     setRememberChoice(false)
     setHasChanged(false)
     onClose()
   }
 
-  const getValueFromUikit = (uikitJson: any, pathStr: string) => {
+  const getValueFromUikit = (uikitJson: JsonValue, pathStr: string) => {
     if (!uikitJson || !pathStr) return null
-    const path = pathStr.split('.')
-    let node: any = uikitJson
-    for (const seg of path) {
-      if (node && typeof node === 'object') {
-        node = node[seg]
-      } else {
-        node = undefined
-        break
-      }
-    }
-    if (node && typeof node === 'object' && node.$value !== undefined) {
+    const node = getJsonPath(uikitJson, pathStr)
+    if (isJsonObject(node) && node.$value !== undefined) {
       return node.$value
     }
     return node
   }
 
-  const performReset = (rawDtcgValue: any) => {
+  const performReset = (rawDtcgValue: JsonValue) => {
     if (!conflict.globalCssVarName) return
-    
-    let restoreValue = rawDtcgValue
-    if (typeof restoreValue === 'string' && restoreValue.startsWith('{') && restoreValue.endsWith('}')) {
-      restoreValue = `var(--recursica_${restoreValue.slice(1, -1).replace(/\./g, '_')})`
-    } else if (typeof restoreValue === 'object' && restoreValue !== null && 'value' in restoreValue) {
-      restoreValue = `${restoreValue.value}${restoreValue.unit || ''}`
+
+    let restoreValue: string
+    if (
+      typeof rawDtcgValue === 'string' &&
+      rawDtcgValue.startsWith('{') &&
+      rawDtcgValue.endsWith('}')
+    ) {
+      restoreValue = `var(--recursica_${rawDtcgValue.slice(1, -1).replace(/\./g, '_')})`
+    } else if (isJsonObject(rawDtcgValue) && 'value' in rawDtcgValue) {
+      restoreValue = `${dtcgValueText(rawDtcgValue.value)}${dtcgValueText(rawDtcgValue.unit || '')}`
+    } else {
+      restoreValue = dtcgValueText(rawDtcgValue)
     }
-    
+
     updateCssVar(conflict.globalCssVarName, restoreValue)
     setHasChanged(false)
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated', {
-      detail: { cssVars: [conflict.globalCssVarName] }
-    }))
+    window.dispatchEvent(
+      new CustomEvent('cssVarsUpdated', {
+        detail: { cssVars: [conflict.globalCssVarName] },
+      }),
+    )
   }
 
   const handleResetToDefault = () => {
@@ -315,7 +311,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   const handleReset = () => {
     const store = getVarsStore()
     const hasImported = store.hasUserImportedFiles()
-    
+
     if (hasImported) {
       setShowResetConfirmation(true)
     } else {
@@ -344,21 +340,26 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
       if (isDetached) return
 
       if (hasChanged) {
-        const latestValue = document.documentElement.style.getPropertyValue(conflict.globalCssVarName).trim()
+        const latestValue = document.documentElement.style
+          .getPropertyValue(conflict.globalCssVarName)
+          .trim()
         const conflictWithLatest = { ...conflict, newValue: latestValue }
         resolveGlobalRefConflict('update-global', conflictWithLatest, false)
       } else {
         // Only resolve/cancel if the DOM value was actually modified by a toolbar preview
         const root = document.documentElement
-        const baseVar = conflict.cssVarName.replace(/^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/, '')
+        const baseVar = conflict.cssVarName.replace(
+          /^--recursica_ui-kit_(?:modes_(?:light|dark)_)?/,
+          '',
+        )
         const nonThemedVar = `--recursica_ui-kit_${baseVar}`
         const currentDomValue = root.style.getPropertyValue(nonThemedVar).trim()
-        
+
         if (currentDomValue && currentDomValue !== conflict.previousValue) {
           resolveGlobalRefConflict('cancel', conflict, false)
         }
       }
-      
+
       setRememberChoice(false)
       setHasChanged(false)
     }, 50)
@@ -378,7 +379,7 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
   const renderInlineControl = () => {
     if (!conflict.globalCssVarName) return null
     const lowerVar = conflict.globalCssVarName.toLowerCase()
-    
+
     // Opacity globals (e.g. states/disabled) carry a bare 0–1 number rather than a
     // dimension/colour, so they need the token-stop opacity slider, not a px slider.
     const resolvedNum = (readCssVarResolved(conflict.globalCssVarName) || '').trim()
@@ -412,36 +413,29 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
     }
 
     if (lowerVar.includes('color')) {
-      return (
-        <PaletteColorControl
-          targetCssVar={conflict.globalCssVarName}
-          label={simpleLabel}
-        />
-      )
+      return <PaletteColorControl targetCssVar={conflict.globalCssVarName} label={simpleLabel} />
     }
-    
+
     if (lowerVar.includes('radius')) {
       return (
-        <BrandBorderRadiusSlider
-          targetCssVar={conflict.globalCssVarName}
-          label={simpleLabel}
-        />
+        <BrandBorderRadiusSlider targetCssVar={conflict.globalCssVarName} label={simpleLabel} />
       )
     }
 
     if (lowerVar.includes('border-size') || lowerVar.includes('border-width')) {
-      return (
-        <BorderSizeSliderInline
-          targetCssVar={conflict.globalCssVarName}
-          label={simpleLabel}
-        />
-      )
+      return <BorderSizeSliderInline targetCssVar={conflict.globalCssVarName} label={simpleLabel} />
     }
 
-    if (lowerVar.includes('dimension') || lowerVar.includes('size') || lowerVar.includes('padding') || lowerVar.includes('margin') || lowerVar.includes('gap')) {
-      const isPixelValue = 
+    if (
+      lowerVar.includes('dimension') ||
+      lowerVar.includes('size') ||
+      lowerVar.includes('padding') ||
+      lowerVar.includes('margin') ||
+      lowerVar.includes('gap')
+    ) {
+      const isPixelValue =
         (typeof initialGlobalDtcgValue === 'string' && initialGlobalDtcgValue.endsWith('px')) ||
-        (typeof initialGlobalDtcgValue === 'object' && initialGlobalDtcgValue !== null && initialGlobalDtcgValue.unit === 'px')
+        (isJsonObject(initialGlobalDtcgValue) && initialGlobalDtcgValue.unit === 'px')
 
       if (isPixelValue) {
         // Derive a sensible px range: widths/heights need a large ceiling; other dimensions
@@ -451,12 +445,15 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
             const m = initialGlobalDtcgValue.match(/(-?\d+(?:\.\d+)?)\s*px/i)
             return m ? parseFloat(m[1]) : 0
           }
-          if (initialGlobalDtcgValue && typeof initialGlobalDtcgValue === 'object' && typeof initialGlobalDtcgValue.value === 'number') {
+          if (
+            isJsonObject(initialGlobalDtcgValue) &&
+            typeof initialGlobalDtcgValue.value === 'number'
+          ) {
             return initialGlobalDtcgValue.value
           }
           return 0
         })()
-        const baseMax = (lowerVar.includes('width') || lowerVar.includes('height')) ? 1000 : 40
+        const baseMax = lowerVar.includes('width') || lowerVar.includes('height') ? 1000 : 40
         const maxPixelValue = Math.max(baseMax, Math.ceil(currentPx))
         return (
           <PixelValueSliderInline
@@ -468,20 +465,24 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
         )
       }
 
-      const dimensionCategory = lowerVar.includes('icon') ? 'icons' : 
-                                lowerVar.includes('text') || lowerVar.includes('font') ? 'text-size' : 'general'
+      const dimensionCategory = lowerVar.includes('icon')
+        ? 'icons'
+        : lowerVar.includes('text') || lowerVar.includes('font')
+          ? 'text-size'
+          : 'general'
       return (
         <BrandDimensionSliderInline
           targetCssVar={conflict.globalCssVarName}
           label={simpleLabel}
-          dimensionCategory={dimensionCategory as any}
+          dimensionCategory={dimensionCategory}
         />
       )
     }
 
     return (
       <p style={bodyStyle}>
-        Inline editing is not available for this type of global token. Please modify it from the Theme Settings.
+        Inline editing is not available for this type of global token. Please modify it from the
+        Theme Settings.
       </p>
     )
   }
@@ -503,10 +504,14 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={bodyStyle}>
             This property is currently overridden and detached from the global variable{' '}
-            <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>{conflict.globalRefLabel}</strong>.
+            <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>
+              {conflict.globalRefLabel}
+            </strong>
+            .
           </p>
           <p style={bodyStyle}>
-            Would you like to reattach it so that it inherits changes from the global theme variable again?
+            Would you like to reattach it so that it inherits changes from the global theme variable
+            again?
           </p>
         </div>
       </Modal>
@@ -533,19 +538,24 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <p style={bodyStyle}>
-            This property value is referencing a global variable. Making changes will affect all components that use the same global variable <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>{conflict.globalRefLabel}</strong>.
+            This property value is referencing a global variable. Making changes will affect all
+            components that use the same global variable{' '}
+            <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>
+              {conflict.globalRefLabel}
+            </strong>
+            .
           </p>
 
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-start',
-            gap: '12px'
-          }}>
-            <div style={{ width: '100%' }}>
-              {renderInlineControl()}
-            </div>
-            
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: '12px',
+            }}
+          >
+            <div style={{ width: '100%' }}>{renderInlineControl()}</div>
+
             <Button
               variant="outline"
               size="small"
@@ -587,9 +597,13 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <p style={bodyStyle}>
-            Would you like to revert the global variable <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>{conflict.globalRefLabel}</strong> to the original default JSON value or the last imported JSON value?
+            Would you like to revert the global variable{' '}
+            <strong style={{ fontFamily: 'inherit', fontWeight: 600 }}>
+              {conflict.globalRefLabel}
+            </strong>{' '}
+            to the original default JSON value or the last imported JSON value?
           </p>
-          
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
             <Button variant="outline" onClick={() => setShowResetConfirmation(false)}>
               Cancel
@@ -606,5 +620,3 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
     </>
   )
 }
-
-

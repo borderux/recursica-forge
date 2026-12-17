@@ -88,18 +88,28 @@ input[type="radio"]:hover:not(:disabled),
    styles — the glow is guaranteed on every interactive element. */
 button:focus-visible:not(#\9),
 a[href]:focus-visible:not(#\9),
-[role="button"]:focus-visible:not(#\9),
-[role="tab"]:focus-visible:not(#\9),
-[role="menuitem"]:focus-visible:not(#\9),
-[role="option"]:focus-visible:not(#\9),
-[role="checkbox"]:focus-visible:not(#\9),
-[role="radio"]:focus-visible:not(#\9),
-[role="switch"]:focus-visible:not(#\9),
-[role="slider"]:focus-visible:not(#\9),
-input[type="checkbox"]:focus-visible:not(#\9),
-input[type="radio"]:focus-visible:not(#\9),
-html[data-recursica-kbd] [class*="recursica-"][class*="-wrapper"]:not([class*="table"]):has(input:focus-visible, textarea:focus-visible, select:focus-visible):not(#\9),
-html[data-recursica-kbd] [class*="recursica-"][class*="-trigger"]:has(input:focus-visible, textarea:focus-visible, select:focus-visible):not(#\9),
+[role='button']:focus-visible:not(#\9),
+[role='tab']:focus-visible:not(#\9),
+[role='menuitem']:focus-visible:not(#\9),
+[role='option']:focus-visible:not(#\9),
+[role='checkbox']:focus-visible:not(#\9),
+[role='radio']:focus-visible:not(#\9),
+[role='switch']:focus-visible:not(#\9),
+[role='slider']:focus-visible:not(#\9),
+input[type='checkbox']:focus-visible:not(#\9),
+input[type='radio']:focus-visible:not(#\9),
+html[data-recursica-kbd]
+  [class*='recursica-'][class*='-wrapper']:not([class*='table']):has(
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible
+  ):not(#\9),
+html[data-recursica-kbd]
+  [class*='recursica-'][class*='-trigger']:has(
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible
+  ):not(#\9),
 .recursica-interactive:focus-visible:not(#\9),
 .recursica-interactive:has(:focus-visible):not(#\9) {
   outline: var(--recursica-focus-outline) !important;
@@ -116,6 +126,6 @@ html[data-recursica-kbd] [class*="recursica-"][class*="-trigger"]:has(input:focu
 
 /* The whole field (wrapper) shows the glow, so suppress the inset control's own
    focus outline to avoid a doubled ring inside the field. */
-[class*="recursica-"][class*="-wrapper"] :is(input, textarea, select):focus {
+[class*='recursica-'][class*='-wrapper'] :is(input, textarea, select):focus {
   outline: none !important;
 }

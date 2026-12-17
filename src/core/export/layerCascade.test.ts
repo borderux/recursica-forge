@@ -13,7 +13,7 @@ import tokensJson from '../../../recursica_tokens.json'
 import brandJson from '../../../recursica_brand.json'
 import uikitJson from '../../../recursica_ui-kit.json'
 
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 
 type Blocks = {
   root: Map<string, string>
@@ -32,7 +32,10 @@ function parse(css: string): Blocks {
     const text = line.trim()
     if (text.endsWith('{')) {
       const selector = text.slice(0, -1).trim()
-      const themeAndLayer = /\[data-recursica-theme="(light|dark)"\][\s\S]*\[data-recursica-layer="(\d)"\]/.exec(selector)
+      const themeAndLayer =
+        /\[data-recursica-theme="(light|dark)"\][\s\S]*\[data-recursica-layer="(\d)"\]/.exec(
+          selector,
+        )
       if (selector.startsWith(':root')) {
         current = root
       } else if (themeAndLayer) {
@@ -50,7 +53,10 @@ function parse(css: string): Blocks {
       }
       continue
     }
-    if (text === '}') { current = null; continue }
+    if (text === '}') {
+      current = null
+      continue
+    }
     const decl = /^(--[\w-]+)\s*:\s*(.+?);$/.exec(text)
     if (decl && current) current.set(decl[1], decl[2])
   }
@@ -58,12 +64,19 @@ function parse(css: string): Blocks {
 }
 
 /** What a variable resolves to for an element at this mode and layer. */
-function resolve(name: string, blocks: Blocks, mode: string, lay: string, seen = new Set<string>()): string {
+function resolve(
+  name: string,
+  blocks: Blocks,
+  mode: string,
+  lay: string,
+  seen = new Set<string>(),
+): string {
   if (seen.has(name)) return '<cycle>'
   seen.add(name)
-  const raw = blocks.layer.get(`${mode}+${lay}`)?.get(name)
-    ?? blocks.theme.get(mode)?.get(name)
-    ?? blocks.root.get(name)
+  const raw =
+    blocks.layer.get(`${mode}+${lay}`)?.get(name) ??
+    blocks.theme.get(mode)?.get(name) ??
+    blocks.root.get(name)
   if (raw == null) return '<missing>'
   const singleRef = /^var\((--[\w-]+)\)$/.exec(raw.trim())
   return singleRef ? resolve(singleRef[1], blocks, mode, lay, seen) : raw
@@ -71,16 +84,20 @@ function resolve(name: string, blocks: Blocks, mode: string, lay: string, seen =
 
 describe('layer cascade', () => {
   const css = recursicaJsonTransform({
-    tokens: clone(tokensJson), brand: clone(brandJson), uikit: clone(uikitJson),
-  } as any)[0].contents
+    tokens: clone(tokensJson),
+    brand: clone(brandJson),
+    uikit: clone(uikitJson),
+  })[0].contents
   const blocks = parse(css)
 
   /** The names components use, which never carry a mode or a layer. */
-  const canonical = [...new Set([
-    ...blocks.root.keys(),
-    ...[...blocks.theme.values()].flatMap((m) => [...m.keys()]),
-    ...[...blocks.layer.values()].flatMap((m) => [...m.keys()]),
-  ])].filter((n) => n.startsWith('--recursica_ui-kit_') && !/_modes_(light|dark)_/.test(n))
+  const canonical = [
+    ...new Set([
+      ...blocks.root.keys(),
+      ...[...blocks.theme.values()].flatMap((m) => [...m.keys()]),
+      ...[...blocks.layer.values()].flatMap((m) => [...m.keys()]),
+    ]),
+  ].filter((n) => n.startsWith('--recursica_ui-kit_') && !/_modes_(light|dark)_/.test(n))
 
   it('covers the whole ui-kit surface', () => {
     expect(canonical.length).toBeGreaterThan(400)
@@ -99,7 +116,8 @@ describe('layer cascade', () => {
   it('the properties that differ per layer still do', () => {
     // Toast's background is one of the few genuinely per-layer values: layer 0 uses a lighter
     // neutral than the layers above it. If the cascade work flattened it, this catches that.
-    const toast = '--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_background-color'
+    const toast =
+      '--recursica_ui-kit_components_toast_variants_styles_default_properties_colors_background-color'
     const atLayer = ['0', '1', '2', '3'].map((l) => resolve(toast, blocks, 'dark', l))
     expect(atLayer[0]).not.toBe(atLayer[1])
     expect(atLayer[1]).toBe(atLayer[2])
@@ -107,7 +125,8 @@ describe('layer cascade', () => {
 
   it('a card sits one layer proud of the surface behind it', () => {
     const cardBg = '--recursica_ui-kit_components_card_properties_colors_background-color'
-    const surface = (l: string) => resolve(`--recursica_brand_layer_${l}_properties_surface`, blocks, 'dark', l)
+    const surface = (l: string) =>
+      resolve(`--recursica_brand_layer_${l}_properties_surface`, blocks, 'dark', l)
     // On layer 0 the card paints with layer 1's surface, not layer 0's.
     expect(resolve(cardBg, blocks, 'dark', '0')).toBe(surface('1'))
     expect(resolve(cardBg, blocks, 'dark', '1')).toBe(surface('2'))
@@ -121,7 +140,7 @@ describe('layer cascade', () => {
     for (const mode of ['light', 'dark'] as const) {
       for (const lay of ['0', '1', '2', '3']) {
         expect(resolve(agnostic, blocks, mode, lay)).toBe(
-          resolve(`--recursica_brand_layer_${lay}_properties_surface`, blocks, mode, lay)
+          resolve(`--recursica_brand_layer_${lay}_properties_surface`, blocks, mode, lay),
         )
       }
     }
@@ -132,8 +151,9 @@ describe('layer cascade', () => {
   it('an element with a theme but no layer gets layer 0', () => {
     const agnostic = '--recursica_brand_layer_properties_surface'
     for (const mode of ['light', 'dark'] as const) {
-      expect(blocks.theme.get(mode)?.get(agnostic))
-        .toBe(`var(--recursica_brand_modes_${mode}_layers_layer-0_properties_surface)`)
+      expect(blocks.theme.get(mode)?.get(agnostic)).toBe(
+        `var(--recursica_brand_modes_${mode}_layers_layer-0_properties_surface)`,
+      )
     }
   })
 

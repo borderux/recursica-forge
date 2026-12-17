@@ -1,6 +1,6 @@
 /**
  * RadioButtonItem Component Adapter
- * 
+ *
  * RadioButtonItem represents a RadioButton with a label, configured in the Forge.
  * It wraps the platform-specific implementation.
  */
@@ -16,14 +16,16 @@ import { RadioButtonItem as LocalRadioButtonItem } from './local/dispatch/RadioB
 export type { RadioButtonItemProps } from './common/RadioButtonItem'
 
 function SharedRadioButtonItem(props: RadioButtonItemProps) {
-    const Component = useComponent('RadioButtonItem')
+  const Component = useComponent('RadioButtonItem')
 
-    return (
-        <Suspense fallback={null}>
-            <Component {...props} />
-        </Suspense>
-    )
+  return (
+    <Suspense fallback={null}>
+      <Component {...props} />
+    </Suspense>
+  )
 }
 
 // The Mantine shell renders either the local adapter's dispatcher or this shared one; fixed per page load.
-export const RadioButtonItem = (isLocalAdapter ? LocalRadioButtonItem : SharedRadioButtonItem) as typeof SharedRadioButtonItem
+export const RadioButtonItem = (
+  isLocalAdapter ? LocalRadioButtonItem : SharedRadioButtonItem
+) as typeof SharedRadioButtonItem

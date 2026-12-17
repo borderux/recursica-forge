@@ -26,10 +26,7 @@
         "properties.border-size": {
           "icon": "arrows-left-right",
           "label": "Border size",
-          "range": [
-            0,
-            20
-          ],
+          "range": [0, 20],
           "step": 1,
           "propertyType": "slider"
         },
@@ -72,10 +69,7 @@
         "properties.divider-size": {
           "icon": "arrows-left-right",
           "label": "Divider size",
-          "range": [
-            0,
-            10
-          ],
+          "range": [0, 10],
           "step": 1
         }
       }

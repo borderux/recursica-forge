@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom'
 import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import { genericLayerProperty, genericLayerText } from '../../../../core/css/cssVarBuilder'
-import { getElevationBoxShadow, parseElevationValue } from '../../../../components/utils/brandCssVars'
+import {
+  getElevationBoxShadow,
+  parseElevationValue,
+} from '../../../../components/utils/brandCssVars'
 import { getComponentLevelCssVar } from '../../../../components/utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { Button } from '../../../../components/adapters/Button'
@@ -32,7 +35,7 @@ export default function FloatingPalette({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
   const ref = useRef<HTMLDivElement>(null)
   // Guard to prevent the post-render adjustment running in a loop
-  const positionAdjusted = useRef(false)
+  const positionAdjustedRef = useRef(false)
 
   // Forge design system tokens — use Modal component tokens to match its appearance
   const elevationVar = getComponentLevelCssVar('Modal', 'elevation')
@@ -44,13 +47,17 @@ export default function FloatingPalette({
   const padding = `var(${genericLayerProperty(3, 'padding')})`
   const textColor = `var(${genericLayerText(3, 'color')})`
 
+  // Clear the position when the anchor goes away
+  const [prevAnchorElement, setPrevAnchorElement] = useState(anchorElement)
+  if (anchorElement !== prevAnchorElement) {
+    setPrevAnchorElement(anchorElement)
+    if (!anchorElement) setPosition(null)
+  }
+
   // Calculate position from the anchor element using page coordinates
   useEffect(() => {
-    if (!anchorElement) {
-      setPosition(null)
-      return
-    }
-    positionAdjusted.current = false
+    if (!anchorElement) return
+    positionAdjustedRef.current = false
 
     const calculatePosition = () => {
       const rect = anchorElement.getBoundingClientRect()
@@ -59,7 +66,7 @@ export default function FloatingPalette({
 
       // Default: open below the anchor, aligned to its left edge
       let x = rect.left + scrollX
-      let y = rect.bottom + scrollY + 4
+      const y = rect.bottom + scrollY + 4
 
       // Right-edge guard: align right edge of palette with right edge of anchor
       const knownWidth = ref.current?.offsetWidth || 300
@@ -69,7 +76,7 @@ export default function FloatingPalette({
 
       setPosition({ x, y })
       // Allow the post-render adjustment to re-run on each new calculation
-      positionAdjusted.current = false
+      positionAdjustedRef.current = false
     }
 
     calculatePosition()
@@ -84,8 +91,8 @@ export default function FloatingPalette({
   // After the palette renders with real dimensions, flip it above the anchor if it
   // would overflow the bottom of the viewport. Uses actual height, not an estimate.
   useLayoutEffect(() => {
-    if (!ref.current || !position || !anchorElement || positionAdjusted.current) return
-    positionAdjusted.current = true
+    if (!ref.current || !position || !anchorElement || positionAdjustedRef.current) return
+    positionAdjustedRef.current = true
 
     const rect = anchorElement.getBoundingClientRect()
     const actualHeight = ref.current.offsetHeight
@@ -97,17 +104,18 @@ export default function FloatingPalette({
     let changed = false
 
     // Flip above if bottom would overflow the viewport
-    const viewportBottom = (newY - scrollY) + actualHeight
+    const viewportBottom = newY - scrollY + actualHeight
     if (viewportBottom > window.innerHeight - 16) {
       const aboveY = rect.top + scrollY - actualHeight - 4
-      newY = aboveY > scrollY + 16
-        ? aboveY
-        : Math.max(scrollY + 16, scrollY + window.innerHeight - actualHeight - 16)
+      newY =
+        aboveY > scrollY + 16
+          ? aboveY
+          : Math.max(scrollY + 16, scrollY + window.innerHeight - actualHeight - 16)
       changed = true
     }
 
     // Re-check horizontal after we know the actual width
-    const viewportRight = (newX - scrollX) + actualWidth
+    const viewportRight = newX - scrollX + actualWidth
     if (viewportRight > window.innerWidth - 16) {
       newX = Math.max(scrollX + 16, rect.right + scrollX - actualWidth)
       changed = true
@@ -180,31 +188,48 @@ export default function FloatingPalette({
           cursor: draggable ? 'grab' : 'default',
         }}
       >
-        <h3 style={{
-          margin: 0,
-          fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
-          fontSize: 'var(--recursica_brand_typography_h3-font-size)',
-          fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
-          letterSpacing: 'var(--recursica_brand_typography_h3-font-letter-spacing)',
-          lineHeight: 'var(--recursica_brand_typography_h3-line-height)',
-          color: textColor,
-        }}>
+        <h3
+          style={{
+            margin: 0,
+            fontFamily: 'var(--recursica_brand_typography_h3-font-family)',
+            fontSize: 'var(--recursica_brand_typography_h3-font-size)',
+            fontWeight: 'var(--recursica_brand_typography_h3-font-weight)',
+            letterSpacing: 'var(--recursica_brand_typography_h3-font-letter-spacing)',
+            lineHeight: 'var(--recursica_brand_typography_h3-line-height)',
+            color: textColor,
+          }}
+        >
           {title}
         </h3>
         <Button
           variant="text"
           size="small"
-          icon={CloseIcon
-            ? <CloseIcon style={{ width: 'var(--recursica_brand_dimensions_icons_default)', height: 'var(--recursica_brand_dimensions_icons_default)' }} />
-            : undefined}
+          icon={
+            CloseIcon ? (
+              <CloseIcon
+                style={{
+                  width: 'var(--recursica_brand_dimensions_icons_default)',
+                  height: 'var(--recursica_brand_dimensions_icons_default)',
+                }}
+              />
+            ) : undefined
+          }
           onClick={onClose}
           layer="layer-3"
         />
       </div>
-      <div className="floating-palette-body" style={{ padding, display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_general_sm)' }}>
+      <div
+        className="floating-palette-body"
+        style={{
+          padding,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--recursica_brand_dimensions_general_sm)',
+        }}
+      >
         {children}
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }

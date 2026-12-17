@@ -21,7 +21,12 @@ vi.mock('./updateUIKitValue', () => ({
   removeUIKitValue: vi.fn(() => true),
 }))
 
-import { updateCssVar, updateCssVars, removeCssVar, modeIndependentLayerCounterpart } from './updateCssVar'
+import {
+  updateCssVar,
+  updateCssVars,
+  removeCssVar,
+  modeIndependentLayerCounterpart,
+} from './updateCssVar'
 import { readCssVar } from './readCssVar'
 
 describe('updateCssVar', { timeout: 60000 }, () => {
@@ -48,16 +53,18 @@ describe('updateCssVar', { timeout: 60000 }, () => {
   it('should update brand CSS variable with valid token reference', () => {
     const result = updateCssVar(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'var(--recursica_tokens_color_gray_1000)'
+      'var(--recursica_tokens_color_gray_1000)',
     )
     expect(result).toBe(true)
-    expect(readCssVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe('var(--recursica_tokens_color_gray_1000)')
+    expect(readCssVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')).toBe(
+      'var(--recursica_tokens_color_gray_1000)',
+    )
   })
 
   it('should reject brand CSS variable with hardcoded hex value', () => {
     const result = updateCssVar(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      '#000000'
+      '#000000',
     )
     expect(result).toBe(false)
   })
@@ -68,20 +75,22 @@ describe('updateCssVar', { timeout: 60000 }, () => {
         colors: {
           'scale-02': {
             alias: 'gray',
-            '900': { $value: '#000000' } // Note: 1000 normalizes to 900
-          }
-        }
-      }
+            '900': { $value: '#000000' }, // Note: 1000 normalizes to 900
+          },
+        },
+      },
     }
-    
+
     const result = updateCssVar(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
       '#000000',
-      tokens
+      tokens,
     )
-    
+
     expect(result).toBe(true)
-    const updatedValue = readCssVar('--recursica_brand_modes_light_palettes_core-colors_high-contrast')
+    const updatedValue = readCssVar(
+      '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
+    )
     // The function may generate either old format (color-gray-900) or new format (colors-scale-XX-900)
     // Both are valid, so check for either
     expect(updatedValue).toMatch(/var\(--recursica_tokens_(color_gray_900|colors_scale-\d+_900)\)/)
@@ -90,7 +99,7 @@ describe('updateCssVar', { timeout: 60000 }, () => {
   it('should accept color-mix() with token references for brand vars', () => {
     const result = updateCssVar(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'color-mix(in srgb, var(--recursica_tokens_color_gray_1000) 80%, transparent)'
+      'color-mix(in srgb, var(--recursica_tokens_color_gray_1000) 80%, transparent)',
     )
     expect(result).toBe(true)
   })
@@ -98,7 +107,7 @@ describe('updateCssVar', { timeout: 60000 }, () => {
   it('should accept var() references with unprefixed tokens', () => {
     const result = updateCssVar(
       '--recursica_brand_modes_light_palettes_core-colors_high-contrast',
-      'var(--tokens-color-gray-1000)'
+      'var(--tokens-color-gray-1000)',
     )
     expect(result).toBe(true)
   })
@@ -113,9 +122,9 @@ describe('updateCssVars', () => {
     const vars = {
       '--var1': 'value1',
       '--var2': 'value2',
-      '--var3': 'value3'
+      '--var3': 'value3',
     }
-    
+
     const count = updateCssVars(vars)
     expect(count).toBe(3)
     expect(readCssVar('--var1')).toBe('value1')
@@ -126,9 +135,9 @@ describe('updateCssVars', () => {
   it('should return count of successful updates', () => {
     const vars = {
       '--valid-var': 'value',
-      '--recursica_brand_invalid': '#000000' // This will fail validation
+      '--recursica_brand_invalid': '#000000', // This will fail validation
     }
-    
+
     const count = updateCssVars(vars)
     expect(count).toBe(1) // Only one succeeded
   })
@@ -142,7 +151,7 @@ describe('removeCssVar', () => {
   it('should remove CSS variable', () => {
     document.documentElement.style.setProperty('--test-var', 'test-value')
     expect(readCssVar('--test-var')).toBe('test-value')
-    
+
     removeCssVar('--test-var')
     expect(readCssVar('--test-var')).toBeUndefined()
   })
@@ -150,9 +159,9 @@ describe('removeCssVar', () => {
   it('should remove unprefixed version when removing recursica_-prefixed var', () => {
     document.documentElement.style.setProperty('--recursica_test_var', 'value1')
     document.documentElement.style.setProperty('--test_var', 'value2')
-    
+
     removeCssVar('--recursica_test_var')
-    
+
     expect(readCssVar('--recursica_test_var')).toBeUndefined()
     expect(readCssVar('--test_var')).toBeUndefined() // Should also be removed
   })
@@ -160,9 +169,9 @@ describe('removeCssVar', () => {
   it('should not remove unprefixed version if var does not start with --recursica_', () => {
     document.documentElement.style.setProperty('--test-var', 'value')
     document.documentElement.style.setProperty('--recursica_test_var', 'value2')
-    
+
     removeCssVar('--test-var')
-    
+
     expect(readCssVar('--test-var')).toBeUndefined()
     expect(readCssVar('--recursica_test_var')).toBe('value2') // Should remain
   })
@@ -190,12 +199,20 @@ describe('modeIndependentLayerCounterpart', () => {
   })
 
   it('ignores vars that are not brand layer properties', () => {
-    expect(modeIndependentLayerCounterpart('--recursica_brand_dimensions_border-radii_default')).toBeNull()
+    expect(
+      modeIndependentLayerCounterpart('--recursica_brand_dimensions_border-radii_default'),
+    ).toBeNull()
     expect(modeIndependentLayerCounterpart('--recursica_tokens_sizes_3x')).toBeNull()
-    expect(modeIndependentLayerCounterpart(
-      '--recursica_ui-kit_components_button_properties_border-radius')).toBeNull()
-    expect(modeIndependentLayerCounterpart(
-      '--recursica_brand_modes_light_layers_layer-0_elements_text-color')).toBeNull()
+    expect(
+      modeIndependentLayerCounterpart(
+        '--recursica_ui-kit_components_button_properties_border-radius',
+      ),
+    ).toBeNull()
+    expect(
+      modeIndependentLayerCounterpart(
+        '--recursica_brand_modes_light_layers_layer-0_elements_text-color',
+      ),
+    ).toBeNull()
   })
 
   it('is symmetric — applying it twice returns the original', () => {

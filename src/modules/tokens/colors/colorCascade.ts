@@ -1,7 +1,20 @@
 import { clamp, hexToHsv, hsvToHex } from './colorUtils'
 
 export const LEVELS_ASC = [0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
-export const IDX_MAP: Record<number, number> = { 0: 0, 50: 1, 100: 2, 200: 3, 300: 4, 400: 5, 500: 6, 600: 7, 700: 8, 800: 9, 900: 10, 1000: 11 }
+export const IDX_MAP: Record<number, number> = {
+  0: 0,
+  50: 1,
+  100: 2,
+  200: 3,
+  300: 4,
+  400: 5,
+  500: 6,
+  600: 7,
+  700: 8,
+  800: 9,
+  900: 10,
+  1000: 11,
+}
 
 export function parseLevel(levelStr: string): number {
   if (levelStr === '000') return 0
@@ -15,11 +28,11 @@ export function cascadeColor(
   hex: string,
   cascadeDown: boolean,
   cascadeUp: boolean,
-  onChange: (name: string, hex: string) => void
+  onChange: (name: string, hex: string) => void,
 ): void {
   const parts = tokenName.split('/')
   if (parts.length !== 3) return
-  
+
   // Detect whether token uses "color" (singular) or "colors" (plural) format
   const category = parts[0] // "color" or "colors"
   const family = parts[1]
@@ -51,7 +64,7 @@ export function cascadeColor(
   }
 
   if (cascadeUp && startIdx < LEVELS_ASC.length - 1) {
-    const span = (LEVELS_ASC.length - 1) - startIdx
+    const span = LEVELS_ASC.length - 1 - startIdx
     for (let i = startIdx + 1; i < LEVELS_ASC.length; i += 1) {
       const t = (i - startIdx) / span
       const s = clamp(lerp(baseHsv.s, endS1000, t), 0, 1)
@@ -71,7 +84,7 @@ export function computeLevel500Hex(
   cascadeDown: boolean,
   cascadeUp: boolean,
   startIdx: number,
-  values: Record<string, string | number>
+  values: Record<string, string | number>,
 ): string | undefined {
   const parts = tokenName.split('/')
   if (parts.length !== 3) return undefined
@@ -83,7 +96,7 @@ export function computeLevel500Hex(
     if (!h) return undefined
     const m = h.match(/^#?[0-9a-fA-F]{6}$/)
     if (!m) return undefined
-    return h.startsWith('#') ? h.toLowerCase() : (`#${h}`).toLowerCase()
+    return h.startsWith('#') ? h.toLowerCase() : `#${h}`.toLowerCase()
   }
 
   const baseHsv = hexToHsv(hex)
@@ -101,7 +114,7 @@ export function computeLevel500Hex(
     const v = clamp(lerp(0.98, baseHsv.v, t), 0, 1)
     return hsvToHex(baseHsv.h, s, v)
   } else if (cascadeUp && targetIdx > startIdx) {
-    const span = (LEVELS_ASC.length - 1) - startIdx
+    const span = LEVELS_ASC.length - 1 - startIdx
     const t = (targetIdx - startIdx) / span
     const s = clamp(lerp(baseHsv.s, clamp(baseHsv.s * 1.2, 0, 1), t), 0, 1)
     const v = clamp(lerp(baseHsv.v, clamp(Math.max(0.03, baseHsv.v * 0.08), 0, 1), t), 0, 1)
@@ -109,7 +122,6 @@ export function computeLevel500Hex(
   } else {
     // Preserve the original category format (color or colors)
     const fiveKey = `${category}/${family}/500`
-    return normHex(String(values[fiveKey] as any))
+    return normHex(String(values[fiveKey]))
   }
 }
-

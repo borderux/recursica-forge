@@ -1,20 +1,24 @@
 import { readCssVar, readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { pickAAOnTone, contrastRatio, hexToRgb, blendHexWithOpacity } from '../theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
 import type { JsonLike } from '../../core/resolvers/tokens'
 import { getVarsStore } from '../../core/store/varsStore'
-import { resolveTokenReferenceToValue, resolveTokenReferenceToCssVar, extractBraceContent, type TokenReferenceContext } from '../../core/utils/tokenReferenceParser'
+import { ensureObject, objectAt } from '../../core/types/json'
+import { themeModesForEdit } from './themeModes'
+import {
+  resolveTokenReferenceToValue,
+  resolveTokenReferenceToCssVar,
+  type TokenReferenceContext,
+} from '../../core/utils/tokenReferenceParser'
 import {
   resolveCssVarToHex,
   findColorFamilyAndLevel,
   getSteppedColor,
   stepUntilAACompliant,
   hexToCssVarRef,
-  hexToTokenRef
+  hexToTokenRef,
 } from '../../core/compliance/layerColorStepping'
-
-
 
 // Update on-tone colors for AA compliance with stepping logic
 function updateOnToneColors(
@@ -23,11 +27,24 @@ function updateOnToneColors(
   tokens: JsonLike,
   mode: 'light' | 'dark' = 'light',
   theme?: JsonLike,
-  setTheme?: (theme: JsonLike) => void
+  setTheme?: (theme: JsonLike) => void,
 ): void {
   const tokenIndex = buildTokenIndex(tokens)
   const AA = 4.5
-  const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+  const LEVELS = [
+    '000',
+    '050',
+    '100',
+    '200',
+    '300',
+    '400',
+    '500',
+    '600',
+    '700',
+    '800',
+    '900',
+    '1000',
+  ]
 
   // Helper to find AA-compliant on-tone using stepping logic
   const findAACompliantOnTone = (toneHex: string, startHex: string): string => {
@@ -41,7 +58,9 @@ function updateOnToneColors(
         // found.family is now always a scale key (e.g., "scale-01"), not an alias
         const tokenHex = tokenIndex.get(`colors/${found.family}/${normalizedLevel}`)
         if (typeof tokenHex === 'string') {
-          const hex = tokenHex.startsWith('#') ? tokenHex.toLowerCase() : `#${tokenHex.toLowerCase()}`
+          const hex = tokenHex.startsWith('#')
+            ? tokenHex.toLowerCase()
+            : `#${tokenHex.toLowerCase()}`
           if (hex === startHex.toLowerCase()) {
             // It's a token color, use scale key directly
             return `{tokens.colors.${found.family}.${normalizedLevel}}`
@@ -73,7 +92,9 @@ function updateOnToneColors(
           // family is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${family}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildInteractiveTokenRef(normalizedTestLevel)
@@ -88,7 +109,9 @@ function updateOnToneColors(
           // family is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${family}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildInteractiveTokenRef(normalizedTestLevel)
@@ -127,7 +150,9 @@ function updateOnToneColors(
           // whiteScaleKey is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${whiteScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildWhiteTokenRef(normalizedTestLevel)
@@ -142,7 +167,9 @@ function updateOnToneColors(
           // whiteScaleKey is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${whiteScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildWhiteTokenRef(normalizedTestLevel)
@@ -190,7 +217,9 @@ function updateOnToneColors(
           const normalizedTestLevel = testLevel === '000' ? '050' : testLevel
           const testHex = tokenIndex.get(`colors/${blackScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildBlackTokenRef(normalizedTestLevel)
@@ -204,7 +233,9 @@ function updateOnToneColors(
           const normalizedTestLevel = testLevel === '000' ? '050' : testLevel
           const testHex = tokenIndex.get(`colors/${blackScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(toneHex, hex)
             if (testContrast >= AA) {
               return buildBlackTokenRef(normalizedTestLevel)
@@ -223,11 +254,19 @@ function updateOnToneColors(
   // Get the interactive tone hex for default and hover
   const defaultToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_default_tone`
   const hoverToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone`
-  const defaultToneHex = resolveCssVarToHex(`var(${defaultToneVar})`, tokenIndex) ||
-    resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`, tokenIndex) ||
+  const defaultToneHex =
+    resolveCssVarToHex(`var(${defaultToneVar})`, tokenIndex) ||
+    resolveCssVarToHex(
+      `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`,
+      tokenIndex,
+    ) ||
     interactiveHex
-  const hoverToneHex = resolveCssVarToHex(`var(${hoverToneVar})`, tokenIndex) ||
-    resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`, tokenIndex) ||
+  const hoverToneHex =
+    resolveCssVarToHex(`var(${hoverToneVar})`, tokenIndex) ||
+    resolveCssVarToHex(
+      `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`,
+      tokenIndex,
+    ) ||
     hoverHex
 
   // Find AA-compliant on-tone for default
@@ -245,14 +284,16 @@ function updateOnToneColors(
     const context: TokenReferenceContext = {
       currentMode: mode,
       tokenIndex,
-      theme: {}
+      theme: {},
     }
     const resolved = resolveTokenReferenceToCssVar(defaultOnToneRef, context)
-    defaultOnToneVar = resolved || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
+    defaultOnToneVar =
+      resolved || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
   } else if (defaultOnToneRef.startsWith('#')) {
     // It's a hex color, convert to CSS var reference
     const cssVarRef = hexToCssVarRef(defaultOnToneRef, tokens)
-    defaultOnToneVar = cssVarRef || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
+    defaultOnToneVar =
+      cssVarRef || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
   } else {
     defaultOnToneVar = defaultOnToneRef
   }
@@ -261,63 +302,76 @@ function updateOnToneColors(
     const context: TokenReferenceContext = {
       currentMode: mode,
       tokenIndex,
-      theme: {}
+      theme: {},
     }
     const resolved = resolveTokenReferenceToCssVar(hoverOnToneRef, context)
-    hoverOnToneVar = resolved || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
+    hoverOnToneVar =
+      resolved || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
   } else if (hoverOnToneRef.startsWith('#')) {
     const cssVarRef = hexToCssVarRef(hoverOnToneRef, tokens)
-    hoverOnToneVar = cssVarRef || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
+    hoverOnToneVar =
+      cssVarRef || `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone)`
   } else {
     hoverOnToneVar = hoverOnToneRef
   }
 
-  updateCssVar(`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_default_on-tone`, defaultOnToneVar, tokens)
-  updateCssVar(`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_on-tone`, defaultOnToneVar, tokens)
-  updateCssVar(`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_on-tone`, hoverOnToneVar, tokens)
+  updateCssVar(
+    `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_default_on-tone`,
+    defaultOnToneVar,
+    tokens,
+  )
+  updateCssVar(
+    `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_on-tone`,
+    defaultOnToneVar,
+    tokens,
+  )
+  updateCssVar(
+    `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_on-tone`,
+    hoverOnToneVar,
+    tokens,
+  )
 
   // Update theme JSON if provided
   if (theme && setTheme) {
     try {
       const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-      const modes = root?.modes || root
+      const modes = themeModesForEdit(themeCopy)
 
       // Ensure structure exists
-      if (!modes[mode]) modes[mode] = {}
-      if (!modes[mode].palettes) modes[mode].palettes = {}
-      if (!modes[mode].palettes['core-colors']) modes[mode].palettes['core-colors'] = {}
-      const coreColors = modes[mode].palettes['core-colors']
-      if (!coreColors.interactive) coreColors.interactive = {}
+      const coreColors = ensureObject(
+        ensureObject(ensureObject(modes, mode), 'palettes'),
+        'core-colors',
+      )
+      const interactive = ensureObject(coreColors, 'interactive')
 
       // Clean flat structure properties to avoid pollution
-      if (coreColors.interactive.tone && !coreColors.interactive.default) {
-        delete coreColors.interactive.tone
+      if (interactive.tone && !interactive.default) {
+        delete interactive.tone
       }
-      if (coreColors.interactive['on-tone'] && !coreColors.interactive.default) {
-        delete coreColors.interactive['on-tone']
+      if (interactive['on-tone'] && !interactive.default) {
+        delete interactive['on-tone']
       }
 
-      if (!coreColors.interactive.default) coreColors.interactive.default = {}
-      if (!coreColors.interactive.hover) coreColors.interactive.hover = {}
+      const interactiveDefault = ensureObject(interactive, 'default')
+      const interactiveHover = ensureObject(interactive, 'hover')
 
       const defaultToneRef = hexToTokenRef(defaultToneHex, tokens) || `{tokens.colors.scale-06.500}`
       const hoverToneRef = hexToTokenRef(hoverToneHex, tokens) || `{tokens.colors.scale-06.600}`
 
       // Update nested default
-      coreColors.interactive.default.tone = {
-        $value: defaultToneRef
+      interactiveDefault.tone = {
+        $value: defaultToneRef,
       }
-      coreColors.interactive.default['on-tone'] = {
-        $value: defaultOnToneRef
+      interactiveDefault['on-tone'] = {
+        $value: defaultOnToneRef,
       }
 
       // Update nested hover
-      coreColors.interactive.hover.tone = {
-        $value: hoverToneRef
+      interactiveHover.tone = {
+        $value: hoverToneRef,
       }
-      coreColors.interactive.hover['on-tone'] = {
-        $value: hoverOnToneRef
+      interactiveHover['on-tone'] = {
+        $value: hoverOnToneRef,
       }
 
       if (setTheme) {
@@ -332,7 +386,11 @@ function updateOnToneColors(
 }
 
 // Update layer interactive colors with AA compliance
-function updateLayerInteractiveColors(interactiveHex: string, tokens: JsonLike, mode: 'light' | 'dark' = 'light'): void {
+function updateLayerInteractiveColors(
+  interactiveHex: string,
+  tokens: JsonLike,
+  mode: 'light' | 'dark' = 'light',
+): void {
   const tokenIndex = buildTokenIndex(tokens)
   const AA = 4.5
 
@@ -364,22 +422,24 @@ export function updateInteractiveColor(
   tokens: JsonLike,
   mode: 'light' | 'dark' = 'light',
   theme?: JsonLike,
-  setTheme?: (theme: JsonLike) => void
+  setTheme?: (theme: JsonLike) => void,
 ): void {
-  const normalizedHex = newInteractiveHex.startsWith('#') ? newInteractiveHex.toLowerCase() : `#${newInteractiveHex.toLowerCase()}`
+  const normalizedHex = newInteractiveHex.startsWith('#')
+    ? newInteractiveHex.toLowerCase()
+    : `#${newInteractiveHex.toLowerCase()}`
   const defaultToneRef = hexToCssVarRef(normalizedHex, tokens)
 
   if (defaultToneRef) {
     updateCssVar(
       `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_default_tone`,
       defaultToneRef,
-      tokens
+      tokens,
     )
     // Also update the main interactive var for backward compatibility
     updateCssVar(
       `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone`,
       defaultToneRef,
-      tokens
+      tokens,
     )
   }
 
@@ -387,14 +447,23 @@ export function updateInteractiveColor(
   let hoverHex: string
   if (hoverOption === 'keep') {
     // Keep current hover color
-    const currentHover = readCssVar(`--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone`)
+    const currentHover = readCssVar(
+      `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone`,
+    )
     if (currentHover && !currentHover.startsWith('var(')) {
       hoverHex = currentHover
     } else {
       // Resolve to hex
       const tokenIndex = buildTokenIndex(tokens)
-      hoverHex = resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone)`, tokenIndex) ||
-        resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`, tokenIndex) ||
+      hoverHex =
+        resolveCssVarToHex(
+          `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone)`,
+          tokenIndex,
+        ) ||
+        resolveCssVarToHex(
+          `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`,
+          tokenIndex,
+        ) ||
         normalizedHex
     }
   } else {
@@ -407,7 +476,7 @@ export function updateInteractiveColor(
     updateCssVar(
       `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_hover_tone`,
       hoverToneRef,
-      tokens
+      tokens,
     )
   }
 
@@ -431,18 +500,30 @@ export function updateCoreColorInteractiveOnTones(
   tokens: JsonLike,
   theme: JsonLike,
   setTheme: (theme: JsonLike) => void,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): void {
   const tokenIndex = buildTokenIndex(tokens)
   const AA = 4.5
-  const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+  const LEVELS = [
+    '000',
+    '050',
+    '100',
+    '200',
+    '300',
+    '400',
+    '500',
+    '600',
+    '700',
+    '800',
+    '900',
+    '1000',
+  ]
   const coreColors = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
 
   try {
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
-    const coreColorsPath = modes?.[mode]?.palettes?.['core-colors']
+    const modes = themeModesForEdit(themeCopy)
+    const coreColorsPath = objectAt(modes, mode, 'palettes', 'core-colors')
 
     if (!coreColorsPath) return
 
@@ -450,12 +531,15 @@ export function updateCoreColorInteractiveOnTones(
     const interactiveToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone`
     const interactiveToneValue = readCssVar(interactiveToneVar)
     const interactiveToneHex = interactiveToneValue
-      ? (resolveCssVarToHex(interactiveToneValue, tokenIndex) || interactiveHex)
+      ? resolveCssVarToHex(interactiveToneValue, tokenIndex) || interactiveHex
       : interactiveHex
 
     // Helper function to find AA-compliant on-tone using stepping logic
     // This is similar to findAACompliantOnTone but specifically for core color interactive on-tone
-    const findCoreColorInteractiveOnTone = (coreColorToneHex: string, coreColorName: string): string => {
+    const findCoreColorInteractiveOnTone = (
+      coreColorToneHex: string,
+      coreColorName: string,
+    ): string => {
       // Step 1: Always try the interactive tone color itself first
       const startContrast = contrastRatio(coreColorToneHex, interactiveToneHex)
       if (startContrast >= AA) {
@@ -484,9 +568,13 @@ export function updateCoreColorInteractiveOnTones(
         // Try ALL levels in order: 000, 050, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000
         for (const testLevel of LEVELS) {
           const normalizedTestLevel = testLevel === '000' ? '050' : testLevel
-          const testHex = tokenIndex.get(`colors/${family}/${normalizedTestLevel}`) || tokenIndex.get(`color/${family}/${normalizedTestLevel}`)
+          const testHex =
+            tokenIndex.get(`colors/${family}/${normalizedTestLevel}`) ||
+            tokenIndex.get(`color/${family}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(coreColorToneHex, hex)
             if (testContrast >= AA) {
               return buildTokenRef(normalizedTestLevel)
@@ -537,7 +625,9 @@ export function updateCoreColorInteractiveOnTones(
             // toneScaleKey is now always a scale key, use colors/scale-XX/level format
             const testHex = tokenIndex.get(`colors/${toneScaleKey}/${normalizedTestLevel}`)
             if (typeof testHex === 'string') {
-              const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+              const hex = testHex.startsWith('#')
+                ? testHex.toLowerCase()
+                : `#${testHex.toLowerCase()}`
               const testContrast = contrastRatio(coreColorToneHex, hex)
               if (testContrast >= AA) {
                 return buildToneTokenRef(normalizedTestLevel)
@@ -572,7 +662,9 @@ export function updateCoreColorInteractiveOnTones(
           // whiteScaleKey is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${whiteScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(coreColorToneHex, hex)
             if (testContrast >= AA) {
               return buildWhiteTokenRef(normalizedTestLevel)
@@ -606,7 +698,9 @@ export function updateCoreColorInteractiveOnTones(
           // blackScaleKey is now always a scale key, use colors/scale-XX/level format
           const testHex = tokenIndex.get(`colors/${blackScaleKey}/${normalizedTestLevel}`)
           if (typeof testHex === 'string') {
-            const hex = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+            const hex = testHex.startsWith('#')
+              ? testHex.toLowerCase()
+              : `#${testHex.toLowerCase()}`
             const testContrast = contrastRatio(coreColorToneHex, hex)
             if (testContrast >= AA) {
               return buildBlackTokenRef(normalizedTestLevel)
@@ -635,18 +729,18 @@ export function updateCoreColorInteractiveOnTones(
 
     // Process each core color
     for (const colorName of coreColors) {
-      const colorDef = coreColorsPath[colorName]
+      const colorDef = objectAt(coreColorsPath, colorName)
       if (!colorDef) continue
 
       // Get the core color's tone hex
-      const toneRef = colorDef.tone?.$value
-      if (!toneRef) continue
+      const toneRef = objectAt(colorDef, 'tone')?.$value
+      if (!toneRef || typeof toneRef !== 'string') continue
 
       // Resolve tone to hex using centralized parser
       const context: TokenReferenceContext = {
         currentMode: mode,
         tokenIndex,
-        theme: { brand: { modes: modes } }
+        theme: { brand: { modes: modes } },
       }
       const resolveRef = (ref: string): string | null => {
         const resolved = resolveTokenReferenceToValue(ref, context)
@@ -666,18 +760,16 @@ export function updateCoreColorInteractiveOnTones(
       if (!coreColorToneHex) continue
 
       // Ensure interactive structure exists
-      if (!colorDef.interactive) {
-        colorDef.interactive = {}
-      }
+      const colorInteractive = ensureObject(colorDef, 'interactive')
       // Remove any incorrectly placed on-tone property
-      if (colorDef.interactive['on-tone']) {
-        delete colorDef.interactive['on-tone']
+      if (colorInteractive['on-tone']) {
+        delete colorInteractive['on-tone']
       }
 
       // Always recalculate — this function only runs when the interactive color changes,
       // so all core colors' interactive values need to be re-evaluated against the new interactive tone.
       const interactiveRef = findCoreColorInteractiveOnTone(coreColorToneHex, colorName)
-      colorDef.interactive.$value = interactiveRef
+      colorInteractive.$value = interactiveRef
 
       // Update CSS variable immediately for visual feedback
       // Use the updated theme copy for proper resolution of brand references
@@ -685,7 +777,7 @@ export function updateCoreColorInteractiveOnTones(
       const contextForCssVar: TokenReferenceContext = {
         currentMode: mode,
         tokenIndex: buildTokenIndex(tokens),
-        theme: themeCopy // Use the updated theme copy so brand references resolve correctly
+        theme: themeCopy, // Use the updated theme copy so brand references resolve correctly
       }
       const cssVar = resolveTokenReferenceToCssVar(interactiveRef, contextForCssVar)
       if (cssVar) {
@@ -719,7 +811,7 @@ export function updateCoreColorOnTones(
   tokens: JsonLike,
   theme: JsonLike,
   setTheme: (theme: JsonLike) => void,
-  mode: 'light' | 'dark'
+  mode: 'light' | 'dark',
 ): void {
   const tokenIndex = buildTokenIndex(tokens)
   const AA = 4.5
@@ -727,9 +819,8 @@ export function updateCoreColorOnTones(
 
   try {
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root: any = themeCopy?.brand ? themeCopy.brand : themeCopy
-    const modes = root?.modes || root
-    const coreColorsPath = modes?.[mode]?.palettes?.['core-colors']
+    const modes = themeModesForEdit(themeCopy)
+    const coreColorsPath = objectAt(modes, mode, 'palettes', 'core-colors')
 
     if (!coreColorsPath) return
 
@@ -742,14 +833,18 @@ export function updateCoreColorOnTones(
     const coreWhiteVar = `--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone`
     const blackHex = readCssVarResolved(coreBlackVar) || readCssVar(coreBlackVar) || '#000000'
     const whiteHex = readCssVarResolved(coreWhiteVar) || readCssVar(coreWhiteVar) || '#ffffff'
-    const normalizedBlack = blackHex.startsWith('#') ? blackHex.toLowerCase() : `#${blackHex.toLowerCase()}`
-    const normalizedWhite = whiteHex.startsWith('#') ? whiteHex.toLowerCase() : `#${whiteHex.toLowerCase()}`
+    const normalizedBlack = blackHex.startsWith('#')
+      ? blackHex.toLowerCase()
+      : `#${blackHex.toLowerCase()}`
+    const normalizedWhite = whiteHex.startsWith('#')
+      ? whiteHex.toLowerCase()
+      : `#${whiteHex.toLowerCase()}`
 
     // Helper to resolve tone reference to hex using centralized parser
     const context: TokenReferenceContext = {
       currentMode: mode,
       tokenIndex,
-      theme: { brand: { modes: modes } }
+      theme: { brand: { modes: modes } },
     }
     const resolveToneRef = (ref: string): string | null => {
       const resolved = resolveTokenReferenceToValue(ref, context)
@@ -768,12 +863,12 @@ export function updateCoreColorOnTones(
     }
 
     for (const colorName of coreColors) {
-      const colorDef = coreColorsPath[colorName]
+      const colorDef = objectAt(coreColorsPath, colorName)
       if (!colorDef) continue
 
       // Get tone hex
-      const toneRef = colorDef.tone?.$value
-      if (!toneRef) continue
+      const toneRef = objectAt(colorDef, 'tone')?.$value
+      if (!toneRef || typeof toneRef !== 'string') continue
 
       const toneHex = resolveToneRef(toneRef)
       if (!toneHex) continue
@@ -821,8 +916,8 @@ export function updateCoreColorOnTones(
       }
 
       // Update recursica_brand.json
-      if (!colorDef['on-tone']) colorDef['on-tone'] = {}
-      colorDef['on-tone'].$value = `{brand.modes.${mode}.palettes.core-colors.${onToneCore}.tone}`
+      ensureObject(colorDef, 'on-tone').$value =
+        `{brand.modes.${mode}.palettes.core-colors.${onToneCore}.tone}`
 
       // Update CSS variable
       const onToneCssVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`
@@ -848,4 +943,3 @@ export function updateCoreColorOnTones(
     console.error('Failed to update core color on-tones:', err)
   }
 }
-

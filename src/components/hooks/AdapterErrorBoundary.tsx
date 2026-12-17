@@ -37,7 +37,7 @@ export class AdapterErrorBoundary extends Component<Props, State> {
       `[adapter] <${this.props.componentName}> from @recursica/adapter-mantine-v8 threw while rendering. ` +
         `This is usually a prop-contract mismatch between Forge's dispatcher and the real adapter.`,
       error,
-      info.componentStack
+      info.componentStack,
     )
   }
 

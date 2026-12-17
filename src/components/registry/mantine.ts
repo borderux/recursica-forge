@@ -37,72 +37,164 @@ import { registerComponent } from './index'
 registerComponent('mantine', 'Accordion', () => import('../adapters/mantine/Accordion/Accordion'))
 registerComponent('mantine', 'Dropdown', () => import('../adapters/mantine/Dropdown/Dropdown'))
 registerComponent('mantine', 'Panel', () => import('../adapters/mantine/Panel/Panel'))
-registerComponent('mantine', 'SegmentedControl', () => import('../adapters/mantine/SegmentedControl/SegmentedControl'))
+registerComponent(
+  'mantine',
+  'SegmentedControl',
+  () => import('../adapters/mantine/SegmentedControl/SegmentedControl'),
+)
 
 // ─── Direct 1:1 pass-throughs ────────────────────────────────────────────────
 
-registerComponent('mantine', 'AssistiveElement', () => import('../adapters/mantine/AssistiveElement/AssistiveElement'))
+registerComponent(
+  'mantine',
+  'AssistiveElement',
+  () => import('../adapters/mantine/AssistiveElement/AssistiveElement'),
+)
 registerComponent('mantine', 'Avatar', () => import('../adapters/mantine/Avatar/Avatar'))
 registerComponent('mantine', 'Badge', () => import('../adapters/mantine/Badge/Badge'))
-registerComponent('mantine', 'Breadcrumb', () => import('../adapters/mantine/Breadcrumb/Breadcrumb'))
+registerComponent(
+  'mantine',
+  'Breadcrumb',
+  () => import('../adapters/mantine/Breadcrumb/Breadcrumb'),
+)
 registerComponent('mantine', 'Button', () => import('../adapters/mantine/Button/Button'))
 registerComponent('mantine', 'Card', () => import('../adapters/mantine/Card/Card'))
 registerComponent('mantine', 'Checkbox', () => import('../adapters/mantine/Checkbox/Checkbox'))
-registerComponent('mantine', 'CheckboxGroup', () => import('../adapters/mantine/CheckboxGroup/CheckboxGroup'))
+registerComponent(
+  'mantine',
+  'CheckboxGroup',
+  () => import('../adapters/mantine/CheckboxGroup/CheckboxGroup'),
+)
 registerComponent('mantine', 'Chip', () => import('../adapters/mantine/Chip/Chip'))
-registerComponent('mantine', 'DatePicker', () => import('../adapters/mantine/DatePicker/DatePicker'))
+registerComponent(
+  'mantine',
+  'DatePicker',
+  () => import('../adapters/mantine/DatePicker/DatePicker'),
+)
 registerComponent('mantine', 'FileInput', () => import('../adapters/mantine/FileInput/FileInput'))
-registerComponent('mantine', 'FileUpload', () => import('../adapters/mantine/FileUpload/FileUpload'))
+registerComponent(
+  'mantine',
+  'FileUpload',
+  () => import('../adapters/mantine/FileUpload/FileUpload'),
+)
 registerComponent('mantine', 'HoverCard', () => import('../adapters/mantine/HoverCard/HoverCard'))
 registerComponent('mantine', 'Label', () => import('../adapters/mantine/Label/Label'))
 registerComponent('mantine', 'Link', () => import('../adapters/mantine/Link/Link'))
 registerComponent('mantine', 'Loader', () => import('../adapters/mantine/Loader/Loader'))
 registerComponent('mantine', 'Menu', () => import('../adapters/mantine/Menu/Menu'))
 registerComponent('mantine', 'Modal', () => import('../adapters/mantine/Modal/Modal'))
-registerComponent('mantine', 'NumberInput', () => import('../adapters/mantine/NumberInput/NumberInput'))
-registerComponent('mantine', 'Pagination', () => import('../adapters/mantine/Pagination/Pagination'))
+registerComponent(
+  'mantine',
+  'NumberInput',
+  () => import('../adapters/mantine/NumberInput/NumberInput'),
+)
+registerComponent(
+  'mantine',
+  'Pagination',
+  () => import('../adapters/mantine/Pagination/Pagination'),
+)
 registerComponent('mantine', 'Popover', () => import('../adapters/mantine/Popover/Popover'))
-registerComponent('mantine', 'ReadOnlyField', () => import('../adapters/mantine/ReadOnlyField/ReadOnlyField'))
+registerComponent(
+  'mantine',
+  'ReadOnlyField',
+  () => import('../adapters/mantine/ReadOnlyField/ReadOnlyField'),
+)
 registerComponent('mantine', 'Slider', () => import('../adapters/mantine/Slider/Slider'))
 registerComponent('mantine', 'Stepper', () => import('../adapters/mantine/Stepper/Stepper'))
 registerComponent('mantine', 'Switch', () => import('../adapters/mantine/Switch/Switch'))
-registerComponent('mantine', 'SwitchGroup', () => import('../adapters/mantine/SwitchGroup/SwitchGroup'))
-registerComponent('mantine', 'SwitchItem', () => import('../adapters/mantine/SwitchItem/SwitchItem'))
+registerComponent(
+  'mantine',
+  'SwitchGroup',
+  () => import('../adapters/mantine/SwitchGroup/SwitchGroup'),
+)
+registerComponent(
+  'mantine',
+  'SwitchItem',
+  () => import('../adapters/mantine/SwitchItem/SwitchItem'),
+)
 registerComponent('mantine', 'Table', () => import('../adapters/mantine/Table/Table'))
 registerComponent('mantine', 'Tabs', () => import('../adapters/mantine/Tabs/Tabs'))
 registerComponent('mantine', 'TabsList', () => import('../adapters/mantine/Tabs/TabsList'))
 registerComponent('mantine', 'TabsTab', () => import('../adapters/mantine/Tabs/TabsTab'))
 registerComponent('mantine', 'TabsPanel', () => import('../adapters/mantine/Tabs/TabsPanel'))
 registerComponent('mantine', 'TextField', () => import('../adapters/mantine/TextField/TextField'))
-registerComponent('mantine', 'TimePicker', () => import('../adapters/mantine/TimePicker/TimePicker'))
+registerComponent(
+  'mantine',
+  'TimePicker',
+  () => import('../adapters/mantine/TimePicker/TimePicker'),
+)
 registerComponent('mantine', 'Timeline', () => import('../adapters/mantine/Timeline/Timeline'))
 registerComponent('mantine', 'Toast', () => import('../adapters/mantine/Toast/Toast'))
 registerComponent('mantine', 'Tooltip', () => import('../adapters/mantine/Tooltip/Tooltip'))
-registerComponent('mantine', 'TransferList', () => import('../adapters/mantine/TransferList/TransferList'))
+registerComponent(
+  'mantine',
+  'TransferList',
+  () => import('../adapters/mantine/TransferList/TransferList'),
+)
 registerComponent('mantine', 'Tree', () => import('../adapters/mantine/Tree/Tree'))
 
 // ─── Renamed upstream ────────────────────────────────────────────────────────
 // The wrapper is still a one-line pass-through; only the export name differs.
 
-registerComponent('mantine', 'Autocomplete', () => import('../adapters/mantine/Autocomplete/Autocomplete')) // capital C upstream
+registerComponent(
+  'mantine',
+  'Autocomplete',
+  () => import('../adapters/mantine/Autocomplete/Autocomplete'),
+) // capital C upstream
 registerComponent('mantine', 'Textarea', () => import('../adapters/mantine/Textarea/Textarea')) // capital A upstream
-registerComponent('mantine', 'RadioButton', () => import('../adapters/mantine/RadioButton/RadioButton'))
-registerComponent('mantine', 'RadioButtonGroup', () => import('../adapters/mantine/RadioButtonGroup/RadioButtonGroup'))
+registerComponent(
+  'mantine',
+  'RadioButton',
+  () => import('../adapters/mantine/RadioButton/RadioButton'),
+)
+registerComponent(
+  'mantine',
+  'RadioButtonGroup',
+  () => import('../adapters/mantine/RadioButtonGroup/RadioButtonGroup'),
+)
 
 // ─── Collapsed into a parent upstream ────────────────────────────────────────
 // Forge registers these as standalone components; the adapter models them as
 // sub-components or as the plain single-item component. The wrapper pulls the static off
 // its parent instead of a plain named import, but is otherwise still a pass-through.
 
-registerComponent('mantine', 'CheckboxItem', () => import('../adapters/mantine/CheckboxItem/CheckboxItem')) // an item in a group is just a Checkbox
-registerComponent('mantine', 'RadioButtonItem', () => import('../adapters/mantine/RadioButtonItem/RadioButtonItem'))
+registerComponent(
+  'mantine',
+  'CheckboxItem',
+  () => import('../adapters/mantine/CheckboxItem/CheckboxItem'),
+) // an item in a group is just a Checkbox
+registerComponent(
+  'mantine',
+  'RadioButtonItem',
+  () => import('../adapters/mantine/RadioButtonItem/RadioButtonItem'),
+)
 registerComponent('mantine', 'MenuItem', () => import('../adapters/mantine/MenuItem/MenuItem'))
 registerComponent('mantine', 'TableCell', () => import('../adapters/mantine/TableCell/TableCell'))
-registerComponent('mantine', 'TableHeader', () => import('../adapters/mantine/TableHeader/TableHeader'))
-registerComponent('mantine', 'TableFooter', () => import('../adapters/mantine/TableFooter/TableFooter'))
-registerComponent('mantine', 'TableThead', () => import('../adapters/mantine/TableThead/TableThead'))
-registerComponent('mantine', 'TableTbody', () => import('../adapters/mantine/TableTbody/TableTbody'))
-registerComponent('mantine', 'TableTfoot', () => import('../adapters/mantine/TableTfoot/TableTfoot'))
+registerComponent(
+  'mantine',
+  'TableHeader',
+  () => import('../adapters/mantine/TableHeader/TableHeader'),
+)
+registerComponent(
+  'mantine',
+  'TableFooter',
+  () => import('../adapters/mantine/TableFooter/TableFooter'),
+)
+registerComponent(
+  'mantine',
+  'TableThead',
+  () => import('../adapters/mantine/TableThead/TableThead'),
+)
+registerComponent(
+  'mantine',
+  'TableTbody',
+  () => import('../adapters/mantine/TableTbody/TableTbody'),
+)
+registerComponent(
+  'mantine',
+  'TableTfoot',
+  () => import('../adapters/mantine/TableTfoot/TableTfoot'),
+)
 registerComponent('mantine', 'TableTr', () => import('../adapters/mantine/TableTr/TableTr'))
 
 // ─── Intentionally unregistered ──────────────────────────────────────────────

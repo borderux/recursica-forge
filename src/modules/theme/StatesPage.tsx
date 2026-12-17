@@ -16,7 +16,11 @@
 
 import { useEffect, useState } from 'react'
 import { useThemeMode } from './ThemeModeContext'
-import { state as stateVar, genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
+import {
+  state as stateVar,
+  genericLayerProperty,
+  genericLayerText,
+} from '../../core/css/cssVarBuilder'
 import { updateBrandValue } from '../../core/css/updateBrandValue'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { getTypographyStyle } from '../components/typographyStyles'
@@ -54,10 +58,28 @@ import { FileUpload } from '../../components/adapters/FileUpload'
 import { TransferList } from '../../components/adapters/TransferList'
 
 /** One labeled group in the preview: a heading with the component name + its example(s). */
-function Group({ title, row, fill, level = 4, children }: { title: string; row?: boolean; fill?: boolean; level?: 3 | 4; children: React.ReactNode }) {
+function Group({
+  title,
+  row,
+  fill,
+  level = 4,
+  children,
+}: {
+  title: string
+  row?: boolean
+  fill?: boolean
+  level?: 3 | 4
+  children: React.ReactNode
+}) {
   const Heading = (level === 3 ? 'h3' : 'h4') as 'h3' | 'h4'
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_gutters_vertical, 12px)' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--recursica_brand_dimensions_gutters_vertical, 12px)',
+      }}
+    >
       <Heading
         style={{
           ...getTypographyStyle(level === 3 ? 'h3' : 'h4'),
@@ -86,8 +108,18 @@ function Group({ title, row, fill, level = 4, children }: { title: string; row?:
 
 /** Alphabetized list of preview components (also drives the visibility panel). */
 const PREVIEW_COMPONENTS = [
-  'Accordion', 'Breadcrumb', 'Button', 'Chip', 'Form inputs', 'Link',
-  'Menu', 'Pagination', 'Slider', 'Stepper', 'Tabs', 'Tree',
+  'Accordion',
+  'Breadcrumb',
+  'Button',
+  'Chip',
+  'Form inputs',
+  'Link',
+  'Menu',
+  'Pagination',
+  'Slider',
+  'Stepper',
+  'Tabs',
+  'Tree',
 ] as const
 type PreviewComponent = (typeof PREVIEW_COMPONENTS)[number]
 
@@ -133,7 +165,12 @@ function TestComponents({ visible }: { visible: Record<string, boolean> }) {
     ),
     Slider: (
       <Group title="Slider" fill>
-        <Slider value={slider} onChange={(v) => setSlider(typeof v === 'number' ? v : v[0])} min={0} max={100} />
+        <Slider
+          value={slider}
+          onChange={(v) => setSlider(typeof v === 'number' ? v : v[0])}
+          min={0}
+          max={100}
+        />
       </Group>
     ),
     Tabs: (
@@ -194,7 +231,13 @@ function TestComponents({ visible }: { visible: Record<string, boolean> }) {
     ),
     Breadcrumb: (
       <Group title="Breadcrumb">
-        <Breadcrumb items={[{ label: 'Home', href: '#' }, { label: 'Section', href: '#' }, { label: 'Current' }]} />
+        <Breadcrumb
+          items={[
+            { label: 'Home', href: '#' },
+            { label: 'Section', href: '#' },
+            { label: 'Current' },
+          ]}
+        />
       </Group>
     ),
     'Form inputs': (
@@ -205,20 +248,38 @@ function TestComponents({ visible }: { visible: Record<string, boolean> }) {
         <SegmentedControl
           value={segValue}
           onChange={setSegValue}
-          items={[{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }]}
+          items={[
+            { value: 'list', label: 'List' },
+            { value: 'grid', label: 'Grid' },
+          ]}
         />
         <TextField label="Text field" placeholder="Focus / hover me" minWidth={220} />
         <Textarea label="Textarea" placeholder="Type here" />
         <NumberInput label="Number input" placeholder="0" />
         <DatePicker label="Date picker" />
         <TimePicker label="Time picker" />
-        <Dropdown label="Dropdown" items={[{ value: 'us', label: 'USA' }, { value: 'ca', label: 'Canada' }]} />
-        <Autocomplete label="Autocomplete" items={[{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Banana' }]} />
+        <Dropdown
+          label="Dropdown"
+          items={[
+            { value: 'us', label: 'USA' },
+            { value: 'ca', label: 'Canada' },
+          ]}
+        />
+        <Autocomplete
+          label="Autocomplete"
+          items={[
+            { value: 'apple', label: 'Apple' },
+            { value: 'banana', label: 'Banana' },
+          ]}
+        />
         <FileInput label="File input" />
         <FileUpload label="File upload" />
         <TransferList
           defaultData={[
-            [{ value: '1', label: 'Item 1' }, { value: '2', label: 'Item 2' }],
+            [
+              { value: '1', label: 'Item 1' },
+              { value: '2', label: 'Item 2' },
+            ],
             [{ value: '3', label: 'Item 3' }],
           ]}
         />
@@ -238,7 +299,9 @@ function TestComponents({ visible }: { visible: Record<string, boolean> }) {
       }}
     >
       {shown.length === 0 ? (
-        <div style={{ opacity: 0.6, fontSize: 13 }}>No components selected — open the Components panel to add some.</div>
+        <div style={{ opacity: 0.6, fontSize: 13 }}>
+          No components selected — open the Components panel to add some.
+        </div>
       ) : (
         shown.map((k) => <div key={k}>{groups[k]}</div>)
       )}
@@ -294,7 +357,10 @@ export default function StatesPage() {
     // Re-read + remount controls on any revert:
     //  - cssVarsReset  → undo / redo / component reset
     //  - themeReset    → header "Reset all" (resetAll)
-    const onReset = () => { sync(); setResyncKey((k) => k + 1) }
+    const onReset = () => {
+      sync()
+      setResyncKey((k) => k + 1)
+    }
     window.addEventListener('cssVarsReset', onReset)
     window.addEventListener('themeReset', onReset)
     return () => {
@@ -354,7 +420,10 @@ export default function StatesPage() {
     { value: 800, label: 'Extra bold' },
     { value: 900, label: 'Black' },
   ]
-  const linkWeightIndex = Math.max(0, linkWeightOptions.findIndex((o) => o.value === linkWeight))
+  const linkWeightIndex = Math.max(
+    0,
+    linkWeightOptions.findIndex((o) => o.value === linkWeight),
+  )
 
   const h2Style: React.CSSProperties = {
     ...getTypographyStyle('h2'),
@@ -413,117 +482,143 @@ export default function StatesPage() {
           alignItems: 'stretch',
         }}
       >
-          {/* Hover */}
-          <section data-recursica-layer="0" style={cardStyle}>
-            <h2 style={h2Style}>Hover</h2>
+        {/* Hover */}
+        <section data-recursica-layer="0" style={cardStyle}>
+          <h2 style={h2Style}>Hover</h2>
 
-            <PaletteColorControl
-              key={`hover-color-${mode}-${resyncKey}`}
-              label="Overlay color"
-              targetCssVar={hoverColorVar}
-              currentValueCssVar={hoverColorVar}
-              onSelect={() => persistColor(hoverColorVar)}
-            />
+          <PaletteColorControl
+            key={`hover-color-${mode}-${resyncKey}`}
+            label="Overlay color"
+            targetCssVar={hoverColorVar}
+            currentValueCssVar={hoverColorVar}
+            onSelect={() => persistColor(hoverColorVar)}
+          />
 
-            <OpacitySlider
-              key={`hover-opacity-${mode}-${resyncKey}`}
-              label="Opacity"
-              targetCssVar={hoverOpacityVar}
-              layer="layer-0"
-            />
+          <OpacitySlider
+            key={`hover-opacity-${mode}-${resyncKey}`}
+            label="Opacity"
+            targetCssVar={hoverOpacityVar}
+            layer="layer-0"
+          />
 
-            {/* Link-only hover text treatment — applies to <Link> only, never the
+          {/* Link-only hover text treatment — applies to <Link> only, never the
                 overlay/color and never focus. Weight first, then decoration + style. */}
-            <Slider
-              key={`link-weight-${mode}-${resyncKey}`}
-              value={linkWeightIndex}
+          <Slider
+            key={`link-weight-${mode}-${resyncKey}`}
+            value={linkWeightIndex}
+            onChange={(v) => {
+              const opt = linkWeightOptions[Math.round(typeof v === 'number' ? v : v[0])]
+              if (opt) {
+                setLinkWeight(opt.value)
+                setStateLiteral(linkWeightVar, String(opt.value))
+              }
+            }}
+            min={0}
+            max={linkWeightOptions.length - 1}
+            step={1}
+            type="discrete"
+            layer="layer-0"
+            layout="stacked"
+            showInput={false}
+            showValueLabel={true}
+            showMinMaxLabels={false}
+            valueLabel={(val) => linkWeightOptions[Math.round(val)]?.label || ''}
+            label={
+              <Label layer="layer-0" layout="stacked">
+                Link weight
+              </Label>
+            }
+          />
+
+          <div>
+            <Label layer="layer-0" layout="stacked">
+              Link decoration
+            </Label>
+            <SegmentedControl
+              key={`link-decoration-${mode}-${resyncKey}`}
+              value={linkDecoration}
               onChange={(v) => {
-                const opt = linkWeightOptions[Math.round(typeof v === 'number' ? v : v[0])]
-                if (opt) { setLinkWeight(opt.value); setStateLiteral(linkWeightVar, String(opt.value)) }
+                setLinkDecoration(v)
+                setStateLiteral(linkDecorationVar, v)
               }}
-              min={0}
-              max={linkWeightOptions.length - 1}
-              step={1}
-              type="discrete"
+              items={linkDecorationOptions}
+              showLabel={false}
               layer="layer-0"
-              layout="stacked"
-              showInput={false}
-              showValueLabel={true}
-              showMinMaxLabels={false}
-              valueLabel={(val) => linkWeightOptions[Math.round(val)]?.label || ''}
-              label={<Label layer="layer-0" layout="stacked">Link weight</Label>}
             />
+          </div>
 
-            <div>
-              <Label layer="layer-0" layout="stacked">Link decoration</Label>
-              <SegmentedControl
-                key={`link-decoration-${mode}-${resyncKey}`}
-                value={linkDecoration}
-                onChange={(v) => { setLinkDecoration(v); setStateLiteral(linkDecorationVar, v) }}
-                items={linkDecorationOptions}
-                showLabel={false}
-                layer="layer-0"
-              />
-            </div>
-
-            <div>
-              <Label layer="layer-0" layout="stacked">Link style</Label>
-              <SegmentedControl
-                key={`link-style-${mode}-${resyncKey}`}
-                value={linkStyle}
-                onChange={(v) => { setLinkStyle(v); setStateLiteral(linkStyleVar, v) }}
-                items={linkStyleOptions}
-                showLabel={false}
-                layer="layer-0"
-              />
-            </div>
-          </section>
-
-          {/* Focus */}
-          <section data-recursica-layer="0" style={cardStyle}>
-            <h2 style={h2Style}>Focus</h2>
-
-            <PaletteColorControl
-              key={`focus-color-${mode}-${resyncKey}`}
-              label="Glow color"
-              targetCssVar={focusColorVar}
-              currentValueCssVar={focusColorVar}
-              onSelect={() => persistColor(focusColorVar)}
+          <div>
+            <Label layer="layer-0" layout="stacked">
+              Link style
+            </Label>
+            <SegmentedControl
+              key={`link-style-${mode}-${resyncKey}`}
+              value={linkStyle}
+              onChange={(v) => {
+                setLinkStyle(v)
+                setStateLiteral(linkStyleVar, v)
+              }}
+              items={linkStyleOptions}
+              showLabel={false}
+              layer="layer-0"
             />
+          </div>
+        </section>
 
-            <NumericSlider
-              key={`focus-border-${mode}-${resyncKey}`}
-              label="Border size"
-              value={borderSize}
-              onChange={(n) => { setBorderSize(n); setFocusPx(focusBorderSizeVar, n) }}
-              min={1}
-              max={20}
-              step={1}
-              unit="px"
-            />
+        {/* Focus */}
+        <section data-recursica-layer="0" style={cardStyle}>
+          <h2 style={h2Style}>Focus</h2>
 
-            <NumericSlider
-              key={`focus-margin-${mode}-${resyncKey}`}
-              label="Margin"
-              value={margin}
-              onChange={(n) => { setMargin(n); setFocusPx(focusMarginVar, n) }}
-              min={0}
-              max={20}
-              step={1}
-              unit="px"
-            />
+          <PaletteColorControl
+            key={`focus-color-${mode}-${resyncKey}`}
+            label="Glow color"
+            targetCssVar={focusColorVar}
+            currentValueCssVar={focusColorVar}
+            onSelect={() => persistColor(focusColorVar)}
+          />
 
-            <NumericSlider
-              key={`focus-blur-${mode}-${resyncKey}`}
-              label="Blur"
-              value={blur}
-              onChange={(n) => { setBlur(n); setFocusPx(focusBlurVar, n) }}
-              min={0}
-              max={30}
-              step={1}
-              unit="px"
-            />
-          </section>
+          <NumericSlider
+            key={`focus-border-${mode}-${resyncKey}`}
+            label="Border size"
+            value={borderSize}
+            onChange={(n) => {
+              setBorderSize(n)
+              setFocusPx(focusBorderSizeVar, n)
+            }}
+            min={1}
+            max={20}
+            step={1}
+            unit="px"
+          />
+
+          <NumericSlider
+            key={`focus-margin-${mode}-${resyncKey}`}
+            label="Margin"
+            value={margin}
+            onChange={(n) => {
+              setMargin(n)
+              setFocusPx(focusMarginVar, n)
+            }}
+            min={0}
+            max={20}
+            step={1}
+            unit="px"
+          />
+
+          <NumericSlider
+            key={`focus-blur-${mode}-${resyncKey}`}
+            label="Blur"
+            value={blur}
+            onChange={(n) => {
+              setBlur(n)
+              setFocusPx(focusBlurVar, n)
+            }}
+            min={0}
+            max={30}
+            step={1}
+            unit="px"
+          />
+        </section>
       </div>
 
       {/* ── Full-width shared preview (max-centered by the page container) ── */}
@@ -531,7 +626,14 @@ export default function StatesPage() {
         data-recursica-layer="0"
         style={{ ...cardStyle, marginTop: 'var(--recursica_brand_dimensions_general_lg)' }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--recursica_brand_dimensions_gutters_horizontal, 12px)' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--recursica_brand_dimensions_gutters_horizontal, 12px)',
+          }}
+        >
           <h3 style={{ ...h3Style, margin: 0 }}>Hover to preview / Tab to focus</h3>
           <Button variant="outline" onClick={() => setPanelOpen((o) => !o)}>
             Change preview components
@@ -556,7 +658,13 @@ export default function StatesPage() {
         width="320px"
         layer="layer-0"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--recursica_brand_dimensions_gutters_vertical, 12px)' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--recursica_brand_dimensions_gutters_vertical, 12px)',
+          }}
+        >
           {PREVIEW_COMPONENTS.map((k) => (
             <CheckboxItem
               key={k}

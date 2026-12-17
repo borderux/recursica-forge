@@ -1,15 +1,17 @@
 /**
  * Mantine TextField Implementation
- * 
+ *
  * Mantine-specific TextField component that uses CSS variables for theming.
  * Uses native HTML elements since we're composing Label and AssistiveElement.
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useMemo, useId } from 'react'
 import type { TextFieldProps as AdapterTextFieldProps } from '../dispatch/TextField'
-import { buildComponentCssVarPath, getComponentLevelCssVar, getComponentTextCssVar } from '../../../utils/cssVarNames'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
-import { readCssVar } from '../../../../core/css/readCssVar'
+import {
+  buildComponentCssVarPath,
+  getComponentLevelCssVar,
+  getComponentTextCssVar,
+} from '../../../utils/cssVarNames'
 import { Label } from '../dispatch/Label'
 import { AssistiveElement } from '../dispatch/AssistiveElement'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -44,31 +46,107 @@ export default function TextField({
   mantine,
   ...restProps
 }: AdapterTextFieldProps & { labelId?: string; helpId?: string; errorId?: string }) {
-  const { mode } = useThemeMode()
-
   // Extract props that shouldn't be passed to DOM elements
-  const { optional, labelAlign, labelSize, editIcon, editIconGap, editIconTitle, onEditIconClick, ...domProps } = restProps
+  const {
+    optional,
+    labelAlign,
+    labelSize,
+    editIcon,
+    editIconGap,
+    editIconTitle,
+    onEditIconClick,
+    ...domProps
+  } = restProps
 
   // Generate unique ID if not provided (needed for scoped styles)
-  const uniqueId = id || `text-field-${Math.random().toString(36).substr(2, 9)}`
+  const generatedId = useId()
+  const uniqueId = id || `text-field-${generatedId}`
 
   // Determine effective state
   const effectiveState = state
 
   // Get CSS variables for colors based on state variant
-  const backgroundVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'background-color')
-  const borderVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'border-color')
-  const textVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'text-color')
+  const backgroundVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'background-color',
+  )
+  const borderVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+  const textVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'text-color',
+  )
   // Placeholder uses the same color as text (value color)
-  const leadingIconVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'leading-icon')
-  const trailingIconVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'trailing-icon')
+  const leadingIconVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'leading-icon',
+  )
+  const trailingIconVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'colors',
+    layer,
+    'trailing-icon',
+  )
 
   // Get CSS variables for focus state border (when focused)
-  const focusBorderVar = buildComponentCssVarPath('TextField', 'variants', 'states', 'focus', 'properties', 'colors', layer, 'border-color')
-  const focusBorderSizeVar = buildComponentCssVarPath('TextField', 'variants', 'states', 'focus', 'properties', 'border-size')
+  const focusBorderVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    'focus',
+    'properties',
+    'colors',
+    layer,
+    'border-color',
+  )
+  const focusBorderSizeVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    'focus',
+    'properties',
+    'border-size',
+  )
 
   // Get variant-specific border size
-  const borderSizeVar = buildComponentCssVarPath('TextField', 'variants', 'states', effectiveState, 'properties', 'border-size')
+  const borderSizeVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'states',
+    effectiveState,
+    'properties',
+    'border-size',
+  )
 
   // Get component-level properties
   const borderRadiusVar = getComponentLevelCssVar('TextField', 'border-radius')
@@ -77,29 +155,47 @@ export default function TextField({
   const verticalPaddingVar = getComponentLevelCssVar('TextField', 'vertical-padding')
   const iconSizeVar = getComponentLevelCssVar('TextField', 'icon-size')
   const iconTextGapVar = getComponentLevelCssVar('TextField', 'icon-text-gap')
-  const maxWidthVar = buildComponentCssVarPath('TextField', 'variants', 'layouts', layout, 'properties', 'max-width')
-  const minWidthVar = buildComponentCssVarPath('TextField', 'variants', 'layouts', layout, 'properties', 'min-width')
+  const maxWidthVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'layouts',
+    layout,
+    'properties',
+    'max-width',
+  )
+  const minWidthVar = buildComponentCssVarPath(
+    'TextField',
+    'variants',
+    'layouts',
+    layout,
+    'properties',
+    'min-width',
+  )
   const placeholderOpacityVar = getComponentLevelCssVar('TextField', 'placeholder-opacity')
 
   // Get Label's gutter for side-by-side layout (Label component manages spacing)
-  const labelGutterVar = layout === 'side-by-side'
-    ? buildComponentCssVarPath('Label', 'variants', 'layouts', 'side-by-side', 'properties', 'gutter')
-    : undefined
+  const labelGutterVar =
+    layout === 'side-by-side'
+      ? buildComponentCssVarPath(
+          'Label',
+          'variants',
+          'layouts',
+          'side-by-side',
+          'properties',
+          'gutter',
+        )
+      : undefined
 
   // Get text style CSS variables
   const valueFontSizeVar = getComponentTextCssVar('TextField', 'text', 'font-size')
   const valueFontFamilyVar = getComponentTextCssVar('TextField', 'text', 'font-family')
   const valueFontWeightVar = getComponentTextCssVar('TextField', 'text', 'font-weight')
   const valueLetterSpacingVar = getComponentTextCssVar('TextField', 'text', 'letter-spacing')
-  const valueLineHeightVar = getComponentTextCssVar('TextField', 'text', 'line-height')
   const valueTextDecorationVar = getComponentTextCssVar('TextField', 'text', 'text-decoration')
   const valueTextTransformVar = getComponentTextCssVar('TextField', 'text', 'text-transform')
   const valueFontStyleVar = getComponentTextCssVar('TextField', 'text', 'font-style')
 
   // Placeholder uses the same text styles as value (no separate placeholder text props)
-
-  // State to force re-renders when text CSS variables change
-  const [, setTextVarsUpdate] = useState(0)
 
   // CRITICAL: Do NOT read CSS variable values here - use var() references directly in CSS.
   // The problem: When CSS variables aren't explicitly set, readCssVar() falls back to
@@ -110,51 +206,6 @@ export default function TextField({
   // 2. When one is updated via toolbar, it doesn't affect the other
   // 3. CSS inheritance is prevented by using !important and high specificity selectors
 
-  // Listen for CSS variable updates from the toolbar
-  useEffect(() => {
-    const textCssVars = [
-      valueFontSizeVar, valueFontFamilyVar, valueFontWeightVar, valueLetterSpacingVar,
-      valueLineHeightVar, valueTextDecorationVar, valueTextTransformVar, valueFontStyleVar
-    ]
-
-    const dimensionCssVars = [
-      borderSizeVar, borderRadiusVar, minHeightVar, horizontalPaddingVar, verticalPaddingVar,
-      iconSizeVar, iconTextGapVar, maxWidthVar, minWidthVar, placeholderOpacityVar
-    ]
-
-    const handleUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail
-      const updatedVars = detail?.cssVars || []
-      // Re-render if text CSS vars or dimension vars were updated, or if no specific vars were mentioned (global update)
-      // Check for exact matches or if the updated var contains the var name (without -- prefix)
-      if (updatedVars.length === 0 || updatedVars.some((v: string) => {
-        return [...textCssVars, ...dimensionCssVars].some(tv => {
-          const tvWithoutPrefix = tv.replace('--', '')
-          return v === tv || v.includes(tvWithoutPrefix) || tvWithoutPrefix.includes(v.replace('--', ''))
-        })
-      })) {
-        setTextVarsUpdate(prev => prev + 1)
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-
-    // Also watch for direct CSS variable changes using MutationObserver
-    // This is needed because UIKit variables (like placeholder vars) are filtered out from cssVarsUpdated events
-    const observer = new MutationObserver(() => {
-      // Force re-render when CSS variables change
-      setTextVarsUpdate(prev => prev + 1)
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style'],
-    })
-
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      observer.disconnect()
-    }
-  }, [valueFontSizeVar, valueFontFamilyVar, valueFontWeightVar, valueLetterSpacingVar, valueLineHeightVar, valueTextDecorationVar, valueTextTransformVar, valueFontStyleVar, borderSizeVar, borderRadiusVar, minHeightVar, horizontalPaddingVar, verticalPaddingVar, iconSizeVar, iconTextGapVar, maxWidthVar, minWidthVar, placeholderOpacityVar, textVar])
-
   // Use provided minWidth or fall back to CSS variable
   const effectiveMinWidth = minWidth !== undefined ? `${minWidth}px` : `var(${minWidthVar})`
 
@@ -164,7 +215,7 @@ export default function TextField({
   const labelElement = label ? (
     <Label
       htmlFor={uniqueId}
-      variant={required ? 'required' : (optional ? 'optional' : 'default')}
+      variant={required ? 'required' : optional ? 'optional' : 'default'}
       size={labelSize}
       layout={layout}
       align={labelAlign || 'left'}
@@ -263,18 +314,20 @@ export default function TextField({
         readOnly={domProps.readOnly}
         autoFocus={domProps.autoFocus}
         className={`recursica-text-field-input ${className || ''}`}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          maxWidth: '100%',
-          paddingTop: `var(${verticalPaddingVar})`,
-          paddingBottom: `var(${verticalPaddingVar})`,
-          border: 'none',
-          backgroundColor: 'transparent',
-          color: `var(${textVar})`,
-          outline: 'none',
-          textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
-        } as React.CSSProperties}
+        style={
+          {
+            flex: 1,
+            minWidth: 0,
+            maxWidth: '100%',
+            paddingTop: `var(${verticalPaddingVar})`,
+            paddingBottom: `var(${verticalPaddingVar})`,
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: `var(${textVar})`,
+            outline: 'none',
+            textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
+          } as React.CSSProperties
+        }
         {...mantine}
         {...domProps}
       />
@@ -299,7 +352,7 @@ export default function TextField({
         /* Value text styles - applied directly to input element - scoped to this instance */
         /* CRITICAL: These styles apply ONLY to the input value text, NOT the placeholder */
         /* Use CSS variable references directly - each variable is independent */
-        #${uniqueId}.recursica-text-field-input {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input {
           font-family: var(${valueFontFamilyVar}) !important;
           font-size: var(${valueFontSizeVar}) !important;
           font-weight: var(${valueFontWeightVar}) !important;
@@ -314,14 +367,14 @@ export default function TextField({
         /* Use multiple selectors to ensure maximum specificity and prevent inheritance */
         /* CRITICAL: Use CSS variable references directly - these are SEPARATE variables from value */
         /* Placeholder styles - uses same text styles as value, but with opacity */
-        #${uniqueId}.recursica-text-field-input::placeholder {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input::placeholder {
           color: var(${textVar}) !important;
           opacity: var(${placeholderOpacityVar}) !important;
         }
-        #${uniqueId}.recursica-text-field-input:focus {
+        #${CSS.escape(uniqueId)}.recursica-text-field-input:focus {
           /* Focus styles are handled by wrapper */
         }
-        .recursica-text-field-wrapper:has(#${uniqueId}:focus),
+        .recursica-text-field-wrapper:has(#${CSS.escape(uniqueId)}:focus),
         .recursica-text-field-wrapper.focus {
           box-shadow: inset 0 0 0 var(${focusBorderSizeVar}) var(${focusBorderVar}) !important;
         }
@@ -334,11 +387,12 @@ export default function TextField({
     // For side-by-side, use Label's gutter property
     const gapValue = labelGutterVar ? `var(${labelGutterVar})` : '8px'
     return (
-      <div className={`recursica-text-field recursica-text-field-side-by-side ${className || ''}`} style={style}>
+      <div
+        className={`recursica-text-field recursica-text-field-side-by-side ${className || ''}`}
+        style={style}
+      >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: gapValue, width: '100%' }}>
-          <div style={{ flexShrink: 0 }}>
-            {labelElement}
-          </div>
+          <div style={{ flexShrink: 0 }}>{labelElement}</div>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
             {inputWrapper}
             {assistiveElement}
@@ -350,8 +404,19 @@ export default function TextField({
 
   // Stacked layout (default)
   return (
-    <div className={`recursica-text-field recursica-text-field-stacked ${className || ''}`} style={style}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 0, width: '100%', alignItems: labelAlign === 'right' && layout === 'stacked' ? 'flex-end' : 'stretch' }}>
+    <div
+      className={`recursica-text-field recursica-text-field-stacked ${className || ''}`}
+      style={style}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0,
+          width: '100%',
+          alignItems: labelAlign === 'right' && layout === 'stacked' ? 'flex-end' : 'stretch',
+        }}
+      >
         {labelElement}
         {inputWrapper}
         {assistiveElement}

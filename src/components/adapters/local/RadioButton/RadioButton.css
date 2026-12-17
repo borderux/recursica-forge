@@ -60,10 +60,14 @@
 }
 
 /* Hide icon when unselected */
-.recursica-radio-root .mantine-Radio-radio:not(:checked):not([data-checked])+.mantine-Radio-icon,
-.recursica-radio-root.mantine-Radio-root .mantine-Radio-radio:not(:checked):not([data-checked])+.mantine-Radio-icon,
-.recursica-radio-root .mantine-Radio-radio:not(:checked):not([data-checked])~.mantine-Radio-icon,
-.recursica-radio-root.mantine-Radio-root .mantine-Radio-radio:not(:checked):not([data-checked])~.mantine-Radio-icon {
+.recursica-radio-root .mantine-Radio-radio:not(:checked):not([data-checked]) + .mantine-Radio-icon,
+.recursica-radio-root.mantine-Radio-root
+  .mantine-Radio-radio:not(:checked):not([data-checked])
+  + .mantine-Radio-icon,
+.recursica-radio-root .mantine-Radio-radio:not(:checked):not([data-checked]) ~ .mantine-Radio-icon,
+.recursica-radio-root.mantine-Radio-root
+  .mantine-Radio-radio:not(:checked):not([data-checked])
+  ~ .mantine-Radio-icon {
   opacity: 0 !important;
   visibility: hidden !important;
 }
@@ -84,10 +88,10 @@
 }
 
 /* Disabled icon - use disabled icon color */
-.recursica-radio-root .mantine-Radio-radio:disabled:checked+.mantine-Radio-icon,
-.recursica-radio-root .mantine-Radio-radio:disabled[data-checked]+.mantine-Radio-icon,
-.recursica-radio-root .mantine-Radio-radio:disabled:checked~.mantine-Radio-icon,
-.recursica-radio-root .mantine-Radio-radio:disabled[data-checked]~.mantine-Radio-icon {
+.recursica-radio-root .mantine-Radio-radio:disabled:checked + .mantine-Radio-icon,
+.recursica-radio-root .mantine-Radio-radio:disabled[data-checked] + .mantine-Radio-icon,
+.recursica-radio-root .mantine-Radio-radio:disabled:checked ~ .mantine-Radio-icon,
+.recursica-radio-root .mantine-Radio-radio:disabled[data-checked] ~ .mantine-Radio-icon {
   color: var(--radio-disabled-icon) !important;
   visibility: visible !important;
 }

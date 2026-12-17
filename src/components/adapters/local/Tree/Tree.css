@@ -25,13 +25,28 @@
 .recursica-tree-label {
   padding: var(--tree-vertical-padding, 6px) var(--tree-horizontal-padding, 12px);
   border-radius: var(--tree-border-radius, var(--recursica_brand_dimensions_border-radii_default));
-  transition: background-color 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease,
+    color 0.2s ease;
   opacity: var(--recursica_brand_layers_layer-0_text_low-emphasis);
-  font-family: var(--tree-unselected-font-family, var(--recursica_brand_typography_body-font-family));
+  font-family: var(
+    --tree-unselected-font-family,
+    var(--recursica_brand_typography_body-font-family)
+  );
   font-size: var(--tree-unselected-font-size, var(--recursica_brand_typography_body-font-size));
-  font-weight: var(--tree-unselected-font-weight, var(--recursica_brand_typography_body-font-weight));
-  letter-spacing: var(--tree-unselected-letter-spacing, var(--recursica_brand_typography_body-font-letter-spacing));
-  line-height: var(--tree-unselected-line-height, var(--recursica_brand_typography_body-line-height));
+  font-weight: var(
+    --tree-unselected-font-weight,
+    var(--recursica_brand_typography_body-font-weight)
+  );
+  letter-spacing: var(
+    --tree-unselected-letter-spacing,
+    var(--recursica_brand_typography_body-font-letter-spacing)
+  );
+  line-height: var(
+    --tree-unselected-line-height,
+    var(--recursica_brand_typography_body-line-height)
+  );
   text-decoration: var(--tree-unselected-text-decoration, none);
   text-transform: var(--tree-unselected-text-transform, none);
   font-style: var(--tree-unselected-font-style, normal);
@@ -53,12 +68,12 @@
 /* Focus is a GLOBAL state. Mantine's treeitem <li> wraps the row AND its children,
    so glowing the li would wrap the whole subtree — glow only the focused li's own
    row label instead (direct child), and suppress the li's default outline. */
-.recursica-tree [role="treeitem"]:focus,
-.recursica-tree [role="treeitem"]:focus-visible {
+.recursica-tree [role='treeitem']:focus,
+.recursica-tree [role='treeitem']:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
-.recursica-tree [role="treeitem"]:focus-visible > .recursica-tree-node .recursica-tree-label {
+.recursica-tree [role='treeitem']:focus-visible > .recursica-tree-node .recursica-tree-label {
   outline: var(--recursica-focus-outline) !important;
   outline-offset: var(--recursica_brand_states_focus_margin, 2px) !important;
   box-shadow: var(--recursica-focus-glow) !important;
@@ -70,7 +85,10 @@
   font-family: var(--tree-selected-font-family, var(--recursica_brand_typography_body-font-family));
   font-size: var(--tree-selected-font-size, var(--recursica_brand_typography_body-font-size));
   font-weight: var(--tree-selected-font-weight, 600);
-  letter-spacing: var(--tree-selected-letter-spacing, var(--recursica_brand_typography_body-font-letter-spacing));
+  letter-spacing: var(
+    --tree-selected-letter-spacing,
+    var(--recursica_brand_typography_body-font-letter-spacing)
+  );
   line-height: var(--tree-selected-line-height, var(--recursica_brand_typography_body-line-height));
   text-decoration: var(--tree-selected-text-decoration, none);
   text-transform: var(--tree-selected-text-transform, none);

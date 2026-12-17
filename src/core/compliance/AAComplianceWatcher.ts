@@ -1,22 +1,24 @@
 import { buildTokenIndex, type TokenIndex } from '../resolvers/tokens'
 import type { JsonLike } from '../resolvers/tokens'
+import { isJsonObject } from '../types/json'
 import { tokenColors, parseTokenCssVar, extractColorToken } from '../css/cssVarBuilder'
 import { findAaCompliantColor } from '../resolvers/colorSteppingForAa'
 import { updateCssVar } from '../css/updateCssVar'
 import { readCssVar, readCssVarResolved, readCssVarNumber } from '../css/readCssVar'
-import { contrastRatio, hexToRgb, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
+import { contrastRatio, blendHexWithOpacity } from '../../modules/theme/contrastUtil'
 import { parseTokenReference } from '../utils/tokenReferenceParser'
 import {
   resolveCssVarToHex,
   stepUntilAACompliant,
   hexToCssVarRef,
-  findColorFamilyAndLevel
+  findColorFamilyAndLevel,
+  type TokenLookup,
 } from './layerColorStepping'
-
-
+import { objectAt, unwrapValue } from '../types/json'
+import { brandModes, brandRoot } from '../types/brand'
 
 // Helper to get opacity value from CSS var
-function getOpacityValue(opacityVar: string | undefined, tokenIndex: { get: (path: string) => any } | Map<string, any>): number {
+function getOpacityValue(opacityVar: string | undefined, tokenIndex: TokenLookup): number {
   if (!opacityVar) return 1
   const num = Number(opacityVar)
   if (Number.isFinite(num)) {
@@ -33,31 +35,34 @@ function getOpacityValue(opacityVar: string | undefined, tokenIndex: { get: (pat
 }
 
 // Helper to parse core token reference from theme
-function parseCoreTokenRef(name: 'interactive' | 'alert' | 'warning' | 'success', theme: any, mode: 'light' | 'dark' = 'light'): { family: string; level: string } | null {
-  try {
-    const root: any = theme?.brand ? theme.brand : theme
-    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const modes = root?.modes || root
-    const core: any =
-      modes?.[mode]?.palettes?.['core']?.['$value'] || modes?.[mode]?.palettes?.['core'] ||
-      modes?.[mode]?.palettes?.['core-colors']?.['$value'] || modes?.[mode]?.palettes?.['core-colors'] ||
-      root?.[mode]?.palettes?.['core']?.['$value'] || root?.[mode]?.palettes?.['core'] ||
-      root?.[mode]?.palettes?.['core-colors']?.['$value'] || root?.[mode]?.palettes?.['core-colors'] ||
-      root?.[mode]?.palettes?.core?.['$value'] || root?.[mode]?.palettes?.core || {}
-    const v: any = core?.[name]
-    const s = typeof v === 'string' ? v : typeof (v?.['$value']) === 'string' ? String(v['$value']) : ''
-    if (!s) return null
-    const parsed = parseTokenReference(s)
-    if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
-      return { family: parsed.path[1], level: parsed.path[2] }
-    }
-  } catch { }
+function parseCoreTokenRef(
+  name: 'interactive' | 'alert' | 'warning' | 'success',
+  theme: JsonLike,
+  mode: 'light' | 'dark' = 'light',
+): { family: string; level: string } | null {
+  // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+  const modePalettes = objectAt(brandModes(theme), mode, 'palettes')
+  const rootPalettes = objectAt(brandRoot(theme), mode, 'palettes')
+  const core = objectAt(
+    unwrapValue(modePalettes?.['core']) ||
+      unwrapValue(modePalettes?.['core-colors']) ||
+      unwrapValue(rootPalettes?.['core']) ||
+      unwrapValue(rootPalettes?.['core-colors']),
+  )
+  const v = core?.[name]
+  const s =
+    typeof v === 'string' ? v : isJsonObject(v) && typeof v.$value === 'string' ? v.$value : ''
+  if (!s) return null
+  const parsed = parseTokenReference(s)
+  if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
+    return { family: parsed.path[1], level: parsed.path[2] }
+  }
   return null
 }
 
 /**
  * AA Compliance Utility
- * 
+ *
  * Trigger-based utility for updating colors to maintain AA compliance.
  * No watchers - all methods must be called explicitly when needed.
  */
@@ -93,8 +98,12 @@ export class AAComplianceWatcher {
     if (currentOnToneValue) {
       const currentOnToneHex = resolveCssVarToHex(currentOnToneValue, this.tokenIndex)
       if (currentOnToneHex) {
-        const highEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${mode}_text-emphasis_high`)
-        const lowEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${mode}_text-emphasis_low`)
+        const highEmphasisOpacity = readCssVarNumber(
+          `--recursica_brand_modes_${mode}_text-emphasis_high`,
+        )
+        const lowEmphasisOpacity = readCssVarNumber(
+          `--recursica_brand_modes_${mode}_text-emphasis_low`,
+        )
         const AA = 4.5
 
         const highBlended = blendHexWithOpacity(currentOnToneHex, toneHex, highEmphasisOpacity)
@@ -124,7 +133,9 @@ export class AAComplianceWatcher {
     const blackBaseContrast = contrastRatio(toneHex, black)
 
     // Get emphasis opacity values from CSS variables
-    const highEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${mode}_text-emphasis_high`)
+    const highEmphasisOpacity = readCssVarNumber(
+      `--recursica_brand_modes_${mode}_text-emphasis_high`,
+    )
     const lowEmphasisOpacity = readCssVarNumber(`--recursica_brand_modes_${mode}_text-emphasis_low`)
 
     // Blend white and black with tone using both opacity values
@@ -189,14 +200,14 @@ export class AAComplianceWatcher {
       }
     }
 
-    const onToneValue = chosen === 'low-contrast'
-      ? `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast)`
-      : `var(--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast)`
+    const onToneValue =
+      chosen === 'low-contrast'
+        ? `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast)`
+        : `var(--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast)`
 
     // Pass tokens to updateCssVar for validation
     updateCssVar(onToneVar, onToneValue, this.tokens)
   }
-
 
   /**
    * Update all component-level asterisk colors (layers 0-3) based on a changed color
@@ -234,7 +245,9 @@ export class AAComplianceWatcher {
       }
 
       if (typeof baseColorHex === 'string') {
-        const hex = baseColorHex.startsWith('#') ? baseColorHex.toLowerCase() : `#${baseColorHex.toLowerCase()}`
+        const hex = baseColorHex.startsWith('#')
+          ? baseColorHex.toLowerCase()
+          : `#${baseColorHex.toLowerCase()}`
         // Step until AA compliant with this layer's surface
         const steppedHex = stepUntilAACompliant(hex, surfaceHex, 'darker', this.tokens)
         const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
@@ -290,7 +303,9 @@ export class AAComplianceWatcher {
         }
 
         if (typeof coreColorHex === 'string') {
-          const hex = coreColorHex.startsWith('#') ? coreColorHex.toLowerCase() : `#${coreColorHex.toLowerCase()}`
+          const hex = coreColorHex.startsWith('#')
+            ? coreColorHex.toLowerCase()
+            : `#${coreColorHex.toLowerCase()}`
           // Step until AA compliant
           const steppedHex = stepUntilAACompliant(hex, surfaceHex, 'darker', this.tokens)
           const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
@@ -328,64 +343,71 @@ export class AAComplianceWatcher {
         name: 'text-color',
         colorVar: `${brandBase}elements_text-color`,
         opacityVar: `${brandBase}elements_text-high-emphasis`,
-        coreToken: null
+        coreToken: null,
       },
       {
         name: 'interactive-tone',
         colorVar: `${brandBase}elements_interactive-tone`,
         opacityVar: `${brandBase}elements_interactive-high-emphasis`,
-        coreToken: parseCoreTokenRef('interactive', this.theme, mode)
+        coreToken: parseCoreTokenRef('interactive', this.theme, mode),
       },
       {
         name: 'interactive-color',
         colorVar: `${brandBase}elements_interactive-color`,
         opacityVar: `${brandBase}elements_interactive-high-emphasis`,
-        coreToken: parseCoreTokenRef('interactive', this.theme, mode)
+        coreToken: parseCoreTokenRef('interactive', this.theme, mode),
       },
       {
         name: 'interactive-tone-hover',
         colorVar: `${brandBase}elements_interactive-tone-hover`,
         opacityVar: `${brandBase}elements_interactive-high-emphasis`,
-        coreToken: parseCoreTokenRef('interactive', this.theme, mode)
+        coreToken: parseCoreTokenRef('interactive', this.theme, mode),
       },
       {
         name: 'interactive-on-tone',
         colorVar: `${brandBase}elements_interactive-on-tone`,
         opacityVar: `${brandBase}elements_interactive-high-emphasis`,
-        coreToken: parseCoreTokenRef('interactive', this.theme, mode)
+        coreToken: parseCoreTokenRef('interactive', this.theme, mode),
       },
       {
         name: 'interactive-on-tone-hover',
         colorVar: `${brandBase}elements_interactive-on-tone-hover`,
         opacityVar: `${brandBase}elements_interactive-high-emphasis`,
-        coreToken: parseCoreTokenRef('interactive', this.theme, mode)
+        coreToken: parseCoreTokenRef('interactive', this.theme, mode),
       },
 
       {
         name: 'alert',
         colorVar: `${brandBase}elements_text-alert`,
         opacityVar: `${brandBase}elements_text-high-emphasis`,
-        coreToken: parseCoreTokenRef('alert', this.theme, mode)
+        coreToken: parseCoreTokenRef('alert', this.theme, mode),
       },
       {
         name: 'warning',
         colorVar: `${brandBase}elements_text-warning`,
         opacityVar: `${brandBase}elements_text-high-emphasis`,
-        coreToken: parseCoreTokenRef('warning', this.theme, mode)
+        coreToken: parseCoreTokenRef('warning', this.theme, mode),
       },
       {
         name: 'success',
         colorVar: `${brandBase}elements_text-success`,
         opacityVar: `${brandBase}elements_text-high-emphasis`,
-        coreToken: parseCoreTokenRef('success', this.theme, mode)
-      }
+        coreToken: parseCoreTokenRef('success', this.theme, mode),
+      },
     ]
 
     elements.forEach((element) => {
-      this.updateElementColor(element.name, surfaceHex, surfaceValue, element.colorVar, element.opacityVar, element.coreToken, mode)
+      this.updateElementColor(
+        element.name,
+        surfaceHex,
+        surfaceValue,
+        element.colorVar,
+        element.opacityVar,
+        element.coreToken,
+        mode,
+      )
     })
   }
-
 
   private updateElementColor(
     elementName: string,
@@ -394,7 +416,7 @@ export class AAComplianceWatcher {
     currentColorCssVar: string,
     opacityCssVar: string,
     coreToken: { family: string; level: string } | null,
-    mode: 'light' | 'dark' = 'light'
+    mode: 'light' | 'dark' = 'light',
   ): void {
     const opacityValue = readCssVar(opacityCssVar)
     const opacity = getOpacityValue(opacityValue, this.tokenIndex)
@@ -434,7 +456,13 @@ export class AAComplianceWatcher {
 
                   if (onToneColorInfo) {
                     // Step through the on-tone scale to find AA-compliant color
-                    const steppedHex = stepUntilAACompliant(onToneHex, surfaceHex, 'darker', this.tokens, 10)
+                    const steppedHex = stepUntilAACompliant(
+                      onToneHex,
+                      surfaceHex,
+                      'darker',
+                      this.tokens,
+                      10,
+                    )
                     const steppedBlended = blendHexWithOpacity(steppedHex, surfaceHex, opacity)
 
                     if (steppedBlended) {
@@ -462,12 +490,21 @@ export class AAComplianceWatcher {
     } else if (elementName === 'interactive-tone') {
       // Use stepping logic for interactive tone colors (background)
       const coreInteractiveVar = `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`
-      const coreInteractiveHex = resolveCssVarToHex(coreInteractiveVar, this.tokenIndex) ||
-        resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive)`, this.tokenIndex)
+      const coreInteractiveHex =
+        resolveCssVarToHex(coreInteractiveVar, this.tokenIndex) ||
+        resolveCssVarToHex(
+          `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive)`,
+          this.tokenIndex,
+        )
 
       if (coreInteractiveHex) {
         // Step until AA compliant
-        const steppedHex = stepUntilAACompliant(coreInteractiveHex, surfaceHex, 'darker', this.tokens)
+        const steppedHex = stepUntilAACompliant(
+          coreInteractiveHex,
+          surfaceHex,
+          'darker',
+          this.tokens,
+        )
         const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
         if (cssVarRef) updateCssVar(currentColorCssVar, cssVarRef, this.tokens)
       }
@@ -475,12 +512,21 @@ export class AAComplianceWatcher {
     } else if (elementName === 'interactive-color') {
       // Use stepping logic for interactive color (text/foreground on surface)
       const coreInteractiveVar = `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`
-      const coreInteractiveHex = resolveCssVarToHex(coreInteractiveVar, this.tokenIndex) ||
-        resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive)`, this.tokenIndex)
+      const coreInteractiveHex =
+        resolveCssVarToHex(coreInteractiveVar, this.tokenIndex) ||
+        resolveCssVarToHex(
+          `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive)`,
+          this.tokenIndex,
+        )
 
       if (coreInteractiveHex) {
         // Step until AA compliant against surface
-        const steppedHex = stepUntilAACompliant(coreInteractiveHex, surfaceHex, 'darker', this.tokens)
+        const steppedHex = stepUntilAACompliant(
+          coreInteractiveHex,
+          surfaceHex,
+          'darker',
+          this.tokens,
+        )
         const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
         if (cssVarRef) updateCssVar(currentColorCssVar, cssVarRef, this.tokens)
       }
@@ -492,7 +538,12 @@ export class AAComplianceWatcher {
 
       if (coreInteractiveHex) {
         // Step until AA compliant
-        const steppedHex = stepUntilAACompliant(coreInteractiveHex, surfaceHex, 'darker', this.tokens)
+        const steppedHex = stepUntilAACompliant(
+          coreInteractiveHex,
+          surfaceHex,
+          'darker',
+          this.tokens,
+        )
         const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
         if (cssVarRef) updateCssVar(currentColorCssVar, cssVarRef, this.tokens)
       }
@@ -501,11 +552,17 @@ export class AAComplianceWatcher {
       // Use stepping logic for interactive on-tone colors (text)
       // For text on interactive background, we need to check contrast against the interactive tone
       // Get the corresponding tone CSS variable
-      const interactiveToneVar = currentColorCssVar.replace('elements-interactive-on-tone', 'elements-interactive-tone')
+      const interactiveToneVar = currentColorCssVar.replace(
+        'elements-interactive-on-tone',
+        'elements-interactive-tone',
+      )
       const interactiveToneValue = readCssVar(interactiveToneVar)
       const interactiveToneHex = interactiveToneValue
         ? resolveCssVarToHex(interactiveToneValue, this.tokenIndex)
-        : resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`, this.tokenIndex)
+        : resolveCssVarToHex(
+            `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`,
+            this.tokenIndex,
+          )
 
       if (interactiveToneHex) {
         // Text should contrast with the interactive tone, not the surface
@@ -514,7 +571,12 @@ export class AAComplianceWatcher {
 
         if (coreOnToneHex) {
           // Step until AA compliant against the interactive tone
-          const steppedHex = stepUntilAACompliant(coreOnToneHex, interactiveToneHex, 'darker', this.tokens)
+          const steppedHex = stepUntilAACompliant(
+            coreOnToneHex,
+            interactiveToneHex,
+            'darker',
+            this.tokens,
+          )
           const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
           if (cssVarRef) updateCssVar(currentColorCssVar, cssVarRef, this.tokens)
         }
@@ -524,11 +586,17 @@ export class AAComplianceWatcher {
       // Use stepping logic for interactive on-tone hover colors (text hover)
       // For text on interactive hover background, we need to check contrast against the interactive hover tone
       // Get the corresponding tone hover CSS variable
-      const interactiveToneHoverVar = currentColorCssVar.replace('elements-interactive-on-tone-hover', 'elements-interactive-tone-hover')
+      const interactiveToneHoverVar = currentColorCssVar.replace(
+        'elements-interactive-on-tone-hover',
+        'elements-interactive-tone-hover',
+      )
       const interactiveToneHoverValue = readCssVar(interactiveToneHoverVar)
       const interactiveToneHoverHex = interactiveToneHoverValue
         ? resolveCssVarToHex(interactiveToneHoverValue, this.tokenIndex)
-        : resolveCssVarToHex(`var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`, this.tokenIndex)
+        : resolveCssVarToHex(
+            `var(--recursica_brand_modes_${mode}_palettes_core-colors_interactive_tone)`,
+            this.tokenIndex,
+          )
 
       if (interactiveToneHoverHex) {
         // Text should contrast with the interactive hover tone, not the surface
@@ -537,7 +605,12 @@ export class AAComplianceWatcher {
 
         if (coreOnToneHex) {
           // Step until AA compliant against the interactive hover tone
-          const steppedHex = stepUntilAACompliant(coreOnToneHex, interactiveToneHoverHex, 'darker', this.tokens)
+          const steppedHex = stepUntilAACompliant(
+            coreOnToneHex,
+            interactiveToneHoverHex,
+            'darker',
+            this.tokens,
+          )
           const cssVarRef = hexToCssVarRef(steppedHex, this.tokens)
           if (cssVarRef) updateCssVar(currentColorCssVar, cssVarRef, this.tokens)
         }
@@ -565,7 +638,9 @@ export class AAComplianceWatcher {
       }
 
       if (typeof coreColorHex === 'string') {
-        const hex = coreColorHex.startsWith('#') ? coreColorHex.toLowerCase() : `#${coreColorHex.toLowerCase()}`
+        const hex = coreColorHex.startsWith('#')
+          ? coreColorHex.toLowerCase()
+          : `#${coreColorHex.toLowerCase()}`
         const AA = 4.5
 
         // First, check if the current color (blended with opacity) passes AA
@@ -586,7 +661,20 @@ export class AAComplianceWatcher {
         // Get color info to step through the scale
         const colorInfo = findColorFamilyAndLevel(hex, this.tokens)
         if (colorInfo) {
-          const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+          const LEVELS = [
+            '000',
+            '050',
+            '100',
+            '200',
+            '300',
+            '400',
+            '500',
+            '600',
+            '700',
+            '800',
+            '900',
+            '1000',
+          ]
           const currentLevelIndex = LEVELS.indexOf(colorInfo.level)
 
           if (currentLevelIndex >= 0) {
@@ -603,7 +691,9 @@ export class AAComplianceWatcher {
                   testHex = this.tokenIndex.get(`color/${colorInfo.family}/${testLevel}`)
                 }
                 if (typeof testHex === 'string') {
-                  const testHexNormalized = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+                  const testHexNormalized = testHex.startsWith('#')
+                    ? testHex.toLowerCase()
+                    : `#${testHex.toLowerCase()}`
                   const testBlended = blendHexWithOpacity(testHexNormalized, surfaceHex, opacity)
                   if (testBlended) {
                     const testContrast = contrastRatio(surfaceHex, testBlended)
@@ -626,7 +716,9 @@ export class AAComplianceWatcher {
                   testHex = this.tokenIndex.get(`color/${colorInfo.family}/${testLevel}`)
                 }
                 if (typeof testHex === 'string') {
-                  const testHexNormalized = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+                  const testHexNormalized = testHex.startsWith('#')
+                    ? testHex.toLowerCase()
+                    : `#${testHex.toLowerCase()}`
                   const testBlended = blendHexWithOpacity(testHexNormalized, surfaceHex, opacity)
                   if (testBlended) {
                     const testContrast = contrastRatio(surfaceHex, testBlended)
@@ -674,7 +766,20 @@ export class AAComplianceWatcher {
           // Current color doesn't pass, step through the scale manually while checking opacity
           const colorInfo = findColorFamilyAndLevel(coreColorHex, this.tokens)
           if (colorInfo) {
-            const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+            const LEVELS = [
+              '000',
+              '050',
+              '100',
+              '200',
+              '300',
+              '400',
+              '500',
+              '600',
+              '700',
+              '800',
+              '900',
+              '1000',
+            ]
             const currentLevelIndex = LEVELS.indexOf(colorInfo.level)
 
             if (currentLevelIndex >= 0) {
@@ -690,7 +795,9 @@ export class AAComplianceWatcher {
                     testHex = this.tokenIndex.get(`color/${colorInfo.family}/${testLevel}`)
                   }
                   if (typeof testHex === 'string') {
-                    const testHexNormalized = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+                    const testHexNormalized = testHex.startsWith('#')
+                      ? testHex.toLowerCase()
+                      : `#${testHex.toLowerCase()}`
                     const testBlended = blendHexWithOpacity(testHexNormalized, surfaceHex, opacity)
                     if (testBlended) {
                       const testContrast = contrastRatio(surfaceHex, testBlended)
@@ -712,7 +819,9 @@ export class AAComplianceWatcher {
                     testHex = this.tokenIndex.get(`color/${colorInfo.family}/${testLevel}`)
                   }
                   if (typeof testHex === 'string') {
-                    const testHexNormalized = testHex.startsWith('#') ? testHex.toLowerCase() : `#${testHex.toLowerCase()}`
+                    const testHexNormalized = testHex.startsWith('#')
+                      ? testHex.toLowerCase()
+                      : `#${testHex.toLowerCase()}`
                     const testBlended = blendHexWithOpacity(testHexNormalized, surfaceHex, opacity)
                     if (testBlended) {
                       const testContrast = contrastRatio(surfaceHex, testBlended)
@@ -766,14 +875,26 @@ export class AAComplianceWatcher {
   checkAllPaletteOnTones() {
     // Get all palettes from theme and check all their on-tone variables
     try {
-      const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-      const modes = root?.modes || root
+      const modes = brandModes(this.theme)
       // Include all standard levels including 1000 and 000
-      const levels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+      const levels = [
+        '1000',
+        '900',
+        '800',
+        '700',
+        '600',
+        '500',
+        '400',
+        '300',
+        '200',
+        '100',
+        '050',
+        '000',
+      ]
 
       // Check both light and dark modes
       for (const mode of ['light', 'dark'] as const) {
-        const pal: any = modes?.[mode]?.palettes || {}
+        const pal = objectAt(modes, mode, 'palettes') ?? {}
         Object.keys(pal).forEach((paletteKey) => {
           if (paletteKey === 'core' || paletteKey === 'core-colors') return
           levels.forEach((level) => {
@@ -795,38 +916,40 @@ export class AAComplianceWatcher {
    * Resolve a CSS value to hex using the allVars map instead of DOM.
    * Follows var() chains in the map and resolves token references via tokenIndex.
    */
-  public resolveValueToHex(value: string, allVars: Record<string, string>, depth = 0): string | null {
+  public resolveValueToHex(
+    value: string,
+    allVars: Record<string, string>,
+    depth = 0,
+  ): string | null {
     if (depth > 10) return null
-    try {
-      const trimmed = value.trim()
-      // Direct hex
-      if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
-        const h = trimmed.toLowerCase()
-        return h.startsWith('#') ? h : `#${h}`
-      }
+    const trimmed = value.trim()
+    // Direct hex
+    if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
+      const h = trimmed.toLowerCase()
+      return h.startsWith('#') ? h : `#${h}`
+    }
 
-      // var() reference — look up in allVars
-      const varMatch = trimmed.match(/var\s*\(\s*(--[^)]+)\s*\)/)
-      if (varMatch) {
-        const varName = varMatch[1]
-        const resolved = allVars[varName]
-        if (resolved) {
-          return this.resolveValueToHex(resolved, allVars, depth + 1)
-        }
+    // var() reference — look up in allVars
+    const varMatch = trimmed.match(/var\s*\(\s*(--[^)]+)\s*\)/)
+    if (varMatch) {
+      const varName = varMatch[1]
+      const resolved = allVars[varName]
+      if (resolved) {
+        return this.resolveValueToHex(resolved, allVars, depth + 1)
       }
+    }
 
-      // Token CSS var name (the key itself, not wrapped in var())
-      const colorParsed = extractColorToken(trimmed)
-      if (colorParsed) {
-        let hex = this.tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
-        if (typeof hex !== 'string') {
-          hex = this.tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
-        }
-        if (typeof hex === 'string') {
-          return hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
-        }
+    // Token CSS var name (the key itself, not wrapped in var())
+    const colorParsed = extractColorToken(trimmed)
+    if (colorParsed) {
+      let hex = this.tokenIndex.get(`colors/${colorParsed.family}/${colorParsed.level}`)
+      if (typeof hex !== 'string') {
+        hex = this.tokenIndex.get(`color/${colorParsed.family}/${colorParsed.level}`)
       }
-    } catch { }
+      if (typeof hex === 'string') {
+        return hex.startsWith('#') ? hex.toLowerCase() : `#${hex.toLowerCase()}`
+      }
+    }
     return null
   }
 
@@ -834,7 +957,11 @@ export class AAComplianceWatcher {
    * Read a numeric value from allVars (e.g. opacity).
    * Follows var() chains and resolves token references.
    */
-  private readNumberFromMap(varName: string, allVars: Record<string, string>, fallback: number): number {
+  private readNumberFromMap(
+    varName: string,
+    allVars: Record<string, string>,
+    fallback: number,
+  ): number {
     const raw = allVars[varName]
     if (!raw) return fallback
     const trimmed = raw.trim()
@@ -853,106 +980,134 @@ export class AAComplianceWatcher {
    * Port of checkAllPaletteOnTones() but operates on allVars instead of DOM.
    */
   public fixPaletteOnTonesInMap(allVars: Record<string, string>) {
-    try {
-      const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-      const modes = root?.modes || root
-      const levels = ['1000', '900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+    const modes = brandModes(this.theme)
+    const levels = [
+      '1000',
+      '900',
+      '800',
+      '700',
+      '600',
+      '500',
+      '400',
+      '300',
+      '200',
+      '100',
+      '050',
+      '000',
+    ]
 
-      for (const mode of ['light', 'dark'] as const) {
-        const pal: any = modes?.[mode]?.palettes || {}
+    for (const mode of ['light', 'dark'] as const) {
+      const pal = objectAt(modes, mode, 'palettes') ?? {}
 
-        // Read core black/white from allVars
-        const coreBlackVar = `--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast_tone`
-        const coreWhiteVar = `--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone`
-        const blackHex = this.resolveValueToHex(allVars[coreBlackVar] || '', allVars) || '#000000'
-        const whiteHex = this.resolveValueToHex(allVars[coreWhiteVar] || '', allVars) || '#ffffff'
-        const black = blackHex.startsWith('#') ? blackHex.toLowerCase() : `#${blackHex.toLowerCase()}`
-        const white = whiteHex.startsWith('#') ? whiteHex.toLowerCase() : `#${whiteHex.toLowerCase()}`
+      // Read core black/white from allVars
+      const coreBlackVar = `--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast_tone`
+      const coreWhiteVar = `--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast_tone`
+      const blackHex = this.resolveValueToHex(allVars[coreBlackVar] || '', allVars) || '#000000'
+      const whiteHex = this.resolveValueToHex(allVars[coreWhiteVar] || '', allVars) || '#ffffff'
+      const black = blackHex.startsWith('#') ? blackHex.toLowerCase() : `#${blackHex.toLowerCase()}`
+      const white = whiteHex.startsWith('#') ? whiteHex.toLowerCase() : `#${whiteHex.toLowerCase()}`
 
-        // Read emphasis opacities from allVars
-        const highEmphasisOpacity = this.readNumberFromMap(`--recursica_brand_modes_${mode}_text-emphasis_high`, allVars, 1)
-        const lowEmphasisOpacity = this.readNumberFromMap(`--recursica_brand_modes_${mode}_text-emphasis_low`, allVars, 0.6)
+      // Read emphasis opacities from allVars
+      const highEmphasisOpacity = this.readNumberFromMap(
+        `--recursica_brand_modes_${mode}_text-emphasis_high`,
+        allVars,
+        1,
+      )
+      const lowEmphasisOpacity = this.readNumberFromMap(
+        `--recursica_brand_modes_${mode}_text-emphasis_low`,
+        allVars,
+        0.6,
+      )
 
-        Object.keys(pal).forEach((paletteKey) => {
-          if (paletteKey === 'core' || paletteKey === 'core-colors') return
-          levels.forEach((level) => {
-            const toneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}_${level}_color_tone`
-            const onToneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}_${level}_color_on-tone`
+      Object.keys(pal).forEach((paletteKey) => {
+        if (paletteKey === 'core' || paletteKey === 'core-colors') return
+        levels.forEach((level) => {
+          const toneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}_${level}_color_tone`
+          const onToneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}_${level}_color_on-tone`
 
-            const toneValue = allVars[toneVar]
-            if (!toneValue) return
+          const toneValue = allVars[toneVar]
+          if (!toneValue) return
 
-            const toneHex = this.resolveValueToHex(toneValue, allVars)
-            if (!toneHex) return
+          const toneHex = this.resolveValueToHex(toneValue, allVars)
+          if (!toneHex) return
 
-            // Check if current on-tone already passes AA
-            const currentOnToneValue = allVars[onToneVar]
-            if (currentOnToneValue) {
-              const currentOnToneHex = this.resolveValueToHex(currentOnToneValue, allVars)
-              if (currentOnToneHex) {
-                const highBlended = blendHexWithOpacity(currentOnToneHex, toneHex, highEmphasisOpacity)
-                const lowBlended = blendHexWithOpacity(currentOnToneHex, toneHex, lowEmphasisOpacity)
-                const highPasses = contrastRatio(toneHex, highBlended) >= 4.5
-                const lowPasses = contrastRatio(toneHex, lowBlended) >= 4.5
-                if (highPasses && lowPasses) return // Already compliant
-              }
+          // Check if current on-tone already passes AA
+          const currentOnToneValue = allVars[onToneVar]
+          if (currentOnToneValue) {
+            const currentOnToneHex = this.resolveValueToHex(currentOnToneValue, allVars)
+            if (currentOnToneHex) {
+              const highBlended = blendHexWithOpacity(
+                currentOnToneHex,
+                toneHex,
+                highEmphasisOpacity,
+              )
+              const lowBlended = blendHexWithOpacity(currentOnToneHex, toneHex, lowEmphasisOpacity)
+              const highPasses = contrastRatio(toneHex, highBlended) >= 4.5
+              const lowPasses = contrastRatio(toneHex, lowBlended) >= 4.5
+              if (highPasses && lowPasses) return // Already compliant
+            }
+          }
+
+          // Determine best on-tone (black or white)
+          const whiteHighBlended = blendHexWithOpacity(white, toneHex, highEmphasisOpacity)
+          const whiteLowBlended = blendHexWithOpacity(white, toneHex, lowEmphasisOpacity)
+          const blackHighBlended = blendHexWithOpacity(black, toneHex, highEmphasisOpacity)
+          const blackLowBlended = blendHexWithOpacity(black, toneHex, lowEmphasisOpacity)
+
+          const whiteHighContrast = contrastRatio(toneHex, whiteHighBlended)
+          const whiteLowContrast = contrastRatio(toneHex, whiteLowBlended)
+          const blackHighContrast = contrastRatio(toneHex, blackHighBlended)
+          const blackLowContrast = contrastRatio(toneHex, blackLowBlended)
+
+          const AA = 4.5
+          const whiteMeetsBothAA = whiteHighContrast >= AA && whiteLowContrast >= AA
+          const blackMeetsBothAA = blackHighContrast >= AA && blackLowContrast >= AA
+
+          // If one of core-black or core-white passes at both emphasis levels, use it
+          if (whiteMeetsBothAA || blackMeetsBothAA) {
+            let chosen: 'high-contrast' | 'low-contrast'
+            const whiteBaseContrast = contrastRatio(toneHex, white)
+            const blackBaseContrast = contrastRatio(toneHex, black)
+
+            if (whiteMeetsBothAA && blackMeetsBothAA) {
+              chosen =
+                Math.abs(whiteBaseContrast - blackBaseContrast) > 1.0
+                  ? whiteBaseContrast >= blackBaseContrast
+                    ? 'low-contrast'
+                    : 'high-contrast'
+                  : whiteLowContrast >= blackLowContrast
+                    ? 'low-contrast'
+                    : 'high-contrast'
+            } else {
+              chosen = whiteMeetsBothAA ? 'low-contrast' : 'high-contrast'
             }
 
-            // Determine best on-tone (black or white)
-            const whiteHighBlended = blendHexWithOpacity(white, toneHex, highEmphasisOpacity)
-            const whiteLowBlended = blendHexWithOpacity(white, toneHex, lowEmphasisOpacity)
-            const blackHighBlended = blendHexWithOpacity(black, toneHex, highEmphasisOpacity)
-            const blackLowBlended = blendHexWithOpacity(black, toneHex, lowEmphasisOpacity)
-
-            const whiteHighContrast = contrastRatio(toneHex, whiteHighBlended)
-            const whiteLowContrast = contrastRatio(toneHex, whiteLowBlended)
-            const blackHighContrast = contrastRatio(toneHex, blackHighBlended)
-            const blackLowContrast = contrastRatio(toneHex, blackLowBlended)
-
-            const AA = 4.5
-            const whiteMeetsBothAA = whiteHighContrast >= AA && whiteLowContrast >= AA
-            const blackMeetsBothAA = blackHighContrast >= AA && blackLowContrast >= AA
-
-            // If one of core-black or core-white passes at both emphasis levels, use it
-            if (whiteMeetsBothAA || blackMeetsBothAA) {
-              let chosen: 'high-contrast' | 'low-contrast'
-              const whiteBaseContrast = contrastRatio(toneHex, white)
-              const blackBaseContrast = contrastRatio(toneHex, black)
-
-              if (whiteMeetsBothAA && blackMeetsBothAA) {
-                chosen = Math.abs(whiteBaseContrast - blackBaseContrast) > 1.0
-                  ? (whiteBaseContrast >= blackBaseContrast ? 'low-contrast' : 'high-contrast')
-                  : (whiteLowContrast >= blackLowContrast ? 'low-contrast' : 'high-contrast')
-              } else {
-                chosen = whiteMeetsBothAA ? 'low-contrast' : 'high-contrast'
-              }
-
-              allVars[onToneVar] = chosen === 'low-contrast'
+            allVars[onToneVar] =
+              chosen === 'low-contrast'
                 ? `var(--recursica_brand_modes_${mode}_palettes_core-colors_low-contrast)`
                 : `var(--recursica_brand_modes_${mode}_palettes_core-colors_high-contrast)`
-            } else {
-              // Neither core-black nor core-white passes at both emphasis levels.
-              // Use findAaCompliantInMap to step through the black/white tone scales.
-              const blackToneRef = this.getCoreToneRefFromTheme('high-contrast', mode)
-              const whiteToneRef = this.getCoreToneRefFromTheme('low-contrast', mode)
+          } else {
+            // Neither core-black nor core-white passes at both emphasis levels.
+            // Use findAaCompliantInMap to step through the black/white tone scales.
+            const blackToneRef = this.getCoreToneRefFromTheme('high-contrast', mode)
+            const whiteToneRef = this.getCoreToneRefFromTheme('low-contrast', mode)
 
-              let bestVar: string | null = null
-              if (blackToneRef) {
-                bestVar = this.findAaCompliantInMap(toneHex, blackToneRef, lowEmphasisOpacity)
-              }
-              if (!bestVar && whiteToneRef) {
-                bestVar = this.findAaCompliantInMap(toneHex, whiteToneRef, lowEmphasisOpacity)
-              }
-
-              // Only overwrite if we found a compliant value; otherwise leave unchanged
-              if (bestVar) {
-                allVars[onToneVar] = bestVar
-              }
+            let bestVar: string | null = null
+            if (blackToneRef) {
+              bestVar = this.findAaCompliantInMap(toneHex, blackToneRef, lowEmphasisOpacity)
             }
-          })
+            if (!bestVar && whiteToneRef) {
+              bestVar = this.findAaCompliantInMap(toneHex, whiteToneRef, lowEmphasisOpacity)
+            }
+
+            // Only overwrite if we found a compliant value; otherwise leave unchanged
+            if (bestVar) {
+              allVars[onToneVar] = bestVar
+            }
+          }
         })
-      }
-    } catch { }
+      })
+    }
   }
 
   /**
@@ -960,69 +1115,62 @@ export class AAComplianceWatcher {
    * Port of updateCoreColorOnTonesForAA() logic operating on allVars.
    */
   public fixCoreColorOnTonesInMap(allVars: Record<string, string>) {
-    try {
-      const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-      const modes = root?.modes || root
-      const coreColors = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
+    const coreColors = ['high-contrast', 'low-contrast', 'alert', 'warning', 'success']
 
-      for (const mode of ['light', 'dark'] as const) {
-        const coreColorsObj = modes?.[mode]?.palettes?.['core-colors'] || modes?.[mode]?.palettes?.core || {}
-        const core = coreColorsObj?.$value || coreColorsObj || {}
+    for (const mode of ['light', 'dark'] as const) {
+      for (const colorName of coreColors) {
+        const onToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`
+        const toneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_tone`
 
-        for (const colorName of coreColors) {
-          const onToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_on-tone`
-          const toneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorName}_tone`
+        const toneValue = allVars[toneVar]
+        if (!toneValue) continue
 
-          const toneValue = allVars[toneVar]
-          if (!toneValue) continue
+        const toneHex = this.resolveValueToHex(toneValue, allVars)
+        if (!toneHex || toneHex === '#000000') continue
 
-          const toneHex = this.resolveValueToHex(toneValue, allVars)
-          if (!toneHex || toneHex === '#000000') continue
+        const highEmphasisOpacity = this.readNumberFromMap(
+          `--recursica_brand_modes_${mode}_text-emphasis_high`,
+          allVars,
+          1,
+        )
 
-          const highEmphasisOpacity = this.readNumberFromMap(
-            `--recursica_brand_modes_${mode}_text-emphasis_high`, allVars, 1
-          )
-
-          // Check if current on-tone passes
-          const currentOnTone = allVars[onToneVar]
-          if (currentOnTone) {
-            const currentHex = this.resolveValueToHex(currentOnTone, allVars)
-            if (currentHex) {
-              const blended = blendHexWithOpacity(currentHex, toneHex, highEmphasisOpacity)
-              if (contrastRatio(toneHex, blended) >= 4.5) continue // Already passes
-            }
-          }
-
-          // Find AA-compliant on-tone using black and white tone scales
-          const blackToneRef = this.getCoreToneRefFromTheme('high-contrast', mode)
-          const whiteToneRef = this.getCoreToneRefFromTheme('low-contrast', mode)
-
-          let bestVar: string | null = null
-
-          // Try black scale first
-          if (blackToneRef) {
-            bestVar = this.findAaCompliantInMap(toneHex, blackToneRef, highEmphasisOpacity)
-          }
-          // Try white scale if black failed
-          if (!bestVar && whiteToneRef) {
-            bestVar = this.findAaCompliantInMap(toneHex, whiteToneRef, highEmphasisOpacity)
-          }
-
-          if (bestVar) {
-            allVars[onToneVar] = bestVar
+        // Check if current on-tone passes
+        const currentOnTone = allVars[onToneVar]
+        if (currentOnTone) {
+          const currentHex = this.resolveValueToHex(currentOnTone, allVars)
+          if (currentHex) {
+            const blended = blendHexWithOpacity(currentHex, toneHex, highEmphasisOpacity)
+            if (contrastRatio(toneHex, blended) >= 4.5) continue // Already passes
           }
         }
 
+        // Find AA-compliant on-tone using black and white tone scales
+        const blackToneRef = this.getCoreToneRefFromTheme('high-contrast', mode)
+        const whiteToneRef = this.getCoreToneRefFromTheme('low-contrast', mode)
 
+        let bestVar: string | null = null
+
+        // Try black scale first
+        if (blackToneRef) {
+          bestVar = this.findAaCompliantInMap(toneHex, blackToneRef, highEmphasisOpacity)
+        }
+        // Try white scale if black failed
+        if (!bestVar && whiteToneRef) {
+          bestVar = this.findAaCompliantInMap(toneHex, whiteToneRef, highEmphasisOpacity)
+        }
+
+        if (bestVar) {
+          allVars[onToneVar] = bestVar
+        }
       }
-    } catch { }
+    }
   }
 
   /**
    * Fix layer element colors in allVars map for AA compliance.
    * Port of updateAllLayers() + updateLayerElementColors() operating on allVars.
    */
-  public fixLayerElementColorsInMap(allVars: Record<string, string>) {
+  public fixLayerElementColorsInMap(_allVars: Record<string, string>) {
     // NO-OP: Layer element colors come from theme JSON via buildLayerVars.
     // Compliance fixes write corrected values to theme JSON via writeCssVarsDirect().
     // We must NOT re-derive here — doing so overwrites compliance fixes.
@@ -1035,26 +1183,32 @@ export class AAComplianceWatcher {
   /**
    * Gets core tone ref (family/level) from theme JSON.
    */
-  private getCoreToneRefFromTheme(coreColor: 'high-contrast' | 'low-contrast', mode: 'light' | 'dark'): { family: string; level: string } | null {
-    try {
-      const root: any = (this.theme as any)?.brand ? (this.theme as any).brand : this.theme
-      const modes = root?.modes || root
-      const coreColors = modes?.[mode]?.palettes?.['core-colors']?.$value || modes?.[mode]?.palettes?.['core-colors'] || {}
-      const colorDef = coreColors[coreColor]
-      if (!colorDef) return null
+  private getCoreToneRefFromTheme(
+    coreColor: 'high-contrast' | 'low-contrast',
+    mode: 'light' | 'dark',
+  ): { family: string; level: string } | null {
+    const coreColors = objectAt(
+      unwrapValue(objectAt(brandModes(this.theme), mode, 'palettes')?.['core-colors']),
+    )
+    const colorDef = objectAt(coreColors?.[coreColor])
+    if (!colorDef) return null
 
-      const toneRef = colorDef.tone?.$value || colorDef.tone
-      if (!toneRef || typeof toneRef !== 'string') return null
+    const toneRef = unwrapValue(colorDef.tone)
+    if (!toneRef || typeof toneRef !== 'string') return null
 
-      const parsed = parseTokenReference(toneRef, {
-        currentMode: mode,
-        tokenIndex: this.tokenIndex,
-        theme: this.theme
-      })
-      if (parsed && parsed.type === 'token' && parsed.path.length >= 3 && parsed.path[0] === 'colors') {
-        return { family: parsed.path[1], level: parsed.path[2] }
-      }
-    } catch { }
+    const parsed = parseTokenReference(toneRef, {
+      currentMode: mode,
+      tokenIndex: this.tokenIndex,
+      theme: this.theme,
+    })
+    if (
+      parsed &&
+      parsed.type === 'token' &&
+      parsed.path.length >= 3 &&
+      parsed.path[0] === 'colors'
+    ) {
+      return { family: parsed.path[1], level: parsed.path[2] }
+    }
     return null
   }
 
@@ -1065,9 +1219,22 @@ export class AAComplianceWatcher {
   private findAaCompliantInMap(
     toneHex: string,
     ref: { family: string; level: string },
-    opacity: number
+    opacity: number,
   ): string | null {
-    const LEVELS = ['000', '050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000']
+    const LEVELS = [
+      '000',
+      '050',
+      '100',
+      '200',
+      '300',
+      '400',
+      '500',
+      '600',
+      '700',
+      '800',
+      '900',
+      '1000',
+    ]
     const normalizedStart = ref.level === '000' ? '050' : ref.level
     const startIdx = LEVELS.indexOf(normalizedStart)
     if (startIdx === -1) return null
@@ -1109,7 +1276,7 @@ export class AAComplianceWatcher {
     cssVar: string,
     surfaceHex: string,
     mode: 'light' | 'dark',
-    elementType: string
+    elementType: string,
   ) {
     // Get the core color reference for this element type
     let coreVarName: string
@@ -1134,4 +1301,3 @@ export class AAComplianceWatcher {
     }
   }
 }
-
