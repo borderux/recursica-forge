@@ -7,7 +7,7 @@ import { UnifiedThemeProvider } from './components/providers/UnifiedThemeProvide
 import { ComplianceProvider } from './core/compliance/ComplianceProvider'
 import { AppRouter } from './router'
 import './styles/index.css'
-import './styles/theme.css.ts'
+import './styles/theme.css'
 import './styles/interactive-states.css'
 import { bootstrapTheme } from './core/bootstrap'
 import { initFocusModality } from './core/css/focusModality'

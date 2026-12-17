@@ -7,6 +7,8 @@
  * Logic/unit tests always run in both CI and local environments.
  */
 
+import { describe, it } from 'vitest'
+
 /**
  * Check if we're running in CI mode
  */
