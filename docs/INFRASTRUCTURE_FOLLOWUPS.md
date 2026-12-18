@@ -124,12 +124,10 @@ fixing it, because line numbers drift.
   limit and returns nothing. The same file has an empty `else if` block in the tone step.
 - **Unused `overrides` argument:** no caller passes it to `buildLayerVars` or
   `buildTypographyVars`.
-- **Hyphenated variable names never match the real underscore names:**
-  - `extractTokenFromCssVar` in `OpacityPicker.tsx` and `ElementsModalDemo.tsx`.
-  - `BrandSpacerSlider.tsx` (`general-${spacerName}`).
-  - `OpacityPickerOverlay.tsx`, whose selected checkmark probably never shows.
-- **Two components both assign `window.openOpacityPicker`:** `OpacityPicker.tsx` and
-  `OpacityPickerOverlay.tsx`. The last one mounted wins.
+- **Hyphenated variable names never match the real underscore names.** Fixed on
+  `fix/var-names` for `ElementsModalDemo.tsx`, the only live copy, through `opacityTokenKey` in
+  `cssVarBuilder.ts`. The other copies are in files that never run; see "Files nothing
+  imports".
 - **Smaller bugs:**
   - The local DatePicker fallback ignores `dateFormat`.
   - Slider's `input-padding-right` token has no effect.
@@ -193,6 +191,13 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `src/components/adapters/local/Button/Button.css.ts`.
   - `src/modules/pickers/InteractiveHoverModal.tsx`.
   - `src/modules/tokens/font/Switch.tsx`.
+  - `src/modules/core/OverlayTokenPicker.tsx`, unused since `ce8c6972`. It was the only caller
+    of `window.openOpacityPicker`, so `OpacityPicker.tsx` (mounted on Core properties) and
+    `OpacityPickerOverlay.tsx` (mounted on the Opacity tokens page) can never open and always
+    render nothing. Remove all three, their mounts and the `openOpacityPicker` global.
+  - `src/modules/toolbar/utils/BrandSpacerSlider.tsx`, and its entry in
+    `COMPONENT_DEVELOPMENT_GUIDE.md` (~640). It also reads `dimensions.spacers`, which the brand
+    file does not have, so its list would always be empty.
 
   `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
   nothing matches. That bug goes away when the files do.
