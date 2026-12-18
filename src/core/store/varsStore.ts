@@ -50,6 +50,7 @@ import {
 import { resolveCssVarToHex } from '../compliance/layerColorStepping'
 import { clearElevationColorMirror } from '../elevation/elevationModeScope'
 import { getComplianceService } from '../compliance/ComplianceService'
+import { reportError } from '../errors/errorReporter'
 import {
   clearStoredFonts,
   saveStoredFonts,
@@ -585,49 +586,39 @@ class VarsStore {
     // Populate fontUrlMap synchronously before recomputeAndApplyAll tries to load fonts
     // This ensures custom font URLs from token extensions are available
     // We populate it directly here to avoid async import timing issues
-    try {
-      if (typeof window !== 'undefined') {
-        // Populate fontUrlMap directly by reading from tokens synchronously
-        // This duplicates logic from fontUtils but ensures it runs before recomputeAndApplyAll
-        const fontRoot = objectAt(this.getTokensRoot(), 'font') ?? {}
-        const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
+    // Populate fontUrlMap directly by reading from tokens synchronously
+    // This duplicates logic from fontUtils but ensures it runs before recomputeAndApplyAll
+    const fontRoot = objectAt(this.getTokensRoot(), 'font') ?? {}
+    const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
 
-        // Store URLs in window.__fontUrlMap so ensureFontLoaded can look them up
-        // synchronously before fontUtils' async module-level fontUrlMap is populated.
-        const urlMap = getWindowFontUrlMap()
+    // Store URLs in window.__fontUrlMap so ensureFontLoaded can look them up
+    // synchronously before fontUtils' async module-level fontUrlMap is populated.
+    const urlMap = getWindowFontUrlMap()
 
-        Object.values(typefaces).forEach((rec) => {
-          try {
-            let val = ''
-            const rawValue = objectAt(rec)?.$value
-            if (Array.isArray(rawValue) && rawValue.length > 0) {
-              val = typeof rawValue[0] === 'string' ? rawValue[0].trim() : ''
-            } else if (typeof rawValue === 'string') {
-              val = rawValue.trim()
-            }
-
-            if (val) {
-              const cleanVal = val.replace(/^["']|["']$/g, '')
-              // Access com.google.fonts as a single key, not nested properties
-              const googleFontsExt =
-                objectAt(rec, '$extensions', 'com.google.fonts') ??
-                objectAt(rec, '$extensions', 'com', 'google', 'fonts')
-              const url = googleFontsExt?.url
-              if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
-                urlMap.set(cleanVal, url)
-                if (val !== cleanVal) {
-                  urlMap.set(val, url)
-                }
-              }
-            }
-          } catch {
-            // Skip individual font if there's an error
-          }
-        })
+    Object.values(typefaces).forEach((rec) => {
+      let val = ''
+      const rawValue = objectAt(rec)?.$value
+      if (Array.isArray(rawValue) && rawValue.length > 0) {
+        val = typeof rawValue[0] === 'string' ? rawValue[0].trim() : ''
+      } else if (typeof rawValue === 'string') {
+        val = rawValue.trim()
       }
-    } catch {
-      // If font URL map population fails, fonts will still load with default URLs
-    }
+
+      if (val) {
+        const cleanVal = val.replace(/^["']|["']$/g, '')
+        // Access com.google.fonts as a single key, not nested properties
+        const googleFontsExt =
+          objectAt(rec, '$extensions', 'com.google.fonts') ??
+          objectAt(rec, '$extensions', 'com', 'google', 'fonts')
+        const url = googleFontsExt?.url
+        if (url && typeof url === 'string' && url.includes('fonts.googleapis.com')) {
+          urlMap.set(cleanVal, url)
+          if (val !== cleanVal) {
+            urlMap.set(val, url)
+          }
+        }
+      }
+    })
 
     // Initialize AA compliance watcher BEFORE recomputeAndApplyAll,
     // since the pipeline stage uses it synchronously.
@@ -1046,7 +1037,6 @@ class VarsStore {
     const storedFontsRaw = localStorage.getItem('recursica_fonts')
     if (!storedFontsRaw) return
     const storedFonts = parseStoredFonts(storedFontsRaw)
-    if (!storedFonts) return
 
     // The last position slot (e.g. "tertiary" when there are 3 fonts) always disappears after
     // deletion, regardless of which font was deleted.  Remaining fonts shift down to fill gaps.
@@ -1126,11 +1116,10 @@ class VarsStore {
     return cloneJSON(this.state.theme)
   }
   public syncFontsToTokens(silent = false) {
-    if (typeof localStorage !== 'undefined') {
+    {
       const storedFontsRaw = localStorage.getItem('recursica_fonts')
       if (!storedFontsRaw) return
       const storedFonts = parseStoredFonts(storedFontsRaw)
-      if (!storedFonts) return
 
       const ORDER_SET = new Set([
         'primary',
@@ -2507,11 +2496,8 @@ class VarsStore {
       const fontVars: Record<string, string> = {}
 
       // Read font typefaces exclusively from recursica_fonts local storage
-      let storedFonts: FontEntry[] | undefined = []
-      if (typeof localStorage !== 'undefined') {
-        const raw = localStorage.getItem('recursica_fonts')
-        if (raw) storedFonts = parseStoredFonts(raw)
-      }
+      const storedFontsRaw = localStorage.getItem('recursica_fonts')
+      const storedFonts: FontEntry[] = storedFontsRaw ? parseStoredFonts(storedFontsRaw) : []
 
       // Font typefaces (e.g., --recursica_tokens_font_typefaces_primary)
       // First, CLEAR all existing font typeface CSS vars from the DOM to remove stale deleted ones
@@ -2531,7 +2517,7 @@ class VarsStore {
         propsToRemove.forEach((prop) => docStyle.removeProperty(prop))
       }
 
-      if (Array.isArray(storedFonts) && storedFonts.length > 0) {
+      if (storedFonts.length > 0) {
         const ORDER_LEVELS = new Set([
           'primary',
           'secondary',
@@ -2942,7 +2928,7 @@ class VarsStore {
       Object.assign(allVars, uikitVars)
       // Typography
       const typeChoices = this.readTypeChoices()
-      const { vars: typeVars, familiesToLoad } = buildTypographyVars(
+      const { vars: typeVars } = buildTypographyVars(
         this.state.tokens,
         this.state.theme,
         undefined,
@@ -2952,13 +2938,8 @@ class VarsStore {
       Object.assign(allVars, typeVars)
 
       // Re-apply recursica_fonts font stacks AFTER typography merge, keyed by SLUG (not font.id).
-      let fontsForOverride: FontEntry[] | undefined = []
-      if (typeof localStorage !== 'undefined') {
-        const raw = localStorage.getItem('recursica_fonts')
-        if (raw) fontsForOverride = parseStoredFonts(raw)
-      }
-      if (Array.isArray(fontsForOverride) && fontsForOverride.length > 0) {
-        fontsForOverride.forEach((font) => {
+      if (storedFonts.length > 0) {
+        storedFonts.forEach((font) => {
           if (font.id && font.family) {
             let cleanFamily = font.family.trim().replace(/^["']|["']$/g, '')
             if (cleanFamily.includes(',')) cleanFamily = cleanFamily.split(',')[0].trim()
@@ -2993,10 +2974,7 @@ class VarsStore {
 
       // Load fonts
       const actualFamiliesToLoad: string[] = []
-      const raw =
-        typeof localStorage !== 'undefined' ? localStorage.getItem('recursica_fonts') : null
-      const storedForLoad = (raw ? parseStoredFonts(raw) : undefined) ?? []
-      storedForLoad.forEach((font) => {
+      storedFonts.forEach((font) => {
         if (font.family) {
           const clean = font.family
             .trim()
@@ -3006,21 +2984,14 @@ class VarsStore {
           if (clean) actualFamiliesToLoad.push(clean)
         }
       })
-      const familiesToLoadResolved =
-        actualFamiliesToLoad.length > 0
-          ? actualFamiliesToLoad
-          : familiesToLoad.filter((f) => !f.startsWith('var('))
-
-      if (familiesToLoadResolved.length > 0 && typeof window !== 'undefined') {
-        Promise.all(
-          familiesToLoadResolved.map(async (family) => {
-            const trimmed = String(family).trim()
-            if (!trimmed) return
-            const { ensureFontLoaded } = await import('../../modules/type/fontUtils')
-            await ensureFontLoaded(trimmed).catch(() => {})
-          }),
-        ).catch(() => {})
-      }
+      // With no stored list, bootstrap's loadFontsFromStore has already loaded the default fonts
+      actualFamiliesToLoad.forEach((family) => {
+        const trimmed = family.trim()
+        if (!trimmed) return
+        import('../../modules/type/fontUtils')
+          .then(({ ensureFontLoaded }) => ensureFontLoaded(trimmed))
+          .catch((error: unknown) => reportError(`Loading font "${trimmed}"`, error))
+      })
 
       // Elevation CSS variables (apply for levels 0..4) - generate for both modes
       const elevationsWithControls = new Set<string>()

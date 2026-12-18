@@ -25,34 +25,30 @@ export function fontFamilyToSlug(family: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+/**
+ * The stored font list, or the defaults from recursica_tokens.json when none is stored.
+ * Throws if the stored list is not a JSON array.
+ */
 export function getStoredFonts(): FontEntry[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      const fonts = parseStoredFonts(stored)
-      if (!fonts) throw new Error('recursica_fonts is not a JSON array')
-      // Migration: strip any stale fallback suffixes from family values
-      let dirty = false
-      fonts.forEach((f) => {
-        if (f.family && f.family.includes(',')) {
-          f.family = f.family.split(',')[0].trim()
-          dirty = true
-        }
-        // Ensure slug is set
-        if (!f.slug) {
-          f.slug = fontFamilyToSlug(f.family)
-          dirty = true
-        }
-      })
-      if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(fonts))
-      return fonts
-    }
-  } catch (err) {
-    console.warn('[fontStore] Failed to read recursica_fonts from localStorage', err)
-  }
+  const stored = localStorage.getItem(STORAGE_KEY)
+  if (!stored) return getDefaultFonts()
 
-  // Fallback to recursica_tokens.json defaults
-  return getDefaultFonts()
+  const fonts = parseStoredFonts(stored)
+  // Migration: strip any stale fallback suffixes from family values
+  let dirty = false
+  fonts.forEach((f) => {
+    if (f.family && f.family.includes(',')) {
+      f.family = f.family.split(',')[0].trim()
+      dirty = true
+    }
+    // Ensure slug is set
+    if (!f.slug) {
+      f.slug = fontFamilyToSlug(f.family)
+      dirty = true
+    }
+  })
+  if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(fonts))
+  return fonts
 }
 
 function isFontEntry(value: unknown): value is FontEntry {
@@ -60,20 +56,19 @@ function isFontEntry(value: unknown): value is FontEntry {
 }
 
 /**
- * Parses a serialized `recursica_fonts` list, keeping the entries that carry an id and a family.
- * Returns undefined when the text is not a JSON array.
+ * Parses a serialized `recursica_fonts` list. Throws unless it is a JSON array of entries that
+ * each carry an id and a family.
  */
-export function parseStoredFonts(raw: string): FontEntry[] | undefined {
+export function parseStoredFonts(raw: string): FontEntry[] {
   const parsed: unknown = JSON.parse(raw)
-  return Array.isArray(parsed) ? parsed.filter(isFontEntry) : undefined
+  if (!Array.isArray(parsed) || !parsed.every(isFontEntry)) {
+    throw new Error(`${STORAGE_KEY} in localStorage is not a list of fonts with an id and family`)
+  }
+  return parsed
 }
 
 export function saveStoredFonts(fonts: FontEntry[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fonts))
-  } catch (err) {
-    console.warn('[fontStore] Failed to save recursica_fonts to localStorage', err)
-  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(fonts))
 }
 
 /** The window-level font URL map, created on first use. */
@@ -88,7 +83,6 @@ export function getWindowFontUrlMap(): Map<string, string> {
  * import.  Call this immediately after saveStoredFonts during an import.
  */
 export function populateWindowFontUrlMap(fonts: FontEntry[]): void {
-  if (typeof window === 'undefined') return
   const map = getWindowFontUrlMap()
   fonts.forEach((f) => {
     if (!f.url || !f.family) return
@@ -99,11 +93,7 @@ export function populateWindowFontUrlMap(fonts: FontEntry[]): void {
 }
 
 export function clearStoredFonts(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch (err) {
-    console.warn('[fontStore] Failed to clear recursica_fonts from localStorage', err)
-  }
+  localStorage.removeItem(STORAGE_KEY)
 }
 
 const FONT_SEQUENCE = [
@@ -195,28 +185,22 @@ function resolveFontSequence(sequenceGroup: JsonObject, typefaces: JsonObject): 
 }
 
 export function getDefaultFonts(): FontEntry[] {
-  try {
-    const tokens: JsonValue = tokensImport
-    const brand: JsonValue = brandImport
-    const fontRoot = objectAt(tokens, 'tokens', 'font') ?? objectAt(tokens, 'font') ?? {}
-    const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
+  const tokens: JsonValue = tokensImport
+  const brand: JsonValue = brandImport
+  const fontRoot = objectAt(tokens, 'tokens', 'font') ?? objectAt(tokens, 'font') ?? {}
+  const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
 
-    // Font level aliases live at brand.fonts (brand.json owns the primary/secondary/tertiary sequencing).
-    // Fall back through old locations for backward compat.
-    const brandRoot = objectAt(brand, 'brand') ?? objectAt(brand)
-    const sequenceGroup =
-      objectAt(brandRoot, 'fonts') ??
-      objectAt(brandRoot, 'font', 'levels') ??
-      objectAt(fontRoot, 'levels') ??
-      objectAt(typefaces, 'levels') ??
-      {}
+  // Font level aliases live at brand.fonts (brand.json owns the primary/secondary/tertiary sequencing).
+  // Fall back through old locations for backward compat.
+  const brandRoot = objectAt(brand, 'brand') ?? objectAt(brand)
+  const sequenceGroup =
+    objectAt(brandRoot, 'fonts') ??
+    objectAt(brandRoot, 'font', 'levels') ??
+    objectAt(fontRoot, 'levels') ??
+    objectAt(typefaces, 'levels') ??
+    {}
 
-    return resolveFontSequence(sequenceGroup, typefaces)
-  } catch (err) {
-    console.warn('[fontStore] Failed to parse default fonts from recursica_tokens.json', err)
-  }
-
-  return []
+  return resolveFontSequence(sequenceGroup, typefaces)
 }
 
 /**
@@ -232,22 +216,16 @@ export function deriveFontsFromJson(
   tokensData: JsonValue | undefined,
   brandData: JsonValue | undefined,
 ): FontEntry[] {
-  try {
-    const tokensRoot = objectAt(tokensData, 'tokens') ?? objectAt(tokensData)
-    const fontRoot = objectAt(tokensRoot, 'font') ?? {}
-    const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
+  const tokensRoot = objectAt(tokensData, 'tokens') ?? objectAt(tokensData)
+  const fontRoot = objectAt(tokensRoot, 'font') ?? {}
+  const typefaces = objectAt(fontRoot, 'typefaces') ?? objectAt(fontRoot, 'typeface') ?? {}
 
-    const brandRoot = objectAt(brandData, 'brand') ?? objectAt(brandData)
-    const sequenceGroup =
-      objectAt(brandRoot, 'fonts') ??
-      objectAt(brandRoot, 'font', 'levels') ??
-      objectAt(fontRoot, 'levels') ??
-      {}
+  const brandRoot = objectAt(brandData, 'brand') ?? objectAt(brandData)
+  const sequenceGroup =
+    objectAt(brandRoot, 'fonts') ??
+    objectAt(brandRoot, 'font', 'levels') ??
+    objectAt(fontRoot, 'levels') ??
+    {}
 
-    return resolveFontSequence(sequenceGroup, typefaces)
-  } catch (err) {
-    console.warn('[fontStore] Failed to derive fonts from imported JSON', err)
-  }
-
-  return []
+  return resolveFontSequence(sequenceGroup, typefaces)
 }
