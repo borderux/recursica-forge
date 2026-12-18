@@ -811,7 +811,7 @@ export default function TypeStylePanel({
       return
     }
     // Rebuild typography vars from recursica_brand.json defaults (no choices = use defaults)
-    const { vars: defaultTypeVars } = buildTypographyVars(tokens, theme, undefined, undefined)
+    const { vars: defaultTypeVars } = buildTypographyVars(tokens, theme, undefined)
 
     const cssVars: string[] = []
 

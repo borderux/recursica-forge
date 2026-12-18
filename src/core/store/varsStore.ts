@@ -89,10 +89,6 @@ export type ElevationState = {
   controls: Record<'light' | 'dark', Record<string, ElevationControl>>
   colorTokens: Record<string, string>
   alphaTokens: Record<'light' | 'dark', Record<string, string>>
-  blurTokens: Record<string, string>
-  spreadTokens: Record<string, string>
-  offsetXTokens: Record<string, string>
-  offsetYTokens: Record<string, string>
   paletteSelections: Record<'light' | 'dark', Record<string, { paletteKey: string; level: string }>>
   baseXDirection: 'left' | 'right'
   baseYDirection: 'up' | 'down'
@@ -2196,28 +2192,11 @@ class VarsStore {
       }
     }
 
-    // Initialize token references if not already set
-    const blurTokens: Record<string, string> = {}
-    const spreadTokens: Record<string, string> = {}
-    const offsetXTokens: Record<string, string> = {}
-    const offsetYTokens: Record<string, string> = {}
-    for (let i = 0; i <= 4; i++) {
-      const k = `elevation-${i}`
-      blurTokens[k] = `size/elevation-${i}-blur`
-      spreadTokens[k] = `size/elevation-${i}-spread`
-      offsetXTokens[k] = `size/elevation-${i}-offset-x`
-      offsetYTokens[k] = `size/elevation-${i}-offset-y`
-    }
-
     // Build the elevation state from computed values (always from theme JSON)
     const finalState: ElevationState = {
       controls,
       colorTokens,
       alphaTokens,
-      blurTokens,
-      spreadTokens,
-      offsetXTokens,
-      offsetYTokens,
       paletteSelections,
       baseXDirection,
       baseYDirection,
@@ -2231,17 +2210,10 @@ class VarsStore {
     if (!finalState.directions.light) finalState.directions.light = {}
     if (!finalState.directions.dark) finalState.directions.dark = {}
 
-    // Ensure token references are set
-    // Use finalState tokens if available, otherwise use initialized defaults
-    if (finalState.blurTokens) Object.assign(blurTokens, finalState.blurTokens)
-    if (finalState.spreadTokens) Object.assign(spreadTokens, finalState.spreadTokens)
-    if (finalState.offsetXTokens) Object.assign(offsetXTokens, finalState.offsetXTokens)
-    if (finalState.offsetYTokens) Object.assign(offsetYTokens, finalState.offsetYTokens)
-
     // Ensure the size tokens group exists (plural 'sizes', to match updateToken)
     if (tokens) ensureObject(ensureObject(tokens, 'tokens'), 'sizes')
 
-    return { ...finalState, blurTokens, spreadTokens, offsetXTokens, offsetYTokens }
+    return finalState
   }
 
   private readTypeChoices(): TypographyChoices {
@@ -2347,7 +2319,6 @@ class VarsStore {
         Object.keys(sizesRoot).length > 0
       ) {
         const vars: Record<string, string> = {}
-        const elevationTokensFound: string[] = []
         Object.keys(sizesRoot).forEach((short) => {
           if (short.startsWith('$')) return
           const sizeObj = sizesRoot[short]
@@ -2356,9 +2327,6 @@ class VarsStore {
           const px = toPxString(val)
           if (typeof px === 'string' && px) {
             vars[tokenSize(short)] = px
-            if (short.includes('elevation')) {
-              elevationTokensFound.push(short)
-            }
           }
         })
         Object.assign(allVars, vars)
@@ -2891,14 +2859,12 @@ class VarsStore {
         this.state.tokens,
         this.state.theme,
         'light',
-        undefined,
         allPaletteVars,
       )
       const layerVarsDark = buildLayerVars(
         this.state.tokens,
         this.state.theme,
         'dark',
-        undefined,
         allPaletteVars,
       )
       const layerVars = { ...layerVarsLight, ...layerVarsDark }
@@ -2945,7 +2911,6 @@ class VarsStore {
       const { vars: typeVars, familiesToLoad } = buildTypographyVars(
         this.state.tokens,
         this.state.theme,
-        undefined,
         typeChoices,
       )
 

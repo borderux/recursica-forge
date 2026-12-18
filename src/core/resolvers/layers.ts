@@ -25,7 +25,6 @@ export function buildLayerVars(
   tokens: JsonLike,
   theme: JsonLike,
   mode: 'light' | 'dark' = 'light',
-  overrides?: Record<string, JsonValue>,
   paletteVars?: Record<string, string>,
 ): Record<string, string> {
   const tokenIndex = buildTokenIndex(tokens)
@@ -175,15 +174,6 @@ export function buildLayerVars(
     // Check for token reference and resolve to value
     const resolved = resolveTokenReferenceToValue(input, context, depth)
     if (resolved !== undefined && resolved !== input) {
-      // Handle overrides for token references
-      if (typeof input === 'string' && input.trim().startsWith('{')) {
-        const parsed = parseTokenReference(input, context)
-        if (parsed && parsed.type === 'token') {
-          const path = parsed.path.join('/')
-          const ov = overrides && Object.hasOwn(overrides, path) ? overrides[path] : undefined
-          if (ov !== undefined) return resolveRef(ov, depth + 1)
-        }
-      }
       return resolveRef(resolved, depth + 1)
     }
 
@@ -287,52 +277,13 @@ export function buildLayerVars(
         missingPaletteSurfaces.push(String(prefix))
       }
     }
-    // Helper: attempt to map numeric size (e.g., 0, '0', '0px') to a size token suffix
-    const pickSizeTokenByNumeric = (val: string | number): string | null => {
-      const toNum = (x: string | number): number | null => {
-        if (typeof x === 'number') return x
-        const s = String(x).trim()
-        if (!s) return null
-        const m = /^-?\d+(\.\d+)?(px)?$/.exec(s)
-        if (!m) return null
-        return Number.parseFloat(s.replace(/px$/i, ''))
-      }
-      const n = toNum(val)
-      if (n == null || Number.isNaN(n)) return null
-      const sizeSrc = getJsonPath(tokens, ['tokens', 'size'])
-      let bestKey: string | null = null
-      let bestDelta = Number.POSITIVE_INFINITY
-      Object.keys(isJsonObject(sizeSrc) ? sizeSrc : {}).forEach((short) => {
-        if (short.startsWith('$')) return
-        const got = tokenIndex.get(`size/${short}`)
-        const num =
-          typeof got === 'number'
-            ? got
-            : Number(isJsonObject(got) && got.value != null ? got.value : got)
-        if (Number.isFinite(num)) {
-          const delta = Math.abs(num - n)
-          if (delta < bestDelta) {
-            bestDelta = delta
-            bestKey = short
-          }
-        }
-      })
-      // choose nearest available size token (no exact match required)
-      if (bestKey != null) return bestKey
-      return null
-    }
     if (padVarRef) {
       // Handle brand dimension references like {brand.dimensions.spacers.sm}
       result[`${brandBase}padding`] = padVarRef
     } else if (padSizeKey) {
       result[`${brandBase}padding`] = `var(${tokenSize(padSizeKey)})`
     } else if (pad != null) {
-      const mapped = pickSizeTokenByNumeric(pad)
-      if (mapped) result[`${brandBase}padding`] = `var(${tokenSize(mapped)})`
-      else {
-        const v = toCssValue(pad, 'px')!
-        result[`${brandBase}padding`] = v
-      }
+      result[`${brandBase}padding`] = toCssValue(pad, 'px')!
     }
     if (bcolVarRef) {
       result[`${brandBase}border-color`] = bcolVarRef
@@ -350,12 +301,7 @@ export function buildLayerVars(
     } else if (bradSizeKey) {
       result[`${brandBase}border-radius`] = `var(${tokenSize(bradSizeKey)})`
     } else if (brad != null) {
-      const mapped = pickSizeTokenByNumeric(brad)
-      if (mapped) result[`${brandBase}border-radius`] = `var(${tokenSize(mapped)})`
-      else {
-        const v = toCssValue(brad, 'px')!
-        result[`${brandBase}border-radius`] = v
-      }
+      result[`${brandBase}border-radius`] = toCssValue(brad, 'px')!
     }
 
     const brandTextBase = layerText(mode, prefix, '')

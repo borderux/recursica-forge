@@ -92,7 +92,6 @@ export function toTypographyChoices(value: JsonValue): TypographyChoices {
 export function buildTypographyVars(
   tokens: JsonLike,
   theme: JsonLike,
-  overrides: Record<string, JsonValue> | undefined,
   choices: TypographyChoices | undefined,
 ): { vars: Record<string, string>; familiesToLoad: string[] } {
   const tokenIndex = buildTokenIndex(tokens)
@@ -107,9 +106,6 @@ export function buildTypographyVars(
   const usedFamilies = new Set<string>()
   const vars: Record<string, string> = {}
   const readChoices = choices || {}
-
-  // Read overrides — the delta system now handles persistence via tokensJson
-  const effectiveOverrides: Record<string, JsonValue> = overrides ?? {}
 
   // Map of category names to their plural forms
   const pluralMap: Record<string, string> = {
@@ -130,8 +126,6 @@ export function buildTypographyVars(
   }
 
   // Emit CSS variables for font tokens so Brand can reference them via var(--recursica_tokens_font_*)
-  // Deleted font families (no longer persisted — always empty on fresh load)
-  const deletedFamilies: Record<string, true> = {}
 
   const emitCategory = (category: string, unitHint?: string) => {
     const pluralCategory = pluralMap[category] || category
@@ -139,59 +133,28 @@ export function buildTypographyVars(
     const cat = getJsonPath(fontTokens, [pluralCategory]) || getJsonPath(fontTokens, [category])
     Object.keys(isJsonObject(cat) ? cat : {}).forEach((short) => {
       if (short.startsWith('$')) return
-      // Skip if this font family/typeface is marked as deleted
-      const tokenName = `font/${category}/${short}`
-      if (deletedFamilies[tokenName]) {
-        // Skip creating CSS variable for deleted font family
-        return
-      }
 
-      // Check if there's an override value first
-      const overrideKey = `font/${category}/${short}`
-      const overrideValue = effectiveOverrides[overrideKey]
-
-      // Use override value if it exists, otherwise use token value
       let valueStr: string | undefined = undefined
-      const overrideText = jsonToString(overrideValue)
-      if (overrideValue !== null && overrideText?.trim()) {
-        valueStr = overrideText
-      } else {
-        const raw = getJsonPath(cat, [short, '$value'])
-        // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
-        if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-          if (Array.isArray(raw) && raw.length > 0) {
-            valueStr = typeof raw[0] === 'string' ? raw[0] : ''
-          } else if (typeof raw === 'string') {
-            valueStr = raw
-          }
+      const raw = getJsonPath(cat, [short, '$value'])
+      // Handle array values for font families (e.g., ["Lexend", "sans-serif"]) - take first element
+      if (category === 'family' || category === 'typeface' || category === 'typefaces') {
+        if (Array.isArray(raw) && raw.length > 0) {
+          valueStr = typeof raw[0] === 'string' ? raw[0] : ''
         } else if (typeof raw === 'string') {
           valueStr = raw
-        } else if (typeof raw === 'number') {
-          valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
-        } else if (isJsonObject(raw)) {
-          const val = raw.value
-          const unit = typeof raw.unit === 'string' ? raw.unit : undefined
-          if (typeof val === 'number')
-            valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
-          else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
         }
+      } else if (typeof raw === 'string') {
+        valueStr = raw
+      } else if (typeof raw === 'number') {
+        valueStr = unitHint ? `${raw}${unitHint}` : String(raw)
+      } else if (isJsonObject(raw)) {
+        const val = raw.value
+        const unit = typeof raw.unit === 'string' ? raw.unit : undefined
+        if (typeof val === 'number')
+          valueStr = unit ? `${val}${unit}` : unitHint ? `${val}${unitHint}` : String(val)
+        else if (typeof val === 'string') valueStr = unit ? `${val}${unit}` : String(val)
       }
 
-      // For font families/typefaces, skip if:
-      // 1. Explicitly deleted (in deletedFamilies)
-      // 2. Override is explicitly null/empty (user deleted it)
-      // 3. No value found (neither override nor token has a value)
-      if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-        if (
-          overrideValue === null ||
-          (overrideValue !== undefined && jsonToString(overrideValue)?.trim() === '')
-        ) {
-          return
-        }
-        if (!valueStr) {
-          return
-        }
-      }
       if (typeof valueStr === 'string' && valueStr) {
         // For font families/typefaces, use the cached actual font-family name from CSS
         if (category === 'family' || category === 'typeface' || category === 'typefaces') {
@@ -215,78 +178,9 @@ export function buildTypographyVars(
   emitCategory('decorations') // text decoration values
   emitCategory('styles') // font style values
 
-  // Also emit CSS variables from overrides for font families/typefaces
-  // This ensures custom-added font families and overridden values get CSS variables
-  // Only create CSS variables for font families that exist in overrides
-  Object.keys(effectiveOverrides).forEach((name) => {
-    if (name.startsWith('font/typeface/') || name.startsWith('font/family/')) {
-      const key = name.replace('font/typeface/', '').replace('font/family/', '')
-      const category = name.startsWith('font/typeface/') ? 'typeface' : 'family'
-      const overrideValue = effectiveOverrides[name]
-
-      // Handle array values (e.g., ["Lexend", "sans-serif"]) - take first element
-      let value: string
-      if (Array.isArray(overrideValue) && overrideValue.length > 0) {
-        value = typeof overrideValue[0] === 'string' ? overrideValue[0] : ''
-      } else {
-        value = jsonToString(overrideValue || '') ?? ''
-      }
-
-      // Skip if deleted
-      const tokenName = `font/${category}/${key}`
-      if (deletedFamilies[tokenName]) return
-
-      // Only create CSS variable if value is not empty
-      // Empty values mean the font family was deleted
-      if (value && value.trim()) {
-        // For font families/typefaces, use the cached actual font-family name from CSS
-        if (category === 'family' || category === 'typeface' || category === 'typefaces') {
-          // Strip any existing quotes from the value before formatting
-          // The value might be stored with quotes, but we want to format it fresh
-          const cleanValue = value.trim().replace(/^["']|["']$/g, '')
-          const finalValue = safeGetCachedFontFamilyName(cleanValue)
-          const pluralCategory = category === 'typeface' ? 'typefaces' : category
-          vars[tokenFont(pluralCategory, key)] = finalValue
-        } else {
-          const pluralCategory = category === 'typeface' ? 'typefaces' : category
-          vars[tokenFont(pluralCategory, key)] = value
-          // Backwards compatibility
-          if (pluralCategory !== category) {
-            vars[tokenFont(category, key)] = value
-          }
-        }
-      }
-    }
-  })
-
   const getFontToken = (path: string): JsonValue | undefined => {
-    // Allow overrides of font tokens using the same flat key naming used elsewhere
     const parts = path.split('/')
-    const name = (() => {
-      const [kind, key] = [parts[0], parts[1]]
-      if (!kind || !key) return undefined
-      return `font/${kind}/${key}`
-    })()
-    if (name && Object.hasOwn(effectiveOverrides, name)) return effectiveOverrides[name]
     return tokenIndex.get(`font/${parts[0]}/${parts[1]}`)
-  }
-
-  const familyTokens: Record<string, string> = (() => {
-    const src = getJsonPath(fontTokens, ['family'])
-    const map: Record<string, string> = {}
-    Object.entries(isJsonObject(src) ? src : {}).forEach(([short, token]) => {
-      const val = jsonToString(getJsonPath(token, ['$value']) || '') ?? ''
-      if (val) map[short] = val
-    })
-    return map
-  })()
-  const findOverrideForFamilyLiteral = (literal: JsonValue | undefined): string | undefined => {
-    if (!literal) return undefined
-    const entry = Object.entries(familyTokens).find(([, val]) => val === literal)
-    if (!entry) return undefined
-    const short = entry[0]
-    const ov = overrides ? overrides[`font/family/${short}`] : undefined
-    return typeof ov === 'string' && ov.trim() ? ov : undefined
   }
 
   const extractTokenRef = (
@@ -441,7 +335,6 @@ export function buildTypographyVars(
     const family =
       familyFromChoice ??
       familyResolvedFromTokenRef ??
-      findOverrideForFamilyLiteral(specAt('fontFamily')) ??
       resolveTokenRef(specAt('fontFamily')) ??
       specAt('fontFamily') ??
       defaultFamily
