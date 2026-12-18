@@ -327,17 +327,19 @@ export default function ComponentDetailPage() {
         >
           {component.name}
         </h1>
-        <Button
-          variant="outline"
-          size="small"
-          onClick={() => window.open(component.url, '_blank')}
-          icon={(() => {
-            const FileTextIcon = iconNameToReactComponent('document-text')
-            return FileTextIcon ? <FileTextIcon style={{ width: 16, height: 16 }} /> : null
-          })()}
-        >
-          Read docs
-        </Button>
+        {component.docsUrl && (
+          <Button
+            variant="outline"
+            size="small"
+            onClick={() => window.open(component.docsUrl, '_blank')}
+            icon={(() => {
+              const FileTextIcon = iconNameToReactComponent('document-text')
+              return FileTextIcon ? <FileTextIcon style={{ width: 16, height: 16 }} /> : null
+            })()}
+          >
+            Read docs
+          </Button>
+        )}
       </div>
 
       {/* Main Content Container - Wrapped in styled container like tokens sections */}
