@@ -9,6 +9,7 @@ import { useCssVarsRevision } from '../../components/hooks/useCssVar'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getVarsStore } from '../../core/store/varsStore'
 import {
+  opacityTokenKey,
   tokenOpacity,
   layerProperty,
   layerText,
@@ -107,15 +108,14 @@ export default function ElementsModalDemo() {
     const rawValue = readCssVar(cssVar)
     if (!rawValue) return null
 
-    // Match patterns like: var(--recursica_tokens_opacities_solid) or var(--tokens-opacities-solid)
-    let match = rawValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-    if (match) return match[1]
+    const directKey = opacityTokenKey(rawValue)
+    if (directKey) return directKey
 
     // If no direct match, try resolving nested var() references
     const resolvedValue = readCssVarResolved(cssVar)
     if (resolvedValue) {
-      match = resolvedValue.match(/var\(--(?:recursica-)?tokens-opacities?-([^)]+)\)/)
-      if (match) return match[1]
+      const resolvedKey = opacityTokenKey(resolvedValue)
+      if (resolvedKey) return resolvedKey
 
       // If resolved to a numeric value, try to find matching token by value
       const resolvedNum = parseFloat(resolvedValue)
