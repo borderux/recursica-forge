@@ -12,6 +12,7 @@ import './styles/interactive-states.css'
 import { bootstrapTheme } from './core/bootstrap'
 import { initFocusModality } from './core/css/focusModality'
 import { reportError } from './core/errors/errorReporter'
+import { FatalErrorScreen } from './modules/app/FatalErrorScreen'
 
 initFocusModality()
 
@@ -53,8 +54,16 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-// Initialize theme before React mounts
-bootstrapTheme()
+// Initialize theme before React mounts. If it fails the app cannot run: show the error in
+// place of the app, then rethrow so it reaches the console and stops this module.
+try {
+  bootstrapTheme()
+} catch (error) {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <FatalErrorScreen error={error instanceof Error ? error : new Error(String(error))} />,
+  )
+  throw error
+}
 
 // CSS variables are now seeded and managed by VarsProvider
 

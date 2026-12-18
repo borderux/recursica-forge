@@ -73,33 +73,21 @@ let suppressInterception = false
 // ─── Preference helpers ───────────────────────────────────────────────────────
 
 export function getGlobalRefPreference(): GlobalRefPreference {
-  try {
-    const stored = localStorage.getItem(PREFERENCE_KEY)
-    if (stored === 'always-override' || stored === 'always-global') return stored
-  } catch {
-    /* noop */
-  }
+  const stored = localStorage.getItem(PREFERENCE_KEY)
+  if (stored === 'always-override' || stored === 'always-global') return stored
   return 'ask'
 }
 
 export function setGlobalRefPreference(pref: GlobalRefPreference): void {
-  try {
-    if (pref === 'ask') {
-      localStorage.removeItem(PREFERENCE_KEY)
-    } else {
-      localStorage.setItem(PREFERENCE_KEY, pref)
-    }
-  } catch {
-    /* noop */
+  if (pref === 'ask') {
+    localStorage.removeItem(PREFERENCE_KEY)
+  } else {
+    localStorage.setItem(PREFERENCE_KEY, pref)
   }
 }
 
 export function clearGlobalRefPreference(): void {
-  try {
-    localStorage.removeItem(PREFERENCE_KEY)
-  } catch {
-    /* noop */
-  }
+  localStorage.removeItem(PREFERENCE_KEY)
 }
 
 // ─── Path parsing (reuses the greedy–match logic from updateUIKitValue) ──────

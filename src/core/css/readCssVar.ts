@@ -17,20 +17,14 @@
  * @returns The CSS variable value, or fallback if not found
  */
 export function readCssVar(cssVarName: string, fallback?: string): string | undefined {
-  if (typeof document === 'undefined') return fallback
+  // Check inline style first (what we set via updateCssVar)
+  const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
+  if (inlineValue !== '') return inlineValue.trim()
 
-  try {
-    // Check inline style first (what we set via updateCssVar)
-    const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
-    if (inlineValue !== '') return inlineValue.trim()
-
-    // Fall back to computed style
-    const computedValue = getComputedStyle(document.documentElement).getPropertyValue(cssVarName)
-    if (computedValue !== '') return computedValue.trim()
-    return fallback
-  } catch {
-    return fallback
-  }
+  // Fall back to computed style
+  const computedValue = getComputedStyle(document.documentElement).getPropertyValue(cssVarName)
+  if (computedValue !== '') return computedValue.trim()
+  return fallback
 }
 
 /**
@@ -41,28 +35,22 @@ export function readCssVar(cssVarName: string, fallback?: string): string | unde
  * @returns The numeric value, or fallback if not found/invalid
  */
 export function readCssVarNumber(cssVarName: string, fallback: number = 0): number {
-  if (typeof document === 'undefined') return fallback
-
-  try {
-    // Check inline style first
-    const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
-    if (inlineValue !== '') {
-      const num = parseFloat(inlineValue.trim())
-      if (Number.isFinite(num)) return num
-      // Inline value might be a var() reference — fall through to computed
-    }
-
-    // Computed style fully resolves var() chains to final values
-    const computedValue = getComputedStyle(document.documentElement).getPropertyValue(cssVarName)
-    if (computedValue !== '') {
-      const num = parseFloat(computedValue.trim())
-      if (Number.isFinite(num)) return num
-    }
-
-    return fallback
-  } catch {
-    return fallback
+  // Check inline style first
+  const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
+  if (inlineValue !== '') {
+    const num = parseFloat(inlineValue.trim())
+    if (Number.isFinite(num)) return num
+    // Inline value might be a var() reference — fall through to computed
   }
+
+  // Computed style fully resolves var() chains to final values
+  const computedValue = getComputedStyle(document.documentElement).getPropertyValue(cssVarName)
+  if (computedValue !== '') {
+    const num = parseFloat(computedValue.trim())
+    if (Number.isFinite(num)) return num
+  }
+
+  return fallback
 }
 
 /**
@@ -106,41 +94,35 @@ export function readCssVarResolved(
  * @returns The raw, uncomputed value, or fallback if not found
  */
 export function readRawCssVar(cssVarName: string, fallback?: string): string | undefined {
-  if (typeof document === 'undefined') return fallback
+  // Check inline style first
+  const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
+  if (inlineValue !== '') return inlineValue.trim()
 
-  try {
-    // Check inline style first
-    const inlineValue = document.documentElement.style.getPropertyValue(cssVarName)
-    if (inlineValue !== '') return inlineValue.trim()
+  // Search through all style tags (this gets the uncomputed value like "var(...)")
+  // Start from the end to get the most recently applied styles
+  const styleElements = Array.from(document.querySelectorAll('style')).reverse()
 
-    // Search through all style tags (this gets the uncomputed value like "var(...)")
-    // Start from the end to get the most recently applied styles
-    const styleElements = Array.from(document.querySelectorAll('style')).reverse()
+  for (const style of styleElements) {
+    if (!style.textContent) continue
 
-    for (const style of styleElements) {
-      if (!style.textContent) continue
+    // Simple regex to find the variable assignment
+    // Matches: --var-name: some-value; or --var-name: var(--other-var) /* comment */;
+    const regex = new RegExp(`${cssVarName}\\s*:\\s*([^;}]+)`, 'g')
+    let match
+    let lastMatch
 
-      // Simple regex to find the variable assignment
-      // Matches: --var-name: some-value; or --var-name: var(--other-var) /* comment */;
-      const regex = new RegExp(`${cssVarName}\\s*:\\s*([^;}]+)`, 'g')
-      let match
-      let lastMatch
-
-      // Get the last occurrence in this style tag (CSS cascade within file)
-      while ((match = regex.exec(style.textContent)) !== null) {
-        lastMatch = match[1]
-      }
-
-      if (lastMatch) {
-        // Remove trailing comments or whitespace
-        return lastMatch.replace(/\/\*[\s\S]*?\*\//g, '').trim()
-      }
+    // Get the last occurrence in this style tag (CSS cascade within file)
+    while ((match = regex.exec(style.textContent)) !== null) {
+      lastMatch = match[1]
     }
 
-    return fallback
-  } catch {
-    return fallback
+    if (lastMatch) {
+      // Remove trailing comments or whitespace
+      return lastMatch.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+    }
   }
+
+  return fallback
 }
 
 /**
