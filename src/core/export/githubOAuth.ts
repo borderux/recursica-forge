@@ -20,9 +20,6 @@ function getBaseUrl(): string {
  * Must match server-allowed redirect_uri patterns.
  */
 export function getRedirectUri(): string {
-  if (typeof window === 'undefined') {
-    return ''
-  }
   return `${window.location.origin}/auth/callback`
 }
 

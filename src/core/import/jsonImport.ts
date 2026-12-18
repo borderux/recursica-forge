@@ -86,45 +86,37 @@ function stableStringify(value: unknown): string {
  * by checking the CSS delta and comparing current store state with original JSON files
  */
 export function detectDirtyData(): boolean {
-  try {
-    // Compare in-memory state to the baseline (imported state if available, otherwise bundled JSON)
-    const store = getVarsStore()
-    const currentState = store.getState()
+  // Compare in-memory state to the baseline (imported state if available, otherwise bundled JSON)
+  const store = getVarsStore()
+  const currentState = store.getState()
 
-    let baselineTokens: JsonLike
-    let baselineBrand: JsonLike
-    let baselineUiKit: JsonLike
+  let baselineTokens: JsonLike
+  let baselineBrand: JsonLike
+  let baselineUiKit: JsonLike
 
-    // Check if the user has imported files — if so, compare against the imported baseline
-    const importedTokens = localStorage.getItem('recursica_tokens_imported')
-    const importedBrand = localStorage.getItem('recursica_brand_imported')
-    const importedUikit = localStorage.getItem('recursica_uikit_imported')
+  // Check if the user has imported files — if so, compare against the imported baseline
+  const importedTokens = localStorage.getItem('recursica_tokens_imported')
+  const importedBrand = localStorage.getItem('recursica_brand_imported')
+  const importedUikit = localStorage.getItem('recursica_uikit_imported')
 
-    if (importedTokens || importedBrand || importedUikit) {
-      baselineTokens = importedTokens ? parseJsonObject(importedTokens) : tokensJson
-      baselineBrand = importedBrand
-        ? parseJsonObject(importedBrand)
-        : wrapInRoot(brandJson, 'brand')
-      baselineUiKit = importedUikit
-        ? parseJsonObject(importedUikit)
-        : wrapInRoot(uikitJson, 'ui-kit')
-    } else {
-      // No imported data — compare against bundled app JSON
-      baselineTokens = tokensJson
-      baselineBrand = wrapInRoot(brandJson, 'brand')
-      baselineUiKit = wrapInRoot(uikitJson, 'ui-kit')
-    }
-
-    // Compare using stable stringify (key-order independent)
-    const tokensEqual = stableStringify(currentState.tokens) === stableStringify(baselineTokens)
-    const themeEqual = stableStringify(currentState.theme) === stableStringify(baselineBrand)
-    const uikitEqual = stableStringify(currentState.uikit) === stableStringify(baselineUiKit)
-
-    // If any differ, we have dirty data
-    return !tokensEqual || !themeEqual || !uikitEqual
-  } catch {
-    return false
+  if (importedTokens || importedBrand || importedUikit) {
+    baselineTokens = importedTokens ? parseJsonObject(importedTokens) : tokensJson
+    baselineBrand = importedBrand ? parseJsonObject(importedBrand) : wrapInRoot(brandJson, 'brand')
+    baselineUiKit = importedUikit ? parseJsonObject(importedUikit) : wrapInRoot(uikitJson, 'ui-kit')
+  } else {
+    // No imported data — compare against bundled app JSON
+    baselineTokens = tokensJson
+    baselineBrand = wrapInRoot(brandJson, 'brand')
+    baselineUiKit = wrapInRoot(uikitJson, 'ui-kit')
   }
+
+  // Compare using stable stringify (key-order independent)
+  const tokensEqual = stableStringify(currentState.tokens) === stableStringify(baselineTokens)
+  const themeEqual = stableStringify(currentState.theme) === stableStringify(baselineBrand)
+  const uikitEqual = stableStringify(currentState.uikit) === stableStringify(baselineUiKit)
+
+  // If any differ, we have dirty data
+  return !tokensEqual || !themeEqual || !uikitEqual
 }
 
 /**

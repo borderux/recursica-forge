@@ -45,6 +45,7 @@ import { useRawCssVar } from '../../../components/hooks/useCssVar'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { createBugReport } from '../utils/bugReport'
 import { ErrorToasts } from '../ErrorToasts'
+import { reportError } from '../../../core/errors/errorReporter'
 import { useCompliance } from '../../../core/compliance/ComplianceContext'
 import { randomizeAllVariables } from '../../../core/utils/randomizeVariables'
 import { RandomizeOptionsModal } from '../../../core/utils/RandomizeOptionsModal'
@@ -223,7 +224,7 @@ export default function MantineShell({
       // Store files for import
       setSelectedFiles(importFiles)
     } catch (error) {
-      console.error('Error processing files:', error)
+      reportError('Reading import files', error)
       setSelectedFiles({})
       setSelectedFileNames([])
     }

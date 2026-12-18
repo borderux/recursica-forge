@@ -19,6 +19,7 @@ import {
 } from '../utils/validateJsonSchemas'
 import { validateCssExport } from './validateCss'
 import { getVarsStore } from '../store/varsStore'
+import { reportError } from '../errors/errorReporter'
 
 export function useJsonExport() {
   const [showSelectionModal, setShowSelectionModal] = useState(false)
@@ -146,15 +147,7 @@ export function useJsonExport() {
     setShowSelectionModal(false)
 
     // Export files
-    downloadJsonFiles(files).catch((error) => {
-      setValidationErrors([
-        {
-          file: 'uikit', // A generic fallback; the error message will have details
-          message: error instanceof Error ? error.message : String(error),
-        },
-      ])
-      setShowValidationModal(true)
-    })
+    downloadJsonFiles(files).catch((error: unknown) => reportError('Exporting files', error))
   }
 
   const handleSelectionCancel = () => {
