@@ -167,6 +167,15 @@ export function elevation(mode: string, level: string | number, prop: string): s
   return `${P}brand_modes_${mode}_elevations_elevation-${level}_${prop}`
 }
 
+/**
+ * `--recursica_brand_modes_{mode}_elevations_elevation-{N}`: the whole shadow
+ * (`x-axis y-axis blur spread shadow-color`), usable directly as a `box-shadow` value.
+ * Component `elevation` properties point at this, matching the exported CSS.
+ */
+export function elevationShadow(mode: string, level: string | number): string {
+  return `${P}brand_modes_${mode}_elevations_elevation-${level}`
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Generic (consumer-level) names — no theme prefix, resolved by CSS cascade
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -204,6 +213,15 @@ export function genericState(...parts: string[]): string {
 /** `--recursica_brand_text-emphasis_{level}` */
 export function genericTextEmphasis(level: 'high' | 'low' | string): string {
   return `${P}brand_text-emphasis_${level}`
+}
+
+/**
+ * `--recursica_brand_elevations_elevation-{N}`: the whole shadow for the active theme.
+ * Toolbar edits write `var()` of this, which resolves per theme and maps back to the
+ * `{brand.elevations.elevation-N}` reference the UI kit JSON stores.
+ */
+export function genericElevationShadow(level: string | number): string {
+  return `${P}brand_elevations_elevation-${level}`
 }
 
 /** `--recursica_brand_elevations_elevation-{N}_{prop}` */

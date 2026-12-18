@@ -4,7 +4,7 @@ import FloatingPalette from './FloatingPalette'
 import { getComponentLevelCssVar } from '../../../../components/utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
-import { useThemeMode } from '../../../theme/ThemeModeContext'
+import { genericElevationShadow } from '../../../../core/css/cssVarBuilder'
 
 export interface ElevationOption {
   name: string
@@ -28,7 +28,6 @@ export default function ElevationControl({
   componentName,
   onClose,
 }: ElevationControlProps) {
-  const { mode } = useThemeMode()
   const isSwitch = componentName.toLowerCase() === 'switch'
 
   if (!anchorElement) {
@@ -65,7 +64,10 @@ export default function ElevationControl({
 
   const handleThumbElevationChange = (elevationName: string) => {
     if (thumbElevationVar) {
-      updateCssVar(thumbElevationVar, `{brand.modes.${mode}.elevations.${elevationName}}`)
+      updateCssVar(
+        thumbElevationVar,
+        `var(${genericElevationShadow(elevationName.slice('elevation-'.length))})`,
+      )
       window.dispatchEvent(
         new CustomEvent('cssVarsUpdated', {
           detail: { cssVars: [thumbElevationVar] },
@@ -76,7 +78,10 @@ export default function ElevationControl({
 
   const handleTrackElevationChange = (elevationName: string) => {
     if (trackElevationVar) {
-      updateCssVar(trackElevationVar, `{brand.modes.${mode}.elevations.${elevationName}}`)
+      updateCssVar(
+        trackElevationVar,
+        `var(${genericElevationShadow(elevationName.slice('elevation-'.length))})`,
+      )
       window.dispatchEvent(
         new CustomEvent('cssVarsUpdated', {
           detail: { cssVars: [trackElevationVar] },

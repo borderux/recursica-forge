@@ -17,6 +17,7 @@ import {
   tokenFont,
   tokenSize,
   token,
+  elevationShadow,
 } from '../css/cssVarBuilder'
 import { buildTokenIndex } from '../resolvers/tokens'
 import { buildPaletteVars } from '../resolvers/palettes'
@@ -3116,6 +3117,11 @@ class VarsStore {
             vars[`${prefixedScope}_x-axis`] = dir.x === 'right' ? `${xValue}px` : `-${xValue}px`
             vars[`${prefixedScope}_y-axis`] = dir.y === 'down' ? `${yValue}px` : `-${yValue}px`
           }
+
+          // The whole shadow as one value, for components that use it directly as box-shadow.
+          vars[elevationShadow(mode, i)] = ['x-axis', 'y-axis', 'blur', 'spread', 'shadow-color']
+            .map((prop) => `var(${prefixedScope}_${prop})`)
+            .join(' ')
         }
         Object.assign(allVars, vars)
       }

@@ -37,7 +37,7 @@ import { iconNameToReactComponent } from '../../../components/iconUtils'
 import { useCssVarsRevision, useRawCssVar } from '../../../../components/hooks/useCssVar'
 import { Dropdown } from '../../../../components/adapters/Dropdown'
 import uikitJson from '../../../../../recursica_ui-kit.json'
-import { parseBrandCssVar } from '../../../../core/css/cssVarBuilder'
+import { parseBrandCssVar, genericElevationShadow } from '../../../../core/css/cssVarBuilder'
 import { getGlobalRefControl } from '../../../../core/css/globalRefInterceptor'
 import { brandModes, brandRoot } from '../../../../core/types/brand'
 import { getJsonPath, isJsonObject, objectAt, type JsonValue } from '../../../../core/types/json'
@@ -633,8 +633,10 @@ function ElevationSliderInline({
       const selectedToken = tokens[clampedIndex]
 
       if (selectedToken) {
-        const elevationValue = `{brand.modes.${mode}.elevations.${selectedToken.name}}`
-        updateCssVar(primaryVar, elevationValue)
+        // A real CSS value, so adapters can use it as box-shadow; it maps back to
+        // {brand.elevations.elevation-N} in the UI kit JSON.
+        const level = selectedToken.name.slice('elevation-'.length)
+        updateCssVar(primaryVar, `var(${genericElevationShadow(level)})`)
 
         requestAnimationFrame(() => {
           window.dispatchEvent(
@@ -645,7 +647,7 @@ function ElevationSliderInline({
         })
       }
     },
-    [primaryVar, mode, tokens],
+    [primaryVar, tokens],
   )
 
   if (tokens.length === 0) {
