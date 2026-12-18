@@ -1,5 +1,29 @@
 # recursica-forge
 
+## 0.30.2
+
+### Patch Changes
+
+- e6b8705: Added ESLint 10 with React and React Hooks rules; run it with `npm run lint`.
+- e6b8705: Added a pre-commit hook (husky and lint-staged) that runs ESLint and Prettier on staged files; it is installed automatically by `npm install`.
+- e6b8705: Added Prettier for code formatting; run `npm run format` to format and `npm run format:check` to verify.
+- e6b8705: Fixed toolbar sliders, pickers and the component CSS variables panel, which could crash when their token lists finished loading or their list of variables changed.
+- c6bfbda: Palette on-tone colours are re-checked for contrast again after a core colour or emphasis opacity changes; the re-check used to look in the wrong place and never saved. Exporting tokens no longer changes the stored typeface data.
+- e6b8705: Errors that were silently ignored now surface. Inputs keep a stable id, so their labels and styles stay linked as they re-render, and toolbar sliders and font modals no longer reset or flicker when unrelated parts of the page update.
+- 0592ca8: The Core properties page shows the right opacity token for text emphasis and disabled elements when two opacity tokens share a value. It used to match by value and could show the wrong token.
+- e6b8705: Toolbar sliders, pickers and component previews now follow CSS variable changes without polling, timers or remounts, so they no longer flicker, lose focus or show stale values; Tabs no longer calls an outdated `onChange`, and Menu dividers are drawn in CSS.
+- e6b8705: Removed unused code throughout the app. Along the way, the edit-icon gap now applies to TimePicker and ReadOnlyField, fallback Link, TextField and Textarea render their typography, focus border and minimum width styles, and the color token picker honours token overrides.
+- 02707bc: The typography dropdowns on Card, Modal, Panel and Transfer list no longer crash. Removing one file in the Import dialog keeps the others. Compliance and other links to component pages now open the right page instead of a blank one. A fresh session no longer claims there are unexported changes.
+- e6b8705: The size dropdown in the component toolbar no longer offers to create a custom size for Avatar, Button, Label, Loader or Stepper. Sizes are fixed to each component's built-in set.
+- e6b8705: Importing a whole export folder or zip works again. The import now skips `recursica_manifest.json`, which it used to mistake for the brand file.
+- e6b8705: Fixed the "None" swatch in the overlay color picker, which did nothing when clicked.
+- c6bfbda: Removed dead resolver and store code: the unused size-token snapping, the old elevation size-token names, an unreachable circular-reference check and the unused overrides argument. The generated CSS is unchanged.
+- e6b8705: Values that are objects no longer show up as "[object Object]": the global reference modal and the randomizer results show them as JSON, and resolvers skip them instead of writing them into CSS variables.
+- e6b8705: Fixed crashes when a token, brand or ui-kit document contains a `null` value: resolving a global-reference conflict, reading a `null` token reference, and exporting the brand file no longer throw, and editing a token in a document without a `tokens` wrapper no longer corrupts it.
+- e6b8705: The layer picker in the component toolbar now lists the theme's own layers, and the Panel adapter now applies its `zIndex`. Avatars and Buttons accept custom style names from the UI kit, and a custom or outline Avatar style is no longer shown as solid.
+- e6b8705: Updated the CI and release workflows to the latest GitHub Actions and Changesets 3; releases keep the same `vX.Y.Z` tags and changelog format.
+- e6b8705: Upgraded the build and test toolchain to Vite 8 and Vitest 5, and CI now runs on Node 24.
+
 ## 0.30.1
 
 ### Patch Changes
