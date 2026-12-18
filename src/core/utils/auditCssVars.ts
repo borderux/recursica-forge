@@ -890,7 +890,7 @@ export interface DeepAuditIssue {
   sourceFile: string | null // Likely source file (e.g., "Button.tsx")
   cssProperty: string // CSS property using the variable (e.g., "background-color")
   value: string // The CSS value containing the variable
-  issueType: 'undefined' | 'malformed' | 'wrong-format' | 'wrong-scope' | 'circular'
+  issueType: 'undefined' | 'malformed' | 'wrong-format' | 'wrong-scope'
   suggestedFix: string[] // Step-by-step fix instructions
   similarVars?: string[] // Similar variable names that exist (for format mismatches)
 }
@@ -1176,12 +1176,6 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
       instructions.push(
         `4. Fix the variable name if it's incorrect - do not add theme classes as a workaround.`,
       )
-    } else if (issueType === 'circular') {
-      instructions.push(`1. The CSS variable "${varName}" has a circular reference.`)
-      instructions.push(`2. Trace the reference chain and remove the circular dependency.`)
-      instructions.push(
-        `3. One of the variables in the chain should reference a token or direct value instead of another CSS variable.`,
-      )
     }
 
     return instructions
@@ -1280,23 +1274,11 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
           const isDefined = isCssVarDefined(varRef)
 
           if (!isDefined) {
-            // Trace the variable to see if nested references fail
-            const trace = traceCssVar(varRef)
-
             // Determine issue type
             let issueType: DeepAuditIssue['issueType'] = 'undefined'
             const malformed = detectMalformedVar(varRef)
             if (malformed.isMalformed) {
               issueType = 'malformed'
-            } else if (trace.chain.length > 1 && !trace.resolved) {
-              // Check if it's a circular reference
-              const lastVar = trace.chain[trace.chain.length - 1]
-              if (
-                trace.chain.includes(lastVar) &&
-                trace.chain.indexOf(lastVar) < trace.chain.length - 1
-              ) {
-                issueType = 'circular'
-              }
             }
 
             // Check for format mismatches
