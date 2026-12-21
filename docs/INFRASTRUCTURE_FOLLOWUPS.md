@@ -190,8 +190,8 @@ fixing it, because line numbers drift.
   - `LayerStylePanel`'s elevation slider keeps an un-cleared `setTimeout`.
   - `TextStyleToolbar` still mirrors CSS variables into state.
   - Timeline, Breadcrumb, Stepper and FileInput use content-based keys.
-- **Docs and dependencies:**
-  - `COMPONENT_DEVELOPMENT_GUIDE.md` (~2821, ~2964) imports `UiKitProvider` from the wrong
-    module.
-  - `@changesets/changelog-github` is unused.
-  - `npm audit` reports findings.
+- **Dependencies:**
+  - `npm audit` still reports advisories that need major upgrades: React Router 7 (open
+    redirects through `<Link>` and `useNavigate` with untrusted paths, a `matchPath` ReDoS, and
+    two SSR-only issues that don't apply), happy-dom 21 (test-only), and `css-what` under
+    vanilla-extract, whose only suggested fix is a downgrade.

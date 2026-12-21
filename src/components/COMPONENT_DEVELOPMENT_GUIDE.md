@@ -2797,26 +2797,28 @@ Test component interaction with the registry and library switching:
 ```typescript
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { UiKitProvider } from '../../providers/UnifiedThemeProvider'
+import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
+import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
+import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { Button } from '../Button'
+
+const withProviders = (ui: React.ReactElement) => (
+  <UiKitProvider>
+    <ThemeModeProvider>
+      <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
+    </ThemeModeProvider>
+  </UiKitProvider>
+)
 
 describe('Button Integration', () => {
   it('renders Mantine button when Mantine is selected', () => {
-    render(
-      <UiKitProvider initialKit="mantine">
-        <Button>Mantine Button</Button>
-      </UiKitProvider>
-    )
+    render(withProviders(<Button>Mantine Button</Button>))
     // Check for Mantine-specific classes
     expect(screen.getByText('Mantine Button').closest('.mantine-Button-root')).toBeInTheDocument()
   })
 
   it('uses Recursica CSS variables', () => {
-    const mantine = render(
-      <UiKitProvider initialKit="mantine">
-        <Button variant="solid" size="default">Test</Button>
-      </UiKitProvider>
-    )
+    const mantine = render(withProviders(<Button variant="solid" size="default">Test</Button>))
 
     const mantineButton = mantine.container.querySelector('button')
 
@@ -2940,7 +2942,9 @@ Test visual appearance across libraries (requires visual testing tool like Chrom
 ```typescript
 import { describe, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { UiKitProvider } from '../../providers/UnifiedThemeProvider'
+import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
+import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
+import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { Button } from '../Button'
 
 describe('Button Visual Regression', () => {
@@ -2952,17 +2956,19 @@ describe('Button Visual Regression', () => {
     sizes.forEach(size => {
       layers.forEach(layer => {
         it(`renders ${variant} ${size} button on ${layer} correctly`, () => {
-          ['mantine'].forEach(kit => {
-            const { container } = render(
-              <UiKitProvider initialKit={kit as any}>
-                <Button variant={variant} size={size} layer={layer as any}>
-                  {variant} {size}
-                </Button>
-              </UiKitProvider>
-            )
-            // Visual regression tool will capture screenshot
-            expect(container).toMatchSnapshot(`${kit}-${variant}-${size}-${layer}`)
-          })
+          const { container } = render(
+            <UiKitProvider>
+              <ThemeModeProvider>
+                <UnifiedThemeProvider>
+                  <Button variant={variant} size={size} layer={layer}>
+                    {variant} {size}
+                  </Button>
+                </UnifiedThemeProvider>
+              </ThemeModeProvider>
+            </UiKitProvider>
+          )
+          // Visual regression tool will capture screenshot
+          expect(container).toMatchSnapshot(`${variant}-${size}-${layer}`)
         })
       })
     })
