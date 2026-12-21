@@ -395,22 +395,20 @@ export default function TimePicker({
           autoFocus={domProps.autoFocus}
           data-has-value={internalTime ? 'true' : undefined}
           className={`recursica-time-picker-input ${className || ''}`}
-          style={
-            {
-              flex: 1,
-              minWidth: 0,
-              maxWidth: '100%',
-              padding: 0,
-              border: 'none',
-              backgroundColor: 'transparent',
-              color: `var(${textVar})`,
-              outline: 'none',
-              textAlign: 'left',
-              lineHeight: 'normal',
-              fontSize: `var(${valueFontSizeVar}, 14px)`,
-              textDecoration: `var(${valueTextDecorationVar})`,
-            } as React.CSSProperties
-          }
+          style={{
+            flex: 1,
+            minWidth: 0,
+            maxWidth: '100%',
+            padding: 0,
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: `var(${textVar})`,
+            outline: 'none',
+            textAlign: 'left',
+            lineHeight: 'normal',
+            fontSize: `var(${valueFontSizeVar}, 14px)`,
+            textDecoration: `var(${valueTextDecorationVar})`,
+          }}
           {...mantine}
         />
         <style>{`

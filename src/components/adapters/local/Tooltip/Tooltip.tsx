@@ -4,7 +4,6 @@
  * Mantine-specific Tooltip component that uses CSS variables for theming.
  */
 
-import React from 'react'
 import { Tooltip as MantineTooltip, Box, type FloatingPosition } from '@mantine/core'
 import type { TooltipProps as AdapterTooltipProps } from '../dispatch/Tooltip'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
@@ -156,7 +155,7 @@ export default function Tooltip({
 
     transformOrigin,
     ...style,
-  } as React.CSSProperties
+  }
 
   const content = label ? <Box className="recursica-tooltip-content">{label}</Box> : children
 

@@ -251,7 +251,7 @@ export default function Modal({
         }
       : {}),
     ...style,
-  } as React.CSSProperties
+  }
 
   const rawHeaderStyleValue = readRawCssVar(headerStyleVar) || 'h3'
   let headerStyleValue = 'h3'

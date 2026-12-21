@@ -189,21 +189,19 @@ export default function FileUpload({
         </div>
       )}
       <div
-        style={
-          {
-            color: `var(${textColorVar})`,
-            fontFamily: `var(${fontFamilyVar})`,
-            fontSize: `var(${fontSizeVar})`,
-            fontWeight: `var(${fontWeightVar})`,
-            letterSpacing: `var(${letterSpacingVar})`,
-            lineHeight: `var(${lineHeightVar})`,
-            textDecoration: `var(${textDecorationVar})`,
-            textTransform: `var(${textTransformVar})`,
-            fontStyle: `var(${fontStyleVar})`,
-            opacity: state === 'disabled' ? `var(${getBrandStateCssVar(mode, 'disabled')})` : 0.8,
-            textAlign: 'center',
-          } as React.CSSProperties
-        }
+        style={{
+          color: `var(${textColorVar})`,
+          fontFamily: `var(${fontFamilyVar})`,
+          fontSize: `var(${fontSizeVar})`,
+          fontWeight: `var(${fontWeightVar})`,
+          letterSpacing: `var(${letterSpacingVar})`,
+          lineHeight: `var(${lineHeightVar})`,
+          textDecoration: `var(${textDecorationVar})`,
+          textTransform: `var(${textTransformVar})`,
+          fontStyle: `var(${fontStyleVar})`,
+          opacity: state === 'disabled' ? `var(${getBrandStateCssVar(mode, 'disabled')})` : 0.8,
+          textAlign: 'center',
+        }}
       >
         Drag and drop files here to upload
       </div>

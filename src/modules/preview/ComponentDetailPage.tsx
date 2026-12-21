@@ -800,9 +800,7 @@ export default function ComponentDetailPage() {
             onVariantChange={(prop, variant) => {
               setSelectedVariants((prev) => ({ ...prev, [prop]: variant }))
             }}
-            onLayerChange={(layer) => {
-              if (isComponentLayer(layer)) setSelectedLayer(layer)
-            }}
+            onLayerChange={setSelectedLayer}
             onActiveStateChange={handleActiveStateChange}
           />
         </div>

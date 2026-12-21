@@ -226,7 +226,7 @@ export default function Stepper({
     '--stepper-desc-font-style': `var(${descFontStyleVar})`,
   }
 
-  const rootStyle = { ...cssVars, ...style } as React.CSSProperties
+  const rootStyle = { ...cssVars, ...style }
 
   // Build completedIcon
   const completedIcon = CheckIcon ? (
@@ -241,7 +241,7 @@ export default function Stepper({
       size={mantineSize}
       completedIcon={completedIcon}
       className={`recursica-stepper ${className || ''}`}
-      style={rootStyle as React.CSSProperties}
+      style={rootStyle}
       {...(mantine || {})}
     >
       {steps?.map((step) => (

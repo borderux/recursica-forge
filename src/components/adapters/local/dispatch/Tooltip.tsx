@@ -88,8 +88,8 @@ export function Tooltip({
 
     const allVarsToTriggerRender = [...textCssVars, ...layoutCssVars]
 
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       const shouldUpdateElevation = !detail?.cssVars || detail.cssVars.includes(elevationVar)
       const shouldUpdateLayout =
         !detail?.cssVars ||

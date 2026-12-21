@@ -6,7 +6,7 @@ import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { resolveCssVarToHex } from '../../core/compliance/layerColorStepping'
 import { getVarsStore } from '../../core/store/varsStore'
 import { buildTokenIndex } from '../../core/resolvers/tokens'
-import { ensureObject, getJsonPath, isJsonObject, objectAt } from '../../core/types/json'
+import { ensureObject, getJsonPath, objectAt } from '../../core/types/json'
 import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
@@ -69,16 +69,9 @@ export function PaletteScaleHeader({
 
   // Load family names from CSS vars
   useEffect(() => {
-    const onNames = (ev: Event) => {
-      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-      if (isJsonObject(detail)) {
-        setFamilyNames(
-          Object.fromEntries(
-            Object.entries(detail).filter(
-              (entry): entry is [string, string] => typeof entry[1] === 'string',
-            ),
-          ),
-        )
+    const onNames = (ev: WindowEventMap['familyNamesChanged']) => {
+      if (ev.detail) {
+        setFamilyNames(ev.detail)
         return
       }
       setFamilyNames(getAllFamilyNames())

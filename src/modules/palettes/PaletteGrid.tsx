@@ -53,14 +53,6 @@ function toLevelString(level: number): string {
   return String(level)
 }
 
-interface PalettePrimaryLevelChangedDetail {
-  paletteKey?: string
-  allPalettes?: boolean
-  mode?: string
-  reset?: boolean
-  level?: string | number
-}
-
 export default function PaletteGrid({
   paletteKey,
   title,
@@ -184,9 +176,7 @@ export default function PaletteGrid({
   // Update primary level when palettePrimaryLevelChanged event fires
   useEffect(() => {
     // Listen for palettePrimaryLevelChanged events
-    const handlePrimaryLevelChanged = ((
-      ev: CustomEvent<PalettePrimaryLevelChangedDetail | null>,
-    ) => {
+    const handlePrimaryLevelChanged = (ev: WindowEventMap['palettePrimaryLevelChanged']) => {
       const detail = ev.detail
       const eventMode = detail?.mode?.toLowerCase()
       const componentMode = mode?.toLowerCase()
@@ -204,7 +194,7 @@ export default function PaletteGrid({
           setPrimaryLevelStr(newLevel)
         }
       }
-    }) as EventListener
+    }
 
     window.addEventListener('palettePrimaryLevelChanged', handlePrimaryLevelChanged)
     return () => {

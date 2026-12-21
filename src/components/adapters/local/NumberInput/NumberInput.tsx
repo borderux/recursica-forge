@@ -5,7 +5,7 @@
  * Uses native HTML elements since we're composing Label and AssistiveElement.
  */
 
-import React, { useMemo, useId } from 'react'
+import { useMemo, useId } from 'react'
 import type { NumberInputProps as AdapterNumberInputProps } from '../dispatch/NumberInput'
 import {
   buildComponentCssVarPath,
@@ -303,20 +303,18 @@ export default function NumberInput({
         readOnly={domProps.readOnly}
         autoFocus={domProps.autoFocus}
         className={`recursica-number-input-input ${className || ''}`}
-        style={
-          {
-            flex: 1,
-            minWidth: 0,
-            maxWidth: '100%',
-            paddingTop: `var(${verticalPaddingVar})`,
-            paddingBottom: `var(${verticalPaddingVar})`,
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: `var(${textVar})`,
-            outline: 'none',
-            textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
-          } as React.CSSProperties
-        }
+        style={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: '100%',
+          paddingTop: `var(${verticalPaddingVar})`,
+          paddingBottom: `var(${verticalPaddingVar})`,
+          border: 'none',
+          backgroundColor: 'transparent',
+          color: `var(${textVar})`,
+          outline: 'none',
+          textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
+        }}
         {...mantine}
         {...domProps}
       />

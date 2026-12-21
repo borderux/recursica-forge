@@ -751,7 +751,7 @@ export default function MantineShell({
                   size="small"
                   layer="layer-0"
                   onClick={() => window.location.reload()}
-                  style={{ minWidth: 0, ['--button-min-width' as string]: '0' }}
+                  style={{ minWidth: 0, '--button-min-width': '0' }}
                 >
                   Upgrade
                 </Button>

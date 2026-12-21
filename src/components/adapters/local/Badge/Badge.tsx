@@ -66,54 +66,52 @@ export default function Badge({
   return (
     <MantineBadge
       className={`mantine-badge ${className || ''}`}
-      style={
-        {
-          // Set component-level CSS custom properties for colors and text styles
-          // The CSS file will use these to style the badge
-          '--badge-bg': `var(${bgVar})`,
-          '--badge-text': `var(${textVar})`,
-          '--badge-font-family': `var(${fontFamilyVar})`,
-          '--badge-font-size': `var(${fontSizeVar})`,
-          '--badge-font-weight': `var(${fontWeightVar})`,
-          '--badge-letter-spacing': `var(${letterSpacingVar})`,
-          '--badge-line-height': `var(${lineHeightVar})`,
-          '--badge-text-decoration': `var(${textDecorationVar})`,
-          '--badge-text-transform': `var(${textTransformVar})`,
-          '--badge-font-style': `var(${fontStyleVar})`,
-          '--badge-border-radius': `var(${borderRadiusVar})`,
-          '--badge-border-size': `var(${borderSizeVar})`,
-          '--badge-border-color': `var(${borderColorVar})`,
-          '--badge-padding-vertical': `var(${paddingVerticalVar})`,
-          '--badge-padding-horizontal': `var(${paddingHorizontalVar})`,
+      style={{
+        // Set component-level CSS custom properties for colors and text styles
+        // The CSS file will use these to style the badge
+        '--badge-bg': `var(${bgVar})`,
+        '--badge-text': `var(${textVar})`,
+        '--badge-font-family': `var(${fontFamilyVar})`,
+        '--badge-font-size': `var(${fontSizeVar})`,
+        '--badge-font-weight': `var(${fontWeightVar})`,
+        '--badge-letter-spacing': `var(${letterSpacingVar})`,
+        '--badge-line-height': `var(${lineHeightVar})`,
+        '--badge-text-decoration': `var(${textDecorationVar})`,
+        '--badge-text-transform': `var(${textTransformVar})`,
+        '--badge-font-style': `var(${fontStyleVar})`,
+        '--badge-border-radius': `var(${borderRadiusVar})`,
+        '--badge-border-size': `var(${borderSizeVar})`,
+        '--badge-border-color': `var(${borderColorVar})`,
+        '--badge-padding-vertical': `var(${paddingVerticalVar})`,
+        '--badge-padding-horizontal': `var(${paddingHorizontalVar})`,
 
-          // Direct CSS property application to prevent styling loss during navigation
-          backgroundColor: `var(${bgVar})`,
-          color: `var(${textVar})`,
-          fontFamily: `var(${fontFamilyVar})`,
-          fontSize: `var(${fontSizeVar})`,
-          fontWeight: `var(${fontWeightVar})`,
-          letterSpacing: `var(${letterSpacingVar})`,
-          lineHeight: `var(${lineHeightVar})`,
-          textDecoration: `var(${textDecorationVar})`,
-          textTransform: `var(${textTransformVar})`,
-          fontStyle: `var(${fontStyleVar})`,
-          padding: `var(${paddingVerticalVar}) var(${paddingHorizontalVar})`,
-          borderRadius: `var(${borderRadiusVar})`,
-          borderWidth: `var(${borderSizeVar})`,
-          borderStyle: 'solid',
-          borderColor: `var(${borderColorVar})`,
+        // Direct CSS property application to prevent styling loss during navigation
+        backgroundColor: `var(${bgVar})`,
+        color: `var(${textVar})`,
+        fontFamily: `var(${fontFamilyVar})`,
+        fontSize: `var(${fontSizeVar})`,
+        fontWeight: `var(${fontWeightVar})`,
+        letterSpacing: `var(${letterSpacingVar})`,
+        lineHeight: `var(${lineHeightVar})`,
+        textDecoration: `var(${textDecorationVar})`,
+        textTransform: `var(${textTransformVar})`,
+        fontStyle: `var(${fontStyleVar})`,
+        padding: `var(${paddingVerticalVar}) var(${paddingHorizontalVar})`,
+        borderRadius: `var(${borderRadiusVar})`,
+        borderWidth: `var(${borderSizeVar})`,
+        borderStyle: 'solid',
+        borderColor: `var(${borderColorVar})`,
 
-          // Set height to auto to override Mantine Badge's default height
-          height: 'auto',
-          minHeight: '20px',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Apply elevation box-shadow if set
-          ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
-          ...style,
-        } as React.CSSProperties
-      }
+        // Set height to auto to override Mantine Badge's default height
+        height: 'auto',
+        minHeight: '20px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        // Apply elevation box-shadow if set
+        ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

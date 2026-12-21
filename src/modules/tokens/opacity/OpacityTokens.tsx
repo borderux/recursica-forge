@@ -5,7 +5,7 @@ import tokensImport from '../../../../recursica_tokens.json'
 import { Slider } from '../../../components/adapters/Slider'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
-import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../../core/types/json'
+import { objectAt, type JsonObject, type JsonValue } from '../../../core/types/json'
 
 /** The opacity group, under its plural name or the legacy singular one. */
 function opacitySource(doc: JsonValue): JsonObject {
@@ -54,8 +54,8 @@ export default function OpacityTokens() {
 
   // Clear local slider values when the overrides are reset
   useEffect(() => {
-    const handler = (ev: Event) => {
-      if (ev instanceof CustomEvent && isJsonObject(ev.detail) && ev.detail.reset) {
+    const handler = (ev: WindowEventMap['tokenOverridesChanged']) => {
+      if (ev.detail.reset) {
         setSliderValues({})
       }
     }

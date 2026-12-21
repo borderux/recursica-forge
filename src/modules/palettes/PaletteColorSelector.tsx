@@ -456,13 +456,10 @@ export default function PaletteColorSelector({
   }, [selectedFamily, recheckAACompliance])
 
   useEffect(() => {
-    const handler = (ev: Event) => {
-      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-      if (!detail || typeof detail !== 'object' || !('name' in detail)) return
-
+    const handler = (ev: WindowEventMap['tokenOverridesChanged']) => {
       // Check if a color token was changed
-      const tokenName = detail.name
-      if (tokenName && typeof tokenName === 'string' && tokenName.startsWith('color/')) {
+      const tokenName = ev.detail.name
+      if (tokenName?.startsWith('color/')) {
         const parts = tokenName.split('/')
         if (parts.length >= 3) {
           const changedFamily = parts[1]

@@ -148,7 +148,7 @@ export default function HoverCard({
     '--hcp-box-shadow': elevationBoxShadow || 'none',
     '--hcp-shadow-params': shadowParams,
     ...style,
-  } as React.CSSProperties
+  }
 
   return (
     <MantineHoverCard

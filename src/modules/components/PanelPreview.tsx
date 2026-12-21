@@ -1,5 +1,4 @@
-import type { CssVarStyle } from '../../components/utils/cssVarStyle'
-import { useEffect, useState, type JSX } from 'react'
+import { useEffect, useState, type JSX, type CSSProperties } from 'react'
 
 import { Panel } from '../../components/adapters/Panel'
 import { Button } from '../../components/adapters/Button'
@@ -174,7 +173,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
     </div>
   )
 
-  const closeButtonStyle: CssVarStyle = {
+  const closeButtonStyle: CSSProperties = {
     padding: 0,
     minWidth: 0,
     width: 24,

@@ -70,26 +70,24 @@ export default function TableCell({
   return (
     <Component
       className={`recursica-table-cell mantine-table-cell ${disabled ? 'disabled' : ''} ${className || ''}`}
-      style={
-        {
-          ['--table-cell-padding-h' as string]: `var(${paddingHVar})`,
-          ['--table-cell-padding-v' as string]: `var(${paddingVVar})`,
-          ['--table-cell-max-width' as string]: `var(${maxWidthVar})`,
-          ['--table-cell-bg' as string]: `var(${cellColorVar})`,
-          ['--table-cell-color' as string]: `var(${textColorVar})`,
-          ['--table-cell-font-family' as string]: `var(${textFamilyVar})`,
-          ['--table-cell-font-size' as string]: `var(${textSizeVar})`,
-          ['--table-cell-font-weight' as string]: `var(${textWeightVar})`,
-          ['--table-cell-font-style' as string]: `var(${textStyleVar})`,
-          ['--table-cell-letter-spacing' as string]: `var(${textLetterSpacingVar})`,
-          ['--table-cell-line-height' as string]: `var(${textLineHeightVar})`,
-          ['--table-cell-text-case' as string]: `var(${textCaseVar})`,
-          ['--table-cell-text-decoration' as string]: `var(${textDecorationVar})`,
-          ['--table-cell-text-align' as string]: `var(${textAlignVar})`,
-          ...(disabled ? { opacity: `var(${disabledOpacityVar})` } : {}),
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        '--table-cell-padding-h': `var(${paddingHVar})`,
+        '--table-cell-padding-v': `var(${paddingVVar})`,
+        '--table-cell-max-width': `var(${maxWidthVar})`,
+        '--table-cell-bg': `var(${cellColorVar})`,
+        '--table-cell-color': `var(${textColorVar})`,
+        '--table-cell-font-family': `var(${textFamilyVar})`,
+        '--table-cell-font-size': `var(${textSizeVar})`,
+        '--table-cell-font-weight': `var(${textWeightVar})`,
+        '--table-cell-font-style': `var(${textStyleVar})`,
+        '--table-cell-letter-spacing': `var(${textLetterSpacingVar})`,
+        '--table-cell-line-height': `var(${textLineHeightVar})`,
+        '--table-cell-text-case': `var(${textCaseVar})`,
+        '--table-cell-text-decoration': `var(${textDecorationVar})`,
+        '--table-cell-text-align': `var(${textAlignVar})`,
+        ...(disabled ? { opacity: `var(${disabledOpacityVar})` } : {}),
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

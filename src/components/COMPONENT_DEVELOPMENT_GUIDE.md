@@ -2100,7 +2100,7 @@ The toolbar automatically detects these text property group names:
        textDecoration: textDecorationVar ? (readCssVar(textDecorationVar) || 'none') as any : 'none',
        textTransform: textTransformVar ? (readCssVar(textTransformVar) || 'none') as any : 'none',
        fontStyle: fontStyleVar ? (readCssVar(fontStyleVar) || 'normal') as any : 'normal',
-     } as React.CSSProperties}
+     }}
    >
      {children}
    </span>
@@ -2129,8 +2129,8 @@ The toolbar automatically detects these text property group names:
        fontStyleVar,
      ]
 
-     const handleCssVarUpdate = (e: Event) => {
-       const detail = (e as CustomEvent).detail
+     const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+       const detail = e.detail
        const updatedVars = detail?.cssVars || []
        const shouldUpdate =
          updatedVars.length === 0 ||
@@ -2238,8 +2238,8 @@ The toolbar automatically detects these text property group names:
          fontFamilyVar, fontSizeVar, fontWeightVar, letterSpacingVar,
          lineHeightVar, textDecorationVar, textTransformVar, fontStyleVar
        ]
-       const handleCssVarUpdate = (e: Event) => {
-         const detail = (e as CustomEvent).detail
+       const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+         const detail = e.detail
          const updatedVars = detail?.cssVars || []
          if (updatedVars.length === 0 || updatedVars.some((cssVar: string) => textCssVars.includes(cssVar))) {
            setTextVarsUpdate(prev => prev + 1)
@@ -2277,7 +2277,7 @@ The toolbar automatically detects these text property group names:
              textDecoration: textDecorationVar ? (readCssVar(textDecorationVar) || 'none') as any : 'none',
              textTransform: textTransformVar ? (readCssVar(textTransformVar) || 'none') as any : 'none',
              fontStyle: fontStyleVar ? (readCssVar(fontStyleVar) || 'normal') as any : 'normal',
-           } as React.CSSProperties}
+           }}
          >
            {children}
          </span>
@@ -2287,7 +2287,7 @@ The toolbar automatically detects these text property group names:
                fontFamily: supportingFontFamilyVar ? `var(${supportingFontFamilyVar})` : undefined,
                fontSize: supportingFontSizeVar ? `var(${supportingFontSizeVar})` : undefined,
                // ... (other supporting text styles)
-             } as React.CSSProperties}
+             }}
            >
              {supportingText}
            </span>
@@ -2619,8 +2619,8 @@ Components support component-level properties that are stored as CSS variables a
      })
 
      useEffect(() => {
-       const handleCssVarUpdate = (e: Event) => {
-         const detail = (e as CustomEvent).detail
+       const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+         const detail = e.detail
          if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
            const value = readCssVar(elevationVar)
            setElevationFromVar(value ? parseElevationValue(value) : undefined)

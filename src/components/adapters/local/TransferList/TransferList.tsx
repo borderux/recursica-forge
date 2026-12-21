@@ -244,7 +244,7 @@ export default function TransferList({
     '--transfer-list-filter-items-gap': `var(${getComponentLevelCssVar('TransferList', 'filter-items-gap')}, 4px)`,
     '--transfer-list-height': `var(${getComponentLevelCssVar('TransferList', 'height')}, 200px)`,
     '--transfer-list-width': `var(${getComponentLevelCssVar('TransferList', 'width')}, 200px)`,
-  } as React.CSSProperties
+  }
 
   const headerStyle = {
     fontFamily: `var(--recursica_brand_typography_${headerStyleValue}-font-family)`,
@@ -254,7 +254,7 @@ export default function TransferList({
     lineHeight: `var(--recursica_brand_typography_${headerStyleValue}-line-height)`,
     textDecoration: `var(--recursica_brand_typography_${headerStyleValue}-text-decoration)`,
     textTransform: `var(--recursica_brand_typography_${headerStyleValue}-text-transform)`,
-  } as React.CSSProperties
+  }
 
   return (
     <div

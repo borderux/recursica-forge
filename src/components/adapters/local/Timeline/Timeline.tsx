@@ -248,14 +248,14 @@ export default function Timeline({
     '--timeline-timestamp-font-style': `var(${timestampFontStyleVar})`,
   }
 
-  const rootStyle = { ...cssVars, ...style } as React.CSSProperties
+  const rootStyle = { ...cssVars, ...style }
 
   return (
     <MantineTimeline
       active={active}
       align={align}
       className={`recursica-timeline ${className || ''}`}
-      style={rootStyle as React.CSSProperties}
+      style={rootStyle}
       {...(mantine || {})}
     >
       {items?.map((item) => (

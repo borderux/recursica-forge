@@ -165,18 +165,12 @@ fixing it, because line numbers drift.
     `ComponentDebugTable.tsx`.
   - Two ntc colour-name loaders: `PaletteColorSelector.tsx` and `colorNaming.ts`.
   - `DimensionTokenSelector.tsx` repeats one block four times.
-- **Casts and types:**
-  - The type-choices storage is parsed twice: `readTypeChoices` in `varsStore.ts` and
-    `readChoices` in `src/modules/type/typeChoices.ts`. `toTypographyChoices` in
-    `src/core/resolvers/typography.ts` can serve both.
-  - `storeCustomFont` in `fontUtils.ts` still casts what it reads; `getStoredCustomFonts` now
-    guards it.
-  - Window events (`cssVarsUpdated` and others) are cast to `CustomEvent<...>` at each listener.
-    Declaring them once on `WindowEventMap` would type every listener.
-  - About 55 `as React.CSSProperties` casts in local adapters could use `CssVarStyle`.
-  - `MantineShell.tsx` types `importFiles` as `any`; `ImportFiles` exists.
-  - `fontUtils.ts` reads `(window as any).__fontUrlMap` instead of `getWindowFontUrlMap()`.
-  - `ComponentToolbar` `onLayerChange` is typed `(layer: string)`.
+- **Type choices nobody can set.** `writeChoices` in `src/modules/type/typeChoices.ts` has had
+  no caller since `TypeControls` and `TypeSample` were deleted in #533; it was the only writer of
+  `recursica_type_token_choices`. `varsStore.ts` (`readTypeChoices`) and `LayerModule.tsx`
+  (`readChoices`) still read and apply choices saved by older versions, and only a reset clears
+  them. Both readers also drop malformed entries instead of failing. Decide whether to remove
+  the feature or restore a way to set choices.
 - **Props accepted but ignored:**
   - `ColorPickerOverlay.displayFamilyName`.
   - Local `CheckboxGroup` and `RadioButtonGroup`: `itemGap` and `padding`.

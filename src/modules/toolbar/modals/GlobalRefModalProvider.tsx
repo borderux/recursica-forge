@@ -14,8 +14,8 @@ export function GlobalRefModalProvider() {
   const [conflict, setConflict] = useState<GlobalRefConflict | null>(null)
   const [isOpen, setIsOpen] = useState(false)
 
-  const handleConflict = useCallback((e: Event) => {
-    const detail = (e as CustomEvent<GlobalRefConflict>).detail
+  const handleConflict = useCallback((e: WindowEventMap['globalRefConflict']) => {
+    const detail = e.detail
     if (detail) {
       setConflict(detail)
       setIsOpen(true)

@@ -7,14 +7,13 @@
 import { SegmentedControl as MantineSegmentedControl } from '@mantine/core'
 import type { SegmentedControlProps as AdapterSegmentedControlProps } from '../dispatch/SegmentedControl'
 import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { useCssVar, useCssVarsRevision } from '../../../hooks/useCssVar'
 import './SegmentedControl.css'
 import { passThroughStyles } from '../mantinePassThrough'
-import type { CssVarStyle } from '../../../utils/cssVarStyle'
 
 export default function SegmentedControl({
   items,
@@ -539,15 +538,15 @@ export default function SegmentedControl({
         tooltipEl.style.opacity = '0'
       }
 
-      control.addEventListener('mouseenter', showTooltip as EventListener)
-      control.addEventListener('mouseleave', hideTooltip as EventListener)
+      control.addEventListener('mouseenter', showTooltip)
+      control.addEventListener('mouseleave', hideTooltip)
 
       tooltipInstances.push({
         control,
         tooltip: tooltipEl,
         cleanup: () => {
-          control.removeEventListener('mouseenter', showTooltip as EventListener)
-          control.removeEventListener('mouseleave', hideTooltip as EventListener)
+          control.removeEventListener('mouseenter', showTooltip)
+          control.removeEventListener('mouseleave', hideTooltip)
           if (timeoutId) clearTimeout(timeoutId)
           document.body.removeChild(tooltipEl)
         },
@@ -711,7 +710,7 @@ export default function SegmentedControl({
         ...passThroughStyles(mantine?.styles)?.indicator,
       },
       ...passThroughStyles(mantine?.styles),
-    } satisfies Record<string, CssVarStyle>,
+    } satisfies Record<string, CSSProperties>,
     style: {
       ...style,
     },

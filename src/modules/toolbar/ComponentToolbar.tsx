@@ -35,6 +35,7 @@ import { Switch } from '../../components/adapters/Switch'
 import { Button } from '../../components/adapters/Button'
 import { useDebugMode } from '../preview/DebugModeContext'
 import type { ComponentLayer, ComponentName } from '../../components/registry/types'
+import { isComponentLayer } from '../preview/componentLayer'
 import './ComponentToolbar.css'
 import { layerProperty, layerText } from '../../core/css/cssVarBuilder'
 import { getVarsStore } from '../../core/store/varsStore'
@@ -63,7 +64,7 @@ export interface ComponentToolbarProps {
   selectedVariants?: Record<string, string> // e.g., { style: "solid", size: "default" }
   selectedLayer: ComponentLayer // e.g., "layer-0"
   onVariantChange: (prop: string, variant: string) => void
-  onLayerChange: (layer: string) => void
+  onLayerChange: (layer: ComponentLayer) => void
   /** Notified whenever the active interaction-state tab changes, so the preview can mirror it. */
   onActiveStateChange?: (state: string) => void
 }
@@ -294,18 +295,15 @@ export default function ComponentToolbar({
     window.dispatchEvent(new CustomEvent('cssVarsReset'))
   }
 
-  // Layers data
+  // The theme's layers that components can be previewed on, in order
   const layers = useMemo(() => {
     const modes = brandModes(theme)
     const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
-    const layerKeys = Object.keys(layersData)
-      .filter((key) => /^layer-\d+$/.test(key))
-      .sort((a, b) => {
-        const aNum = parseInt(a.replace('layer-', ''), 10)
-        const bNum = parseInt(b.replace('layer-', ''), 10)
-        return aNum - bNum
-      })
-    return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3']
+    const layerKeys = Object.keys(layersData).filter(isComponentLayer).sort()
+    if (layerKeys.length === 0) {
+      throw new Error(`The brand's ${mode} mode has no layers to preview components on`)
+    }
+    return layerKeys
   }, [theme, mode])
 
   const layerItems: SegmentedControlItem[] = useMemo(() => {
@@ -700,7 +698,12 @@ export default function ComponentToolbar({
           <SegmentedControl
             items={layerItems}
             value={selectedLayer}
-            onChange={onLayerChange}
+            onChange={(value) => {
+              const layer = layers.find((l) => l === value)
+              if (!layer)
+                throw new Error(`The layer picker chose "${value}", which it does not offer`)
+              onLayerChange(layer)
+            }}
             orientation="horizontal"
             fullWidth={false}
             layer="layer-0"

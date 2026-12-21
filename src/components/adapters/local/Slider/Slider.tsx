@@ -341,32 +341,30 @@ export default function Slider({
           )}
           {showMinMaxLabels && (
             <span
-              style={
-                {
-                  fontFamily: minMaxLabelFontFamilyVar
-                    ? `var(${minMaxLabelFontFamilyVar})`
-                    : undefined,
-                  fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
-                  fontWeight: minMaxLabelFontWeightVar
-                    ? `var(${minMaxLabelFontWeightVar})`
-                    : undefined,
-                  letterSpacing: minMaxLabelLetterSpacingVar
-                    ? `var(${minMaxLabelLetterSpacingVar})`
-                    : undefined,
-                  lineHeight: minMaxLabelLineHeightVar
-                    ? `var(${minMaxLabelLineHeightVar})`
-                    : undefined,
-                  textDecoration: minMaxLabelTextDecorationVar
-                    ? `var(${minMaxLabelTextDecorationVar})`
-                    : 'none',
-                  textTransform: minMaxLabelTextTransformVar
-                    ? `var(${minMaxLabelTextTransformVar})`
-                    : 'none',
-                  fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
-                  color: `var(${layerTextColorVar})`,
-                  opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
-                } as React.CSSProperties
-              }
+              style={{
+                fontFamily: minMaxLabelFontFamilyVar
+                  ? `var(${minMaxLabelFontFamilyVar})`
+                  : undefined,
+                fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
+                fontWeight: minMaxLabelFontWeightVar
+                  ? `var(${minMaxLabelFontWeightVar})`
+                  : undefined,
+                letterSpacing: minMaxLabelLetterSpacingVar
+                  ? `var(${minMaxLabelLetterSpacingVar})`
+                  : undefined,
+                lineHeight: minMaxLabelLineHeightVar
+                  ? `var(${minMaxLabelLineHeightVar})`
+                  : undefined,
+                textDecoration: minMaxLabelTextDecorationVar
+                  ? `var(${minMaxLabelTextDecorationVar})`
+                  : 'none',
+                textTransform: minMaxLabelTextTransformVar
+                  ? `var(${minMaxLabelTextTransformVar})`
+                  : 'none',
+                fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
+                color: `var(${layerTextColorVar})`,
+                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
+              }}
             >
               {minLabel ?? min}
             </span>
@@ -375,32 +373,30 @@ export default function Slider({
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {showMinMaxLabels && (
             <span
-              style={
-                {
-                  fontFamily: minMaxLabelFontFamilyVar
-                    ? `var(${minMaxLabelFontFamilyVar})`
-                    : undefined,
-                  fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
-                  fontWeight: minMaxLabelFontWeightVar
-                    ? `var(${minMaxLabelFontWeightVar})`
-                    : undefined,
-                  letterSpacing: minMaxLabelLetterSpacingVar
-                    ? `var(${minMaxLabelLetterSpacingVar})`
-                    : undefined,
-                  lineHeight: minMaxLabelLineHeightVar
-                    ? `var(${minMaxLabelLineHeightVar})`
-                    : undefined,
-                  textDecoration: minMaxLabelTextDecorationVar
-                    ? `var(${minMaxLabelTextDecorationVar})`
-                    : 'none',
-                  textTransform: minMaxLabelTextTransformVar
-                    ? `var(${minMaxLabelTextTransformVar})`
-                    : 'none',
-                  fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
-                  color: `var(${layerTextColorVar})`,
-                  opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
-                } as React.CSSProperties
-              }
+              style={{
+                fontFamily: minMaxLabelFontFamilyVar
+                  ? `var(${minMaxLabelFontFamilyVar})`
+                  : undefined,
+                fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
+                fontWeight: minMaxLabelFontWeightVar
+                  ? `var(${minMaxLabelFontWeightVar})`
+                  : undefined,
+                letterSpacing: minMaxLabelLetterSpacingVar
+                  ? `var(${minMaxLabelLetterSpacingVar})`
+                  : undefined,
+                lineHeight: minMaxLabelLineHeightVar
+                  ? `var(${minMaxLabelLineHeightVar})`
+                  : undefined,
+                textDecoration: minMaxLabelTextDecorationVar
+                  ? `var(${minMaxLabelTextDecorationVar})`
+                  : 'none',
+                textTransform: minMaxLabelTextTransformVar
+                  ? `var(${minMaxLabelTextTransformVar})`
+                  : 'none',
+                fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
+                color: `var(${layerTextColorVar})`,
+                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
+              }}
             >
               {maxLabel ?? max}
             </span>
@@ -628,32 +624,24 @@ export default function Slider({
           }}
         >
           <span
-            style={
-              {
-                fontFamily: minMaxLabelFontFamilyVar
-                  ? `var(${minMaxLabelFontFamilyVar})`
-                  : undefined,
-                fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
-                fontWeight: minMaxLabelFontWeightVar
-                  ? `var(${minMaxLabelFontWeightVar})`
-                  : undefined,
-                letterSpacing: minMaxLabelLetterSpacingVar
-                  ? `var(${minMaxLabelLetterSpacingVar})`
-                  : undefined,
-                lineHeight: minMaxLabelLineHeightVar
-                  ? `var(${minMaxLabelLineHeightVar})`
-                  : undefined,
-                textDecoration: minMaxLabelTextDecorationVar
-                  ? `var(${minMaxLabelTextDecorationVar})`
-                  : 'none',
-                textTransform: minMaxLabelTextTransformVar
-                  ? `var(${minMaxLabelTextTransformVar})`
-                  : 'none',
-                fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
-                color: `var(${layerTextColorVar})`,
-                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
-              } as React.CSSProperties
-            }
+            style={{
+              fontFamily: minMaxLabelFontFamilyVar ? `var(${minMaxLabelFontFamilyVar})` : undefined,
+              fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
+              fontWeight: minMaxLabelFontWeightVar ? `var(${minMaxLabelFontWeightVar})` : undefined,
+              letterSpacing: minMaxLabelLetterSpacingVar
+                ? `var(${minMaxLabelLetterSpacingVar})`
+                : undefined,
+              lineHeight: minMaxLabelLineHeightVar ? `var(${minMaxLabelLineHeightVar})` : undefined,
+              textDecoration: minMaxLabelTextDecorationVar
+                ? `var(${minMaxLabelTextDecorationVar})`
+                : 'none',
+              textTransform: minMaxLabelTextTransformVar
+                ? `var(${minMaxLabelTextTransformVar})`
+                : 'none',
+              fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
+              color: `var(${layerTextColorVar})`,
+              opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
+            }}
           >
             {minLabel ?? min}
           </span>
@@ -683,17 +671,17 @@ export default function Slider({
               flex: 1,
               minWidth: 0,
               width: '100%',
-              ['--slider-track-color' as string]: `var(${trackVar})`,
-              ['--slider-color' as string]: `var(${trackActiveVar})`,
-              ['--slider-thumb-color' as string]: `var(${thumbVar})`,
-              ['--custom-track-height' as string]: `var(${trackHeightVar}, 4px)`,
-              ['--slider-size' as string]: `calc(var(${thumbSizeVar}, 20px) / 2)`,
-              ['--slider-radius' as string]: `var(${trackBorderRadiusVar}, 100px)`,
-              ['--slider-thumb-size' as string]: disabled ? '0px' : `var(${thumbSizeVar}, 20px)`,
-              ['--slider-thumb-radius' as string]: `var(${thumbBorderRadiusVar}, 100px)`,
-              ['--slider-thumb-elevation' as string]: thumbElevationBoxShadow,
-              ['--step-indicator-color' as string]: `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color')})`,
-              ['--step-indicator-color-active' as string]: `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color-active')})`,
+              '--slider-track-color': `var(${trackVar})`,
+              '--slider-color': `var(${trackActiveVar})`,
+              '--slider-thumb-color': `var(${thumbVar})`,
+              '--custom-track-height': `var(${trackHeightVar}, 4px)`,
+              '--slider-size': `calc(var(${thumbSizeVar}, 20px) / 2)`,
+              '--slider-radius': `var(${trackBorderRadiusVar}, 100px)`,
+              '--slider-thumb-size': disabled ? '0px' : `var(${thumbSizeVar}, 20px)`,
+              '--slider-thumb-radius': `var(${thumbBorderRadiusVar}, 100px)`,
+              '--slider-thumb-elevation': thumbElevationBoxShadow,
+              '--step-indicator-color': `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color')})`,
+              '--step-indicator-color-active': `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color-active')})`,
               ...style,
             }}
             {...mantine}
@@ -720,19 +708,19 @@ export default function Slider({
               flex: 1,
               minWidth: 0,
               width: '100%',
-              ['--slider-track-color' as string]: `var(${trackVar})`,
-              ['--slider-color' as string]: `var(${trackActiveVar})`,
-              ['--slider-thumb-color' as string]: `var(${thumbVar})`,
-              ['--custom-track-height' as string]: `var(${trackHeightVar}, 4px)`,
-              ['--slider-size' as string]: `calc(var(${thumbSizeVar}, 20px) / 2)`,
-              ['--slider-radius' as string]: `var(${trackBorderRadiusVar}, 100px)`,
-              ['--slider-thumb-size' as string]: disabled ? '0px' : `var(${thumbSizeVar}, 20px)`,
-              ['--slider-thumb-radius' as string]: `var(${thumbBorderRadiusVar}, 100px)`,
-              ['--slider-thumb-elevation' as string]: thumbElevationBoxShadow,
-              ['--step-indicator-radius' as string]: `var(${stepIndicatorBorderRadiusVar}, 2px)`,
-              ['--step-indicator-width' as string]: `var(${stepIndicatorWidthVar}, 2px)`,
-              ['--step-indicator-color' as string]: `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color')})`,
-              ['--step-indicator-color-active' as string]: `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color-active')})`,
+              '--slider-track-color': `var(${trackVar})`,
+              '--slider-color': `var(${trackActiveVar})`,
+              '--slider-thumb-color': `var(${thumbVar})`,
+              '--custom-track-height': `var(${trackHeightVar}, 4px)`,
+              '--slider-size': `calc(var(${thumbSizeVar}, 20px) / 2)`,
+              '--slider-radius': `var(${trackBorderRadiusVar}, 100px)`,
+              '--slider-thumb-size': disabled ? '0px' : `var(${thumbSizeVar}, 20px)`,
+              '--slider-thumb-radius': `var(${thumbBorderRadiusVar}, 100px)`,
+              '--slider-thumb-elevation': thumbElevationBoxShadow,
+              '--step-indicator-radius': `var(${stepIndicatorBorderRadiusVar}, 2px)`,
+              '--step-indicator-width': `var(${stepIndicatorWidthVar}, 2px)`,
+              '--step-indicator-color': `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color')})`,
+              '--step-indicator-color-active': `var(${buildComponentCssVarPath('Slider', 'variants', 'states', effectiveState, 'properties', 'colors', layer, 'step-indicator-color-active')})`,
               ...style,
             }}
             {...mantine}
@@ -754,32 +742,30 @@ export default function Slider({
         >
           {showMinMaxLabels && (
             <span
-              style={
-                {
-                  fontFamily: minMaxLabelFontFamilyVar
-                    ? `var(${minMaxLabelFontFamilyVar})`
-                    : undefined,
-                  fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
-                  fontWeight: minMaxLabelFontWeightVar
-                    ? `var(${minMaxLabelFontWeightVar})`
-                    : undefined,
-                  letterSpacing: minMaxLabelLetterSpacingVar
-                    ? `var(${minMaxLabelLetterSpacingVar})`
-                    : undefined,
-                  lineHeight: minMaxLabelLineHeightVar
-                    ? `var(${minMaxLabelLineHeightVar})`
-                    : undefined,
-                  textDecoration: minMaxLabelTextDecorationVar
-                    ? `var(${minMaxLabelTextDecorationVar})`
-                    : 'none',
-                  textTransform: minMaxLabelTextTransformVar
-                    ? `var(${minMaxLabelTextTransformVar})`
-                    : 'none',
-                  fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
-                  color: `var(${layerTextColorVar})`,
-                  opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
-                } as React.CSSProperties
-              }
+              style={{
+                fontFamily: minMaxLabelFontFamilyVar
+                  ? `var(${minMaxLabelFontFamilyVar})`
+                  : undefined,
+                fontSize: minMaxLabelFontSizeVar ? `var(${minMaxLabelFontSizeVar})` : '12px',
+                fontWeight: minMaxLabelFontWeightVar
+                  ? `var(${minMaxLabelFontWeightVar})`
+                  : undefined,
+                letterSpacing: minMaxLabelLetterSpacingVar
+                  ? `var(${minMaxLabelLetterSpacingVar})`
+                  : undefined,
+                lineHeight: minMaxLabelLineHeightVar
+                  ? `var(${minMaxLabelLineHeightVar})`
+                  : undefined,
+                textDecoration: minMaxLabelTextDecorationVar
+                  ? `var(${minMaxLabelTextDecorationVar})`
+                  : 'none',
+                textTransform: minMaxLabelTextTransformVar
+                  ? `var(${minMaxLabelTextTransformVar})`
+                  : 'none',
+                fontStyle: minMaxLabelFontStyleVar ? `var(${minMaxLabelFontStyleVar})` : 'normal',
+                color: `var(${layerTextColorVar})`,
+                opacity: disabled ? `var(${disabledOpacityVar})` : `var(${layerTextEmphasisVar})`,
+              }}
             >
               {maxLabel ?? max}
             </span>
@@ -992,35 +978,33 @@ export default function Slider({
       )}
       {showValueLabel && !showInput && label && (
         <span
-          style={
-            {
-              minWidth: `var(${inputWidthVar}, 60px)`,
-              fontFamily: readOnlyValueFontFamilyVar
-                ? `var(${readOnlyValueFontFamilyVar})`
-                : undefined,
-              fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
-              fontWeight: readOnlyValueFontWeightVar
-                ? `var(${readOnlyValueFontWeightVar})`
-                : undefined,
-              letterSpacing: readOnlyValueLetterSpacingVar
-                ? `var(${readOnlyValueLetterSpacingVar})`
-                : undefined,
-              lineHeight: readOnlyValueLineHeightVar
-                ? `var(${readOnlyValueLineHeightVar})`
-                : undefined,
-              textDecoration: readOnlyValueTextDecorationVar
-                ? `var(${readOnlyValueTextDecorationVar})`
-                : 'none',
-              textTransform: readOnlyValueTextTransformVar
-                ? `var(${readOnlyValueTextTransformVar})`
-                : 'none',
-              fontStyle: readOnlyValueFontStyleVar ? `var(${readOnlyValueFontStyleVar})` : 'normal',
-              color: `var(${inputTextVar}, var(${layerTextColorVar}))`,
-              opacity: disabled ? `var(${disabledOpacityVar})` : 1,
-              whiteSpace: 'nowrap',
-              textAlign: 'right',
-            } as React.CSSProperties
-          }
+          style={{
+            minWidth: `var(${inputWidthVar}, 60px)`,
+            fontFamily: readOnlyValueFontFamilyVar
+              ? `var(${readOnlyValueFontFamilyVar})`
+              : undefined,
+            fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
+            fontWeight: readOnlyValueFontWeightVar
+              ? `var(${readOnlyValueFontWeightVar})`
+              : undefined,
+            letterSpacing: readOnlyValueLetterSpacingVar
+              ? `var(${readOnlyValueLetterSpacingVar})`
+              : undefined,
+            lineHeight: readOnlyValueLineHeightVar
+              ? `var(${readOnlyValueLineHeightVar})`
+              : undefined,
+            textDecoration: readOnlyValueTextDecorationVar
+              ? `var(${readOnlyValueTextDecorationVar})`
+              : 'none',
+            textTransform: readOnlyValueTextTransformVar
+              ? `var(${readOnlyValueTextTransformVar})`
+              : 'none',
+            fontStyle: readOnlyValueFontStyleVar ? `var(${readOnlyValueFontStyleVar})` : 'normal',
+            color: `var(${inputTextVar}, var(${layerTextColorVar}))`,
+            opacity: disabled ? `var(${disabledOpacityVar})` : 1,
+            whiteSpace: 'nowrap',
+            textAlign: 'right',
+          }}
         >
           {displayValueStr}
         </span>

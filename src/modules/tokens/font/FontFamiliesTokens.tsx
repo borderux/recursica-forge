@@ -363,17 +363,9 @@ export default function FontFamiliesTokens() {
   }, [rows])
 
   useEffect(() => {
-    const handler = (ev: Event) => {
-      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-      if (!isJsonObject(detail)) return
-      const { all, reset } = detail
-      if (all && typeof all === 'object') {
-        if (reset) {
-          setRows(buildRows())
-        } else if (!detail.skipRebuild) {
-          setRows(buildRows())
-        }
-      }
+    const handler = (ev: WindowEventMap['tokenOverridesChanged']) => {
+      const { all, reset, skipRebuild } = ev.detail
+      if (all && (reset || !skipRebuild)) setRows(buildRows())
     }
     window.addEventListener('tokenOverridesChanged', handler)
     return () => window.removeEventListener('tokenOverridesChanged', handler)
@@ -864,18 +856,16 @@ export default function FontFamiliesTokens() {
                         variant="unselected"
                         size="small"
                         layer="layer-1"
-                        style={
-                          {
-                            '--chip-font-weight': String(fontWeight),
-                            fontFamily: `var(${fontFamilyVar})`,
-                            fontStyle: fontStyle,
-                            fontWeight: String(fontWeight),
-                            height: 'auto',
-                            minHeight: 'unset',
-                            maxHeight: 'none',
-                            lineHeight: '1.2',
-                          } as React.CSSProperties
-                        }
+                        style={{
+                          '--chip-font-weight': String(fontWeight),
+                          fontFamily: `var(${fontFamilyVar})`,
+                          fontStyle: fontStyle,
+                          fontWeight: String(fontWeight),
+                          height: 'auto',
+                          minHeight: 'unset',
+                          maxHeight: 'none',
+                          lineHeight: '1.2',
+                        }}
                       >
                         {chipLabel}
                       </Chip>

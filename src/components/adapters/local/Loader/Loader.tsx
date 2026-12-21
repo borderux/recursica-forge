@@ -130,26 +130,22 @@ export default function Loader({
         >
           <div
             className={`recursica-loader-wrapper recursica-loader-${type}`}
-            style={
-              {
-                // These CSS custom properties are inherited by the Loader.css rules
-                // targeting Mantine's hashed internal classes and ::after pseudo-elements
-                '--rl-stroke': `${resolvedValues.strokeThickness}px`,
-                '--rl-border-radius': resolvedValues.borderRadius,
-              } as React.CSSProperties
-            }
+            style={{
+              // These CSS custom properties are inherited by the Loader.css rules
+              // targeting Mantine's hashed internal classes and ::after pseudo-elements
+              '--rl-stroke': `${resolvedValues.strokeThickness}px`,
+              '--rl-border-radius': resolvedValues.borderRadius,
+            }}
           >
             <MantineLoader
               type={type}
               size={resolvedValues.size}
               color={resolvedValues.color}
-              style={
-                {
-                  ...(type === 'oval' && resolvedValues.trackColor
-                    ? { '--loader-track-color': resolvedValues.trackColor }
-                    : {}),
-                } as React.CSSProperties
-              }
+              style={{
+                ...(type === 'oval' && resolvedValues.trackColor
+                  ? { '--loader-track-color': resolvedValues.trackColor }
+                  : {}),
+              }}
               {...mantine}
             />
           </div>

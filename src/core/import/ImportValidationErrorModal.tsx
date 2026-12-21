@@ -14,7 +14,7 @@ export function ImportValidationErrorModal({
       isOpen={true}
       onClose={onAcknowledge}
       title="Import Failed: Missing References"
-      style={{ '--modal-title-color': '#d40d0d' } as React.CSSProperties}
+      style={{ '--modal-title-color': '#d40d0d' }}
       primaryActionLabel="Dismiss"
       onPrimaryAction={onAcknowledge}
       layer="layer-3"

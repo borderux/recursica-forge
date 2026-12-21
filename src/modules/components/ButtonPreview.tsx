@@ -120,17 +120,17 @@ export default function ButtonPreview({
   const labelPaddingStyle: React.CSSProperties = {
     paddingLeft: `var(${labelPaddingVar})`,
     paddingRight: `var(${labelPaddingVar})`,
-    ['--button-border-radius' as string]: `var(${labelBorderRadiusVar})`,
+    '--button-border-radius': `var(${labelBorderRadiusVar})`,
   }
   const iconOnlyPaddingStyle: React.CSSProperties = {
     paddingLeft: `var(${iconOnlyPaddingVar})`,
     paddingRight: `var(${iconOnlyPaddingVar})`,
-    ['--button-border-radius' as string]: `var(${iconOnlyBorderRadiusVar})`,
+    '--button-border-radius': `var(${iconOnlyBorderRadiusVar})`,
   }
   const iconLabelPaddingStyle: React.CSSProperties = {
     paddingLeft: `var(${iconLabelPaddingVar})`,
     paddingRight: `var(${iconLabelPaddingVar})`,
-    ['--button-border-radius' as string]: `var(${iconLabelBorderRadiusVar})`,
+    '--button-border-radius': `var(${iconLabelBorderRadiusVar})`,
   }
 
   // Phosphor icon elements
@@ -254,13 +254,11 @@ export default function ButtonPreview({
               mantine={{
                 rightSection: trailingIconElement,
               }}
-              style={
-                {
-                  ...iconLabelPaddingStyle,
-                  '--button-icon-text-gap': `var(${iconGapVar})`,
-                  '--button-icon-size': `var(${iconSizeVar})`,
-                } as React.CSSProperties
-              }
+              style={{
+                ...iconLabelPaddingStyle,
+                '--button-icon-text-gap': `var(${iconGapVar})`,
+                '--button-icon-size': `var(${iconSizeVar})`,
+              }}
             >
               Forge Hammer
             </Button>

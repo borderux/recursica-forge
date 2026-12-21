@@ -320,13 +320,13 @@ export default function Chip({
       type={isButton ? 'button' : undefined}
       onClick={onClick}
       className={`recursica-chip-root ${passThroughClassNames(mantine?.classNames)?.root || ''} ${className || ''}`.trim()}
-      style={rootStyles as React.CSSProperties}
+      style={rootStyles}
       {...props}
     >
       {leftSectionContent && (
         <span
           className={`recursica-chip-left-section ${passThroughClassNames(mantine?.classNames)?.leftSection || ''}`.trim()}
-          style={leftSectionStyles as React.CSSProperties}
+          style={leftSectionStyles}
         >
           {leftSectionContent}
         </span>

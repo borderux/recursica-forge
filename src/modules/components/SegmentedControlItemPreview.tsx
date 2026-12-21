@@ -26,10 +26,10 @@ export default function SegmentedControlItemPreview({
   // Listen for CSS variable updates to force re-render
   // CRITICAL: Skip UIKit vars - they're silent and don't need component re-renders
   useEffect(() => {
-    const handleCssVarUpdate = (e?: Event) => {
+    const handleCssVarUpdate = (e?: WindowEventMap['cssVarsUpdated'] | Event) => {
       // Filter out UIKit vars from events
       if (e && 'detail' in e) {
-        const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+        const detail = e.detail
         const updatedVars = detail?.cssVars || []
         // If all vars are UIKit vars, skip re-render
         const nonUIKitVars = updatedVars.filter(

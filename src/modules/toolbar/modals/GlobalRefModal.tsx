@@ -208,8 +208,8 @@ export function GlobalRefModal({ isOpen, onClose, conflict }: GlobalRefModalProp
 
   useEffect(() => {
     if (!conflict?.globalCssVarName) return
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       if (!detail?.cssVars || detail.cssVars.includes(conflict.globalCssVarName)) {
         setHasChanged(true)
       }

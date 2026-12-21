@@ -125,24 +125,22 @@ export default function Menu({
       data-dividers={showDividers || undefined}
       role="menu"
       onKeyDown={handleMenuKeyDown}
-      style={
-        {
-          ['--menu-bg' as string]: `var(${bgVar})`,
-          ['--menu-border' as string]: `var(${borderVar})`,
-          ['--menu-border-size' as string]: `var(${borderSizeVar})`,
-          ['--menu-border-radius' as string]: `var(${borderRadiusVar})`,
-          ['--menu-min-width' as string]: `var(${minWidthVar})`,
-          ['--menu-max-width' as string]: `var(${maxWidthVar})`,
-          ['--menu-padding' as string]: `var(${paddingVar})`,
-          ['--menu-item-gap' as string]: `var(${itemGapVar})`,
-          ['--menu-max-height' as string]: `${clampedMaxHeight}px`,
-          ['--menu-divider-color' as string]: `var(${dividerColorVar})`,
-          ['--menu-divider-height' as string]: `var(${dividerHeightVar})`,
-          ['--menu-divider-opacity' as string]: `var(${dividerOpacityVar}, 1)`,
-          boxShadow: elevationBoxShadow,
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        '--menu-bg': `var(${bgVar})`,
+        '--menu-border': `var(${borderVar})`,
+        '--menu-border-size': `var(${borderSizeVar})`,
+        '--menu-border-radius': `var(${borderRadiusVar})`,
+        '--menu-min-width': `var(${minWidthVar})`,
+        '--menu-max-width': `var(${maxWidthVar})`,
+        '--menu-padding': `var(${paddingVar})`,
+        '--menu-item-gap': `var(${itemGapVar})`,
+        '--menu-max-height': `${clampedMaxHeight}px`,
+        '--menu-divider-color': `var(${dividerColorVar})`,
+        '--menu-divider-height': `var(${dividerHeightVar})`,
+        '--menu-divider-opacity': `var(${dividerOpacityVar}, 1)`,
+        boxShadow: elevationBoxShadow,
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

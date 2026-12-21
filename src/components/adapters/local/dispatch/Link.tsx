@@ -330,8 +330,8 @@ export function Link({
       iconNameVar,
     ]
 
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       // Update if any text CSS var was updated
       const shouldUpdateText =
         !detail?.cssVars || detail.cssVars.some((cssVar: string) => textCssVars.includes(cssVar))

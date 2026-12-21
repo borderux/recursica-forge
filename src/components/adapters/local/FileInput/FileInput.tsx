@@ -352,24 +352,22 @@ export default function FileInput({
         </div>
       ) : (
         <span
-          style={
-            {
-              flex: 1,
-              overflow: 'clip',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              fontFamily: `var(${valueFontFamilyVar})`,
-              fontSize: `var(${valueFontSizeVar})`,
-              fontWeight: `var(${valueFontWeightVar})`,
-              letterSpacing: `var(${valueLetterSpacingVar})`,
-              lineHeight: 'normal',
-              textDecoration: `var(${valueTextDecorationVar})`,
-              textTransform: `var(${valueTextTransformVar})`,
-              fontStyle: `var(${valueFontStyleVar})`,
-              color: value ? `var(${textVar})` : `var(${textVar})`,
-              opacity: value ? 1 : `var(${placeholderOpacityVar})`,
-            } as React.CSSProperties
-          }
+          style={{
+            flex: 1,
+            overflow: 'clip',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            fontFamily: `var(${valueFontFamilyVar})`,
+            fontSize: `var(${valueFontSizeVar})`,
+            fontWeight: `var(${valueFontWeightVar})`,
+            letterSpacing: `var(${valueLetterSpacingVar})`,
+            lineHeight: 'normal',
+            textDecoration: `var(${valueTextDecorationVar})`,
+            textTransform: `var(${valueTextTransformVar})`,
+            fontStyle: `var(${valueFontStyleVar})`,
+            color: value ? `var(${textVar})` : `var(${textVar})`,
+            opacity: value ? 1 : `var(${placeholderOpacityVar})`,
+          }}
         >
           {displayValue}
         </span>

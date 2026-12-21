@@ -239,8 +239,8 @@ function BrandDimensionSliderInline({
 
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
-    const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarsUpdated = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === targetCssVar || v.includes('layer'))) {
@@ -445,8 +445,8 @@ function ElevationSliderInline({
 
   // Re-read from CSS when vars are updated (e.g., after a reset)
   useEffect(() => {
-    const handleCssVarsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarsUpdated = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === primaryVar || v.includes('layer'))) {

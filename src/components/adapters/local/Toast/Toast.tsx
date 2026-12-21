@@ -5,7 +5,6 @@
  * Uses Mantine's Paper component as the base for toast styling.
  */
 
-import React from 'react'
 import { Paper } from '@mantine/core'
 import type { ToastProps as AdapterToastProps } from '../dispatch/Toast'
 import {
@@ -169,9 +168,7 @@ export default function Toast({
             letterSpacing: textLetterSpacingVar ? `var(${textLetterSpacingVar})` : undefined,
             lineHeight: textLineHeightVar ? `var(${textLineHeightVar})` : undefined,
             textDecoration: textDecorationVar ? `var(${textDecorationVar})` : undefined,
-            textTransform: textTransformVar
-              ? (`var(${textTransformVar})` as React.CSSProperties['textTransform'])
-              : undefined,
+            textTransform: textTransformVar ? `var(${textTransformVar})` : undefined,
             fontStyle: textFontStyleVar ? `var(${textFontStyleVar})` : undefined,
           }}
         >
