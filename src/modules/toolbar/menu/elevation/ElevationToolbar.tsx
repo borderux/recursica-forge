@@ -6,6 +6,7 @@
 
 import { useMemo, useCallback } from 'react'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
+import { elevationShadow } from '../../../../core/css/cssVarBuilder'
 import { useVars } from '../../../vars/VarsContext'
 import { ComponentProp } from '../../utils/componentToolbarUtils'
 import { buildComponentCssVarPath } from '../../../../components/utils/cssVarNames'
@@ -142,6 +143,12 @@ export default function ElevationToolbar({
     return index >= 0 ? index : 0
   }, [elevationOptions, currentElevationName])
 
+  // Extract elevation number from token name for labels
+  const getElevationNumber = useCallback((elevationName: string): number => {
+    const match = elevationName.match(/elevation-(\d+)/)
+    return match ? Number(match[1]) : 0
+  }, [])
+
   const handleElevationChange = useCallback(
     (value: number | [number, number]) => {
       const numValue = Array.isArray(value) ? value[0] : value
@@ -149,11 +156,10 @@ export default function ElevationToolbar({
       const selectedOption = elevationOptions[clampedIndex]
 
       if (selectedOption) {
-        const elevationName = selectedOption.name
-
-        // Update CSS var with elevation token reference (use token format, not CSS var format)
-        const elevationTokenRef = `{brand.modes.${mode}.elevations.${elevationName}}`
-        updateCssVar(elevationVar, elevationTokenRef)
+        updateCssVar(
+          elevationVar,
+          `var(${elevationShadow(mode, getElevationNumber(selectedOption.name))})`,
+        )
 
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {
@@ -162,7 +168,7 @@ export default function ElevationToolbar({
         )
       }
     },
-    [elevationVar, mode, elevationOptions],
+    [elevationVar, mode, elevationOptions, getElevationNumber],
   )
 
   const handleElevationChangeCommitted = useCallback(
@@ -171,12 +177,6 @@ export default function ElevationToolbar({
     },
     [handleElevationChange],
   )
-
-  // Extract elevation number from token name for labels
-  const getElevationNumber = useCallback((elevationName: string): number => {
-    const match = elevationName.match(/elevation-(\d+)/)
-    return match ? Number(match[1]) : 0
-  }, [])
 
   const getValueLabel = useCallback(
     (value: number): string => {
