@@ -43,6 +43,17 @@ describe('errorReporter', () => {
     expect(getReportedErrors().map((report) => report.context)).toEqual(['Second'])
   })
 
+  it('shows a failure once while its message is on screen, and again after it is dismissed', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    reportError('Rendering Dropdown', new Error('Duplicate options'))
+    reportError('Unexpected error', new Error('Duplicate options'))
+    expect(getReportedErrors().map((report) => report.context)).toEqual(['Rendering Dropdown'])
+
+    dismissReportedError(getReportedErrors()[0].id)
+    reportError('Unexpected error', new Error('Duplicate options'))
+    expect(getReportedErrors().map((report) => report.context)).toEqual(['Unexpected error'])
+  })
+
   it('describes a report with its context and stack for a bug report', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     reportError('Loading font "Inter"', new Error('stylesheet 404'))

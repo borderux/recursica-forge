@@ -8,6 +8,9 @@
  * Call `reportError` only where a failure is expected and the code can carry on without the
  * result: a font that will not download, one file in a batch that will not fetch. Anything else
  * should throw; the global `error` and `unhandledrejection` listeners in main.tsx report those.
+ *
+ * A failure whose message is already on screen is not reported again, so an error raised on
+ * every render, or seen by both an error boundary and the global listener, shows one toast.
  */
 
 export interface ReportedError {
@@ -33,7 +36,9 @@ function toError(value: unknown): Error {
 }
 
 export function reportError(context: string, error: unknown): void {
-  const report: ReportedError = { id: nextId++, context, error: toError(error) }
+  const reported = toError(error)
+  if (reports.some((report) => report.error.message === reported.message)) return
+  const report: ReportedError = { id: nextId++, context, error: reported }
   console.error(`[${context}]`, report.error)
   reports = [...reports, report]
   emit()

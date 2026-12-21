@@ -192,6 +192,11 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
   nothing matches. That bug goes away when the files do.
 
+- **Preview examples that never render.** `ComponentDetailPage.tsx` has its own preview for
+  Checkbox group item, Checkbox group and Radio button group item, so the `render` callbacks for
+  those sections in `componentSections.tsx`, and `CheckboxItemExamples`, `CheckboxGroupExample`
+  and `RadioButtonItemExamples` in `componentExamples.tsx`, are never used. Delete them?
+
 ## Cleanup (low risk)
 
 - **Dead code:**
