@@ -2421,10 +2421,6 @@ in-app form, and they are the only supported way to build one.
      - Not every component has these. Button, for instance, keeps all of its properties under a
        variant, so `--recursica_ui-kit_components_button_properties_elevation` does not exist.
 
-   `getComponentCssVar(component, category, property, layer)` also still exists, but it is
-   **deprecated**: it guesses the variant out of the property string, which only works for the
-   components it hardcodes. Use `buildComponentCssVarPath` with explicit segments in new code.
-
 2. **Brand CSS Variables** (for typography, state, elevation)
    - **Typography**: `--recursica_brand_typography_{style}-{property}`
      - Styles are `h1`–`h6`, `body`, `caption`, `overline`, plus any the user adds on the Type

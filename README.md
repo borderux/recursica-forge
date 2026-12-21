@@ -24,14 +24,12 @@ This project uses [Changesets](https://github.com/changesets/changesets) to mana
   - Computes minimal `resolvedTheme` for palette mappings (light/dark)
   - Exposes `resetAll()` to restore defaults and clear ephemeral state
 
-- Token Overrides (`src/modules/theme/tokenOverrides.ts`)
-  - Read/write overrides in localStorage under `token-overrides`
-  - Emits `tokenOverridesChanged` events with `{ name, value, all }`
+- Token change events (`src/modules/theme/tokenOverrides.ts`)
+  - Token values are stored by `updateToken`, which records them in the CSS delta
+  - `announceTokenChange` emits `tokenOverridesChanged` with `{ name, value, all }`
 
 - Type System
   - `TypePage`: hosts samples and the token editors side panel
-  - `TypeSample`: resolves effective style (brand.typography → theme → tokens → overrides) and renders preview
-  - `TypeControls`: chips and edit UI; writes per-style choices to `type-token-choices` and emits `typeChoicesChanged`
 
 - Palettes and Layers
   - `PaletteGrid`: maps a chosen color family to a theme palette, applies on-tone and emphasis, enforces AA where possible
@@ -44,7 +42,7 @@ This project uses [Changesets](https://github.com/changesets/changesets) to mana
 
 ## Key Browser Events
 
-- `tokenOverridesChanged`: fired when token overrides change
+- `tokenOverridesChanged`: fired when a token value changes, or with `reset: true` when tokens are reset
 - `typeChoicesChanged`: fired when per-style type choices change
 - `familyNamesChanged`: fired when color family-friendly names change
 - `paletteReset`: fired after `resetAll()` for legacy listeners

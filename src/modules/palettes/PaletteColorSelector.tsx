@@ -7,7 +7,6 @@ import {
   type PaletteThemeIndex,
 } from './paletteThemeIndex'
 import { colorScales, scaleKeyForAlias } from './colorScales'
-import { readOverrides } from '../theme/tokenOverrides'
 import { contrastRatio, blendHexWithOpacity } from '../theme/contrastUtil'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
 
@@ -153,21 +152,6 @@ export default function PaletteColorSelector({
       }
     })
 
-    // Add from overrides
-    Object.keys(readOverrides()).forEach((name) => {
-      if (name.startsWith('color/')) {
-        const parts = name.split('/')
-        const fam = parts[1]
-        if (fam && fam !== 'translucent') fams.add(fam)
-      } else if (name.startsWith('colors/')) {
-        const parts = name.split('/')
-        const scaleOrAlias = parts[1]
-        if (scaleOrAlias && scaleOrAlias.startsWith('scale-')) {
-          fams.add(scaleOrAlias)
-        }
-      }
-    })
-
     fams.delete('translucent')
     const list = Array.from(fams)
     list.sort((a, b) => {
@@ -205,32 +189,26 @@ export default function PaletteColorSelector({
   const getTokenValueByName = useCallback(
     (tokenName: string): string | number | undefined => {
       const parts = tokenName.split('/')
-      const overrideMap = readOverrides()
       let rawValue: JsonValue | undefined = undefined
 
-      // Check overrides first
-      if (overrideMap[tokenName]) {
-        rawValue = overrideMap[tokenName]
-      } else {
-        // Handle new format: colors/scale-XX/level or colors/alias/level
-        if (parts[0] === 'colors' && parts.length >= 3) {
-          const scaleOrAlias = parts[1]
-          const level = parts[2]
-          const colorsRoot = colorScales(tokensJson)
+      // Handle new format: colors/scale-XX/level or colors/alias/level
+      if (parts[0] === 'colors' && parts.length >= 3) {
+        const scaleOrAlias = parts[1]
+        const level = parts[2]
+        const colorsRoot = colorScales(tokensJson)
 
-          // If it's a scale key (starts with "scale-"), get directly; an alias names its scale
-          const scaleKey = scaleOrAlias.startsWith('scale-')
-            ? scaleOrAlias
-            : scaleKeyForAlias(colorsRoot, scaleOrAlias)
-          if (scaleKey) rawValue = getJsonPath(colorsRoot, [scaleKey, level, '$value'])
-        }
+        // If it's a scale key (starts with "scale-"), get directly; an alias names its scale
+        const scaleKey = scaleOrAlias.startsWith('scale-')
+          ? scaleOrAlias
+          : scaleKeyForAlias(colorsRoot, scaleOrAlias)
+        if (scaleKey) rawValue = getJsonPath(colorsRoot, [scaleKey, level, '$value'])
+      }
 
-        // Handle old format: color/family/level
-        if (rawValue === undefined && parts[0] === 'color' && parts.length >= 3) {
-          const family = parts[1]
-          const level = parts[2]
-          rawValue = getJsonPath(tokensJson, ['tokens', 'colors', family, level, '$value'])
-        }
+      // Handle old format: color/family/level
+      if (rawValue === undefined && parts[0] === 'color' && parts.length >= 3) {
+        const family = parts[1]
+        const level = parts[2]
+        rawValue = getJsonPath(tokensJson, ['tokens', 'colors', family, level, '$value'])
       }
 
       if (rawValue !== undefined && typeof rawValue === 'string') {
@@ -575,7 +553,6 @@ export default function PaletteColorSelector({
   const getFamilyInfo = useCallback(
     (fam: string): { alias: string; primaryHex: string | undefined } => {
       const colorsRoot = colorScales(tokensJson)
-      const overrideMap = readOverrides()
       const level500 = '500' // Always use 500 tone for the swatch
 
       // Check if it's a scale key (starts with "scale-")
@@ -583,22 +560,6 @@ export default function PaletteColorSelector({
         const scale = objectAt(colorsRoot, fam)
         if (scale) {
           const alias = typeof scale.alias === 'string' && scale.alias ? scale.alias : fam
-          // Try to get 500 tone color from overrides first
-          const overrideTokenName = `colors/${fam}/${level500}`
-          const overrideValue = overrideMap[overrideTokenName]
-          if (
-            overrideValue &&
-            typeof overrideValue === 'string' &&
-            /^#?[0-9a-f]{6}$/i.test(overrideValue)
-          ) {
-            return {
-              alias,
-              primaryHex: (overrideValue.startsWith('#')
-                ? overrideValue
-                : `#${overrideValue}`
-              ).toLowerCase(),
-            }
-          }
           // Get 500 tone color from the scale
           const tone500Value = unwrapValue(scale[level500])
           const primaryHex =
@@ -612,22 +573,6 @@ export default function PaletteColorSelector({
         for (const [scaleKey, scaleObj] of Object.entries(colorsRoot)) {
           if (!scaleKey.startsWith('scale-')) continue
           if (isJsonObject(scaleObj) && scaleObj.alias === fam) {
-            // Try to get 500 tone color from overrides first
-            const overrideTokenName = `colors/${scaleKey}/${level500}`
-            const overrideValue = overrideMap[overrideTokenName]
-            if (
-              overrideValue &&
-              typeof overrideValue === 'string' &&
-              /^#?[0-9a-f]{6}$/i.test(overrideValue)
-            ) {
-              return {
-                alias: fam,
-                primaryHex: (overrideValue.startsWith('#')
-                  ? overrideValue
-                  : `#${overrideValue}`
-                ).toLowerCase(),
-              }
-            }
             const tone500Value = unwrapValue(scaleObj[level500])
             const primaryHex =
               typeof tone500Value === 'string' && /^#?[0-9a-f]{6}$/i.test(tone500Value)
@@ -638,22 +583,7 @@ export default function PaletteColorSelector({
         }
       }
 
-      // Fallback to old structure
-      const overrideTokenName = `color/${fam}/${level500}`
-      const overrideValue = overrideMap[overrideTokenName]
-      if (
-        overrideValue &&
-        typeof overrideValue === 'string' &&
-        /^#?[0-9a-f]{6}$/i.test(overrideValue)
-      ) {
-        return {
-          alias: fam,
-          primaryHex: (overrideValue.startsWith('#')
-            ? overrideValue
-            : `#${overrideValue}`
-          ).toLowerCase(),
-        }
-      }
+      // Old structure: color/family/level
       const primaryHex = getTokenValueByName(`color/${fam}/${level500}`) as string | undefined
       return { alias: fam, primaryHex }
     },

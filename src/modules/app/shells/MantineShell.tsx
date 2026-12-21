@@ -40,7 +40,7 @@ import type { SegmentedControlItem } from '../../../components/adapters/Segmente
 import { ImportModal } from '../../../core/import/ImportModal'
 import { Sidebar } from '../Sidebar'
 import { ThemeSidebar } from '../ThemeSidebar'
-import { getComponentCssVar, buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
 import { useRawCssVar } from '../../../components/hooks/useCssVar'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { createBugReport } from '../utils/bugReport'
@@ -536,11 +536,13 @@ export default function MantineShell({
               </div>
 
               {(() => {
-                const buttonSmallIcon = getComponentCssVar(
+                const buttonSmallIcon = buildComponentCssVarPath(
                   'Button',
-                  'size',
-                  'small-icon',
-                  undefined,
+                  'variants',
+                  'sizes',
+                  'small',
+                  'properties',
+                  'icon',
                 )
                 const SunIcon = iconNameToReactComponent('sun')
                 const MoonIcon = iconNameToReactComponent('moon')

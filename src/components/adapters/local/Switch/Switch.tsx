@@ -29,7 +29,7 @@ export default function Switch({
 }: AdapterSwitchProps) {
   const { mode } = useThemeMode()
 
-  // Use getComponentCssVar to build CSS var names - matches what toolbar uses
+  // Build CSS var names with buildComponentCssVarPath - matches what toolbar uses
   // These will be mode-aware because buildComponentCssVarPath reads mode from document
   // Colors now nested under variants.selection-states.<sel>.properties.colors.<layer>
   const selColor = (sel: string, prop: string) =>

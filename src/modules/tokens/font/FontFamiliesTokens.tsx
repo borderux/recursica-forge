@@ -6,7 +6,6 @@
 import React, { useEffect, useState } from 'react'
 import { iconNameToReactComponent } from '../../components/iconUtils'
 import { useVars } from '../../vars/VarsContext'
-import { readOverrides, writeOverrides } from '../../theme/tokenOverrides'
 import { getStoredFonts, saveStoredFonts } from '../../../core/store/fontStore'
 import { genericLayerProperty, genericLayerText, tokenFont } from '../../../core/css/cssVarBuilder'
 import { removeCssVar } from '../../../core/css/updateCssVar'
@@ -124,20 +123,7 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
   const { updateToken, tokens: tokensJson } = useVars()
 
   // Get current font count to determine available sequences
-  // Uses overrides as source of truth since that's where deletions take effect
   const getCurrentFontCount = (): number => {
-    const overrides = readOverrides()
-    const overrideKeys = Object.keys(overrides).filter((k) => k.startsWith('font/typeface/'))
-
-    // If we have overrides, they are the source of truth (deletions remove overrides)
-    if (overrideKeys.length > 0) {
-      return overrideKeys.filter((k) => {
-        const val = overrides[k]
-        return typeof val === 'string' && val.trim()
-      }).length
-    }
-
-    // Fallback to tokensJson if no overrides exist
     const typefaces = typefacesOf(fontRootOf(tokensJson))
     return Object.keys(typefaces).filter(
       (k) => !k.startsWith('$') && objectAt(typefaces, k)?.$value,
@@ -145,33 +131,17 @@ function GoogleFontsModalWrapper({ open, onClose }: { open: boolean; onClose: ()
   }
 
   // Get list of existing font families to prevent duplicates
-  // Uses overrides as source of truth since that's where add/delete operations take effect
   const getExistingFonts = (): string[] => {
-    const overrides = readOverrides()
     const existing: string[] = []
-    const overrideKeys = Object.keys(overrides).filter((k) => k.startsWith('font/typeface/'))
-
-    if (overrideKeys.length > 0) {
-      // Overrides exist - use them as source of truth
-      overrideKeys.forEach((name) => {
-        const value = String(overrides[name] || '').trim()
-        if (value && !existing.includes(value)) {
-          existing.push(value)
+    const typefaces = typefacesOf(fontRootOf(tokensJson))
+    Object.keys(typefaces)
+      .filter((k) => !k.startsWith('$'))
+      .forEach((k) => {
+        const val = objectAt(typefaces, k)?.$value
+        if (typeof val === 'string' && val.trim()) {
+          existing.push(val.trim())
         }
       })
-    } else {
-      // No overrides - fall back to tokens JSON
-      const typefaces = typefacesOf(fontRootOf(tokensJson))
-      Object.keys(typefaces)
-        .filter((k) => !k.startsWith('$'))
-        .forEach((k) => {
-          const val = objectAt(typefaces, k)?.$value
-          if (typeof val === 'string' && val.trim()) {
-            existing.push(val.trim())
-          }
-        })
-    }
-
     return existing
   }
 
@@ -361,14 +331,14 @@ export default function FontFamiliesTokens() {
     }
   }
 
-  // Persist the placeholder row as an override so the rest of the app sees the primary typeface.
+  // Tell the rest of the app the primary typeface is showing as an empty placeholder row.
   const showsPlaceholder =
     rows.length === 1 && rows[0].name === PRIMARY_PLACEHOLDER && rows[0].value === ''
   useEffect(() => {
     if (!showsPlaceholder) return
-    const updated = { ...readOverrides(), [PRIMARY_PLACEHOLDER]: '' }
-    writeOverrides(updated)
-    window.dispatchEvent(new CustomEvent('tokenOverridesChanged', { detail: { all: updated } }))
+    window.dispatchEvent(
+      new CustomEvent('tokenOverridesChanged', { detail: { all: { [PRIMARY_PLACEHOLDER]: '' } } }),
+    )
   }, [showsPlaceholder])
 
   // Ensure fonts are loaded when rows change
@@ -1149,10 +1119,9 @@ export default function FontFamiliesTokens() {
                     store.syncFontsToTokens()
 
                     // Dispatch event to trigger rebuild of rows and availableVariants
-                    const all = readOverrides()
                     window.dispatchEvent(
                       new CustomEvent('tokenOverridesChanged', {
-                        detail: { all, skipRebuild: false },
+                        detail: { all: {}, skipRebuild: false },
                       }),
                     )
                   }, 100)

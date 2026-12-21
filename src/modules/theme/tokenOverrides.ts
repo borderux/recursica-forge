@@ -1,30 +1,17 @@
 /**
  * tokenOverrides.ts
  *
- * Thin event-dispatch layer for notifying components when token values change.
- * Previously used localStorage ('token-overrides') for persistence;
- * now all persistence is handled by the CSS delta system (recursica_css_delta).
+ * Thin event-dispatch layer for notifying components when token values change. Token values
+ * themselves are stored by `updateToken`, which records them in the CSS delta.
  *
  * Events
- * - Dispatches 'tokenOverridesChanged' with detail { name, value, all }
- *   on set; and { all, reset: true } when cleared
+ * - Dispatches 'tokenOverridesChanged' with detail { name, value, all } when a token changes,
+ *   and { all, reset: true } when they are cleared
  */
 import { clearCustomFonts } from '../type/fontUtils'
 
-export type TokenOverrides = Record<string, number | string>
-
-/** @deprecated — overrides are no longer persisted separately. Returns empty object. */
-export function readOverrides(): TokenOverrides {
-  return {}
-}
-
-/** @deprecated — overrides are now tracked by the CSS delta system. No-op. */
-export function writeOverrides(_next: TokenOverrides) {
-  // No-op: persistence handled by delta system
-}
-
-/** @deprecated — use updateToken() which tracks in the CSS delta automatically. Dispatches event only. */
-export function setOverride(name: string, value: number | string) {
+/** Tells listeners that a token changed. Call it after `updateToken`, which stores the value. */
+export function announceTokenChange(name: string, value: number | string) {
   window.dispatchEvent(
     new CustomEvent('tokenOverridesChanged', { detail: { name, value, all: {} } }),
   )

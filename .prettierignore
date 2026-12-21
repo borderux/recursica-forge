@@ -14,5 +14,5 @@ recursica_ui-kit.json
 recursica_variables_scoped.css
 src/components/test-exports
 
-# Rewritten by scripts/watch-icon-mapping.mjs and scripts/watch-toolbar-icons.mjs
+# Rewritten by scripts/watch-toolbar-icons.mjs
 src/modules/components/iconLibrary.ts

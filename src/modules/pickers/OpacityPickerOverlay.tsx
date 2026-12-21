@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../vars/VarsContext'
-import { setOverride } from '../theme/tokenOverrides'
+import { announceTokenChange } from '../theme/tokenOverrides'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { readCssVar } from '../../core/css/readCssVar'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
@@ -236,7 +236,7 @@ export default function OpacityPickerOverlay({
               <Slider
                 value={current}
                 onChange={(val: number | [number, number]) => {
-                  setOverride(it.name, typeof val === 'number' ? val : val[0])
+                  announceTokenChange(it.name, typeof val === 'number' ? val : val[0])
                 }}
                 min={0}
                 max={100}

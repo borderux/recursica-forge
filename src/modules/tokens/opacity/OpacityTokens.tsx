@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../../vars/VarsContext'
-import {
-  readOverrides,
-  setOverride,
-  writeOverrides,
-  type TokenOverrides,
-} from '../../theme/tokenOverrides'
+import { announceTokenChange } from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import OpacityPickerOverlay from '../../pickers/OpacityPickerOverlay'
 import { Slider } from '../../../components/adapters/Slider'
@@ -68,7 +63,6 @@ export default function OpacityTokens() {
     window.addEventListener('tokenOverridesChanged', handler)
     return () => window.removeEventListener('tokenOverridesChanged', handler)
   }, [])
-  const overrides = readOverrides()
 
   // Re-read values when tokens are updated via updateToken (from store updates)
   // Also clear slider values when store resets
@@ -99,31 +93,14 @@ export default function OpacityTokens() {
       if (Number.isFinite(num)) {
         // Update token in store (this updates CSS vars)
         updateToken(tokenName, num)
-        // Also update override for backwards compatibility
-        setOverride(tokenName, num)
+        announceTokenChange(tokenName, num)
       }
     })
-
-    // Remove all opacity overrides that aren't in the original JSON
-    const all = readOverrides()
-    const updated: TokenOverrides = {}
-
-    // Keep all non-opacity overrides
-    Object.keys(all).forEach((k) => {
-      if (!k.startsWith('opacities/')) {
-        updated[k] = all[k]
-      }
-    })
-
-    // Add back only the original opacity values
-    Object.keys(originalValues).forEach((tokenName) => {
-      updated[tokenName] = originalValues[tokenName]
-    })
-
-    writeOverrides(updated)
 
     window.dispatchEvent(
-      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+      new CustomEvent('tokenOverridesChanged', {
+        detail: { all: { ...originalValues }, reset: true },
+      }),
     )
   }
 
@@ -162,15 +139,15 @@ export default function OpacityTokens() {
           {items.map((it) => {
             const rawName = it.name.replace('opacities/', '')
             const label = toTitleCase(rawName)
-            // Read current value from store (tokensJson) first, then fall back to overrides, then original value
+            // Read current value from store (tokensJson) first, then the original value
             const storeValue = (() => {
               const v = objectAt(opacitySource(tokensJson), rawName)?.$value
               const num = typeof v === 'number' ? v : Number(v)
               if (Number.isFinite(num)) return num
               return null
             })()
-            const currentRaw = storeValue ?? overrides[it.name] ?? it.value
-            // Use local slider value if dragging, otherwise use store/override value
+            const currentRaw = storeValue ?? it.value
+            // Use local slider value if dragging, otherwise use the store value
             const current = sliderValues[it.name] ?? toPctNumber(currentRaw)
             const isDisabled = rawName === 'invisible' || rawName === 'solid'
 
@@ -211,8 +188,7 @@ export default function OpacityTokens() {
                       const decimalValue = num / 100
                       // Update store and CSS variables
                       updateToken(it.name, decimalValue)
-                      // Also update override for backwards compatibility
-                      setOverride(it.name, decimalValue)
+                      announceTokenChange(it.name, decimalValue)
                       // Clear local slider value so it reads from store
                       setSliderValues((prev) => {
                         const next = { ...prev }

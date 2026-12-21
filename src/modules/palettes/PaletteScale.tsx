@@ -11,7 +11,6 @@ import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
 import { useVars } from '../vars/VarsContext'
-import { readOverrides } from '../theme/tokenOverrides'
 import { genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
@@ -201,11 +200,8 @@ export function PaletteScaleHeader({
           const tokenName = openPicker.tokenName
           const parts = tokenName.split('/')
           const family = parts[1]
-          const overrideMap = readOverrides()
           const jsonColors = objectAt(tokens, 'tokens', 'colors')
-          const overrideValue = overrideMap[tokenName]
           const tokenValue =
-            overrideValue ??
             getJsonPath(jsonColors, [family, parts[2], '$value']) ??
             getJsonPath(jsonColors, [family, parts[2]])
           const currentHex =

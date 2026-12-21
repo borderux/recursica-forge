@@ -30,7 +30,6 @@
     "test:coverage": "vitest run --coverage",
     "validate:export": "tsx scripts/validate-export.ts",
     "report:adapter-wiring": "tsx scripts/adapter-wiring-report.ts",
-    "watch:icons": "node scripts/watch-icon-mapping.mjs",
     "watch:toolbar-icons": "node scripts/watch-toolbar-icons.mjs",
     "changeset": "changeset",
     "release": "changeset publish",

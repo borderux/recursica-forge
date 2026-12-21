@@ -12,7 +12,6 @@
   - `hooks/useComponent.ts` - Hook to get current library's component
   - `hooks/useCssVar.ts` - Hook for reactive CSS variable reading
   - `utils/cssVarNames.ts` - CSS variable name generation utilities
-  - `utils/layerStyles.ts` - Layer-based styling utilities
 
 ### 2. Button Component Implementation
 
