@@ -90,6 +90,25 @@ export default defineConfig([
     },
   },
 
+  // App code reports errors through src/core/errors/errorReporter.ts, which shows them on screen,
+  // never straight to the console. Three files use the console on purpose: the reporter writes
+  // each report there so bug reports capture it, the bug report wraps the console to capture its
+  // output, and the dev-only CSS variable audit prints its results there.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/**/*.test.{ts,tsx}',
+      'src/**/__tests__/**',
+      'src/test-utils/**',
+      'src/core/errors/errorReporter.ts',
+      'src/modules/app/utils/bugReport.ts',
+      'src/core/utils/runCssVarAudit.ts',
+    ],
+    rules: {
+      'no-console': 'error',
+    },
+  },
+
   // Tests run with Vitest globals enabled (see vite.config.ts `test.globals`).
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**', 'vitest.*.ts'],

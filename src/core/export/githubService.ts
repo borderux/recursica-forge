@@ -93,25 +93,16 @@ export function storeAuth(auth: GitHubAuth): void {
  * Retrieves GitHub authentication token from localStorage
  */
 export function getStoredAuth(): GitHubAuth | null {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) return null
-    const auth = JSON.parse(stored) as GitHubAuth
-    return auth
-  } catch {
-    return null
-  }
+  const stored = localStorage.getItem(STORAGE_KEY)
+  if (!stored) return null
+  return JSON.parse(stored) as GitHubAuth
 }
 
 /**
  * Removes GitHub authentication token from localStorage
  */
 export function clearAuth(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Ignore errors
-  }
+  localStorage.removeItem(STORAGE_KEY)
 }
 
 /**
@@ -281,38 +272,29 @@ async function getFileSha(
   path: string,
   branch: string,
 ): Promise<string | null> {
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(
-        path,
-      )}?ref=${branch}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-        },
+  const response = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(
+      path,
+    )}?ref=${branch}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github.v3+json',
       },
-    )
+    },
+  )
 
-    // 404 is expected for new files - return null silently
-    if (response.status === 404) {
-      return null
-    }
-
-    if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.statusText}`)
-    }
-
-    const data = (await response.json()) as GitHubFileContent
-    return data.sha || null
-  } catch (error) {
-    // Handle network errors or other issues
-    // If it's a 404-related error, return null (file doesn't exist)
-    if (error instanceof TypeError || (error instanceof Error && error.message.includes('404'))) {
-      return null
-    }
-    throw error
+  // 404 is expected for new files - return null silently
+  if (response.status === 404) {
+    return null
   }
+
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.statusText}`)
+  }
+
+  const data = (await response.json()) as GitHubFileContent
+  return data.sha || null
 }
 
 /**
@@ -325,46 +307,40 @@ export async function getFileContent(
   path: string,
   branch: string,
 ): Promise<string | null> {
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(
-        path,
-      )}?ref=${branch}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-        },
+  const response = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(
+      path,
+    )}?ref=${branch}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github.v3+json',
       },
-    )
+    },
+  )
 
-    if (response.status === 404) {
-      return null
-    }
-
-    if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.statusText}`)
-    }
-
-    const data = (await response.json()) as GitHubFileContent
-
-    if (data.content && data.encoding === 'base64') {
-      // Use standard base64 decoding that handles UTF-8
-      const binaryStr = atob(data.content.replace(/\s/g, ''))
-      const bytes = new Uint8Array(binaryStr.length)
-      for (let i = 0; i < binaryStr.length; i++) {
-        bytes[i] = binaryStr.charCodeAt(i)
-      }
-      return new TextDecoder('utf-8').decode(bytes)
-    }
-
+  if (response.status === 404) {
     return null
-  } catch (error) {
-    if (error instanceof TypeError || (error instanceof Error && error.message.includes('404'))) {
-      return null
-    }
-    throw error
   }
+
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.statusText}`)
+  }
+
+  const data = (await response.json()) as GitHubFileContent
+
+  if (data.content && data.encoding === 'base64') {
+    // Use standard base64 decoding that handles UTF-8
+    const binaryStr = atob(data.content.replace(/\s/g, ''))
+    const bytes = new Uint8Array(binaryStr.length)
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i)
+    }
+    return new TextDecoder('utf-8').decode(bytes)
+  }
+
+  // The contents API returns no base64 content for files over 1 MB
+  throw new Error(`GitHub returned no content for ${path} (encoding: ${data.encoding})`)
 }
 
 /**

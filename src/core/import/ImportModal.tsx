@@ -132,8 +132,8 @@ export function ImportModal({
 
         onGithubFilesFetched({ uikit: merged }, [path.split('/').pop() || ''])
       })
-      .catch(() => {
-        setError('Failed to load test file')
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err))
       })
       .finally(() => setLoading(false))
 
@@ -293,19 +293,16 @@ export function ImportModal({
       const foundNames: string[] = []
 
       for (const fileName of fileNamesToTry) {
-        try {
-          const content = await getFileContent(authToken, owner, repoName, fileName, branch)
-          if (content) {
-            const json = parseJson(content)
-            if (!isJsonObject(json)) continue
-            const type = detectJsonFileType(json)
-            if (type && !importFiles[type]) {
-              importFiles[type] = json
-              foundNames.push(fileName)
-            }
-          }
-        } catch {
-          // ignore individual file fetch/parse errors
+        const content = await getFileContent(authToken, owner, repoName, fileName, branch)
+        if (content === null) continue
+        const json = parseJson(content)
+        const type = isJsonObject(json) ? detectJsonFileType(json) : null
+        if (!isJsonObject(json) || !type) {
+          throw new Error(`${fileName} is not a Recursica tokens, brand or ui-kit file`)
+        }
+        if (!importFiles[type]) {
+          importFiles[type] = json
+          foundNames.push(fileName)
         }
       }
 

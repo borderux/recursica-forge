@@ -117,15 +117,12 @@ describe('detectDirtyData', () => {
     expect(result).toBe(true)
   })
 
-  it('should return false on error (assume clean)', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    mockStore.getState.mockImplementation(() => {
+  it('throws instead of assuming clean when the store cannot be read', () => {
+    mockStore.getState.mockImplementationOnce(() => {
       throw new Error('Test error')
     })
 
-    const result = detectDirtyData()
-    expect(result).toBe(false)
-    consoleSpy.mockRestore()
+    expect(() => detectDirtyData()).toThrow('Test error')
   })
 })
 

@@ -47,14 +47,8 @@ function extractBaseFamily(value?: string): string | undefined {
 }
 
 function isFontAvailable(family?: string): boolean {
-  try {
-    if (!family) return true
-    const api = document.fonts
-    if (!api || typeof api.check !== 'function') return true
-    return api.check(`12px "${family}"`)
-  } catch {
-    return true
-  }
+  if (!family) return true
+  return document.fonts.check(`12px "${family}"`)
 }
 
 /** Legacy Theme records (`{ name, mode, value }`), indexed by name. */
@@ -277,21 +271,17 @@ export default function TypeSample({
   const weightRec =
     getThemeEntry(prefix, 'weight', theme) || getThemeEntry(prefix, 'weight-normal', theme)
   const resolveBraceRefToTokenValue = (ref: JsonValue | undefined): string | number | undefined => {
-    try {
-      if (typeof ref !== 'string') return undefined
-      const context: TokenReferenceContext = {
-        currentMode: 'light', // TypeSample doesn't have mode context, default to light
-        tokenIndex: buildTokenIndex(tokens),
-        theme,
-      }
-      const parsed = parseTokenReference(ref, context)
-      if (!parsed || parsed.type !== 'token' || parsed.path.length < 2 || parsed.path[0] !== 'font')
-        return undefined
-      const name = `font/${parsed.path.slice(1).join('/')}`
-      return getTokenValueWithOverrides(name, overrides, tokens)
-    } catch {
-      return undefined
+    if (typeof ref !== 'string') return undefined
+    const context: TokenReferenceContext = {
+      currentMode: 'light', // TypeSample doesn't have mode context, default to light
+      tokenIndex: buildTokenIndex(tokens),
+      theme,
     }
+    const parsed = parseTokenReference(ref, context)
+    if (!parsed || parsed.type !== 'token' || parsed.path.length < 2 || parsed.path[0] !== 'font')
+      return undefined
+    const name = `font/${parsed.path.slice(1).join('/')}`
+    return getTokenValueWithOverrides(name, overrides, tokens)
   }
   const currentStyle: Style = (() => {
     // Prefer brand.typography if provided, else fall back to theme entries

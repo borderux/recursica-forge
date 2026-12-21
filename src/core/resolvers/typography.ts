@@ -9,44 +9,7 @@ import {
   type TokenReferenceContext,
 } from '../utils/tokenReferenceParser'
 import { brandTypography, tokenFont } from '../css/cssVarBuilder'
-
-// Dynamically import fontUtils to avoid circular dependencies
-let getCachedFontFamilyName: ((name: string) => string) | null = null
-
-// Initialize the import promise once
-if (typeof window !== 'undefined') {
-  import('../../modules/type/fontUtils')
-    .then((module) => {
-      getCachedFontFamilyName = module.getCachedFontFamilyName
-    })
-    .catch(() => {
-      // Fallback: provide a simple function that returns just the font name
-      getCachedFontFamilyName = (name: string) => {
-        if (!name || !name.trim()) return name
-        const trimmed = name.trim()
-        return trimmed.includes(' ') ? `"${trimmed}"` : trimmed
-      }
-    })
-}
-
-// Helper function to safely get cached font family name
-function safeGetCachedFontFamilyName(name: string): string {
-  if (getCachedFontFamilyName) {
-    return getCachedFontFamilyName(name)
-  }
-  if (!name || !name.trim()) return name
-  const trimmed = name.trim()
-  // If the value contains a comma, treat as a CSS font stack:
-  // quote the font name part if needed, preserve the generic family keyword
-  if (trimmed.includes(',')) {
-    const [fontPart, ...rest] = trimmed.split(',').map((s) => s.trim())
-    const clean = fontPart.replace(/^["']|["']$/g, '')
-    const quotedName = clean.includes(' ') ? `"${clean}"` : clean
-    return `${quotedName}, ${rest.join(', ')}`
-  }
-  const clean = trimmed.replace(/^["']|["']$/g, '')
-  return clean.includes(' ') ? `"${clean}"` : clean
-}
+import { getCachedFontFamilyName } from '../../modules/type/fontUtils'
 
 export type TypographyChoices = Record<
   string,
@@ -93,7 +56,7 @@ export function buildTypographyVars(
   tokens: JsonLike,
   theme: JsonLike,
   choices: TypographyChoices | undefined,
-): { vars: Record<string, string>; familiesToLoad: string[] } {
+): { vars: Record<string, string> } {
   const tokenIndex = buildTokenIndex(tokens)
   const troot = theme?.brand ? theme.brand : theme
   const ttyp = getJsonPath(troot, ['typography'])
@@ -103,7 +66,6 @@ export function buildTypographyVars(
   const PREFIXES = isJsonObject(ttyp) ? Object.keys(ttyp).filter((k) => !k.startsWith('$')) : []
   if (PREFIXES.length === 0)
     PREFIXES.push('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'caption', 'overline')
-  const usedFamilies = new Set<string>()
   const vars: Record<string, string> = {}
   const readChoices = choices || {}
 
@@ -161,7 +123,7 @@ export function buildTypographyVars(
           // Strip any existing quotes from the value before formatting
           // The value might have quotes from JSON, but we want to format it fresh
           const cleanValue = valueStr.trim().replace(/^["']|["']$/g, '')
-          valueStr = safeGetCachedFontFamilyName(cleanValue)
+          valueStr = getCachedFontFamilyName(cleanValue)
         }
         // Use plural form for CSS var name
         vars[tokenFont(pluralCategory, short)] = valueStr
@@ -538,9 +500,6 @@ export function buildTypographyVars(
         }
       }
     }
-    if (typeof family === 'string' && family.trim()) usedFamilies.add(family)
-    else if (brandVal && typeof brandVal === 'string' && !brandVal.startsWith('var('))
-      usedFamilies.add(String(brandVal))
     if (size != null) {
       const brandVal = sizeToken
         ? `var(--recursica_tokens_font_${categoryToPlural[sizeToken.category] || sizeToken.category}_${sizeToken.suffix})`
@@ -682,9 +641,7 @@ export function buildTypographyVars(
         vars[`${brandPrefix}text-decoration`] = 'var(--recursica_tokens_font_decorations_none)'
       }
     }
-
-    if (typeof family === 'string' && family.trim()) usedFamilies.add(family)
   })
 
-  return { vars, familiesToLoad: Array.from(usedFamilies) }
+  return { vars }
 }

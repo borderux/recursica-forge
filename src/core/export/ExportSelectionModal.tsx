@@ -13,6 +13,7 @@ import { SegmentedControl } from '../../components/adapters/SegmentedControl'
 import { Dropdown } from '../../components/adapters/Dropdown'
 import { exportUIKitJson } from './jsonExport'
 import { getJsonPath, isJsonObject, type JsonObject } from '../types/json'
+import { reportError } from '../errors/errorReporter'
 
 interface ExportSelectionModalProps {
   show: boolean
@@ -135,7 +136,7 @@ export function ExportSelectionModal({
       URL.revokeObjectURL(url)
       onCancel()
     } catch (err) {
-      console.error('Failed to download test file', err)
+      reportError('Downloading test file', err)
     } finally {
       setIsDownloading(false)
     }

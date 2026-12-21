@@ -59,15 +59,11 @@ function fireBatchedEvent() {
   batchTimeout = setTimeout(() => {
     if (pendingCssVars.size > 0 && !suppressEvents) {
       const varsToDispatch = Array.from(pendingCssVars)
-      try {
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: varsToDispatch },
-          }),
-        )
-      } catch {
-        // Ignore errors if window is not available (SSR)
-      }
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: varsToDispatch },
+        }),
+      )
       pendingCssVars.clear()
     }
     batchTimeout = null

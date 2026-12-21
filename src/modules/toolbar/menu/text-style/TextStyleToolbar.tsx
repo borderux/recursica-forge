@@ -182,15 +182,11 @@ export default function TextStyleToolbar({
   // Previously this was a hardcoded allowlist ['Avatar']; any component that moves text props into
   // size variants (like Button) now works automatically without code changes here.
   const hasSizeSpecificText = useMemo(() => {
-    try {
-      const comp = liveUikitComponent(componentName)
-      if (!comp) return false
-      // Check if textElementName appears inside any size variant's properties
-      const sizes = objectAt(comp, 'variants', 'sizes') ?? {}
-      return Object.values(sizes).some((sv) => hasTextElement(sv, textElementName))
-    } catch {
-      return false
-    }
+    const comp = liveUikitComponent(componentName)
+    if (!comp) return false
+    // Check if textElementName appears inside any size variant's properties
+    const sizes = objectAt(comp, 'variants', 'sizes') ?? {}
+    return Object.values(sizes).some((sv) => hasTextElement(sv, textElementName))
   }, [componentName, textElementName])
   const sizeVariant = hasSizeSpecificText
     ? selectedVariants?.size || selectedVariants?.sizeVariant || undefined
@@ -206,12 +202,8 @@ export default function TextStyleToolbar({
   // variants.selection-states.{selected|unselected}.properties.text.*. Detected from the
   // live uikit so any such component works without a hardcoded allowlist.
   const hasSelectionStateText = useMemo(() => {
-    try {
-      const sel = objectAt(liveUikitComponent(componentName), 'variants', 'selection-states') ?? {}
-      return Object.values(sel).some((sv) => hasTextElement(sv, textElementName))
-    } catch {
-      return false
-    }
+    const sel = objectAt(liveUikitComponent(componentName), 'variants', 'selection-states') ?? {}
+    return Object.values(sel).some((sv) => hasTextElement(sv, textElementName))
   }, [componentName, textElementName])
   const selectionStateValue = selectedVariants?.['selection-states']
 
@@ -219,15 +211,11 @@ export default function TextStyleToolbar({
   // variants.styles.{style}.variants.selection-states.{state}.properties.text.* — a
   // selection-state nested inside a style. Detected from the live uikit.
   const hasStyleSelectionStateText = useMemo(() => {
-    try {
-      const styles = objectAt(liveUikitComponent(componentName), 'variants', 'styles') ?? {}
-      return Object.values(styles).some((sv) => {
-        const sel = objectAt(sv, 'variants', 'selection-states') ?? {}
-        return Object.values(sel).some((st) => hasTextElement(st, textElementName))
-      })
-    } catch {
-      return false
-    }
+    const styles = objectAt(liveUikitComponent(componentName), 'variants', 'styles') ?? {}
+    return Object.values(styles).some((sv) => {
+      const sel = objectAt(sv, 'variants', 'selection-states') ?? {}
+      return Object.values(sel).some((st) => hasTextElement(st, textElementName))
+    })
   }, [componentName, textElementName])
   const styleValue = selectedVariants?.style
 
@@ -327,44 +315,40 @@ export default function TextStyleToolbar({
   const fontFamilies = useMemo(() => {
     const options: Array<{ label: string; cssVar: string; value: string }> = []
 
-    try {
-      const brandFonts = objectAt(brandRoot(theme), 'fonts') ?? {}
-      const tokensRoot = objectAt(tokensFromVars, 'tokens') ?? tokensFromVars
-      const typefaces = objectAt(tokensRoot, 'font', 'typefaces') ?? {}
+    const brandFonts = objectAt(brandRoot(theme), 'fonts') ?? {}
+    const tokensRoot = objectAt(tokensFromVars, 'tokens') ?? tokensFromVars
+    const typefaces = objectAt(tokensRoot, 'font', 'typefaces') ?? {}
 
-      Object.keys(brandFonts).forEach((key) => {
-        if (key.startsWith('$')) return
+    Object.keys(brandFonts).forEach((key) => {
+      if (key.startsWith('$')) return
 
-        const aliasValue = unwrapValue(brandFonts[key])
-        if (!aliasValue || typeof aliasValue !== 'string') return
+      const aliasValue = unwrapValue(brandFonts[key])
+      if (!aliasValue || typeof aliasValue !== 'string') return
 
-        // Resolve the alias {tokens.font.typefaces.slug} → actual font name
-        const slugMatch = String(aliasValue).match(/\{tokens\.font\.typefaces\.([^}]+)\}/)
-        if (!slugMatch) return
-        const slug = slugMatch[1]
-        const raw = objectAt(typefaces, slug)?.$value
+      // Resolve the alias {tokens.font.typefaces.slug} → actual font name
+      const slugMatch = String(aliasValue).match(/\{tokens\.font\.typefaces\.([^}]+)\}/)
+      if (!slugMatch) return
+      const slug = slugMatch[1]
+      const raw = objectAt(typefaces, slug)?.$value
 
-        let fontName = ''
-        if (Array.isArray(raw) && raw.length > 0) {
-          fontName = typeof raw[0] === 'string' ? raw[0].trim().replace(/^['"]+|['"]+$/g, '') : ''
-        } else if (typeof raw === 'string') {
-          fontName = raw
-            .split(',')[0]
-            .trim()
-            .replace(/^['"]+|['"]+$/g, '')
-        }
+      let fontName = ''
+      if (Array.isArray(raw) && raw.length > 0) {
+        fontName = typeof raw[0] === 'string' ? raw[0].trim().replace(/^['"]+|['"]+$/g, '') : ''
+      } else if (typeof raw === 'string') {
+        fontName = raw
+          .split(',')[0]
+          .trim()
+          .replace(/^['"]+|['"]+$/g, '')
+      }
 
-        if (!fontName) return
+      if (!fontName) return
 
-        const cssVar = `--recursica_brand_fonts_${key}`
-        const sequenceLabel = toSentenceCase(key)
-        const label = `${sequenceLabel} (${fontName})`
+      const cssVar = `--recursica_brand_fonts_${key}`
+      const sequenceLabel = toSentenceCase(key)
+      const label = `${sequenceLabel} (${fontName})`
 
-        options.push({ label, cssVar, value: `var(${cssVar})` })
-      })
-    } catch (error) {
-      console.error('Error loading font families:', error)
-    }
+      options.push({ label, cssVar, value: `var(${cssVar})` })
+    })
 
     return options
   }, [theme, tokensFromVars])
@@ -376,96 +360,76 @@ export default function TextStyleToolbar({
   const getAvailableWeightKeysForFont = useCallback((fontName: string): Set<string> | null => {
     if (!fontName || !fontName.trim()) return null
 
-    try {
-      const cleanFontName = fontName
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .toLowerCase()
-      return fontVariantKeys(
-        cleanFontName,
-        'weight',
-        /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i,
-      )
-    } catch (error) {
-      console.error('Error getting available weights for font:', error)
-    }
-
-    return null
+    const cleanFontName = fontName
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+    return fontVariantKeys(cleanFontName, 'weight', /\{tokens?\.font\.weights?\.([a-z0-9\-_]+)\}/i)
   }, [])
 
   // Helper function to get available style keys for the current font
   const getAvailableStyleKeysForFont = useCallback((fontName: string): Set<string> | null => {
     if (!fontName || !fontName.trim()) return null
 
-    try {
-      const cleanFontName = fontName
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .toLowerCase()
-      return fontVariantKeys(cleanFontName, 'style', /\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
-    } catch (error) {
-      console.error('Error getting available styles for font:', error)
-    }
-
-    return null
+    const cleanFontName = fontName
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+    return fontVariantKeys(cleanFontName, 'style', /\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
   }, [])
 
   // Get available font weights - filtered by selected font
   const fontWeights = useMemo(() => {
     const options: Array<{ label: string; cssVar: string; value: number }> = []
 
-    try {
-      const weights = tokenFontGroup(tokensFromVars, 'weights', 'weight')
+    const weights = tokenFontGroup(tokensFromVars, 'weights', 'weight')
 
-      // Get available weight keys for the current font
-      let availableWeightKeys: Set<string> | null = null
-      if (currentFontFamily) {
-        // Extract font name from the CSS variable
-        const resolvedValue = readCssVarResolved(currentFontFamily)
-        if (resolvedValue) {
-          const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
-          const fontNameMatch = cleanValue.match(/^([^,]+)/)
-          if (fontNameMatch) {
-            const fontName = fontNameMatch[1].trim()
-            availableWeightKeys = getAvailableWeightKeysForFont(fontName)
-          }
+    // Get available weight keys for the current font
+    let availableWeightKeys: Set<string> | null = null
+    if (currentFontFamily) {
+      // Extract font name from the CSS variable
+      const resolvedValue = readCssVarResolved(currentFontFamily)
+      if (resolvedValue) {
+        const cleanValue = resolvedValue.trim().replace(/^["']|["']$/g, '')
+        const fontNameMatch = cleanValue.match(/^([^,]+)/)
+        if (fontNameMatch) {
+          const fontName = fontNameMatch[1].trim()
+          availableWeightKeys = getAvailableWeightKeysForFont(fontName)
         }
       }
-
-      Object.keys(weights).forEach((key) => {
-        if (key.startsWith('$')) return
-
-        // Filter by available weights if we have them
-        if (availableWeightKeys && !availableWeightKeys.has(key)) {
-          return
-        }
-
-        const weightValue = weights[key]
-        const weightNum =
-          isJsonObject(weightValue) && weightValue.$value
-            ? typeof weightValue.$value === 'number'
-              ? weightValue.$value
-              : Number(weightValue.$value)
-            : typeof weightValue === 'number'
-              ? weightValue
-              : Number(weightValue)
-
-        if (Number.isFinite(weightNum)) {
-          const cssVar = tokenFont('weights', key)
-          const cssValue = readCssVar(cssVar)
-
-          if (cssValue) {
-            options.push({
-              label: toSentenceCase(key),
-              cssVar,
-              value: weightNum,
-            })
-          }
-        }
-      })
-    } catch (error) {
-      console.error('Error loading font weights:', error)
     }
+
+    Object.keys(weights).forEach((key) => {
+      if (key.startsWith('$')) return
+
+      // Filter by available weights if we have them
+      if (availableWeightKeys && !availableWeightKeys.has(key)) {
+        return
+      }
+
+      const weightValue = weights[key]
+      const weightNum =
+        isJsonObject(weightValue) && weightValue.$value
+          ? typeof weightValue.$value === 'number'
+            ? weightValue.$value
+            : Number(weightValue.$value)
+          : typeof weightValue === 'number'
+            ? weightValue
+            : Number(weightValue)
+
+      if (Number.isFinite(weightNum)) {
+        const cssVar = tokenFont('weights', key)
+        const cssValue = readCssVar(cssVar)
+
+        if (cssValue) {
+          options.push({
+            label: toSentenceCase(key),
+            cssVar,
+            value: weightNum,
+          })
+        }
+      }
+    })
 
     // Sort by numeric value
     return options.sort((a, b) => a.value - b.value)
@@ -476,62 +440,50 @@ export default function TextStyleToolbar({
     const options: Array<{ label: string; cssVar: string; value: number }> = []
     const foundKeys = new Set<string>()
 
-    try {
-      const spacings = tokenFontGroup(tokensFromVars, 'letter-spacings', 'letter-spacing')
+    const spacings = tokenFontGroup(tokensFromVars, 'letter-spacings', 'letter-spacing')
 
-      Object.keys(spacings).forEach((key) => {
-        if (key.startsWith('$')) return
+    Object.keys(spacings).forEach((key) => {
+      if (key.startsWith('$')) return
 
-        const spacingValue = spacings[key]
-        const rawSpacingVal = isJsonObject(spacingValue) ? spacingValue.$value : undefined
-        const spacingNum = (() => {
-          if (rawSpacingVal !== undefined && rawSpacingVal !== null) {
-            if (
-              isJsonObject(rawSpacingVal) &&
-              Object.prototype.hasOwnProperty.call(rawSpacingVal, 'value')
-            ) {
-              return typeof rawSpacingVal.value === 'number'
-                ? rawSpacingVal.value
-                : Number(rawSpacingVal.value)
-            }
-            return typeof rawSpacingVal === 'number' ? rawSpacingVal : Number(rawSpacingVal)
+      const spacingValue = spacings[key]
+      const rawSpacingVal = isJsonObject(spacingValue) ? spacingValue.$value : undefined
+      const spacingNum = (() => {
+        if (rawSpacingVal !== undefined && rawSpacingVal !== null) {
+          if (
+            isJsonObject(rawSpacingVal) &&
+            Object.prototype.hasOwnProperty.call(rawSpacingVal, 'value')
+          ) {
+            return typeof rawSpacingVal.value === 'number'
+              ? rawSpacingVal.value
+              : Number(rawSpacingVal.value)
           }
-          return typeof spacingValue === 'number' ? spacingValue : Number(spacingValue)
-        })()
-
-        // Include all valid tokens, including 0 (default)
-        // Check for NaN explicitly since Number.isFinite(0) is true but we want to ensure it's a valid number
-        if (Number.isFinite(spacingNum) && !isNaN(spacingNum)) {
-          const cssVar = tokenFont('letter-spacings', key)
-          // Include all valid tokens, even if CSS variable doesn't exist yet
-          // The CSS variable will be created when the token is used
-          options.push({
-            label: toSentenceCase(key),
-            cssVar,
-            value: spacingNum,
-          })
-          foundKeys.add(key)
+          return typeof rawSpacingVal === 'number' ? rawSpacingVal : Number(rawSpacingVal)
         }
-      })
+        return typeof spacingValue === 'number' ? spacingValue : Number(spacingValue)
+      })()
 
-      // Ensure "default" token is always included (it has value 0)
-      if (!foundKeys.has('default')) {
+      // Include all valid tokens, including 0 (default)
+      // Check for NaN explicitly since Number.isFinite(0) is true but we want to ensure it's a valid number
+      if (Number.isFinite(spacingNum) && !isNaN(spacingNum)) {
+        const cssVar = tokenFont('letter-spacings', key)
+        // Include all valid tokens, even if CSS variable doesn't exist yet
+        // The CSS variable will be created when the token is used
         options.push({
-          label: 'Default',
-          cssVar: tokenFont('letter-spacings', 'default'),
-          value: 0,
+          label: toSentenceCase(key),
+          cssVar,
+          value: spacingNum,
         })
+        foundKeys.add(key)
       }
-    } catch (error) {
-      console.error('Error loading letter spacings:', error)
-      // Even on error, ensure default is available
-      if (!options.find((opt) => opt.cssVar === tokenFont('letter-spacings', 'default'))) {
-        options.push({
-          label: 'Default',
-          cssVar: tokenFont('letter-spacings', 'default'),
-          value: 0,
-        })
-      }
+    })
+
+    // Ensure "default" token is always included (it has value 0)
+    if (!foundKeys.has('default')) {
+      options.push({
+        label: 'Default',
+        cssVar: tokenFont('letter-spacings', 'default'),
+        value: 0,
+      })
     }
 
     // Sort by numeric value
@@ -542,43 +494,39 @@ export default function TextStyleToolbar({
   const lineHeights = useMemo(() => {
     const options: Array<{ label: string; cssVar: string; value: number }> = []
 
-    try {
-      const heights = tokenFontGroup(tokensFromVars, 'line-heights', 'line-height')
+    const heights = tokenFontGroup(tokensFromVars, 'line-heights', 'line-height')
 
-      Object.keys(heights).forEach((key) => {
-        if (key.startsWith('$')) return
+    Object.keys(heights).forEach((key) => {
+      if (key.startsWith('$')) return
 
-        const heightValue = heights[key]
-        const rawHeightVal = isJsonObject(heightValue) ? heightValue.$value : undefined
-        const heightNum = (() => {
-          if (rawHeightVal !== undefined && rawHeightVal !== null) {
-            if (
-              isJsonObject(rawHeightVal) &&
-              Object.prototype.hasOwnProperty.call(rawHeightVal, 'value')
-            ) {
-              return typeof rawHeightVal.value === 'number'
-                ? rawHeightVal.value
-                : Number(rawHeightVal.value)
-            }
-            return typeof rawHeightVal === 'number' ? rawHeightVal : Number(rawHeightVal)
+      const heightValue = heights[key]
+      const rawHeightVal = isJsonObject(heightValue) ? heightValue.$value : undefined
+      const heightNum = (() => {
+        if (rawHeightVal !== undefined && rawHeightVal !== null) {
+          if (
+            isJsonObject(rawHeightVal) &&
+            Object.prototype.hasOwnProperty.call(rawHeightVal, 'value')
+          ) {
+            return typeof rawHeightVal.value === 'number'
+              ? rawHeightVal.value
+              : Number(rawHeightVal.value)
           }
-          return typeof heightValue === 'number' ? heightValue : Number(heightValue)
-        })()
-
-        if (Number.isFinite(heightNum)) {
-          const cssVar = tokenFont('line-heights', key)
-          // Include all valid tokens, even if CSS variable doesn't exist yet
-          // The CSS variable will be created when the token is used
-          options.push({
-            label: toSentenceCase(key),
-            cssVar,
-            value: heightNum,
-          })
+          return typeof rawHeightVal === 'number' ? rawHeightVal : Number(rawHeightVal)
         }
-      })
-    } catch (error) {
-      console.error('Error loading line heights:', error)
-    }
+        return typeof heightValue === 'number' ? heightValue : Number(heightValue)
+      })()
+
+      if (Number.isFinite(heightNum)) {
+        const cssVar = tokenFont('line-heights', key)
+        // Include all valid tokens, even if CSS variable doesn't exist yet
+        // The CSS variable will be created when the token is used
+        options.push({
+          label: toSentenceCase(key),
+          cssVar,
+          value: heightNum,
+        })
+      }
+    })
 
     // Sort by numeric value
     return options.sort((a, b) => a.value - b.value)
@@ -588,68 +536,64 @@ export default function TextStyleToolbar({
   const fontSizes = useMemo(() => {
     const options: Array<{ label: string; cssVar: string; sizeKey: string; fontSize: number }> = []
 
-    try {
-      const sizes = tokenFontGroup(tokensFromVars, 'sizes', 'size')
+    const sizes = tokenFontGroup(tokensFromVars, 'sizes', 'size')
 
-      Object.keys(sizes).forEach((sizeKey) => {
-        if (sizeKey.startsWith('$')) return
+    Object.keys(sizes).forEach((sizeKey) => {
+      if (sizeKey.startsWith('$')) return
 
-        const sizeValue = sizes[sizeKey]
-        if (sizeValue && typeof sizeValue === 'object' && '$value' in sizeValue) {
-          const cssVar = tokenFont('sizes', sizeKey)
-          const cssValue = readCssVar(cssVar)
+      const sizeValue = sizes[sizeKey]
+      if (sizeValue && typeof sizeValue === 'object' && '$value' in sizeValue) {
+        const cssVar = tokenFont('sizes', sizeKey)
+        const cssValue = readCssVar(cssVar)
 
-          if (cssValue) {
-            const resolvedValue = readCssVarResolved(cssVar)
-            let fontSize = 0
+        if (cssValue) {
+          const resolvedValue = readCssVarResolved(cssVar)
+          let fontSize = 0
 
-            if (resolvedValue) {
-              const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
-              if (match) {
-                const value = parseFloat(match[1])
-                const unit = match[2]
+          if (resolvedValue) {
+            const match = resolvedValue.match(/([\d.]+)(px|rem|em)/)
+            if (match) {
+              const value = parseFloat(match[1])
+              const unit = match[2]
 
-                if (unit === 'px') {
-                  fontSize = value
-                } else if (unit === 'rem' || unit === 'em') {
-                  fontSize = value * 16
-                }
-              } else {
-                const numMatch = resolvedValue.match(/([\d.]+)/)
-                if (numMatch) {
-                  fontSize = parseFloat(numMatch[1])
-                }
+              if (unit === 'px') {
+                fontSize = value
+              } else if (unit === 'rem' || unit === 'em') {
+                fontSize = value * 16
+              }
+            } else {
+              const numMatch = resolvedValue.match(/([\d.]+)/)
+              if (numMatch) {
+                fontSize = parseFloat(numMatch[1])
               }
             }
-
-            // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
-            const formattedLabel =
-              sizeKey === '2xs'
-                ? '2Xs'
-                : sizeKey === '2xl'
-                  ? '2Xl'
-                  : sizeKey === '3xl'
-                    ? '3Xl'
-                    : sizeKey === '4xl'
-                      ? '4Xl'
-                      : sizeKey === '5xl'
-                        ? '5Xl'
-                        : sizeKey === '6xl'
-                          ? '6Xl'
-                          : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
-
-            options.push({
-              label: formattedLabel,
-              cssVar,
-              sizeKey,
-              fontSize,
-            })
           }
+
+          // Format label from size key (e.g., "2xs" -> "2Xs", "sm" -> "Sm")
+          const formattedLabel =
+            sizeKey === '2xs'
+              ? '2Xs'
+              : sizeKey === '2xl'
+                ? '2Xl'
+                : sizeKey === '3xl'
+                  ? '3Xl'
+                  : sizeKey === '4xl'
+                    ? '4Xl'
+                    : sizeKey === '5xl'
+                      ? '5Xl'
+                      : sizeKey === '6xl'
+                        ? '6Xl'
+                        : sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)
+
+          options.push({
+            label: formattedLabel,
+            cssVar,
+            sizeKey,
+            fontSize,
+          })
         }
-      })
-    } catch (error) {
-      console.error('Error loading font sizes:', error)
-    }
+      }
+    })
 
     // Sort by font-size from smallest to largest
     return options.sort((a, b) => a.fontSize - b.fontSize)

@@ -35,49 +35,16 @@ export function checkAACompliance(): ComplianceIssue[] {
 
   // Check palette on-tone combinations for both modes
   for (const mode of ['light', 'dark'] as const) {
-    try {
-      const modes = getJsonPath(brandRoot, ['brand', 'modes']) || brandRoot.modes || brandRoot
-      const palettes = getJsonPath(modes, [mode, 'palettes'])
-      const levels = ['900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
+    const modes = getJsonPath(brandRoot, ['brand', 'modes']) || brandRoot.modes || brandRoot
+    const palettes = getJsonPath(modes, [mode, 'palettes'])
+    const levels = ['900', '800', '700', '600', '500', '400', '300', '200', '100', '050', '000']
 
-      Object.keys(isJsonObject(palettes) ? palettes : {}).forEach((paletteKey) => {
-        if (paletteKey === 'core' || paletteKey === 'core-colors') return
+    Object.keys(isJsonObject(palettes) ? palettes : {}).forEach((paletteKey) => {
+      if (paletteKey === 'core' || paletteKey === 'core-colors') return
 
-        levels.forEach((level) => {
-          const toneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}-${level}-tone`
-          const onToneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}-${level}-on-tone`
-
-          const toneValue = readCssVar(toneVar)
-          const onToneValue = readCssVar(onToneVar)
-
-          if (!toneValue || !onToneValue) return
-
-          const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
-          const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
-
-          if (!toneHex || !onToneHex) return
-
-          const ratio = contrastRatio(toneHex, onToneHex)
-
-          if (ratio < AA_THRESHOLD) {
-            issues.push({
-              type: 'palette-on-tone',
-              mode,
-              location: `Palette ${paletteKey}-${level}`,
-              toneHex,
-              onToneHex,
-              contrastRatio: ratio,
-              message: `Palette ${paletteKey}-${level} (${mode}): Contrast ratio ${ratio.toFixed(2)} < ${AA_THRESHOLD}`,
-            })
-          }
-        })
-      })
-
-      // Check core-colors (alert, warning, success, black, white) tone/on-tone combinations
-      const coreColorKeys = ['alert', 'warning', 'success', 'high-contrast', 'low-contrast']
-      coreColorKeys.forEach((colorKey) => {
-        const toneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorKey}-tone`
-        const onToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorKey}-on-tone`
+      levels.forEach((level) => {
+        const toneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}-${level}-tone`
+        const onToneVar = `--recursica_brand_modes_${mode}_palettes_${paletteKey}-${level}-on-tone`
 
         const toneValue = readCssVar(toneVar)
         const onToneValue = readCssVar(onToneVar)
@@ -95,17 +62,46 @@ export function checkAACompliance(): ComplianceIssue[] {
           issues.push({
             type: 'palette-on-tone',
             mode,
-            location: `Core color ${colorKey}`,
+            location: `Palette ${paletteKey}-${level}`,
             toneHex,
             onToneHex,
             contrastRatio: ratio,
-            message: `Core color ${colorKey} (${mode}): Contrast ratio ${ratio.toFixed(2)} < ${AA_THRESHOLD}`,
+            message: `Palette ${paletteKey}-${level} (${mode}): Contrast ratio ${ratio.toFixed(2)} < ${AA_THRESHOLD}`,
           })
         }
       })
-    } catch (err) {
-      console.warn('Error checking palette compliance:', err)
-    }
+    })
+
+    // Check core-colors (alert, warning, success, black, white) tone/on-tone combinations
+    const coreColorKeys = ['alert', 'warning', 'success', 'high-contrast', 'low-contrast']
+    coreColorKeys.forEach((colorKey) => {
+      const toneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorKey}-tone`
+      const onToneVar = `--recursica_brand_modes_${mode}_palettes_core-colors_${colorKey}-on-tone`
+
+      const toneValue = readCssVar(toneVar)
+      const onToneValue = readCssVar(onToneVar)
+
+      if (!toneValue || !onToneValue) return
+
+      const toneHex = resolveCssVarToHex(toneValue, tokenIndex)
+      const onToneHex = resolveCssVarToHex(onToneValue, tokenIndex)
+
+      if (!toneHex || !onToneHex) return
+
+      const ratio = contrastRatio(toneHex, onToneHex)
+
+      if (ratio < AA_THRESHOLD) {
+        issues.push({
+          type: 'palette-on-tone',
+          mode,
+          location: `Core color ${colorKey}`,
+          toneHex,
+          onToneHex,
+          contrastRatio: ratio,
+          message: `Core color ${colorKey} (${mode}): Contrast ratio ${ratio.toFixed(2)} < ${AA_THRESHOLD}`,
+        })
+      }
+    })
   }
 
   // Check layer colors for both modes

@@ -56,4 +56,17 @@ describe('processUploadedFilesAsync', () => {
     expect(result.brand).toEqual(brand)
     expect(result.uikit).toBeUndefined()
   })
+
+  it('rejects naming a file that is not valid JSON', async () => {
+    const broken = new File(['{ not json'], 'recursica_brand.json', { type: 'application/json' })
+    await expect(processUploadedFilesAsync(fileList(broken))).rejects.toThrow(
+      'recursica_brand.json is not valid JSON',
+    )
+  })
+
+  it('rejects naming a JSON file that is not a Recursica file', async () => {
+    await expect(
+      processUploadedFilesAsync(fileList(jsonFile('package.json', { name: 'x' }))),
+    ).rejects.toThrow('package.json is not a Recursica tokens, brand or ui-kit file')
+  })
 })

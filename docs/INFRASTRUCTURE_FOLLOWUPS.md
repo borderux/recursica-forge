@@ -137,19 +137,6 @@ fixing it, because line numbers drift.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
 
-### Breaks the project's coding rules
-
-- **Swallowed errors or `console.error`:**
-  - `varsStore.ts`: a `console.error`, and a font `Promise.all(...).catch(() => {})`.
-  - `OverlayTokenPicker.tsx`.
-  - `PaletteColorSelector.tsx`.
-  - `PaletteScale.tsx`, which falls back to `{}` when family names fail.
-  - `FontFamiliesTokens.tsx` (~433): `loadFontsFromStore().catch(() => {})`.
-  - `main.tsx`, which suppresses errors from browser extensions.
-- **Silent fallbacks:** `ComplianceContext` has a default value, and `familyNames.ts` falls back
-  to `{}` when the store isn't ready.
-- **`React.useState` inside render callbacks:** `componentSections.tsx`.
-
 ## Deprecated APIs still in use
 
 These are the 244 `no-deprecated` warnings. Fix them, then make the rule an error.
@@ -178,6 +165,14 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   own page?
 - **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
   This needs a design call.
+- **Clearing saved data from the error screen.** When saved state is corrupt, the fatal error
+  screen offers only Report bug and Reload, and Reload hits the same error. Add a "Clear saved
+  data and reload" button, or leave recovery to the browser's own storage tools?
+- **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
+  `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
+  variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
+  variables that are legitimately unset; others may be hiding a missing variable. Decide whether
+  a missing variable should throw, then check each caller.
 - **Files nothing imports.** Delete them?
   - `src/modules/type/TypeSample.tsx` and `TypeControls.tsx`, plus `typeTokenValues.ts` and
     `typeChoices.ts` if then unused, and update README.md ~33–34.
@@ -198,6 +193,11 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
 
   `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
   nothing matches. That bug goes away when the files do.
+
+- **Preview examples that never render.** `ComponentDetailPage.tsx` has its own preview for
+  Checkbox group item, Checkbox group and Radio button group item, so the `render` callbacks for
+  those sections in `componentSections.tsx`, and `CheckboxItemExamples`, `CheckboxGroupExample`
+  and `RadioButtonItemExamples` in `componentExamples.tsx`, are never used. Delete them?
 
 ## Cleanup (low risk)
 
@@ -251,3 +251,12 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `@changesets/changelog-github` is unused.
   - `npm audit` reports findings.
   - `@recursica/adapter-mantine-v8` 1.9.0 is available; it only changes Text and Heading.
+
+## Waiting on upstream
+
+- **Toast buttons do not render with the Mantine adapter.** Mantine's `Notification` has no slot
+  for an action, so `src/components/adapters/mantine/Toast/Toast.tsx` drops `action`. The
+  shell's Upgrade, Export and Report bug buttons are missing as a result. Requested in
+  [recursica-adapter-mantine-v8#91](https://github.com/borderux/recursica-adapter-mantine-v8/issues/91).
+  Once a release has the slot, upgrade `@recursica/adapter-mantine-v8`, pass `action` through
+  in the Forge adapter, and remove `'action'` from its `AssertWired` exclusions.

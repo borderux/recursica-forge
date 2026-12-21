@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Layout } from './modules/app/Layout'
 import { NotFoundPage } from './modules/app/NotFoundPage'
 import { AuthCallbackPage } from './modules/app/AuthCallbackPage'
+import { RouteErrorScreen } from './modules/app/FatalErrorScreen'
 
 // Lazy load pages to split code chunks
 const PalettesPage = React.lazy(() => import('./modules/palettes/PalettesPage'))
@@ -39,6 +40,7 @@ const router = createBrowserRouter(
     },
     {
       element: <Layout />,
+      errorElement: <RouteErrorScreen />,
       children: [
         { path: '/', element: <Navigate to="/tokens" replace /> },
         { path: '/tokens', element: <TokensPage /> },

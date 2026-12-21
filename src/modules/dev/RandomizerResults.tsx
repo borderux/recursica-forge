@@ -91,14 +91,10 @@ const renderHighlightedValue = (val: JsonValue | undefined, other: JsonValue | u
 }
 
 const readStoredDiffs = (): Diff[] => {
-  try {
-    const stored = sessionStorage.getItem('randomizer_diffs')
-    if (!stored) return []
-    const parsed = parseJson(stored)
-    return Array.isArray(parsed) ? parsed.filter(isDiff) : []
-  } catch {
-    return []
-  }
+  const stored = sessionStorage.getItem('randomizer_diffs')
+  if (!stored) return []
+  const parsed = parseJson(stored)
+  return Array.isArray(parsed) ? parsed.filter(isDiff) : []
 }
 
 export function RandomizerResults() {

@@ -297,16 +297,12 @@ export default function ColorTokens() {
 
   useEffect(() => {
     const onNames = (ev: Event) => {
-      try {
-        const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-        if (isStringRecord(detail)) {
-          setFamilyNames(detail)
-          return
-        }
-        setFamilyNames(getAllFamilyNames(tokensJson))
-      } catch {
-        setFamilyNames({})
+      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+      if (isStringRecord(detail)) {
+        setFamilyNames(detail)
+        return
       }
+      setFamilyNames(getAllFamilyNames(tokensJson))
     }
     window.addEventListener('familyNamesChanged', onNames)
     return () => window.removeEventListener('familyNamesChanged', onNames)
@@ -814,25 +810,21 @@ export default function ColorTokens() {
 
   // Count total color scales (excluding deleted ones)
   const totalColorScales = useMemo(() => {
-    try {
-      // Check new format (colors) - count scales by their aliases
-      const colorsRoot = objectAt(tokensJson, 'tokens', 'colors') ?? {}
-      const scaleAliases = new Set<string>()
-      Object.keys(colorsRoot).forEach((key) => {
-        if (key.startsWith('scale-')) {
-          const scaleAlias = objectAt(colorsRoot, key)?.alias
-          if (scaleAlias && typeof scaleAlias === 'string') {
-            const alias = scaleAlias.trim()
-            if (alias) {
-              scaleAliases.add(alias)
-            }
+    // Check new format (colors) - count scales by their aliases
+    const colorsRoot = objectAt(tokensJson, 'tokens', 'colors') ?? {}
+    const scaleAliases = new Set<string>()
+    Object.keys(colorsRoot).forEach((key) => {
+      if (key.startsWith('scale-')) {
+        const scaleAlias = objectAt(colorsRoot, key)?.alias
+        if (scaleAlias && typeof scaleAlias === 'string') {
+          const alias = scaleAlias.trim()
+          if (alias) {
+            scaleAliases.add(alias)
           }
         }
-      })
-      return scaleAliases.size
-    } catch {
-      return 0
-    }
+      }
+    })
+    return scaleAliases.size
   }, [tokensJson])
 
   // handleDeleteFamily: open a confirmation modal first.

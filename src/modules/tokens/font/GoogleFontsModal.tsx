@@ -100,28 +100,23 @@ export function GoogleFontsModal({
   }
 
   // Extract font family names from Google Fonts URL
-  const extractFontNamesFromGoogleUrl = (url: string): string[] => {
-    try {
-      const urlObj = new URL(url)
-      // Get all 'family' parameters (URL can have multiple)
-      const familyParams = urlObj.searchParams.getAll('family')
-      if (familyParams.length === 0) return []
+  const extractFontNamesFromGoogleUrl = (urlObj: URL): string[] => {
+    // Get all 'family' parameters (URL can have multiple)
+    const familyParams = urlObj.searchParams.getAll('family')
+    if (familyParams.length === 0) return []
 
-      const fontNames: string[] = []
-      for (const familyParam of familyParams) {
-        // Extract font name (before : or &)
-        // Examples: "Lexend:wght@100..900" -> "Lexend", "Rubik+Storm" -> "Rubik Storm"
-        const fontName = familyParam.split(':')[0].split('&')[0]
-        // Decode and replace + with spaces
-        const decoded = decodeURIComponent(fontName).replace(/\+/g, ' ')
-        if (decoded && !fontNames.includes(decoded)) {
-          fontNames.push(decoded)
-        }
+    const fontNames: string[] = []
+    for (const familyParam of familyParams) {
+      // Extract font name (before : or &)
+      // Examples: "Lexend:wght@100..900" -> "Lexend", "Rubik+Storm" -> "Rubik Storm"
+      const fontName = familyParam.split(':')[0].split('&')[0]
+      // Decode and replace + with spaces
+      const decoded = decodeURIComponent(fontName).replace(/\+/g, ' ')
+      if (decoded && !fontNames.includes(decoded)) {
+        fontNames.push(decoded)
       }
-      return fontNames
-    } catch {
-      return []
     }
+    return fontNames
   }
 
   // Build Google Fonts URL with selected weights and styles
@@ -134,58 +129,54 @@ export function GoogleFontsModal({
     weights: number[],
     styles: string[],
   ): string => {
-    try {
-      const urlObj = new URL(sanitizeGoogleFontsUrl(baseUrl))
+    const urlObj = new URL(sanitizeGoogleFontsUrl(baseUrl))
 
-      // Replace spaces with + for the font name (Google Fonts format)
-      const fontNameWithPlus = fontName.replace(/\s+/g, '+')
-      let familyParam = fontNameWithPlus
+    // Replace spaces with + for the font name (Google Fonts format)
+    const fontNameWithPlus = fontName.replace(/\s+/g, '+')
+    let familyParam = fontNameWithPlus
 
-      const hasItalic = styles.includes('italic')
-      const hasNormal = styles.includes('normal') || (!hasItalic && styles.length === 0)
-      const sortedWeights = [...weights].sort((a, b) => a - b)
+    const hasItalic = styles.includes('italic')
+    const hasNormal = styles.includes('normal') || (!hasItalic && styles.length === 0)
+    const sortedWeights = [...weights].sort((a, b) => a - b)
 
-      if (sortedWeights.length > 0 && hasItalic && hasNormal) {
-        // Both normal and italic: use combined ital,wght axis tuples
-        // Format: ital,wght@0,100;0,200;...;1,100;1,200;...
-        const tuples: string[] = []
-        // Normal (ital=0) first
-        for (const w of sortedWeights) {
-          tuples.push(`0,${w}`)
-        }
-        // Then italic (ital=1)
-        for (const w of sortedWeights) {
-          tuples.push(`1,${w}`)
-        }
-        familyParam += `:ital,wght@${tuples.join(';')}`
-      } else if (sortedWeights.length > 0 && hasItalic) {
-        // Italic only: use combined ital,wght with ital=1
-        const tuples = sortedWeights.map((w) => `1,${w}`)
-        familyParam += `:ital,wght@${tuples.join(';')}`
-      } else if (sortedWeights.length > 0) {
-        // Normal only (or no style specified): use wght axis only
-        familyParam += `:wght@${sortedWeights.join(';')}`
+    if (sortedWeights.length > 0 && hasItalic && hasNormal) {
+      // Both normal and italic: use combined ital,wght axis tuples
+      // Format: ital,wght@0,100;0,200;...;1,100;1,200;...
+      const tuples: string[] = []
+      // Normal (ital=0) first
+      for (const w of sortedWeights) {
+        tuples.push(`0,${w}`)
       }
-
-      // Manually construct the URL to avoid encoding : and @ characters
-      // URLSearchParams.set() would encode them, but Google Fonts needs them unencoded
-      const baseUrlWithoutSearch = urlObj.origin + urlObj.pathname
-      const existingParams = new URLSearchParams(urlObj.search)
-
-      // Get all existing params except 'family'
-      const otherParams: string[] = []
-      existingParams.forEach((value, key) => {
-        if (key !== 'family') {
-          otherParams.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-        }
-      })
-
-      const allParams = [`family=${familyParam}`, ...otherParams]
-
-      return `${baseUrlWithoutSearch}?${allParams.join('&')}`
-    } catch {
-      return baseUrl
+      // Then italic (ital=1)
+      for (const w of sortedWeights) {
+        tuples.push(`1,${w}`)
+      }
+      familyParam += `:ital,wght@${tuples.join(';')}`
+    } else if (sortedWeights.length > 0 && hasItalic) {
+      // Italic only: use combined ital,wght with ital=1
+      const tuples = sortedWeights.map((w) => `1,${w}`)
+      familyParam += `:ital,wght@${tuples.join(';')}`
+    } else if (sortedWeights.length > 0) {
+      // Normal only (or no style specified): use wght axis only
+      familyParam += `:wght@${sortedWeights.join(';')}`
     }
+
+    // Manually construct the URL to avoid encoding : and @ characters
+    // URLSearchParams.set() would encode them, but Google Fonts needs them unencoded
+    const baseUrlWithoutSearch = urlObj.origin + urlObj.pathname
+    const existingParams = new URLSearchParams(urlObj.search)
+
+    // Get all existing params except 'family'
+    const otherParams: string[] = []
+    existingParams.forEach((value, key) => {
+      if (key !== 'family') {
+        otherParams.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      }
+    })
+
+    const allParams = [`family=${familyParam}`, ...otherParams]
+
+    return `${baseUrlWithoutSearch}?${allParams.join('&')}`
   }
 
   const handleAccept = async () => {
@@ -203,14 +194,17 @@ export function GoogleFontsModal({
         }
 
         // Validate it's a Google Fonts URL
-        if (!googleFontsUrl.includes('fonts.googleapis.com')) {
+        if (
+          !googleFontsUrl.includes('fonts.googleapis.com') ||
+          !URL.canParse(googleFontsUrl.trim())
+        ) {
           setError('Please enter a valid Google Fonts URL (fonts.googleapis.com)')
           setLoading(false)
           return
         }
 
         // Extract available fonts from URL
-        const fonts = extractFontNamesFromGoogleUrl(googleFontsUrl.trim())
+        const fonts = extractFontNamesFromGoogleUrl(new URL(googleFontsUrl.trim()))
         if (fonts.length === 0) {
           setError('Could not extract font family names from URL')
           setLoading(false)
@@ -527,59 +521,53 @@ export function GoogleFontsModal({
                         setError('')
                         // Extract available fonts when URL changes
                         if (url.includes('fonts.googleapis.com')) {
-                          const fonts = extractFontNamesFromGoogleUrl(url)
-                          setAvailableFonts(fonts)
+                          if (!URL.canParse(url)) {
+                            setAvailableFonts([])
+                            setError('This is not a valid URL')
+                            return
+                          }
+                          const urlObj = new URL(url)
+                          setAvailableFonts(extractFontNamesFromGoogleUrl(urlObj))
                           setSelectedFontIndex(0)
 
                           // Default selection: only the weights present in the URL, normal style only
                           // (unless the URL explicitly includes ital axis, which means italic is supported)
-                          try {
-                            const urlObj = new URL(url)
-                            const familyParams = urlObj.searchParams.getAll('family')
-                            const firstParam = familyParams[0] || ''
-                            const hasItalicAxis = firstParam.includes('ital')
+                          const familyParams = urlObj.searchParams.getAll('family')
+                          const firstParam = familyParams[0] || ''
+                          const hasItalicAxis = firstParam.includes('ital')
 
-                            // Extract weights from the URL. Supports both:
-                            //   discrete: wght@400;500;600;700
-                            //   range:    wght@100..900
-                            const wghtMatch = firstParam.match(/wght@([\d;.,]+)/)
-                            let urlWeights: number[] = []
-                            if (wghtMatch) {
-                              const raw = wghtMatch[1]
-                              const rangeMatch = raw.match(/^(\d+)\.\.(\d+)$/)
-                              if (rangeMatch) {
-                                // Range format: include all standard Google Fonts weights in range
-                                const lo = Number(rangeMatch[1])
-                                const hi = Number(rangeMatch[2])
-                                urlWeights = [100, 200, 300, 400, 500, 600, 700, 800, 900].filter(
-                                  (w) => w >= lo && w <= hi,
-                                )
-                              } else {
-                                urlWeights = raw
-                                  .split(/[;,]/)
-                                  .map(Number)
-                                  .filter((n) => !isNaN(n) && n >= 100 && n <= 900)
-                              }
-                            }
-
-                            if (urlWeights.length > 0) {
-                              const defaultCombos = new Set<string>()
-                              urlWeights.forEach((w) => {
-                                defaultCombos.add(`${w}-normal`)
-                                if (hasItalicAxis) defaultCombos.add(`${w}-italic`)
-                              })
-                              setSelectedCombos(defaultCombos)
-                            } else {
-                              // Could not parse weights — default to all normal combos
-                              setSelectedCombos(
-                                new Set(
-                                  allWeightStyleCombos
-                                    .filter((c) => c.style === 'normal')
-                                    .map((c) => c.id),
-                                ),
+                          // Extract weights from the URL. Supports both:
+                          //   discrete: wght@400;500;600;700
+                          //   range:    wght@100..900
+                          const wghtMatch = firstParam.match(/wght@([\d;.,]+)/)
+                          let urlWeights: number[] = []
+                          if (wghtMatch) {
+                            const raw = wghtMatch[1]
+                            const rangeMatch = raw.match(/^(\d+)\.\.(\d+)$/)
+                            if (rangeMatch) {
+                              // Range format: include all standard Google Fonts weights in range
+                              const lo = Number(rangeMatch[1])
+                              const hi = Number(rangeMatch[2])
+                              urlWeights = [100, 200, 300, 400, 500, 600, 700, 800, 900].filter(
+                                (w) => w >= lo && w <= hi,
                               )
+                            } else {
+                              urlWeights = raw
+                                .split(/[;,]/)
+                                .map(Number)
+                                .filter((n) => !isNaN(n) && n >= 100 && n <= 900)
                             }
-                          } catch {
+                          }
+
+                          if (urlWeights.length > 0) {
+                            const defaultCombos = new Set<string>()
+                            urlWeights.forEach((w) => {
+                              defaultCombos.add(`${w}-normal`)
+                              if (hasItalicAxis) defaultCombos.add(`${w}-italic`)
+                            })
+                            setSelectedCombos(defaultCombos)
+                          } else {
+                            // Could not parse weights — default to all normal combos
                             setSelectedCombos(
                               new Set(
                                 allWeightStyleCombos

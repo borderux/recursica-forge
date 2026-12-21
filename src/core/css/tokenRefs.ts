@@ -39,80 +39,76 @@ export function tokenToCssVar(tokenName: string, tokens?: JsonValue): string | n
 
   const [category, ...rest] = parts
 
-  try {
-    if (category === 'color' || category === 'colors') {
-      if (rest.length >= 2) {
-        const [scaleOrFamily, level] = rest
-        // Preserve 000 and 1000 as-is, normalize others
-        let normalizedLevel: string | null
-        if (level === '000') {
-          normalizedLevel = '000'
-        } else if (level === '1000') {
-          normalizedLevel = '1000'
-        } else {
-          normalizedLevel = normalizeColorLevel(level)
+  if (category === 'color' || category === 'colors') {
+    if (rest.length >= 2) {
+      const [scaleOrFamily, level] = rest
+      // Preserve 000 and 1000 as-is, normalize others
+      let normalizedLevel: string | null
+      if (level === '000') {
+        normalizedLevel = '000'
+      } else if (level === '1000') {
+        normalizedLevel = '1000'
+      } else {
+        normalizedLevel = normalizeColorLevel(level)
+      }
+
+      if (scaleOrFamily && normalizedLevel) {
+        // If it's already a scale key, use it directly
+        if (scaleOrFamily.startsWith('scale-')) {
+          return `var(--recursica_tokens_colors_${scaleOrFamily}_${normalizedLevel})`
         }
 
-        if (scaleOrFamily && normalizedLevel) {
-          // If it's already a scale key, use it directly
-          if (scaleOrFamily.startsWith('scale-')) {
-            return `var(--recursica_tokens_colors_${scaleOrFamily}_${normalizedLevel})`
-          }
-
-          // Otherwise, it's an alias - find the scale key from tokens
-          // ALWAYS require tokens to resolve aliases - never use alias-based CSS vars
-          if (!tokens) {
-            return null
-          }
-
-          const tokensRoot = (isJsonObject(tokens) && tokens.tokens) || tokens
-          const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
-          if (!isJsonObject(colorsRoot)) {
-            return null
-          }
-
-          // Find the scale that has this alias
-          const scaleKey =
-            Object.keys(colorsRoot).find((key) => {
-              if (!key.startsWith('scale-')) return false
-              const scale = colorsRoot[key]
-              return isJsonObject(scale) && scale.alias === scaleOrFamily
-            }) || null
-
-          if (!scaleKey) {
-            return null
-          }
-
-          // Always use scale key, never alias
-          return `var(--recursica_tokens_colors_${scaleKey}_${normalizedLevel})`
+        // Otherwise, it's an alias - find the scale key from tokens
+        // ALWAYS require tokens to resolve aliases - never use alias-based CSS vars
+        if (!tokens) {
+          return null
         }
+
+        const tokensRoot = (isJsonObject(tokens) && tokens.tokens) || tokens
+        const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+        if (!isJsonObject(colorsRoot)) {
+          return null
+        }
+
+        // Find the scale that has this alias
+        const scaleKey =
+          Object.keys(colorsRoot).find((key) => {
+            if (!key.startsWith('scale-')) return false
+            const scale = colorsRoot[key]
+            return isJsonObject(scale) && scale.alias === scaleOrFamily
+          }) || null
+
+        if (!scaleKey) {
+          return null
+        }
+
+        // Always use scale key, never alias
+        return `var(--recursica_tokens_colors_${scaleKey}_${normalizedLevel})`
       }
-    } else if (category === 'size' || category === 'sizes') {
-      return `var(--recursica_tokens_sizes_${rest[0]})`
-    } else if (category === 'opacity' || category === 'opacities') {
-      return `var(--recursica_tokens_opacities_${rest[0]})`
-    } else if (category === 'font' && rest.length >= 2) {
-      const [kind, key] = rest
-      // Map singular to plural for font categories
-      const pluralMap: Record<string, string> = {
-        size: 'sizes',
-        sizes: 'sizes',
-        weight: 'weights',
-        weights: 'weights',
-        'letter-spacing': 'letter-spacings',
-        'letter-spacings': 'letter-spacings',
-        'line-height': 'line-heights',
-        'line-heights': 'line-heights',
-        typeface: 'typefaces',
-        typefaces: 'typefaces',
-        cases: 'cases',
-        decorations: 'decorations',
-      }
-      const pluralKind = pluralMap[kind] || kind
-      return `var(--recursica_tokens_font_${pluralKind}_${key})`
     }
-  } catch {
-    return null
+  } else if (category === 'size' || category === 'sizes') {
+    return `var(--recursica_tokens_sizes_${rest[0]})`
+  } else if (category === 'opacity' || category === 'opacities') {
+    return `var(--recursica_tokens_opacities_${rest[0]})`
+  } else if (category === 'font' && rest.length >= 2) {
+    const [kind, key] = rest
+    // Map singular to plural for font categories
+    const pluralMap: Record<string, string> = {
+      size: 'sizes',
+      sizes: 'sizes',
+      weight: 'weights',
+      weights: 'weights',
+      'letter-spacing': 'letter-spacings',
+      'letter-spacings': 'letter-spacings',
+      'line-height': 'line-heights',
+      'line-heights': 'line-heights',
+      typeface: 'typefaces',
+      typefaces: 'typefaces',
+      cases: 'cases',
+      decorations: 'decorations',
+    }
+    const pluralKind = pluralMap[kind] || kind
+    return `var(--recursica_tokens_font_${pluralKind}_${key})`
   }
 
   return null
@@ -128,54 +124,50 @@ export function findTokenByHex(
 ): { family: string; level: string; scale?: string } | null {
   if (!hex) return null
 
-  try {
-    const h = String(hex).trim().toLowerCase()
-    if (!/^#?[0-9a-f]{6}$/.test(h)) return null
-    const normalized = h.startsWith('#') ? h : `#${h}`
+  const h = String(hex).trim().toLowerCase()
+  if (!/^#?[0-9a-f]{6}$/.test(h)) return null
+  const normalized = h.startsWith('#') ? h : `#${h}`
 
-    const tokensRoot = isJsonObject(tokens) ? tokens.tokens : undefined
-    const levels = [
-      '900',
-      '800',
-      '700',
-      '600',
-      '500',
-      '400',
-      '300',
-      '200',
-      '100',
-      '050',
-      '000',
-      '1000',
-    ]
+  const tokensRoot = isJsonObject(tokens) ? tokens.tokens : undefined
+  const levels = [
+    '900',
+    '800',
+    '700',
+    '600',
+    '500',
+    '400',
+    '300',
+    '200',
+    '100',
+    '050',
+    '000',
+    '1000',
+  ]
 
-    // Try new scale structure first (colors.scale-XX.level)
-    const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
-    if (isJsonObject(colorsRoot)) {
-      for (const scaleKey of Object.keys(colorsRoot)) {
-        if (!scaleKey || !scaleKey.startsWith('scale-')) continue
-        const scale = colorsRoot[scaleKey]
-        if (!isJsonObject(scale)) continue
+  // Try new scale structure first (colors.scale-XX.level)
+  const colorsRoot = isJsonObject(tokensRoot) ? tokensRoot.colors : undefined
+  if (isJsonObject(colorsRoot)) {
+    for (const scaleKey of Object.keys(colorsRoot)) {
+      if (!scaleKey || !scaleKey.startsWith('scale-')) continue
+      const scale = colorsRoot[scaleKey]
+      if (!isJsonObject(scale)) continue
 
-        for (const level of levels) {
-          const levelObj = scale[level]
-          if (isJsonObject(levelObj)) {
-            const val = levelObj.$value
-            if (typeof val === 'string' && val.trim().toLowerCase() === normalized) {
-              const alias = scale.alias
-              // Return alias if available, otherwise scale name
-              return {
-                family: (typeof alias === 'string' && alias) || scaleKey,
-                level,
-                scale: scaleKey,
-              }
+      for (const level of levels) {
+        const levelObj = scale[level]
+        if (isJsonObject(levelObj)) {
+          const val = levelObj.$value
+          if (typeof val === 'string' && val.trim().toLowerCase() === normalized) {
+            const alias = scale.alias
+            // Return alias if available, otherwise scale name
+            return {
+              family: (typeof alias === 'string' && alias) || scaleKey,
+              level,
+              scale: scaleKey,
             }
           }
         }
       }
     }
-  } catch (e) {
-    console.error('[findTokenByHex] Error finding token:', e)
   }
 
   return null

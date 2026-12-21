@@ -62,68 +62,62 @@ export default function BrandDimensionSlider({
   const readTokens = () => {
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
-    try {
-      const dimensionCategoryData =
-        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
+    const dimensionCategoryData = objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
 
-      // Collect dimension tokens
-      Object.keys(dimensionCategoryData).forEach((dimensionKey) => {
-        const dimensionValue = dimensionCategoryData[dimensionKey]
-        if (dimensionValue && typeof dimensionValue === 'object' && '$value' in dimensionValue) {
-          // Generate CSS var name based on category
-          // Note: CSS vars use the category name as-is (e.g., border-radii, spacers)
-          const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
-          const cssValue = readCssVar(cssVar)
+    // Collect dimension tokens
+    Object.keys(dimensionCategoryData).forEach((dimensionKey) => {
+      const dimensionValue = dimensionCategoryData[dimensionKey]
+      if (dimensionValue && typeof dimensionValue === 'object' && '$value' in dimensionValue) {
+        // Generate CSS var name based on category
+        // Note: CSS vars use the category name as-is (e.g., border-radii, spacers)
+        const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
+        const cssValue = readCssVar(cssVar)
 
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            // Resolve to get numeric value
-            const resolvedValue = readCssVarResolved(cssVar)
-            let numericValue: number | undefined
+        // Only add if the CSS var exists (has been generated)
+        if (cssValue) {
+          // Resolve to get numeric value
+          const resolvedValue = readCssVarResolved(cssVar)
+          let numericValue: number | undefined
 
-            if (resolvedValue) {
-              const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-              if (match) {
-                numericValue = parseFloat(match[1])
-              }
+          if (resolvedValue) {
+            const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
+            if (match) {
+              numericValue = parseFloat(match[1])
             }
-
-            // Format label from key
-            const displayLabel = formatDimensionLabel(dimensionKey)
-
-            options.push({
-              name: cssVar,
-              value: numericValue ?? 0,
-              label: displayLabel,
-              key: dimensionKey,
-            })
           }
+
+          // Format label from key
+          const displayLabel = formatDimensionLabel(dimensionKey)
+
+          options.push({
+            name: cssVar,
+            value: numericValue ?? 0,
+            label: displayLabel,
+            key: dimensionKey,
+          })
         }
-      })
+      }
+    })
 
-      // Sort by pixel value (smallest to largest) to match brand dimensions order
-      // "none" (0px) will naturally sort first
-      const sortedTokens = options.sort((a, b) => {
-        // Always put "none" first if it exists
-        if (a.key === 'none') return -1
-        if (b.key === 'none') return 1
+    // Sort by pixel value (smallest to largest) to match brand dimensions order
+    // "none" (0px) will naturally sort first
+    const sortedTokens = options.sort((a, b) => {
+      // Always put "none" first if it exists
+      if (a.key === 'none') return -1
+      if (b.key === 'none') return 1
 
-        // Then sort by pixel value
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
+      // Then sort by pixel value
+      if (a.value !== undefined && b.value !== undefined) {
+        return a.value - b.value
+      }
+      if (a.value !== undefined) return -1
+      if (b.value !== undefined) return 1
 
-        // Fall back to label comparison
-        return a.label.localeCompare(b.label)
-      })
+      // Fall back to label comparison
+      return a.label.localeCompare(b.label)
+    })
 
-      return sortedTokens
-    } catch (error) {
-      console.error(`Error loading ${dimensionCategory} tokens for BrandDimensionSlider:`, error)
-      return []
-    }
+    return sortedTokens
   }
   const tokens = readTokens()
 

@@ -83,31 +83,27 @@ export default function ElevationsPage() {
   const getThemeDefaults = (
     elevationKey: string,
   ): { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number } => {
-    try {
-      const elevations =
-        objectAt(brandModes(theme), mode, 'elevations') ??
-        objectAt(brandRoot(theme), mode, 'elevations') ??
-        {}
-      const node = objectAt(elevations, elevationKey, '$value') ?? {}
-      const toNum = (ref: JsonValue | undefined): number => {
-        if (isDtcgToken(ref)) {
-          const val = ref.$value
-          if (isJsonObject(val) && 'value' in val)
-            return typeof val.value === 'number' ? val.value : Number(val.value) || 0
-          if (typeof val === 'number') return val
-        }
-        if (typeof ref === 'number') return ref
-        return 0
+    const elevations =
+      objectAt(brandModes(theme), mode, 'elevations') ??
+      objectAt(brandRoot(theme), mode, 'elevations') ??
+      {}
+    const node = objectAt(elevations, elevationKey, '$value') ?? {}
+    const toNum = (ref: JsonValue | undefined): number => {
+      if (isDtcgToken(ref)) {
+        const val = ref.$value
+        if (isJsonObject(val) && 'value' in val)
+          return typeof val.value === 'number' ? val.value : Number(val.value) || 0
+        if (typeof val === 'number') return val
       }
-      return {
-        blur: toNum(node.blur),
-        spread: toNum(node.spread),
-        offsetX: toNum(node.x),
-        offsetY: toNum(node.y),
-        opacity: opacityOf(node.opacity),
-      }
-    } catch {
-      return { blur: 0, spread: 0, offsetX: 0, offsetY: 0, opacity: 0.84 }
+      if (typeof ref === 'number') return ref
+      return 0
+    }
+    return {
+      blur: toNum(node.blur),
+      spread: toNum(node.spread),
+      offsetX: toNum(node.x),
+      offsetY: toNum(node.y),
+      opacity: opacityOf(node.opacity),
     }
   }
 

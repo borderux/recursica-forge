@@ -2,16 +2,12 @@
 export type PaletteStep = { level: string; hex: string }
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  try {
-    let h = (hex || '').trim()
-    if (!h) return null
-    if (!h.startsWith('#')) h = `#${h}`
-    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
-    if (!m) return null
-    return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) }
-  } catch {
-    return null
-  }
+  let h = (hex || '').trim()
+  if (!h) return null
+  if (!h.startsWith('#')) h = `#${h}`
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
+  if (!m) return null
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) }
 }
 
 export function relativeLuminance(hex: string): number {

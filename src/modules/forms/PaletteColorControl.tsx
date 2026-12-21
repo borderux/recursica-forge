@@ -569,16 +569,12 @@ export default function PaletteColorControl({
 
     const el = textFieldRef.current
     if (!el) return
-    try {
-      // If multiple CSS vars are provided, pass them all to the picker
-      const cssVarsToUpdate =
-        targetCssVars && targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
-      const openPalettePicker = window.openPalettePicker
-      if (!openPalettePicker) throw new Error('PaletteSwatchPicker is not mounted')
-      openPalettePicker(el, targetCssVar, cssVarsToUpdate, undefined, undefined, onSelectProp)
-    } catch (err) {
-      console.error('Failed to open palette picker:', err)
-    }
+    // If multiple CSS vars are provided, pass them all to the picker
+    const cssVarsToUpdate =
+      targetCssVars && targetCssVars.length > 0 ? targetCssVars : [targetCssVar]
+    const openPalettePicker = window.openPalettePicker
+    if (!openPalettePicker) throw new Error('PaletteSwatchPicker is not mounted')
+    openPalettePicker(el, targetCssVar, cssVarsToUpdate, undefined, undefined, onSelectProp)
   }
 
   // Check if color is null/not set
@@ -604,21 +600,17 @@ export default function PaletteColorControl({
 
   // Get highest layer number for background (same as PaletteSwatchPicker)
   const highestLayerNum = useMemo(() => {
-    try {
-      const modes = brandModes(themeJson)
-      const layersData =
-        objectAt(modes, modeLower, 'layers') ?? objectAt(modes, modeLower, 'layer') ?? {}
-      const layerKeys = Object.keys(layersData)
-        .filter((key) => /^layer-\d+$/.test(key))
-        .sort((a, b) => {
-          const aNum = parseInt(a.replace('layer-', ''), 10)
-          const bNum = parseInt(b.replace('layer-', ''), 10)
-          return bNum - aNum // Sort descending to get highest first
-        })
-      return layerKeys.length > 0 ? layerKeys[0].replace('layer-', '') : '3'
-    } catch {
-      return '3'
-    }
+    const modes = brandModes(themeJson)
+    const layersData =
+      objectAt(modes, modeLower, 'layers') ?? objectAt(modes, modeLower, 'layer') ?? {}
+    const layerKeys = Object.keys(layersData)
+      .filter((key) => /^layer-\d+$/.test(key))
+      .sort((a, b) => {
+        const aNum = parseInt(a.replace('layer-', ''), 10)
+        const bNum = parseInt(b.replace('layer-', ''), 10)
+        return bNum - aNum // Sort descending to get highest first
+      })
+    return layerKeys.length > 0 ? layerKeys[0].replace('layer-', '') : '3'
   }, [themeJson, modeLower])
 
   // Create swatch icon component

@@ -35,6 +35,7 @@ import {
 import { isJsonObject, objectAt, type JsonObject, type JsonValue } from '../../core/types/json'
 import { brandRoot } from '../../core/types/brand'
 import { fontRootOf, typefacesOf } from '../tokens/font/fontTokenRoot'
+import { reportError } from '../../core/errors/errorReporter'
 
 /** The object entries of a stored variant list, or null when the value is not a list. */
 function variantObjects(value: JsonValue | undefined): JsonObject[] | null {
@@ -212,62 +213,56 @@ export default function TypeStylePanel({
   // Returns null when no variant data exists (all weights/styles allowed).
   // ---------------------------------------------------------------------------
   const getVariantsForFontCssVar = (cssVar: string): JsonObject[] | null => {
-    try {
-      const fontRoot = fontRootOf(tokens)
-      const fontVariants = objectAt(fontRoot, 'fontVariants') ?? {}
+    const fontRoot = fontRootOf(tokens)
+    const fontVariants = objectAt(fontRoot, 'fontVariants') ?? {}
 
-      // Fully resolve the CSS variable value to a font-family string
-      let cssValue = readVarResolved(cssVar) || readVar(cssVar) || ''
-      let depth = 0
-      while (cssValue.startsWith('var(') && depth < 5) {
-        const m = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
-        if (m) cssValue = readVarResolved(m[1]) || readVar(m[1]) || ''
-        else break
-        depth++
-      }
+    // Fully resolve the CSS variable value to a font-family string
+    let cssValue = readVarResolved(cssVar) || readVar(cssVar) || ''
+    let depth = 0
+    while (cssValue.startsWith('var(') && depth < 5) {
+      const m = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
+      if (m) cssValue = readVarResolved(m[1]) || readVar(m[1]) || ''
+      else break
+      depth++
+    }
 
-      const fontNameMatch = cssValue.match(/^["']?([^"',]+)["']?/)
-      if (!fontNameMatch) return null
-      const cleanFontName = fontNameMatch[1].trim().toLowerCase()
+    const fontNameMatch = cssValue.match(/^["']?([^"',]+)["']?/)
+    if (!fontNameMatch) return null
+    const cleanFontName = fontNameMatch[1].trim().toLowerCase()
 
-      let variants = variantObjects(fontVariants[cleanFontName])
+    let variants = variantObjects(fontVariants[cleanFontName])
 
-      // Fallback to older $extensions structure
-      if (!variants || variants.length === 0) {
-        const typefaces = typefacesOf(fontRoot)
-        for (const [key, typefaceDef] of Object.entries(typefaces)) {
-          if (key.startsWith('$')) continue
-          const typeface = objectAt(typefaceDef)
-          const value = typeface?.$value
-          let typefaceFontName = ''
-          if (Array.isArray(value) && value.length > 0) {
-            typefaceFontName =
-              typeof value[0] === 'string'
-                ? value[0]
-                    .trim()
-                    .replace(/^["']|["']$/g, '')
-                    .toLowerCase()
-                : ''
-          } else if (typeof value === 'string') {
-            typefaceFontName = value
-              .trim()
-              .replace(/^["']|["']$/g, '')
-              .toLowerCase()
-          }
-          if (typefaceFontName === cleanFontName) {
-            const exts = objectAt(typeface, '$extensions')
-            variants = variantObjects(
-              objectAt(exts, 'com.google.fonts')?.variants || exts?.variants,
-            )
-            break
-          }
+    // Fallback to older $extensions structure
+    if (!variants || variants.length === 0) {
+      const typefaces = typefacesOf(fontRoot)
+      for (const [key, typefaceDef] of Object.entries(typefaces)) {
+        if (key.startsWith('$')) continue
+        const typeface = objectAt(typefaceDef)
+        const value = typeface?.$value
+        let typefaceFontName = ''
+        if (Array.isArray(value) && value.length > 0) {
+          typefaceFontName =
+            typeof value[0] === 'string'
+              ? value[0]
+                  .trim()
+                  .replace(/^["']|["']$/g, '')
+                  .toLowerCase()
+              : ''
+        } else if (typeof value === 'string') {
+          typefaceFontName = value
+            .trim()
+            .replace(/^["']|["']$/g, '')
+            .toLowerCase()
+        }
+        if (typefaceFontName === cleanFontName) {
+          const exts = objectAt(typeface, '$extensions')
+          variants = variantObjects(objectAt(exts, 'com.google.fonts')?.variants || exts?.variants)
+          break
         }
       }
-
-      return variants && variants.length > 0 ? variants : null
-    } catch {
-      return null
     }
+
+    return variants && variants.length > 0 ? variants : null
   }
 
   const weightOptions = (() => {
@@ -331,44 +326,40 @@ export default function TypeStylePanel({
   // ---------------------------------------------------------------------------
   const availableFontStyles = ((): Set<string> => {
     if (!open || selectedPrefixes.length === 0) return new Set(['normal', 'italic'])
-    try {
-      const styles = objectAt(fontRootOf(tokens), 'styles') ?? {}
+    const styles = objectAt(fontRootOf(tokens), 'styles') ?? {}
 
-      const stylesSets: Set<string>[] = []
+    const stylesSets: Set<string>[] = []
 
-      selectedPrefixes.forEach((prefix) => {
-        const cssVar = `--recursica_brand_typography_${prefixToCssVarName(prefix)}-font-family`
-        const variants = getVariantsForFontCssVar(cssVar)
-        if (!variants) return // no variant data → don't constrain this font
+    selectedPrefixes.forEach((prefix) => {
+      const cssVar = `--recursica_brand_typography_${prefixToCssVarName(prefix)}-font-family`
+      const variants = getVariantsForFontCssVar(cssVar)
+      if (!variants) return // no variant data → don't constrain this font
 
-        const fontStyleValues = new Set<string>()
-        variants.forEach((variant) => {
-          const variantStyle = variant.style
-          if (typeof variantStyle !== 'string' || !variantStyle) return
-          const styleMatch = variantStyle.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
-          if (styleMatch?.[1]) {
-            const styleValue = objectAt(styles, styleMatch[1])?.$value
-            fontStyleValues.add(
-              typeof styleValue === 'string' && styleValue ? styleValue : styleMatch[1],
-            )
-          }
-        })
-        if (fontStyleValues.size > 0) stylesSets.push(fontStyleValues)
-      })
-
-      if (stylesSets.length === 0) return new Set(['normal', 'italic'])
-
-      // Intersect across all selected prefixes
-      const result = new Set(stylesSets[0])
-      for (let i = 1; i < stylesSets.length; i++) {
-        for (const s of result) {
-          if (!stylesSets[i].has(s)) result.delete(s)
+      const fontStyleValues = new Set<string>()
+      variants.forEach((variant) => {
+        const variantStyle = variant.style
+        if (typeof variantStyle !== 'string' || !variantStyle) return
+        const styleMatch = variantStyle.match(/\{tokens?\.font\.styles?\.([a-z0-9\-_]+)\}/i)
+        if (styleMatch?.[1]) {
+          const styleValue = objectAt(styles, styleMatch[1])?.$value
+          fontStyleValues.add(
+            typeof styleValue === 'string' && styleValue ? styleValue : styleMatch[1],
+          )
         }
+      })
+      if (fontStyleValues.size > 0) stylesSets.push(fontStyleValues)
+    })
+
+    if (stylesSets.length === 0) return new Set(['normal', 'italic'])
+
+    // Intersect across all selected prefixes
+    const result = new Set(stylesSets[0])
+    for (let i = 1; i < stylesSets.length; i++) {
+      for (const s of result) {
+        if (!stylesSets[i].has(s)) result.delete(s)
       }
-      return result
-    } catch {
-      return new Set(['normal', 'italic'])
     }
+    return result
   })()
   const spacingOptions = useMemo(() => {
     const out: Array<{ short: string; label: string; value?: number }> = []
@@ -495,52 +486,48 @@ export default function TypeStylePanel({
     options: Array<{ short: string }>,
   ): string | undefined => {
     if (options.length === 0 || !cssVar) return undefined
-    try {
-      // First try reading the direct CSS variable value
-      let cssValue = readVar(cssVar)
+    // First try reading the direct CSS variable value
+    let cssValue = readVar(cssVar)
+    if (!cssValue) {
+      // Try reading resolved value as fallback
+      cssValue = readVarResolved(cssVar)
       if (!cssValue) {
-        // Try reading resolved value as fallback
-        cssValue = readVarResolved(cssVar)
-        if (!cssValue) {
-          // CSS variable doesn't exist yet - return undefined
-          return undefined
-        }
+        // CSS variable doesn't exist yet - return undefined
+        return undefined
+      }
+    }
+
+    // Follow the chain to find the actual token reference
+    let depth = 0
+    const seen = new Set<string>()
+    while (cssValue && depth < 10) {
+      // Check if we've seen this value before (prevent infinite loops)
+      if (seen.has(cssValue)) break
+      seen.add(cssValue)
+
+      // Try to extract token name from current value
+      const tokenName = extractTokenFromCssVar(cssValue)
+      if (tokenName) {
+        const option = options.find((o) => o.short === tokenName)
+        if (option) return option.short
       }
 
-      // Follow the chain to find the actual token reference
-      let depth = 0
-      const seen = new Set<string>()
-      while (cssValue && depth < 10) {
-        // Check if we've seen this value before (prevent infinite loops)
-        if (seen.has(cssValue)) break
-        seen.add(cssValue)
-
-        // Try to extract token name from current value
-        const tokenName = extractTokenFromCssVar(cssValue)
-        if (tokenName) {
-          const option = options.find((o) => o.short === tokenName)
-          if (option) return option.short
-        }
-
-        // If it's a var() reference, follow the chain
-        if (cssValue.startsWith('var(')) {
-          const varMatch: RegExpMatchArray | null = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
-          if (varMatch) {
-            const innerVar: string = varMatch[1].trim()
-            const nextValue: string | undefined = readVar(innerVar) || readVarResolved(innerVar)
-            if (!nextValue || nextValue === cssValue) break // No progress or circular reference
-            cssValue = nextValue
-            depth++
-          } else {
-            break
-          }
+      // If it's a var() reference, follow the chain
+      if (cssValue.startsWith('var(')) {
+        const varMatch: RegExpMatchArray | null = cssValue.match(/var\s*\(\s*(--[^)]+?)\s*\)/)
+        if (varMatch) {
+          const innerVar: string = varMatch[1].trim()
+          const nextValue: string | undefined = readVar(innerVar) || readVarResolved(innerVar)
+          if (!nextValue || nextValue === cssValue) break // No progress or circular reference
+          cssValue = nextValue
+          depth++
         } else {
-          // Not a var() reference, can't follow chain further
           break
         }
+      } else {
+        // Not a var() reference, can't follow chain further
+        break
       }
-    } catch (e) {
-      console.warn('Error reading CSS variable:', cssVar, e)
     }
     return undefined
   }
@@ -655,14 +642,12 @@ export default function TypeStylePanel({
         // Delay to ensure CSS variable is preserved before font-loaded events trigger recomputes
         if (property === 'font-family' && tokenShort) {
           setTimeout(() => {
+            const familyOption = familyOptions.find((o) => o.short === tokenShort)
+            if (!familyOption) return
+            const fontName = familyOption.value.trim()
             import('../../modules/type/fontUtils')
-              .then(({ ensureFontLoaded }) => {
-                const familyOption = familyOptions.find((o) => o.short === tokenShort)
-                if (familyOption) {
-                  ensureFontLoaded(familyOption.value.trim()).catch(() => {})
-                }
-              })
-              .catch(() => {})
+              .then(({ ensureFontLoaded }) => ensureFontLoaded(fontName))
+              .catch((error: unknown) => reportError(`Loading font "${fontName}"`, error))
           }, 200) // Delay to ensure CSS variable is set and preserved
         }
       }
@@ -951,63 +936,59 @@ export default function TypeStylePanel({
     if (selectedPrefixes.length === 0 || !open) return ''
 
     const getTokenForCssVar = (cssVar: string): string => {
-      try {
-        // Read CSS variable and extract token name
-        const cssValue = readVar(cssVar) || readVarResolved(cssVar)
-        if (!cssValue) return ''
+      // Read CSS variable and extract token name
+      const cssValue = readVar(cssVar) || readVarResolved(cssVar)
+      if (!cssValue) return ''
 
-        // Typography font-family vars point to var(--recursica_brand_fonts_X).
-        // Extract X directly — it matches familyOptions[].short (e.g. 'primary').
-        if (cssValue.startsWith('var(')) {
-          const innerVarName = unwrapVar(cssValue)
-          if (innerVarName) {
-            const brandFontsMatch = innerVarName.match(/^--recursica_brand_fonts_(.+)$/)
-            if (brandFontsMatch) {
-              return brandFontsMatch[1]
-            }
+      // Typography font-family vars point to var(--recursica_brand_fonts_X).
+      // Extract X directly — it matches familyOptions[].short (e.g. 'primary').
+      if (cssValue.startsWith('var(')) {
+        const innerVarName = unwrapVar(cssValue)
+        if (innerVarName) {
+          const brandFontsMatch = innerVarName.match(/^--recursica_brand_fonts_(.+)$/)
+          if (brandFontsMatch) {
+            return brandFontsMatch[1]
+          }
 
-            // Follow further for other var() chains
-            const innerValue = readVar(innerVarName) || readVarResolved(innerVarName)
-            if (innerValue) {
-              const innerParsed = parseTokenCssVar(innerValue)
-              if (innerParsed && innerParsed.type === 'font') {
-                // innerParsed.key is a typeface slug — map back to a sequence key
-                const matchBySlug = familyOptions.find((o) => {
-                  const tokenCssVar = tokenFont('typefaces', o.short)
-                  const tokenValue = readVarResolved(tokenCssVar) || readVar(tokenCssVar)
-                  return tokenValue && tokenValue.includes(innerParsed.key)
-                })
-                if (matchBySlug) return matchBySlug.short
-              }
+          // Follow further for other var() chains
+          const innerValue = readVar(innerVarName) || readVarResolved(innerVarName)
+          if (innerValue) {
+            const innerParsed = parseTokenCssVar(innerValue)
+            if (innerParsed && innerParsed.type === 'font') {
+              // innerParsed.key is a typeface slug — map back to a sequence key
+              const matchBySlug = familyOptions.find((o) => {
+                const tokenCssVar = tokenFont('typefaces', o.short)
+                const tokenValue = readVarResolved(tokenCssVar) || readVar(tokenCssVar)
+                return tokenValue && tokenValue.includes(innerParsed.key)
+              })
+              if (matchBySlug) return matchBySlug.short
             }
           }
         }
+      }
 
-        // If no var() chain matched, try to match by resolved font-family string
-        const resolvedValue = readVarResolved(cssVar) || cssValue
-        const fontNameMatch = resolvedValue
-          .split(',')[0]
-          .trim()
-          .replace(/^['"]|['"]$/g, '')
-        if (fontNameMatch) {
-          const matchingOption = familyOptions.find((o) => {
-            if (
-              o.value &&
-              o.value
-                .split(',')[0]
-                .trim()
-                .replace(/^['"]|['"]$/g, '') === fontNameMatch
-            )
-              return true
-            if (o.label && o.label.includes(`(${fontNameMatch})`)) return true
-            return false
-          })
-          if (matchingOption) {
-            return matchingOption.short
-          }
+      // If no var() chain matched, try to match by resolved font-family string
+      const resolvedValue = readVarResolved(cssVar) || cssValue
+      const fontNameMatch = resolvedValue
+        .split(',')[0]
+        .trim()
+        .replace(/^['"]|['"]$/g, '')
+      if (fontNameMatch) {
+        const matchingOption = familyOptions.find((o) => {
+          if (
+            o.value &&
+            o.value
+              .split(',')[0]
+              .trim()
+              .replace(/^['"]|['"]$/g, '') === fontNameMatch
+          )
+            return true
+          if (o.label && o.label.includes(`(${fontNameMatch})`)) return true
+          return false
+        })
+        if (matchingOption) {
+          return matchingOption.short
         }
-      } catch (e) {
-        console.warn('Error reading current family token:', e)
       }
       return ''
     }
