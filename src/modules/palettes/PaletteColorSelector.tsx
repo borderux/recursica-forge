@@ -421,29 +421,28 @@ export default function PaletteColorSelector({
       // Update theme JSON — recomputeAndApplyAll will generate CSS vars via buildPaletteVars
       if (setTheme && themeJson) {
         const themeCopy = getVarsStore().getLatestThemeCopy()
-        const root = objectAt(themeCopy, 'brand') ?? themeCopy
 
         // Only update on-tone values for the current mode — palettes are independent per mode
-        const currentModeKey = modeLower
-        const paletteNode = objectAt(root, currentModeKey, 'palettes', paletteKey)
-        if (paletteNode) {
-          headerLevels.forEach((lvl) => {
-            // Get the actual token level from recursica_brand.json (not the palette level)
-            const tokenLevel = getTokenLevelForPaletteLevel(lvl) || lvl
-            const tokenName = resolveTokenName(familyToUse, tokenLevel)
-            const hex = getTokenValueByName(tokenName)
-            if (typeof hex === 'string') {
-              // Use verified value for current mode
-              const onToneCore: 'high-contrast' | 'low-contrast' =
-                verifiedOnTones[lvl] || 'high-contrast'
-
-              ensureObject(ensureObject(paletteNode, lvl), 'color')['on-tone'] = {
-                $type: 'color',
-                $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
-              }
-            }
-          })
+        const paletteNode = objectAt(brandModes(themeCopy), modeLower, 'palettes', paletteKey)
+        if (!paletteNode) {
+          throw new Error(`Palette ${paletteKey} is missing from the ${modeLower} brand mode`)
         }
+        headerLevels.forEach((lvl) => {
+          // Get the actual token level from recursica_brand.json (not the palette level)
+          const tokenLevel = getTokenLevelForPaletteLevel(lvl) || lvl
+          const tokenName = resolveTokenName(familyToUse, tokenLevel)
+          const hex = getTokenValueByName(tokenName)
+          if (typeof hex === 'string') {
+            // Use verified value for current mode
+            const onToneCore: 'high-contrast' | 'low-contrast' =
+              verifiedOnTones[lvl] || 'high-contrast'
+
+            ensureObject(ensureObject(paletteNode, lvl), 'color')['on-tone'] = {
+              $type: 'color',
+              $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
+            }
+          }
+        })
 
         // setTheme triggers recomputeAndApplyAll → buildPaletteVars → applyCssVars
         // No direct updateCssVar calls needed — buildPaletteVars is the single source
@@ -505,9 +504,8 @@ export default function PaletteColorSelector({
     if (!setTheme || !themeJson) return
 
     const themeCopy = getVarsStore().getLatestThemeCopy()
-    const root = objectAt(themeCopy, 'brand') ?? themeCopy
-    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-    const targetRoot = objectAt(root, 'modes') ?? root
+    const targetRoot = brandModes(themeCopy)
+    if (!targetRoot) throw new Error('The brand document has no modes')
 
     // Only update the current mode — palettes are independent per mode
     const currentModeKey = mode.toLowerCase()

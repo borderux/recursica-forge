@@ -399,7 +399,7 @@ export function exportTokensJson(): JsonObject {
           }
           // Preserve $extensions from the store (has Google Fonts URL)
           if (storeTypeface.$extensions) {
-            exportedTypeface.$extensions = storeTypeface.$extensions
+            exportedTypeface.$extensions = cloneJson(storeTypeface.$extensions)
           }
         }
 

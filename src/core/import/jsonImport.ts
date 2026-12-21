@@ -18,6 +18,7 @@ import {
 } from '../utils/validateJsonSchemas'
 import { validateImportedReferences } from './importHydration'
 import { migrateImportedJson, reconcileUikitFontRefs } from './migrateImportedJson'
+import { expandLayers } from '../uikit/expandLayers'
 
 /** The files picked for one import, keyed by the document each one was detected as. */
 export interface ImportFiles {
@@ -109,6 +110,8 @@ export function detectDirtyData(): boolean {
     baselineBrand = wrapInRoot(brandJson, 'brand')
     baselineUiKit = wrapInRoot(uikitJson, 'ui-kit')
   }
+  // The store holds the ui-kit with every layer written out; the files may use the short form.
+  baselineUiKit = expandLayers(baselineUiKit)
 
   // Compare using stable stringify (key-order independent)
   const tokensEqual = stableStringify(currentState.tokens) === stableStringify(baselineTokens)

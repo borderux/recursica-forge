@@ -41,3 +41,23 @@ export function slugToComponentName(slug: string): string {
     )
     .join(' ')
 }
+
+/** recursica_ui-kit.json keys whose component page lives at a different slug. */
+const UIKIT_KEY_PAGE_SLUGS: Record<string, string> = {
+  'checkbox-item': 'checkbox-group-item',
+  'radio-button': 'radio',
+  'radio-button-item': 'radio-button-group-item',
+  switch: 'switch-group',
+  'switch-item': 'switch-group-item',
+  'hover-card-popover': 'hover-card',
+}
+
+/**
+ * Convert a recursica_ui-kit.json component key to the slug of its page
+ * Examples:
+ * - "button" → "button"
+ * - "checkbox-item" → "checkbox-group-item"
+ */
+export function uikitKeyToSlug(key: string): string {
+  return UIKIT_KEY_PAGE_SLUGS[key] ?? key
+}
