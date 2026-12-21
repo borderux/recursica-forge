@@ -234,13 +234,3 @@ fixing it, because line numbers drift.
     module.
   - `@changesets/changelog-github` is unused.
   - `npm audit` reports findings.
-  - `@recursica/adapter-mantine-v8` 1.9.0 is available; it only changes Text and Heading.
-
-## Waiting on upstream
-
-- **Toast buttons do not render with the Mantine adapter.** Mantine's `Notification` has no slot
-  for an action, so `src/components/adapters/mantine/Toast/Toast.tsx` drops `action`. The
-  shell's Upgrade, Export and Report bug buttons are missing as a result. Requested in
-  [recursica-adapter-mantine-v8#91](https://github.com/borderux/recursica-adapter-mantine-v8/issues/91).
-  Once a release has the slot, upgrade `@recursica/adapter-mantine-v8`, pass `action` through
-  in the Forge adapter, and remove `'action'` from its `AssertWired` exclusions.
