@@ -5,6 +5,11 @@
  * (`adapters/FileInput.tsx`) and the per-library wrapper (`adapters/mantine/FileInput`).
  */
 
+/** A file's identity: the same file picked twice gives the same value. Used as the list key. */
+export function fileIdentity(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`
+}
+
 import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
 export type FileInputProps = {

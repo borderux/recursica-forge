@@ -5,7 +5,7 @@
  * letter-spacing, line-height, text-decoration, text-transform) for component text elements.
  */
 
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import { useVars } from '../../../vars/VarsContext'
@@ -353,8 +353,65 @@ export default function TextStyleToolbar({
     return options
   }, [theme, tokensFromVars])
 
-  // Get current font family state - declared early so it can be used in useMemo dependencies
-  const [currentFontFamily, setCurrentFontFamily] = useState<string>('')
+  // Current values, read from their CSS variables on every render
+  useCssVarsRevision()
+  const readCurrentFontFamily = (): string => {
+    const currentFontFamilyValue = readCssVar(fontFamilyVar) || ''
+    // Extract CSS var name from value (e.g., "var(--recursica_tokens_font_typefaces_primary)" -> "--recursica_tokens_font_typefaces_primary")
+    const extracted = currentFontFamilyValue.match(/var\(([^)]+)\)/)?.[1] || currentFontFamilyValue
+
+    if (fontFamilies.length === 0) {
+      return extracted
+    }
+
+    // First, try exact match by CSS var name
+    const exactMatch = fontFamilies.find((f) => f.cssVar === extracted)
+    if (exactMatch) {
+      return exactMatch.cssVar
+    }
+
+    // If extracted looks like a CSS var (starts with --), try resolving it
+    if (extracted.startsWith('--')) {
+      const currentResolved = readCssVarResolved(extracted)
+      if (currentResolved) {
+        const resolvedMatch = fontFamilies.find((f) => {
+          const fResolved = readCssVarResolved(f.cssVar)
+          return fResolved && fResolved.trim() === currentResolved.trim()
+        })
+        if (resolvedMatch) {
+          return resolvedMatch.cssVar
+        }
+      }
+    } else if (extracted) {
+      // Extracted is a resolved font name (e.g., "Lexend") — happens when CSS var
+      // is set via scoped CSS rather than inline styles on :root.
+      // Compare by normalizing the resolved font name against each family's resolved value.
+      const normalizedExtracted = extracted
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase()
+      const resolvedMatch = fontFamilies.find((f) => {
+        const fResolved = readCssVarResolved(f.cssVar)
+        if (!fResolved) return false
+        const normalizedResolved = fResolved
+          .trim()
+          .replace(/^["']|["']$/g, '')
+          .split(',')[0]
+          .trim()
+          .toLowerCase()
+        return normalizedResolved === normalizedExtracted
+      })
+      if (resolvedMatch) {
+        return resolvedMatch.cssVar
+      }
+    }
+
+    // No match found, keep the extracted value
+    return extracted
+  }
+  const currentFontFamily = readCurrentFontFamily()
 
   // Helper function to get available weight keys for the current font
   const getAvailableWeightKeysForFont = useCallback((fontName: string): Set<string> | null => {
@@ -689,105 +746,13 @@ export default function TextStyleToolbar({
     return allOptions
   }, [currentFontFamily, getAvailableStyleKeysForFont])
 
-  // Current text decoration, transform, and font style, read from their CSS variables
-  useCssVarsRevision()
+  // Current text decoration, transform, and font style
   const currentTextDecoration = readOptionValue(textDecorationVar, 'none')
   const currentTextTransform = readOptionValue(textTransformVar, 'none')
   const currentFontStyle = readOptionValue(fontStyleVar, 'normal')
 
-  // Update current font family when CSS variable changes
-  useEffect(() => {
-    const updateCurrentFontFamily = () => {
-      const currentFontFamilyValue = readCssVar(fontFamilyVar) || ''
-      // Extract CSS var name from value (e.g., "var(--recursica_tokens_font_typefaces_primary)" -> "--recursica_tokens_font_typefaces_primary")
-      const extracted =
-        currentFontFamilyValue.match(/var\(([^)]+)\)/)?.[1] || currentFontFamilyValue
-
-      if (fontFamilies.length === 0) {
-        setCurrentFontFamily(extracted)
-        return
-      }
-
-      // First, try exact match by CSS var name
-      const exactMatch = fontFamilies.find((f) => f.cssVar === extracted)
-      if (exactMatch) {
-        setCurrentFontFamily(exactMatch.cssVar)
-        return
-      }
-
-      // If extracted looks like a CSS var (starts with --), try resolving it
-      if (extracted.startsWith('--')) {
-        const currentResolved = readCssVarResolved(extracted)
-        if (currentResolved) {
-          const resolvedMatch = fontFamilies.find((f) => {
-            const fResolved = readCssVarResolved(f.cssVar)
-            return fResolved && fResolved.trim() === currentResolved.trim()
-          })
-          if (resolvedMatch) {
-            setCurrentFontFamily(resolvedMatch.cssVar)
-            return
-          }
-        }
-      } else if (extracted) {
-        // Extracted is a resolved font name (e.g., "Lexend") — happens when CSS var
-        // is set via scoped CSS rather than inline styles on :root.
-        // Compare by normalizing the resolved font name against each family's resolved value.
-        const normalizedExtracted = extracted
-          .trim()
-          .replace(/^["']|["']$/g, '')
-          .split(',')[0]
-          .trim()
-          .toLowerCase()
-        const resolvedMatch = fontFamilies.find((f) => {
-          const fResolved = readCssVarResolved(f.cssVar)
-          if (!fResolved) return false
-          const normalizedResolved = fResolved
-            .trim()
-            .replace(/^["']|["']$/g, '')
-            .split(',')[0]
-            .trim()
-            .toLowerCase()
-          return normalizedResolved === normalizedExtracted
-        })
-        if (resolvedMatch) {
-          setCurrentFontFamily(resolvedMatch.cssVar)
-          return
-        }
-      }
-
-      // No match found, keep the extracted value
-      setCurrentFontFamily(extracted)
-    }
-
-    updateCurrentFontFamily()
-
-    // Listen for CSS var updates
-    const handleUpdate = () => {
-      updateCurrentFontFamily()
-    }
-
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [fontFamilyVar, fontFamilies])
-
-  // Find current font weight token
-  const [currentFontWeightToken, setCurrentFontWeightToken] = useState<string | undefined>(
-    undefined,
-  )
-  const [currentLetterSpacingToken, setCurrentLetterSpacingToken] = useState<string | undefined>(
-    undefined,
-  )
-  const [currentLineHeightToken, setCurrentLineHeightToken] = useState<string | undefined>(
-    undefined,
-  )
-  const [currentFontSizeToken, setCurrentFontSizeToken] = useState<string | undefined>(undefined)
-
   // Read the current token selections from the CSS vars; a property with no matching token is left out
-  const readInitialTokens = useCallback(() => {
+  const readCurrentTokens = () => {
     const found: {
       fontSize?: string
       fontWeight?: string
@@ -958,201 +923,17 @@ export default function TextStyleToolbar({
       }
     }
     return found
-  }, [
-    fontWeightVar,
-    letterSpacingVar,
-    lineHeightVar,
-    fontSizeVar,
-    fontWeights,
-    fontSizes,
-    letterSpacings,
-    lineHeights,
-  ])
-
-  // Initialize current token selections on mount and whenever the reader's inputs change
-  const initialTokens = useMemo(() => readInitialTokens(), [readInitialTokens])
-  const [prevInitialTokens, setPrevInitialTokens] = useState<typeof initialTokens | null>(null)
-  if (initialTokens !== prevInitialTokens) {
-    setPrevInitialTokens(initialTokens)
-    if (initialTokens.fontSize !== undefined) setCurrentFontSizeToken(initialTokens.fontSize)
-    if (initialTokens.fontWeight !== undefined) setCurrentFontWeightToken(initialTokens.fontWeight)
-    if (initialTokens.letterSpacing !== undefined)
-      setCurrentLetterSpacingToken(initialTokens.letterSpacing)
-    if (initialTokens.lineHeight !== undefined) setCurrentLineHeightToken(initialTokens.lineHeight)
   }
-
-  // Listen for CSS var updates
-  useEffect(() => {
-    const handleUpdate = () => {
-      const fontWeightValue = readCssVarResolved(fontWeightVar) || readCssVar(fontWeightVar) || ''
-      const letterSpacingValue =
-        readCssVarResolved(letterSpacingVar) || readCssVar(letterSpacingVar) || ''
-      const lineHeightValue = readCssVarResolved(lineHeightVar) || readCssVar(lineHeightVar) || ''
-      const fontSizeValue = readCssVarResolved(fontSizeVar) || readCssVar(fontSizeVar) || ''
-
-      if (fontSizeValue) {
-        const sizeParsed = parseTokenCssVar(fontSizeValue)
-        if (sizeParsed && sizeParsed.type === 'font') {
-          setCurrentFontSizeToken(tokenFont('sizes', sizeParsed.key))
-        } else {
-          // Try to match by resolved pixel value
-          const resolved = readCssVarResolved(fontSizeVar)
-          if (resolved) {
-            const sizeParsedResolved = parseTokenCssVar(resolved)
-            if (sizeParsedResolved && sizeParsedResolved.type === 'font') {
-              setCurrentFontSizeToken(tokenFont('sizes', sizeParsedResolved.key))
-            } else if (fontSizes.length > 0) {
-              // Try to match by pixel/rem/em value
-              const pixelMatch = resolved.match(/([\d.]+)(px|rem|em)/)
-              if (pixelMatch) {
-                const value = parseFloat(pixelMatch[1])
-                const unit = pixelMatch[2]
-                const pixelValue =
-                  unit === 'px' ? value : unit === 'rem' || unit === 'em' ? value * 16 : value
-
-                // Find the closest matching font size by pixel value
-                let closestToken = fontSizes[0]
-                let closestDiff = Math.abs(closestToken.fontSize - pixelValue)
-
-                for (const token of fontSizes) {
-                  const diff = Math.abs(token.fontSize - pixelValue)
-                  if (diff < closestDiff) {
-                    closestDiff = diff
-                    closestToken = token
-                  }
-                }
-
-                // Only use the match if it's reasonably close (within 2px)
-                if (closestDiff <= 2) {
-                  setCurrentFontSizeToken(closestToken.cssVar)
-                }
-              }
-            }
-          }
-        }
-      }
-
-      if (fontWeightValue) {
-        const weightParsed = parseTokenCssVar(fontWeightValue)
-        if (weightParsed && weightParsed.type === 'font') {
-          setCurrentFontWeightToken(tokenFont('weights', weightParsed.key))
-        }
-      }
-
-      if (letterSpacingValue) {
-        const spacingParsed = parseTokenCssVar(letterSpacingValue)
-        if (spacingParsed && spacingParsed.type === 'font') {
-          setCurrentLetterSpacingToken(tokenFont('letter-spacings', spacingParsed.key))
-        } else if (letterSpacings.length > 0) {
-          // Try to match by resolved value (letter spacing is typically in em units)
-          const resolved = readCssVarResolved(letterSpacingVar)
-          if (resolved) {
-            const emMatch = resolved.match(/([\d.+-]+)(em|rem|px)?/)
-            if (emMatch) {
-              const value = parseFloat(emMatch[1])
-              if (!isNaN(value)) {
-                const unit = emMatch[2]
-                // Letter spacing tokens store values in em, so compare directly
-                const emValue =
-                  unit === 'px'
-                    ? value / 16
-                    : unit === 'rem' || unit === 'em' || !unit
-                      ? value
-                      : value
-
-                // Find the closest matching letter spacing by value
-                let closestToken = letterSpacings[0]
-                let closestDiff = Math.abs(closestToken.value - emValue)
-
-                for (const token of letterSpacings) {
-                  const diff = Math.abs(token.value - emValue)
-                  if (diff < closestDiff) {
-                    closestDiff = diff
-                    closestToken = token
-                  }
-                }
-
-                // Use a percentage-based tolerance: 5% of the value or 0.0001, whichever is larger
-                const tolerance = Math.max(Math.abs(emValue) * 0.05, 0.0001)
-                if (closestDiff <= tolerance) {
-                  setCurrentLetterSpacingToken(closestToken.cssVar)
-                }
-              }
-            }
-          }
-        }
-      }
-
-      if (lineHeightValue) {
-        const heightParsed = parseTokenCssVar(lineHeightValue)
-        if (heightParsed && heightParsed.type === 'font') {
-          setCurrentLineHeightToken(tokenFont('line-heights', heightParsed.key))
-        } else if (lineHeights.length > 0) {
-          // Try to match by resolved value (line height can be unitless, px, em, or rem)
-          const resolved = readCssVarResolved(lineHeightVar)
-          if (resolved) {
-            const heightMatch = resolved.match(/([\d.]+)(px|rem|em)?/)
-            if (heightMatch) {
-              const value = parseFloat(heightMatch[1])
-              if (!isNaN(value)) {
-                const unit = heightMatch[2]
-
-                // Line height tokens store values as numbers (could be unitless multipliers or pixel values)
-                let numericValue = value
-
-                if (unit === 'px') {
-                  numericValue = value
-                } else if (unit === 'rem' || unit === 'em') {
-                  numericValue = value
-                }
-                // If no unit, it's already a unitless multiplier
-
-                // Find the closest matching line height by value
-                let closestToken = lineHeights[0]
-                let closestDiff = Math.abs(closestToken.value - numericValue)
-
-                for (const token of lineHeights) {
-                  const diff = Math.abs(token.value - numericValue)
-                  if (diff < closestDiff) {
-                    closestDiff = diff
-                    closestToken = token
-                  }
-                }
-
-                // Use a percentage-based tolerance: 1% of the value or 0.01, whichever is larger
-                const tolerance = Math.max(Math.abs(numericValue) * 0.01, 0.01)
-                if (closestDiff <= tolerance) {
-                  setCurrentLineHeightToken(closestToken.cssVar)
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    window.addEventListener('cssVarsUpdated', handleUpdate)
-    window.addEventListener('cssVarsReset', handleUpdate)
-    return () => {
-      window.removeEventListener('cssVarsUpdated', handleUpdate)
-      window.removeEventListener('cssVarsReset', handleUpdate)
-    }
-  }, [
-    fontWeightVar,
-    letterSpacingVar,
-    lineHeightVar,
-    fontSizeVar,
-    fontSizes,
-    letterSpacings,
-    lineHeights,
-  ])
+  const currentTokens = readCurrentTokens()
+  const currentFontSizeToken = currentTokens.fontSize
+  const currentFontWeightToken = currentTokens.fontWeight
+  const currentLetterSpacingToken = currentTokens.letterSpacing
+  const currentLineHeightToken = currentTokens.lineHeight
 
   // Handlers
   const handleFontFamilyChange = (cssVar: string) => {
     const tokenValue = `var(${cssVar})`
     updateCssVar(fontFamilyVar, tokenValue)
-    // Update state immediately for UI responsiveness
-    setCurrentFontFamily(cssVar)
 
     // Check if current font weight is available for the new font
     // Extract font name from the new CSS variable
@@ -1233,7 +1014,6 @@ export default function TextStyleToolbar({
               }
 
               // Update to the target weight directly (inline the handler logic to avoid dependency)
-              setCurrentFontWeightToken(targetWeight.cssVar)
               const tokenValue = `var(${targetWeight.cssVar})`
               updateCssVar(fontWeightVar, tokenValue)
               requestAnimationFrame(() => {
@@ -1289,7 +1069,6 @@ export default function TextStyleToolbar({
 
   const handleFontWeightChange = useCallback(
     (tokenCssVar: string) => {
-      setCurrentFontWeightToken(tokenCssVar)
       const tokenValue = `var(${tokenCssVar})`
       updateCssVar(fontWeightVar, tokenValue)
       requestAnimationFrame(() => {
@@ -1305,7 +1084,6 @@ export default function TextStyleToolbar({
 
   const handleLetterSpacingChange = useCallback(
     (tokenCssVar: string) => {
-      setCurrentLetterSpacingToken(tokenCssVar)
       const tokenValue = `var(${tokenCssVar})`
       updateCssVar(letterSpacingVar, tokenValue)
       requestAnimationFrame(() => {
@@ -1321,7 +1099,6 @@ export default function TextStyleToolbar({
 
   const handleLineHeightChange = useCallback(
     (tokenCssVar: string) => {
-      setCurrentLineHeightToken(tokenCssVar)
       const tokenValue = `var(${tokenCssVar})`
       updateCssVar(lineHeightVar, tokenValue)
       requestAnimationFrame(() => {
@@ -1337,7 +1114,6 @@ export default function TextStyleToolbar({
 
   const handleFontSizeChange = useCallback(
     (tokenCssVar: string) => {
-      setCurrentFontSizeToken(tokenCssVar)
       const tokenValue = `var(${tokenCssVar})`
       updateCssVar(fontSizeVar, tokenValue)
       requestAnimationFrame(() => {

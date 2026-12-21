@@ -41,9 +41,10 @@ export default React.forwardRef<HTMLDivElement, TimelineProps>(function Timeline
 ) {
   return (
     <MantineTimeline ref={ref} active={active} align={align} {...mantine}>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <MantineTimelineItem
-          key={`${item.timestamp ?? ''}|${item.title}`}
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+          key={index}
           title={item.title}
           bullet={item.bullet}
           timestamp={item.timestamp}

@@ -203,11 +203,13 @@ fixing it, because line numbers drift.
     paths, so they warn and assert nothing. A real check needs a mapping from toolbar paths to UI
     kit paths; a prototype found many mismatches across 673 leaves.
 - **Behaviour to watch:**
-  - Every CSS variable subscriber re-renders on any change. If the app feels slow,
-    `ColorTokens.colorScaleUsageMap` is the first suspect.
-  - `LayerStylePanel`'s elevation slider keeps an un-cleared `setTimeout`.
-  - `TextStyleToolbar` still mirrors CSS variables into state.
-  - Timeline, Breadcrumb, Stepper and FileInput use content-based keys.
+  - Components that read one variable through `useCssVar` re-render only when its value changes.
+    The 58 files that call `useCssVarsRevision` re-render on every CSS variable change. Nothing
+    is measurably slow; if the app starts to feel slow, `ColorTokens.colorScaleUsageMap` is the
+    first suspect.
+  - The layer elevation slider follows the theme JSON, not its CSS variable:
+    `recomputeAndApplyAll` removes `--recursica_brand_modes_<mode>_layers_layer-<n>_properties_elevation`
+    after every commit, so the variable reads back empty.
 - **Dependencies:**
   - `npm audit` still reports advisories that need major upgrades: React Router 7 (open
     redirects through `<Link>` and `useNavigate` with untrusted paths, a `matchPath` ReDoS, and

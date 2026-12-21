@@ -258,9 +258,10 @@ export default function Timeline({
       style={rootStyle}
       {...(mantine || {})}
     >
-      {items?.map((item) => (
+      {items?.map((item, index) => (
         <MantineTimeline.Item
-          key={`${item.title}|${item.timestamp ?? ''}`}
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+          key={index}
           title={item.title}
           bullet={item.bullet}
           lineVariant={item.lineVariant}

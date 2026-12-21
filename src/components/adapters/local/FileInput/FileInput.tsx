@@ -18,6 +18,7 @@ import { Chip } from '../dispatch/Chip'
 import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import './FileInput.css'
+import { fileIdentity } from '../../common/FileInput'
 
 export default function FileInput({
   value,
@@ -332,7 +333,7 @@ export default function FileInput({
         >
           {value.map((file, index) => (
             <Chip
-              key={`${file.name}-${file.size}-${file.lastModified}`}
+              key={fileIdentity(file)}
               variant="unselected"
               size="small"
               layer={layer}

@@ -58,7 +58,8 @@ export function Breadcrumb({
 
             return (
               <li
-                key={`${item.href ?? ''}|${item.label}`}
+                // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+                key={index}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
                 {index > 0 && <span>/</span>}

@@ -16,6 +16,7 @@ import { Chip } from './Chip'
 import { Button } from './Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
+import { fileIdentity } from '../../common/FileInput'
 
 export type FileInputProps = {
   value?: File | File[] | null
@@ -351,7 +352,7 @@ export function FileInput({
                   >
                     {value.map((file) => (
                       <Chip
-                        key={`${file.name}-${file.size}-${file.lastModified}`}
+                        key={fileIdentity(file)}
                         variant="unselected"
                         size="small"
                         layer={layer}
@@ -519,7 +520,7 @@ export function FileInput({
                     >
                       {value.map((file) => (
                         <Chip
-                          key={`${file.name}-${file.size}-${file.lastModified}`}
+                          key={fileIdentity(file)}
                           variant="unselected"
                           size="small"
                           layer={layer}

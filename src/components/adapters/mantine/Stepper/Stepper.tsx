@@ -36,9 +36,10 @@ export default React.forwardRef<HTMLDivElement, StepperProps>(function Stepper(
       {...mantine}
       ref={ref}
     >
-      {steps.map((step) => (
+      {steps.map((step, index) => (
         <MantineStepper.Step
-          key={step.label}
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+          key={index}
           label={step.label}
           description={step.description}
           icon={step.icon}

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { useMemo, useState, useEffect, useCallback } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import PaletteColorControl from '../forms/PaletteColorControl'
@@ -138,8 +138,6 @@ function BrandDimensionSliderInline({
     }
     return 0
   })
-  const justSetValueRef = useRef<string | null>(null)
-  const hasInteractedRef = useRef(false)
 
   // Re-sync when initialKey or tokens change (handles async token loading, layer switching, and resets).
   const [prevInitialKey, setPrevInitialKey] = useState(initialKey)
@@ -153,17 +151,7 @@ function BrandDimensionSliderInline({
     }
   }
 
-  // Reset the interaction flag so the slider accepts the new initialKey.
-  useEffect(() => {
-    hasInteractedRef.current = false
-  }, [initialKey, tokens])
-
   const readInitialValue = useCallback(() => {
-    // Don't read if we just set a value ourselves
-    if (justSetValueRef.current !== null) {
-      return
-    }
-
     const currentValue = readCssVar(targetCssVar)
 
     if (!currentValue || currentValue === 'null' || currentValue === '') {
@@ -244,7 +232,6 @@ function BrandDimensionSliderInline({
       const updatedVars = detail?.cssVars
       if (!Array.isArray(updatedVars)) return
       if (updatedVars.some((v: string) => v === targetCssVar || v.includes('layer'))) {
-        hasInteractedRef.current = false
         requestAnimationFrame(() => readInitialValue())
       }
     }
@@ -264,7 +251,6 @@ function BrandDimensionSliderInline({
     const numValue = typeof value === 'number' ? value : value[0]
     const clampedIndex = Math.max(0, Math.min(tokens.length - 1, Math.round(numValue)))
     setSelectedIndex(clampedIndex)
-    hasInteractedRef.current = true
     // Direct CSS var write for live preview
     const selectedToken = tokens[clampedIndex]
     if (selectedToken) {
@@ -292,10 +278,6 @@ function BrandDimensionSliderInline({
     if (selectedToken) {
       const tokenValue = `var(${selectedToken.name})`
       updateCssVarFn(targetCssVar, tokenValue, undefined, true)
-      justSetValueRef.current = tokenValue
-      setTimeout(() => {
-        justSetValueRef.current = null
-      }, 500)
 
       if (onUpdate) {
         onUpdate(targetCssVar, tokenValue)
@@ -371,7 +353,6 @@ function ElevationSliderInline({
   initialElevationName?: string
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number>(0)
-  const justSetValueRef = useRef<string | null>(null)
 
   const tokens = useMemo(() => {
     return elevationOptions.map((opt, index) => ({
@@ -381,81 +362,16 @@ function ElevationSliderInline({
     }))
   }, [elevationOptions])
 
-  const readInitialValue = useCallback(() => {
-    // Don't read if we just set a value ourselves
-    if (justSetValueRef.current !== null) {
-      return
-    }
-
-    if (initialElevationName) {
-      const matchingIndex = tokens.findIndex((t) => t.name === initialElevationName)
-      if (matchingIndex >= 0) {
-        setSelectedIndex(matchingIndex)
-        return
-      }
-    }
-
-    const inlineValue =
-      typeof document !== 'undefined'
-        ? document.documentElement.style.getPropertyValue(primaryVar).trim()
-        : ''
-
-    const currentValue = inlineValue || readCssVar(primaryVar)
-
-    if (!currentValue) {
-      setSelectedIndex(0)
-      return
-    }
-
-    let elevationName = 'elevation-0'
-    if (currentValue) {
-      // The CSS variable should contain just the elevation name (e.g., "elevation-0")
-      // but it might also contain a token reference string, so check both formats
-      if (/^elevation-\d+$/.test(currentValue.trim())) {
-        // Direct elevation name format
-        elevationName = currentValue.trim()
-      } else {
-        // Token reference format or CSS variable format - extract elevation name
-        const match = currentValue.match(/elevations?[._](elevation-\d+)/i)
-        if (match) {
-          elevationName = match[1]
-        }
-      }
-    }
-
-    const matchingIndex = tokens.findIndex((t) => t.name === elevationName)
-    setSelectedIndex(matchingIndex >= 0 ? matchingIndex : 0)
-  }, [primaryVar, tokens, initialElevationName])
-
+  // The selection follows the theme JSON (initialElevationName). The CSS variable is no source:
+  // the recompute that follows a commit clears it, so it reads back empty.
   const [prevInitialElevationName, setPrevInitialElevationName] = useState<string | undefined>()
   const [prevTokens, setPrevTokens] = useState<typeof tokens | undefined>()
   if (initialElevationName !== prevInitialElevationName || tokens !== prevTokens) {
     setPrevInitialElevationName(initialElevationName)
     setPrevTokens(tokens)
-    if (initialElevationName && tokens.length > 0) {
-      const idx = tokens.findIndex((t) => t.name === initialElevationName)
-      if (idx >= 0) setSelectedIndex(idx)
-    }
+    const idx = initialElevationName ? tokens.findIndex((t) => t.name === initialElevationName) : 0
+    if (idx >= 0) setSelectedIndex(idx)
   }
-
-  useEffect(() => {
-    const frameId = requestAnimationFrame(() => readInitialValue())
-    return () => cancelAnimationFrame(frameId)
-  }, [readInitialValue])
-
-  // Re-read from CSS when vars are updated (e.g., after a reset)
-  useEffect(() => {
-    const handleCssVarsUpdated = (e: WindowEventMap['cssVarsUpdated']) => {
-      const detail = e.detail
-      const updatedVars = detail?.cssVars
-      if (!Array.isArray(updatedVars)) return
-      if (updatedVars.some((v: string) => v === primaryVar || v.includes('layer'))) {
-        requestAnimationFrame(() => readInitialValue())
-      }
-    }
-    window.addEventListener('cssVarsUpdated', handleCssVarsUpdated)
-    return () => window.removeEventListener('cssVarsUpdated', handleCssVarsUpdated)
-  }, [primaryVar, readInitialValue])
 
   // Derive the scoped CSS var (read by LayerModule) from the themed primaryVar
   // Themed: --recursica_brand_modes_light_layers_layer-1_properties_elevation
@@ -495,11 +411,6 @@ function ElevationSliderInline({
       if (scopedElevationVar) {
         document.documentElement.style.setProperty(scopedElevationVar, elevationName)
       }
-
-      justSetValueRef.current = tokenReference
-      setTimeout(() => {
-        justSetValueRef.current = null
-      }, 500)
 
       if (onUpdate) {
         onUpdate(['properties', 'elevation'], tokenReference)
