@@ -96,8 +96,6 @@ function getIssueHref(issue: ComplianceIssue): string {
     case 'layer-interactive':
       path = '/theme/layers'
       break
-    case 'component-text':
-      path = '/theme/core-properties'
   }
   return `${path}?${params.toString()}`
 }

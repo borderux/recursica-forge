@@ -42,9 +42,6 @@ import type { ComponentLayer } from '../../components/registry/types'
 import {
   SwitchItemExamples,
   SwitchGroupExample,
-  CheckboxItemExamples,
-  CheckboxGroupExample,
-  RadioButtonItemExamples,
   RadioButtonGroupExample,
 } from './componentExamples'
 
@@ -757,26 +754,14 @@ export function getComponentSections(mode: 'light' | 'dark'): Section[] {
     {
       name: 'Checkbox group item',
       url: `${base}/checkbox-group-item`,
-      render: (selectedLayers: Set<LayerOption>) => {
-        const layer = Array.from(selectedLayers)[0] || 'layer-0'
-        return <CheckboxItemExamples layer={layer} />
-      },
     },
     {
       name: 'Checkbox group',
       url: `${base}/checkbox-group`,
-      render: (selectedLayers: Set<LayerOption>) => {
-        const layer = Array.from(selectedLayers)[0] || 'layer-0'
-        return <CheckboxGroupExample layer={layer} />
-      },
     },
     {
       name: 'Radio button group item',
       url: `${base}/radio-button-group-item`,
-      render: (selectedLayers: Set<LayerOption>) => {
-        const layer = Array.from(selectedLayers)[0] || 'layer-0'
-        return <RadioButtonItemExamples layer={layer} />
-      },
     },
     {
       name: 'Radio button group',

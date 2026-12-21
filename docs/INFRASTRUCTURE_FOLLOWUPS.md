@@ -145,44 +145,13 @@ fixing it, because line numbers drift.
   look as wrong as size did: form-field `states`, `layout`, `selection-states`, SegmentedControl
   `fill-width` (true/false), and Avatar `style`, which holds the content type. Lock an axis by
   setting `"fixedOptions": true` in its `*.toolbar.json`.
-- **Button section CSS.** `.recursica-button-left-section` and `-right-section` in `Button.css`
-  never match, because Mantine's Button has no such parts. Retarget them to `section` or delete
-  them.
-- **Compliance link for component text:** in `ThemeCompliance.tsx` `getIssueHref`, a
-  `component-text` issue links to `/theme/core-properties`. Should it link to the component's
-  own page?
 - **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
   This needs a design call.
-- **Clearing saved data from the error screen.** When saved state is corrupt, the fatal error
-  screen offers only Report bug and Reload, and Reload hits the same error. Add a "Clear saved
-  data and reload" button, or leave recovery to the browser's own storage tools?
 - **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
   `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
   variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
   variables that are legitimately unset; others may be hiding a missing variable. Decide whether
   a missing variable should throw, then check each caller.
-- **Files nothing imports.** Delete them?
-  - `src/modules/components/TypeStyleSelector.tsx`.
-  - `src/modules/toolbar/menu/floating-palette/ElevationControl.tsx` and
-    `floating-palette/index.ts`, which only re-exports it.
-  - `src/components/adapters/local/Button/Button.css.ts`.
-  - `src/modules/pickers/InteractiveHoverModal.tsx`.
-  - `src/modules/tokens/font/Switch.tsx`.
-  - `src/modules/core/OverlayTokenPicker.tsx`, unused since `ce8c6972`. It was the only caller
-    of `window.openOpacityPicker`, so `OpacityPicker.tsx` (mounted on Core properties) and
-    `OpacityPickerOverlay.tsx` (mounted on the Opacity tokens page) can never open and always
-    render nothing. Remove all three, their mounts and the `openOpacityPicker` global.
-  - `src/modules/toolbar/utils/BrandSpacerSlider.tsx`, and its entry in
-    `COMPONENT_DEVELOPMENT_GUIDE.md` (~640). It also reads `dimensions.spacers`, which the brand
-    file does not have, so its list would always be empty.
-
-  `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
-  nothing matches. That bug goes away when the files do.
-
-- **Preview examples that never render.** `ComponentDetailPage.tsx` has its own preview for
-  Checkbox group item, Checkbox group and Radio button group item, so the `render` callbacks for
-  those sections in `componentSections.tsx`, and `CheckboxItemExamples`, `CheckboxGroupExample`
-  and `RadioButtonItemExamples` in `componentExamples.tsx`, are never used. Delete them?
 
 ## Cleanup (low risk)
 
