@@ -21,14 +21,15 @@ const TOOLBAR_CONFIGS_DIR = join(projectRoot, 'src/modules/toolbar/configs')
 const ICON_LIBRARY_PATH = join(projectRoot, 'src/modules/components/iconLibrary.ts')
 
 /**
- * Convert kebab-case to PascalCase
- * e.g., "diamonds-four" -> "DiamondsFour"
+ * The Phosphor component for a kebab-case icon name. Phosphor v2 deprecated the bare names, so
+ * each one carries the Icon suffix: "diamonds-four" -> "DiamondsFourIcon".
  */
-function kebabToPascal(kebab) {
-  return kebab
+function phosphorComponentName(kebab) {
+  const pascal = kebab
     .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join('')
+  return `${pascal}Icon`
 }
 
 /**
@@ -90,7 +91,7 @@ function parseIconLibrary() {
   try {
     const content = readFileSync(ICON_LIBRARY_PATH, 'utf-8')
 
-    // Extract imports - handle both 'phosphor-react' and '@phosphor-icons/react'
+    // Extract imports
     const importMatch = content.match(
       /import\s*\{([^}]+)\}\s*from\s*['"]@phosphor-icons\/react['"]/,
     )
@@ -136,7 +137,7 @@ function addMissingIcons() {
       continue
     }
 
-    const componentName = kebabToPascal(iconName)
+    const componentName = phosphorComponentName(iconName)
 
     // Check if component is already imported
     if (!importedIcons.includes(componentName)) {

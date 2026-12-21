@@ -6,7 +6,7 @@ function toButtonSize(size: string): NonNullable<ButtonProps['size']> {
   if (size === 'default' || size === 'small') return size
   throw new Error(`Unknown Button size "${size}": expected default or small`)
 }
-import { getComponentCssVar, buildComponentCssVarPath } from '../../components/utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../components/utils/cssVarNames'
 import { iconNameToReactComponent } from './iconUtils'
 import './ButtonPreview.css'
 
@@ -29,8 +29,22 @@ export default function ButtonPreview({
   const actualLayer = selectedLayer
 
   // Get icon size and gap CSS variables for proper sizing
-  const iconSizeVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon`, undefined)
-  const iconGapVar = getComponentCssVar('Button', 'size', `${sizeVariant}-icon-text-gap`, undefined)
+  const iconSizeVar = buildComponentCssVarPath(
+    'Button',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'icon',
+  )
+  const iconGapVar = buildComponentCssVarPath(
+    'Button',
+    'variants',
+    'sizes',
+    sizeVariant,
+    'properties',
+    'icon-text-gap',
+  )
 
   // Content variant horizontal padding CSS vars (cross-variant: content × size)
   const labelPaddingVar = buildComponentCssVarPath(

@@ -5,8 +5,10 @@ meant as a refactor: the product should behave as it did on `main`. This documen
 the branch did, how it was checked, and the bugs and loose ends found along the way, so they can
 be fixed later in their own branches.
 
-Status as of 2026-12-17: 21 commits ahead of `main`. Lint reports 0 errors. The 244 warnings are
-all `no-deprecated`; see "Deprecated APIs still in use" below.
+The branch merged as #524. The follow-ups are being fixed in groups, each in its own pull request:
+visible bugs (#528), core logic (#529), variable names (#530), coding rules (#532) and deprecated
+APIs. With the last of these, lint reports no errors or warnings and `no-deprecated` is an error.
+What remains is below.
 
 ## What the branch did
 
@@ -137,20 +139,6 @@ fixing it, because line numbers drift.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
 
-## Deprecated APIs still in use
-
-These are the 244 `no-deprecated` warnings. Fix them, then make the rule an error.
-
-- **Generated icon names (212):** `src/modules/components/iconLibrary.ts` imports Phosphor icons by
-  their old names (`DiamondsFour` rather than `DiamondsFourIcon`). The file is written by
-  `scripts/watch-icon-mapping.mjs` (`kebabToPascal`), so fix the generator to add the `Icon`
-  suffix, then regenerate.
-- **Overrides API (20):** `readOverrides` (14), `writeOverrides` (3) and `setOverride` (3).
-  `readOverrides` always returns `{}`, so these are dead paths to remove.
-- **The deprecated `getComponentCssVar` (12):** in `getComponentColorVars.ts`, `layerStyles.ts`, `MantineShell.tsx`
-  and `ButtonPreview.tsx`. Replace with `buildComponentCssVarPath`. The old function guesses
-  variant names, so check each call's output while replacing it.
-
 ## Decisions needed
 
 - **Custom variants on other axes.** Custom variants can still be created on about 45 axes. Some
@@ -174,12 +162,9 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   variables that are legitimately unset; others may be hiding a missing variable. Decide whether
   a missing variable should throw, then check each caller.
 - **Files nothing imports.** Delete them?
-  - `src/modules/type/TypeSample.tsx` and `TypeControls.tsx`, plus `typeTokenValues.ts` and
-    `typeChoices.ts` if then unused, and update README.md ~33–34.
   - `src/modules/components/TypeStyleSelector.tsx`.
   - `src/modules/toolbar/menu/floating-palette/ElevationControl.tsx` and
     `floating-palette/index.ts`, which only re-exports it.
-  - `src/components/utils/layerStyles.ts`.
   - `src/components/adapters/local/Button/Button.css.ts`.
   - `src/modules/pickers/InteractiveHoverModal.tsx`.
   - `src/modules/tokens/font/Switch.tsx`.
@@ -205,7 +190,6 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `apiService` in `src/core/export/auth.ts` has no callers.
   - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
   - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
-  - `readOverrides()` always returns `{}`.
   - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
 - **Duplicated code:**
   - The helper that lists a component's CSS variables, copied in `ComponentCssVarsPanel.tsx` and

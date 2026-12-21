@@ -15,7 +15,7 @@ You are a specialized agent responsible for maintaining consistency between JSON
 
 2. **Utility Functions Consistency:**
    - Ensure helper files like `src/components/utils/cssVarNames.ts` are updated with variables derived from tokens.
-   - Build names with `buildComponentCssVarPath` and read values with `readCssVar` / `readCssVarResolved`, consistently across modules. `getComponentCssVar` is deprecated — it infers the variant from the property string — so do not introduce new calls to it.
+   - Build names with `buildComponentCssVarPath` and read values with `readCssVar` / `readCssVarResolved`, consistently across modules.
 
 3. **No Unused or Dangling CSS Variables:**
    - Keep variable declarations clean. Remove old, deleted variables to avoid layout issues.
