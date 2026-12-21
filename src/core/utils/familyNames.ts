@@ -25,7 +25,7 @@ export function getFamilyName(scaleKey: string): string | undefined {
 }
 
 function resolveTokensRoot(tokens: JsonValue | undefined): JsonObject {
-  if (!isJsonObject(tokens)) return {}
+  if (!isJsonObject(tokens)) throw new Error('The tokens JSON is not an object')
   const inner = tokens.tokens
   if (isJsonObject(inner) && (inner.colors || inner.font || inner.sizes || inner.opacities)) {
     return inner
