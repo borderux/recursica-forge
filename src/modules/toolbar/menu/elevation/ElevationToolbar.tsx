@@ -6,6 +6,7 @@
 
 import { useMemo, useCallback } from 'react'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
+import { genericElevationShadow } from '../../../../core/css/cssVarBuilder'
 import { useVars } from '../../../vars/VarsContext'
 import { ComponentProp } from '../../utils/componentToolbarUtils'
 import { buildComponentCssVarPath } from '../../../../components/utils/cssVarNames'
@@ -151,9 +152,10 @@ export default function ElevationToolbar({
       if (selectedOption) {
         const elevationName = selectedOption.name
 
-        // Update CSS var with elevation token reference (use token format, not CSS var format)
-        const elevationTokenRef = `{brand.modes.${mode}.elevations.${elevationName}}`
-        updateCssVar(elevationVar, elevationTokenRef)
+        // A real CSS value, so adapters can use it as box-shadow; it maps back to
+        // {brand.elevations.elevation-N} in the UI kit JSON.
+        const level = elevationName.slice('elevation-'.length)
+        updateCssVar(elevationVar, `var(${genericElevationShadow(level)})`)
 
         window.dispatchEvent(
           new CustomEvent('cssVarsUpdated', {
@@ -162,7 +164,7 @@ export default function ElevationToolbar({
         )
       }
     },
-    [elevationVar, mode, elevationOptions],
+    [elevationVar, elevationOptions],
   )
 
   const handleElevationChangeCommitted = useCallback(
