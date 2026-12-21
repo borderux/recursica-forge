@@ -45,64 +45,60 @@ export default function PalettesPage() {
   useEffect(() => {
     if (!themeJson || !setTheme) return
 
-    try {
-      const root = brandRoot(themeJson)
-      if (!root?.modes) return // No modes structure, nothing to migrate
-      const hasLegacyPalettes = (['light', 'dark'] as const).some((modeKey) =>
-        Object.keys(objectAt(root, modeKey, 'palettes') ?? {}).some((key) =>
-          key.startsWith('palette-'),
-        ),
+    const root = brandRoot(themeJson)
+    if (!root?.modes) return // No modes structure, nothing to migrate
+    const hasLegacyPalettes = (['light', 'dark'] as const).some((modeKey) =>
+      Object.keys(objectAt(root, modeKey, 'palettes') ?? {}).some((key) =>
+        key.startsWith('palette-'),
+      ),
+    )
+    if (!hasLegacyPalettes) return
+
+    let migrated = false
+    const themeCopy = getVarsStore().getLatestThemeCopy()
+    const rootCopy = objectAt(themeCopy, 'brand') ?? themeCopy
+
+    for (const modeKey of ['light', 'dark'] as const) {
+      const legacyMode = objectAt(rootCopy, modeKey)
+      const legacyPalettes = objectAt(legacyMode, 'palettes')
+      if (!legacyMode || !legacyPalettes) continue
+
+      // Only migrate if modes structure exists — skip core-colors/neutral
+      // Those are expected in the modes path already
+      const modePalettes = ensureObject(
+        ensureObject(ensureObject(rootCopy, 'modes'), modeKey),
+        'palettes',
       )
-      if (!hasLegacyPalettes) return
 
-      let migrated = false
-      const themeCopy = getVarsStore().getLatestThemeCopy()
-      const rootCopy = objectAt(themeCopy, 'brand') ?? themeCopy
-
-      for (const modeKey of ['light', 'dark'] as const) {
-        const legacyMode = objectAt(rootCopy, modeKey)
-        const legacyPalettes = objectAt(legacyMode, 'palettes')
-        if (!legacyMode || !legacyPalettes) continue
-
-        // Only migrate if modes structure exists — skip core-colors/neutral
-        // Those are expected in the modes path already
-        const modePalettes = ensureObject(
-          ensureObject(ensureObject(rootCopy, 'modes'), modeKey),
-          'palettes',
-        )
-
-        for (const [paletteKey, paletteData] of Object.entries(legacyPalettes)) {
-          // Only migrate palette-N keys that aren't already in the correct path
-          if (!paletteKey.startsWith('palette-')) continue
-          if (!modePalettes[paletteKey]) {
-            modePalettes[paletteKey] = paletteData
-            migrated = true
-          }
-        }
-
-        // Clean up legacy path: remove migrated palette-N entries
-        if (migrated) {
-          for (const key of Object.keys(legacyPalettes)) {
-            if (key.startsWith('palette-')) {
-              delete legacyPalettes[key]
-            }
-          }
-          // If legacy palettes object is now empty, remove it
-          if (Object.keys(legacyPalettes).length === 0) {
-            delete legacyMode.palettes
-          }
-          // If legacy mode object is now empty, remove it
-          if (Object.keys(legacyMode).length === 0) {
-            delete rootCopy[modeKey]
-          }
+      for (const [paletteKey, paletteData] of Object.entries(legacyPalettes)) {
+        // Only migrate palette-N keys that aren't already in the correct path
+        if (!paletteKey.startsWith('palette-')) continue
+        if (!modePalettes[paletteKey]) {
+          modePalettes[paletteKey] = paletteData
+          migrated = true
         }
       }
 
+      // Clean up legacy path: remove migrated palette-N entries
       if (migrated) {
-        setTheme(themeCopy)
+        for (const key of Object.keys(legacyPalettes)) {
+          if (key.startsWith('palette-')) {
+            delete legacyPalettes[key]
+          }
+        }
+        // If legacy palettes object is now empty, remove it
+        if (Object.keys(legacyPalettes).length === 0) {
+          delete legacyMode.palettes
+        }
+        // If legacy mode object is now empty, remove it
+        if (Object.keys(legacyMode).length === 0) {
+          delete rootCopy[modeKey]
+        }
       }
-    } catch (err) {
-      console.error('Failed to migrate legacy palette data:', err)
+    }
+
+    if (migrated) {
+      setTheme(themeCopy)
     }
   }, [themeJson, setTheme])
 
@@ -145,63 +141,59 @@ export default function PalettesPage() {
 
     // First, detect actual families from theme JSON for the CURRENT MODE ONLY
     // Palettes are independent per mode - each mode has its own family assignments
-    try {
-      const root = brandRoot(themeJson)
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const modes = brandModes(themeJson)
-      const currentModeKey = mode === 'dark' ? 'dark' : 'light'
+    const root = brandRoot(themeJson)
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const modes = brandModes(themeJson)
+    const currentModeKey = mode === 'dark' ? 'dark' : 'light'
 
-      palettes.forEach((p) => {
-        const paletteKey = p.key
+    palettes.forEach((p) => {
+      const paletteKey = p.key
 
-        // Only check the current mode
-        // Try both possible paths
-        const palette =
-          objectAt(modes, currentModeKey, 'palettes', paletteKey) ??
-          objectAt(root, currentModeKey, 'palettes', paletteKey)
+      // Only check the current mode
+      // Try both possible paths
+      const palette =
+        objectAt(modes, currentModeKey, 'palettes', paletteKey) ??
+        objectAt(root, currentModeKey, 'palettes', paletteKey)
 
-        if (palette) {
-          // Check a few levels to detect the family
-          const checkLevels = ['200', '500', '400', '300', '100', '600']
-          for (const lvl of checkLevels) {
-            const tone = getJsonPath(palette, [lvl, 'color', 'tone', '$value'])
-            if (typeof tone === 'string') {
-              // Use centralized parser to check for token references
-              const tokenIndex = buildTokenIndex(tokensJson)
-              const context: TokenReferenceContext = {
-                currentMode: currentModeKey as 'light' | 'dark',
-                tokenIndex,
+      if (palette) {
+        // Check a few levels to detect the family
+        const checkLevels = ['200', '500', '400', '300', '100', '600']
+        for (const lvl of checkLevels) {
+          const tone = getJsonPath(palette, [lvl, 'color', 'tone', '$value'])
+          if (typeof tone === 'string') {
+            // Use centralized parser to check for token references
+            const tokenIndex = buildTokenIndex(tokensJson)
+            const context: TokenReferenceContext = {
+              currentMode: currentModeKey as 'light' | 'dark',
+              tokenIndex,
+            }
+            const parsed = parseTokenReference(tone, context)
+            if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
+              let detectedFamily: string | null = null
+
+              // Handle new colors format (colors.scale-XX.level or colors.alias.level)
+              if (parsed.path[0] === 'colors') {
+                const scaleOrAlias = parsed.path[1]
+                // If it's a scale key, use it directly
+                if (scaleOrAlias.startsWith('scale-')) {
+                  detectedFamily = scaleOrAlias
+                } else {
+                  // It's an alias - find the scale that has this alias; if not found, use the
+                  // alias itself (old format)
+                  detectedFamily = scaleKeyForAlias(colorsRoot, scaleOrAlias) ?? scaleOrAlias
+                }
               }
-              const parsed = parseTokenReference(tone, context)
-              if (parsed && parsed.type === 'token' && parsed.path.length >= 2) {
-                let detectedFamily: string | null = null
 
-                // Handle new colors format (colors.scale-XX.level or colors.alias.level)
-                if (parsed.path[0] === 'colors') {
-                  const scaleOrAlias = parsed.path[1]
-                  // If it's a scale key, use it directly
-                  if (scaleOrAlias.startsWith('scale-')) {
-                    detectedFamily = scaleOrAlias
-                  } else {
-                    // It's an alias - find the scale that has this alias; if not found, use the
-                    // alias itself (old format)
-                    detectedFamily = scaleKeyForAlias(colorsRoot, scaleOrAlias) ?? scaleOrAlias
-                  }
-                }
-
-                if (detectedFamily) {
-                  set.add(detectedFamily)
-                  detectedFromTheme.add(paletteKey)
-                  break // Found a family for this palette, move to next palette
-                }
+              if (detectedFamily) {
+                set.add(detectedFamily)
+                detectedFromTheme.add(paletteKey)
+                break // Found a family for this palette, move to next palette
               }
             }
           }
         }
-      })
-    } catch (err) {
-      console.error('Failed to detect used families from theme:', err)
-    }
+      }
+    })
 
     // Only use initialFamily as fallback for palettes not found in theme JSON
     // This handles edge cases where a palette exists but theme JSON hasn't been initialized yet
@@ -236,162 +228,158 @@ export default function PalettesPage() {
   const initializePaletteTheme = (paletteKey: string, family: string) => {
     if (!setTheme || !themeJson) return
 
-    try {
-      const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root = objectAt(themeCopy, 'brand') ?? themeCopy
-      const headerLevels = [
-        '1000',
-        '900',
-        '800',
-        '700',
-        '600',
-        '500',
-        '400',
-        '300',
-        '200',
-        '100',
-        '050',
-        '000',
-      ]
-      const colorsRoot = colorScales(tokensJson)
+    const themeCopy = getVarsStore().getLatestThemeCopy()
+    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+    const headerLevels = [
+      '1000',
+      '900',
+      '800',
+      '700',
+      '600',
+      '500',
+      '400',
+      '300',
+      '200',
+      '100',
+      '050',
+      '000',
+    ]
+    const colorsRoot = colorScales(tokensJson)
 
-      // Initialize for BOTH modes — dark mode needs reversed level mapping
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const targetRoot = objectAt(root, 'modes') ?? root
+    // Initialize for BOTH modes — dark mode needs reversed level mapping
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const targetRoot = objectAt(root, 'modes') ?? root
 
-      // Find the scale key once (shared by both modes)
-      const resolvedScaleKey = family.startsWith('scale-')
-        ? family
-        : scaleKeyForAlias(colorsRoot, family)
+    // Find the scale key once (shared by both modes)
+    const resolvedScaleKey = family.startsWith('scale-')
+      ? family
+      : scaleKeyForAlias(colorsRoot, family)
 
-      // Helper: detect which scale keys are already in use for a given mode
-      const getFamiliesUsedInMode = (modeKey: 'light' | 'dark'): Set<string> => {
-        const used = new Set<string>()
-        const modePalettes = objectAt(targetRoot, modeKey, 'palettes') ?? {}
-        for (const [pk, p] of Object.entries(modePalettes)) {
-          if (pk === paletteKey) continue // Skip the palette we're currently initializing
-          // Check a few levels to detect the family from token references
-          const checkLevels = ['200', '500', '400', '300']
-          for (const lvl of checkLevels) {
-            const tone = getJsonPath(p, [lvl, 'color', 'tone', '$value'])
-            if (typeof tone === 'string') {
-              // Extract scale key from token reference like {tokens.colors.scale-04.200}
-              const match = tone.match(/\{tokens\.colors\.(scale-\d+)\./)
-              if (match) {
-                used.add(match[1])
-                break
-              }
-              // Also handle old format {tokens.color.family.level}
-              const oldMatch = tone.match(/\{tokens\.color\.([^.]+)\./)
-              if (oldMatch) {
-                used.add(oldMatch[1])
-                break
-              }
+    // Helper: detect which scale keys are already in use for a given mode
+    const getFamiliesUsedInMode = (modeKey: 'light' | 'dark'): Set<string> => {
+      const used = new Set<string>()
+      const modePalettes = objectAt(targetRoot, modeKey, 'palettes') ?? {}
+      for (const [pk, p] of Object.entries(modePalettes)) {
+        if (pk === paletteKey) continue // Skip the palette we're currently initializing
+        // Check a few levels to detect the family from token references
+        const checkLevels = ['200', '500', '400', '300']
+        for (const lvl of checkLevels) {
+          const tone = getJsonPath(p, [lvl, 'color', 'tone', '$value'])
+          if (typeof tone === 'string') {
+            // Extract scale key from token reference like {tokens.colors.scale-04.200}
+            const match = tone.match(/\{tokens\.colors\.(scale-\d+)\./)
+            if (match) {
+              used.add(match[1])
+              break
+            }
+            // Also handle old format {tokens.color.family.level}
+            const oldMatch = tone.match(/\{tokens\.color\.([^.]+)\./)
+            if (oldMatch) {
+              used.add(oldMatch[1])
+              break
             }
           }
-        }
-        return used
-      }
-
-      // Get all available scale keys
-      const allScaleKeys = Object.keys(colorsRoot).filter((k) => k.startsWith('scale-'))
-
-      for (const modeKey of ['light', 'dark'] as const) {
-        const paletteNode = ensureObject(
-          ensureObject(ensureObject(targetRoot, modeKey), 'palettes'),
-          paletteKey,
-        )
-
-        const modeLabel = modeKey === 'dark' ? 'Dark' : 'Light'
-
-        // Determine which family/scale to use for THIS mode
-        // If the chosen family is already used by another palette in this mode,
-        // pick a random unused scale instead to avoid duplicates
-        let scaleKeyForMode = resolvedScaleKey
-        let familyForMode = family
-
-        const usedInMode = getFamiliesUsedInMode(modeKey)
-        if (scaleKeyForMode && usedInMode.has(scaleKeyForMode)) {
-          // The chosen family is already used in this mode — pick a random unused one
-          const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
-          if (availableScales.length > 0) {
-            scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
-            familyForMode = scaleKeyForMode
-          }
-        } else if (!scaleKeyForMode && usedInMode.has(family)) {
-          // Old format family is already used — pick a random unused scale
-          const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
-          if (availableScales.length > 0) {
-            scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
-            familyForMode = scaleKeyForMode
-          }
-        }
-
-        headerLevels.forEach((lvl) => {
-          const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
-
-          // Determine the correct token reference for this level
-          // In dark mode, palette levels are reversed (1000 = lightest, 000 = darkest)
-          const tokenLevel = getTokenLevelForMode(lvl, modeLabel)
-          let levelTokenRef: string
-          if (scaleKeyForMode) {
-            levelTokenRef = `{tokens.colors.${scaleKeyForMode}.${tokenLevel}}`
-          } else {
-            levelTokenRef = `{tokens.color.${familyForMode}.${tokenLevel}}`
-          }
-
-          // Set tone to reference the family token
-          color.tone = {
-            $type: 'color',
-            $value: levelTokenRef,
-          }
-
-          // Determine the correct on-tone by computing AA contrast compliance
-          // Look up the hex value for this level from tokens
-          let onToneValue = '{brand.palettes.core-colors.white.tone}' // fallback
-          const resolvedScale = scaleKeyForMode || scaleKeyForAlias(colorsRoot, familyForMode)
-
-          if (resolvedScale) {
-            const hex = getJsonPath(colorsRoot, [resolvedScale, tokenLevel, '$value'])
-            if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
-              const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
-              const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
-              onToneValue = `{brand.palettes.core-colors.${onToneCore}.tone}`
-            }
-          } else {
-            // Old color format fallback
-            const hex = getJsonPath(colorsRoot, [familyForMode, tokenLevel, '$value'])
-            if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
-              const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
-              const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
-              onToneValue = `{brand.palettes.core-colors.${onToneCore}.tone}`
-            }
-          }
-
-          color['on-tone'] = {
-            $type: 'color',
-            $value: onToneValue,
-          }
-        })
-
-        // Write the 'default' level entry so updateBrandValue can navigate to it
-        // when the user sets the default tone via the palette grid.
-        // Initialise pointing to level 500 (the PaletteEntry.defaultLevel default).
-        const defaultRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.tone}`
-        const defaultOnToneRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.on-tone}`
-        paletteNode.default = {
-          color: {
-            $type: 'color',
-            tone: { $type: 'color', $value: defaultRef },
-            'on-tone': { $type: 'color', $value: defaultOnToneRef },
-          },
         }
       }
-
-      setTheme(themeCopy)
-    } catch (err) {
-      console.error('Failed to initialize palette theme:', err)
+      return used
     }
+
+    // Get all available scale keys
+    const allScaleKeys = Object.keys(colorsRoot).filter((k) => k.startsWith('scale-'))
+
+    for (const modeKey of ['light', 'dark'] as const) {
+      const paletteNode = ensureObject(
+        ensureObject(ensureObject(targetRoot, modeKey), 'palettes'),
+        paletteKey,
+      )
+
+      const modeLabel = modeKey === 'dark' ? 'Dark' : 'Light'
+
+      // Determine which family/scale to use for THIS mode
+      // If the chosen family is already used by another palette in this mode,
+      // pick a random unused scale instead to avoid duplicates
+      let scaleKeyForMode = resolvedScaleKey
+      let familyForMode = family
+
+      const usedInMode = getFamiliesUsedInMode(modeKey)
+      if (scaleKeyForMode && usedInMode.has(scaleKeyForMode)) {
+        // The chosen family is already used in this mode — pick a random unused one
+        const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
+        if (availableScales.length > 0) {
+          scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
+          familyForMode = scaleKeyForMode
+        }
+      } else if (!scaleKeyForMode && usedInMode.has(family)) {
+        // Old format family is already used — pick a random unused scale
+        const availableScales = allScaleKeys.filter((k) => !usedInMode.has(k))
+        if (availableScales.length > 0) {
+          scaleKeyForMode = availableScales[Math.floor(Math.random() * availableScales.length)]
+          familyForMode = scaleKeyForMode
+        }
+      }
+
+      headerLevels.forEach((lvl) => {
+        const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
+
+        // Determine the correct token reference for this level
+        // In dark mode, palette levels are reversed (1000 = lightest, 000 = darkest)
+        const tokenLevel = getTokenLevelForMode(lvl, modeLabel)
+        let levelTokenRef: string
+        if (scaleKeyForMode) {
+          levelTokenRef = `{tokens.colors.${scaleKeyForMode}.${tokenLevel}}`
+        } else {
+          levelTokenRef = `{tokens.color.${familyForMode}.${tokenLevel}}`
+        }
+
+        // Set tone to reference the family token
+        color.tone = {
+          $type: 'color',
+          $value: levelTokenRef,
+        }
+
+        // Determine the correct on-tone by computing AA contrast compliance
+        // Look up the hex value for this level from tokens
+        let onToneValue = '{brand.palettes.core-colors.white.tone}' // fallback
+        const resolvedScale = scaleKeyForMode || scaleKeyForAlias(colorsRoot, familyForMode)
+
+        if (resolvedScale) {
+          const hex = getJsonPath(colorsRoot, [resolvedScale, tokenLevel, '$value'])
+          if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
+            const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
+            const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
+            onToneValue = `{brand.palettes.core-colors.${onToneCore}.tone}`
+          }
+        } else {
+          // Old color format fallback
+          const hex = getJsonPath(colorsRoot, [familyForMode, tokenLevel, '$value'])
+          if (typeof hex === 'string' && /^#?[0-9a-f]{6}$/i.test(hex.trim())) {
+            const normalizedHex = hex.startsWith('#') ? hex : `#${hex}`
+            const onToneCore = pickOnToneWithOpacity(normalizedHex, modeLabel)
+            onToneValue = `{brand.palettes.core-colors.${onToneCore}.tone}`
+          }
+        }
+
+        color['on-tone'] = {
+          $type: 'color',
+          $value: onToneValue,
+        }
+      })
+
+      // Write the 'default' level entry so updateBrandValue can navigate to it
+      // when the user sets the default tone via the palette grid.
+      // Initialise pointing to level 500 (the PaletteEntry.defaultLevel default).
+      const defaultRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.tone}`
+      const defaultOnToneRef = `{brand.modes.${modeKey}.palettes.${paletteKey}.500.color.on-tone}`
+      paletteNode.default = {
+        color: {
+          $type: 'color',
+          tone: { $type: 'color', $value: defaultRef },
+          'on-tone': { $type: 'color', $value: defaultOnToneRef },
+        },
+      }
+    }
+
+    setTheme(themeCopy)
   }
 
   const addPalette = (family: string) => {

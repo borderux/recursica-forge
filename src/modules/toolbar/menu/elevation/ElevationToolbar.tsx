@@ -72,22 +72,18 @@ export default function ElevationToolbar({
   const globalRef = getGlobalRefControl(elevationVar, uikit)
 
   const elevationOptions = useMemo(() => {
-    try {
-      const root = brandRoot(themeJson)
-      const elev =
-        objectAt(brandModes(themeJson), mode, 'elevations') ??
-        objectAt(root, mode, 'elevations') ??
-        {}
-      const names = Object.keys(elev)
-        .filter((k) => /^elevation-\d+$/.test(k))
-        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
-      return names.map((n) => {
-        const idx = Number(n.split('-')[1])
-        return { name: n, index: idx }
-      })
-    } catch {
-      return []
-    }
+    const root = brandRoot(themeJson)
+    const elev =
+      objectAt(brandModes(themeJson), mode, 'elevations') ??
+      objectAt(root, mode, 'elevations') ??
+      {}
+    const names = Object.keys(elev)
+      .filter((k) => /^elevation-\d+$/.test(k))
+      .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+    return names.map((n) => {
+      const idx = Number(n.split('-')[1])
+      return { name: n, index: idx }
+    })
   }, [themeJson, mode])
 
   // Get current elevation value from CSS var

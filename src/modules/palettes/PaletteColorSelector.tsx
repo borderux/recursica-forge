@@ -420,38 +420,34 @@ export default function PaletteColorSelector({
 
       // Update theme JSON — recomputeAndApplyAll will generate CSS vars via buildPaletteVars
       if (setTheme && themeJson) {
-        try {
-          const themeCopy = getVarsStore().getLatestThemeCopy()
-          const root = objectAt(themeCopy, 'brand') ?? themeCopy
+        const themeCopy = getVarsStore().getLatestThemeCopy()
+        const root = objectAt(themeCopy, 'brand') ?? themeCopy
 
-          // Only update on-tone values for the current mode — palettes are independent per mode
-          const currentModeKey = modeLower
-          const paletteNode = objectAt(root, currentModeKey, 'palettes', paletteKey)
-          if (paletteNode) {
-            headerLevels.forEach((lvl) => {
-              // Get the actual token level from recursica_brand.json (not the palette level)
-              const tokenLevel = getTokenLevelForPaletteLevel(lvl) || lvl
-              const tokenName = resolveTokenName(familyToUse, tokenLevel)
-              const hex = getTokenValueByName(tokenName)
-              if (typeof hex === 'string') {
-                // Use verified value for current mode
-                const onToneCore: 'high-contrast' | 'low-contrast' =
-                  verifiedOnTones[lvl] || 'high-contrast'
+        // Only update on-tone values for the current mode — palettes are independent per mode
+        const currentModeKey = modeLower
+        const paletteNode = objectAt(root, currentModeKey, 'palettes', paletteKey)
+        if (paletteNode) {
+          headerLevels.forEach((lvl) => {
+            // Get the actual token level from recursica_brand.json (not the palette level)
+            const tokenLevel = getTokenLevelForPaletteLevel(lvl) || lvl
+            const tokenName = resolveTokenName(familyToUse, tokenLevel)
+            const hex = getTokenValueByName(tokenName)
+            if (typeof hex === 'string') {
+              // Use verified value for current mode
+              const onToneCore: 'high-contrast' | 'low-contrast' =
+                verifiedOnTones[lvl] || 'high-contrast'
 
-                ensureObject(ensureObject(paletteNode, lvl), 'color')['on-tone'] = {
-                  $type: 'color',
-                  $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
-                }
+              ensureObject(ensureObject(paletteNode, lvl), 'color')['on-tone'] = {
+                $type: 'color',
+                $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
               }
-            })
-          }
-
-          // setTheme triggers recomputeAndApplyAll → buildPaletteVars → applyCssVars
-          // No direct updateCssVar calls needed — buildPaletteVars is the single source
-          setTheme(themeCopy)
-        } catch (err) {
-          console.error('Failed to update theme for AA compliance:', err)
+            }
+          })
         }
+
+        // setTheme triggers recomputeAndApplyAll → buildPaletteVars → applyCssVars
+        // No direct updateCssVar calls needed — buildPaletteVars is the single source
+        setTheme(themeCopy)
       }
     },
     [
@@ -508,70 +504,66 @@ export default function PaletteColorSelector({
   const updatePaletteForFamily = (family: string) => {
     if (!setTheme || !themeJson) return
 
-    try {
-      const themeCopy = getVarsStore().getLatestThemeCopy()
-      const root = objectAt(themeCopy, 'brand') ?? themeCopy
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const targetRoot = objectAt(root, 'modes') ?? root
+    const themeCopy = getVarsStore().getLatestThemeCopy()
+    const root = objectAt(themeCopy, 'brand') ?? themeCopy
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const targetRoot = objectAt(root, 'modes') ?? root
 
-      // Only update the current mode — palettes are independent per mode
-      const currentModeKey = mode.toLowerCase()
-      const currentModeLabel = mode
-      const paletteNode = ensureObject(
-        ensureObject(ensureObject(targetRoot, currentModeKey), 'palettes'),
-        paletteKey,
-      )
-      const colorsRoot = colorScales(tokensJson)
+    // Only update the current mode — palettes are independent per mode
+    const currentModeKey = mode.toLowerCase()
+    const currentModeLabel = mode
+    const paletteNode = ensureObject(
+      ensureObject(ensureObject(targetRoot, currentModeKey), 'palettes'),
+      paletteKey,
+    )
+    const colorsRoot = colorScales(tokensJson)
 
-      headerLevels.forEach((lvl) => {
-        const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
+    headerLevels.forEach((lvl) => {
+      const color = ensureObject(ensureObject(paletteNode, lvl), 'color')
 
-        // In dark mode, palette levels are reversed (1000 = lightest token, 000 = darkest)
-        const tokenLevel = getTokenLevelForMode(lvl, mode)
+      // In dark mode, palette levels are reversed (1000 = lightest token, 000 = darkest)
+      const tokenLevel = getTokenLevelForMode(lvl, mode)
 
-        // Determine the correct token reference format based on family type
-        // If family is a scale key (starts with "scale-"), use colors format
-        // Otherwise, check if it's an alias that maps to a scale, or use old color format
-        // A scale key, or an alias that maps to a scale, uses the colors format; anything else is
-        // an old color family
-        const scaleKey = family.startsWith('scale-') ? family : scaleKeyForAlias(colorsRoot, family)
-        const tokenRef = scaleKey
-          ? `{tokens.colors.${scaleKey}.${tokenLevel}}`
-          : `{tokens.color.${family}.${tokenLevel}}`
+      // Determine the correct token reference format based on family type
+      // If family is a scale key (starts with "scale-"), use colors format
+      // Otherwise, check if it's an alias that maps to a scale, or use old color format
+      // A scale key, or an alias that maps to a scale, uses the colors format; anything else is
+      // an old color family
+      const scaleKey = family.startsWith('scale-') ? family : scaleKeyForAlias(colorsRoot, family)
+      const tokenRef = scaleKey
+        ? `{tokens.colors.${scaleKey}.${tokenLevel}}`
+        : `{tokens.color.${family}.${tokenLevel}}`
 
-        // Update tone to reference the new family token
-        color.tone = {
+      // Update tone to reference the new family token
+      color.tone = {
+        $type: 'color',
+        $value: tokenRef,
+      }
+
+      // Determine on-tone color considering opacity for AA compliance
+      const tokenName = familyTokenName(colorsRoot, family, tokenLevel)
+      const hex = getTokenValueByName(tokenName)
+      if (typeof hex === 'string') {
+        const onToneCore = pickOnToneWithOpacity(hex, currentModeLabel)
+        // Update on-tone to reference the correct core color (white or black)
+        // Use short alias format (no theme path)
+        color['on-tone'] = {
           $type: 'color',
-          $value: tokenRef,
+          $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
         }
+      }
+    })
 
-        // Determine on-tone color considering opacity for AA compliance
-        const tokenName = familyTokenName(colorsRoot, family, tokenLevel)
-        const hex = getTokenValueByName(tokenName)
-        if (typeof hex === 'string') {
-          const onToneCore = pickOnToneWithOpacity(hex, currentModeLabel)
-          // Update on-tone to reference the correct core color (white or black)
-          // Use short alias format (no theme path)
-          color['on-tone'] = {
-            $type: 'color',
-            $value: `{brand.palettes.core-colors.${onToneCore}.tone}`,
-          }
-        }
-      })
+    // setTheme triggers recomputeAndApplyAll → buildPaletteVars → applyCssVars
+    setTheme(themeCopy)
 
-      // setTheme triggers recomputeAndApplyAll → buildPaletteVars → applyCssVars
-      setTheme(themeCopy)
+    // Compliance scan runs via scheduleComplianceScan after setTheme → recomputeAndApplyAll
 
-      // Compliance scan runs via scheduleComplianceScan after setTheme → recomputeAndApplyAll
+    // Dispatch event to notify that palette vars changed (user-initiated action)
+    window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
 
-      // Dispatch event to notify that palette vars changed (user-initiated action)
-      window.dispatchEvent(new CustomEvent('paletteVarsChanged'))
-
-      // Call optional callback
-      onFamilyChange?.(family)
-    } catch (err) {
-      console.error('Failed to update palette for family:', err)
-    }
+    // Call optional callback
+    onFamilyChange?.(family)
   }
 
   const handleFamilySelect = (family: string) => {

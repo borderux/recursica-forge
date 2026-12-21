@@ -88,16 +88,12 @@ export function Slider({
 
   // Calculate tooltip text - call function if provided, otherwise use string directly
   let computedTooltipText: string | undefined
-  try {
-    if (tooltipText) {
-      if (typeof tooltipText === 'function') {
-        computedTooltipText = tooltipText(singleValue)
-      } else {
-        computedTooltipText = tooltipText
-      }
+  if (tooltipText) {
+    if (typeof tooltipText === 'function') {
+      computedTooltipText = tooltipText(singleValue)
+    } else {
+      computedTooltipText = tooltipText
     }
-  } catch (_e) {
-    computedTooltipText = undefined
   }
 
   // Get read-only value text styling CSS variables using getComponentTextCssVar (for text style toolbar)
@@ -143,17 +139,13 @@ export function Slider({
 
   // Calculate display value - call function if provided, otherwise use value directly
   let displayValue: string | number | undefined
-  try {
-    if (valueLabel) {
-      if (typeof valueLabel === 'function') {
-        displayValue = valueLabel(singleValue)
-      } else {
-        displayValue = valueLabel
-      }
+  if (valueLabel) {
+    if (typeof valueLabel === 'function') {
+      displayValue = valueLabel(singleValue)
     } else {
-      displayValue = singleValue
+      displayValue = valueLabel
     }
-  } catch (_e) {
+  } else {
     displayValue = singleValue
   }
   // Ensure displayValue is always a non-empty string for rendering

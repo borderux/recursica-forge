@@ -75,59 +75,53 @@ export default function BrandDimensionSliderInline({
   const readTokens = () => {
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
-    try {
-      const dimensionCategoryData =
-        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
+    const dimensionCategoryData = objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
 
-      // Collect dimension tokens
-      Object.keys(dimensionCategoryData).forEach((dimensionKey) => {
-        const dimensionValue = dimensionCategoryData[dimensionKey]
-        if (dimensionValue && typeof dimensionValue === 'object' && '$value' in dimensionValue) {
-          const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
-          const cssValue = readCssVar(cssVar)
+    // Collect dimension tokens
+    Object.keys(dimensionCategoryData).forEach((dimensionKey) => {
+      const dimensionValue = dimensionCategoryData[dimensionKey]
+      if (dimensionValue && typeof dimensionValue === 'object' && '$value' in dimensionValue) {
+        const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
+        const cssValue = readCssVar(cssVar)
 
-          if (cssValue) {
-            const resolvedValue = readCssVarResolved(cssVar)
-            let numericValue: number | undefined
+        if (cssValue) {
+          const resolvedValue = readCssVarResolved(cssVar)
+          let numericValue: number | undefined
 
-            if (resolvedValue) {
-              const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-              if (match) {
-                numericValue = parseFloat(match[1])
-              }
+          if (resolvedValue) {
+            const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
+            if (match) {
+              numericValue = parseFloat(match[1])
             }
-
-            const displayLabel = formatDimensionLabel(dimensionKey)
-
-            options.push({
-              name: cssVar,
-              value: numericValue ?? 0,
-              label: displayLabel,
-              key: dimensionKey,
-            })
           }
+
+          const displayLabel = formatDimensionLabel(dimensionKey)
+
+          options.push({
+            name: cssVar,
+            value: numericValue ?? 0,
+            label: displayLabel,
+            key: dimensionKey,
+          })
         }
-      })
+      }
+    })
 
-      // Sort by pixel value (smallest to largest), "none" first
-      const sortedTokens = options.sort((a, b) => {
-        if (a.key === 'none') return -1
-        if (b.key === 'none') return 1
+    // Sort by pixel value (smallest to largest), "none" first
+    const sortedTokens = options.sort((a, b) => {
+      if (a.key === 'none') return -1
+      if (b.key === 'none') return 1
 
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
+      if (a.value !== undefined && b.value !== undefined) {
+        return a.value - b.value
+      }
+      if (a.value !== undefined) return -1
+      if (b.value !== undefined) return 1
 
-        return a.label.localeCompare(b.label)
-      })
+      return a.label.localeCompare(b.label)
+    })
 
-      return sortedTokens
-    } catch (error) {
-      console.error(`Error loading ${dimensionCategory} tokens:`, error)
-      return []
-    }
+    return sortedTokens
   }
   const tokens = readTokens()
 

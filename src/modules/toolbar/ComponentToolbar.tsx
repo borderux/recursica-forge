@@ -296,20 +296,16 @@ export default function ComponentToolbar({
 
   // Layers data
   const layers = useMemo(() => {
-    try {
-      const modes = brandModes(theme)
-      const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
-      const layerKeys = Object.keys(layersData)
-        .filter((key) => /^layer-\d+$/.test(key))
-        .sort((a, b) => {
-          const aNum = parseInt(a.replace('layer-', ''), 10)
-          const bNum = parseInt(b.replace('layer-', ''), 10)
-          return aNum - bNum
-        })
-      return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3']
-    } catch {
-      return ['layer-0', 'layer-1', 'layer-2', 'layer-3']
-    }
+    const modes = brandModes(theme)
+    const layersData = objectAt(modes, mode, 'layers') ?? objectAt(modes, mode, 'layer') ?? {}
+    const layerKeys = Object.keys(layersData)
+      .filter((key) => /^layer-\d+$/.test(key))
+      .sort((a, b) => {
+        const aNum = parseInt(a.replace('layer-', ''), 10)
+        const bNum = parseInt(b.replace('layer-', ''), 10)
+        return aNum - bNum
+      })
+    return layerKeys.length > 0 ? layerKeys : ['layer-0', 'layer-1', 'layer-2', 'layer-3']
   }, [theme, mode])
 
   const layerItems: SegmentedControlItem[] = useMemo(() => {

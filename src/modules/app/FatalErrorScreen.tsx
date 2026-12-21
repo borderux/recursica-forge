@@ -1,9 +1,11 @@
 /**
- * Shown in place of the app when it cannot continue: a startup failure, or a crash while a route
- * rendered. Built from plain elements, not adapters, because after a startup failure the theme
- * and store never loaded and the adapters have nothing to style them with.
+ * Shown in place of the app when it cannot continue: a startup failure, a crash in a provider
+ * above the router, or a crash while a route rendered. Built from plain elements, not adapters,
+ * because after a startup failure the theme and store never loaded and the adapters have nothing
+ * to style them with.
  */
 
+import { Component, type ReactNode } from 'react'
 import { useRouteError } from 'react-router-dom'
 import { createBugReport } from './utils/bugReport'
 
@@ -41,4 +43,17 @@ export function FatalErrorScreen({ error }: { error: Error }) {
 /** The router's errorElement: the error a route threw while loading or rendering. */
 export function RouteErrorScreen() {
   return <FatalErrorScreen error={toError(useRouteError())} />
+}
+
+/** Catches what a provider above the router throws while rendering; routes have RouteErrorScreen. */
+export class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
+
+  static getDerivedStateFromError(error: unknown) {
+    return { error: toError(error) }
+  }
+
+  render() {
+    return this.state.error ? <FatalErrorScreen error={this.state.error} /> : this.props.children
+  }
 }

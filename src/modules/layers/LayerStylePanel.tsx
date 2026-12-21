@@ -92,53 +92,42 @@ function BrandDimensionSliderInline({
 
   // Stabilize: only recompute when dimension keys change, not on every theme render
   const dimensionKeys = useMemo(() => {
-    try {
-      const dimensionCategoryData =
-        objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
-      return Object.keys(dimensionCategoryData)
-        .filter((k) => isDtcgToken(dimensionCategoryData[k]))
-        .sort()
-        .join(',')
-    } catch {
-      return ''
-    }
+    const dimensionCategoryData = objectAt(brandRoot(theme), 'dimensions', dimensionCategory) ?? {}
+    return Object.keys(dimensionCategoryData)
+      .filter((k) => isDtcgToken(dimensionCategoryData[k]))
+      .sort()
+      .join(',')
   }, [theme, dimensionCategory])
 
   const tokens = useMemo(() => {
     const options: Array<{ name: string; value: number; label: string; key: string }> = []
 
-    try {
-      const keys = dimensionKeys.split(',').filter(Boolean)
-      keys.forEach((dimensionKey) => {
-        const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
-        let numericValue: number | undefined
-        if (typeof document !== 'undefined') {
-          const computed = getComputedStyle(document.documentElement)
-            .getPropertyValue(cssVar)
-            .trim()
-          if (computed) {
-            const match = computed.match(/^(-?\d+(?:\.\d+)?)/)
-            if (match) numericValue = parseFloat(match[1])
-          }
+    const keys = dimensionKeys.split(',').filter(Boolean)
+    keys.forEach((dimensionKey) => {
+      const cssVar = `--recursica_brand_dimensions_${dimensionCategory}_${dimensionKey}`
+      let numericValue: number | undefined
+      if (typeof document !== 'undefined') {
+        const computed = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
+        if (computed) {
+          const match = computed.match(/^(-?\d+(?:\.\d+)?)/)
+          if (match) numericValue = parseFloat(match[1])
         }
-        if (numericValue !== undefined || dimensionKey === 'none') {
-          options.push({
-            name: cssVar,
-            value: numericValue ?? 0,
-            label: formatDimensionLabel(dimensionKey),
-            key: dimensionKey,
-          })
-        }
-      })
+      }
+      if (numericValue !== undefined || dimensionKey === 'none') {
+        options.push({
+          name: cssVar,
+          value: numericValue ?? 0,
+          label: formatDimensionLabel(dimensionKey),
+          key: dimensionKey,
+        })
+      }
+    })
 
-      return options.sort((a, b) => {
-        if (a.key === 'none') return -1
-        if (b.key === 'none') return 1
-        return (a.value ?? 0) - (b.value ?? 0)
-      })
-    } catch {
-      return []
-    }
+    return options.sort((a, b) => {
+      if (a.key === 'none') return -1
+      if (b.key === 'none') return 1
+      return (a.value ?? 0) - (b.value ?? 0)
+    })
   }, [dimensionKeys, dimensionCategory])
 
   const [selectedIndex, setSelectedIndex] = useState<number>(() => {
@@ -647,23 +636,19 @@ export default function LayerStylePanel({
   const panelLayer: ComponentLayer = isComponentLayer(layerKey) ? layerKey : 'layer-0'
   const spec = useMemo(() => layerSpecs(theme, mode)?.[layerKey], [theme, layerKey, mode])
   const elevationOptions = useMemo(() => {
-    try {
-      // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
-      const elev =
-        objectAt(brandModes(themeJson), mode, 'elevations') ??
-        objectAt(brandRoot(themeJson), mode, 'elevations') ??
-        {}
-      const names = Object.keys(elev)
-        .filter((k) => /^elevation-\d+$/.test(k))
-        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
-      return names.map((n) => {
-        const idx = Number(n.split('-')[1])
-        const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
-        return { name: n, label }
-      })
-    } catch {
-      return []
-    }
+    // Support both old structure (brand.light.*) and new structure (brand.modes.light.*)
+    const elev =
+      objectAt(brandModes(themeJson), mode, 'elevations') ??
+      objectAt(brandRoot(themeJson), mode, 'elevations') ??
+      {}
+    const names = Object.keys(elev)
+      .filter((k) => /^elevation-\d+$/.test(k))
+      .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+    return names.map((n) => {
+      const idx = Number(n.split('-')[1])
+      const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
+      return { name: n, label }
+    })
   }, [themeJson, mode])
   const isOnlyLayer0 = selectedLevels.length === 1 && selectedLevels[0] === 0
 

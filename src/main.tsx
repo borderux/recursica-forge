@@ -12,7 +12,7 @@ import './styles/interactive-states.css'
 import { bootstrapTheme } from './core/bootstrap'
 import { initFocusModality } from './core/css/focusModality'
 import { reportError } from './core/errors/errorReporter'
-import { FatalErrorScreen } from './modules/app/FatalErrorScreen'
+import { FatalErrorScreen, RootErrorBoundary } from './modules/app/FatalErrorScreen'
 
 initFocusModality()
 
@@ -69,16 +69,18 @@ try {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <UiKitProvider>
-      <ThemeModeProvider>
-        <VarsProvider>
-          <ComplianceProvider>
-            <UnifiedThemeProvider>
-              <AppRouter />
-            </UnifiedThemeProvider>
-          </ComplianceProvider>
-        </VarsProvider>
-      </ThemeModeProvider>
-    </UiKitProvider>
+    <RootErrorBoundary>
+      <UiKitProvider>
+        <ThemeModeProvider>
+          <VarsProvider>
+            <ComplianceProvider>
+              <UnifiedThemeProvider>
+                <AppRouter />
+              </UnifiedThemeProvider>
+            </ComplianceProvider>
+          </VarsProvider>
+        </ThemeModeProvider>
+      </UiKitProvider>
+    </RootErrorBoundary>
   </React.StrictMode>,
 )

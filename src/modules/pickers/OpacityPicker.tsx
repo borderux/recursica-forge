@@ -123,48 +123,43 @@ export default function OpacityPicker() {
     const isOverlayOpacity = targetCssVar.includes('state-overlay-opacity')
 
     if ((isEmphasisOpacity || isDisabledOpacity || isOverlayOpacity) && themeJson) {
-      try {
-        const themeCopy = getVarsStore().getLatestThemeCopy()
-        const modes = themeModesForEdit(themeCopy)
+      const themeCopy = getVarsStore().getLatestThemeCopy()
+      const modes = themeModesForEdit(themeCopy)
 
-        // Determine which mode (light or dark)
-        const isDark = targetCssVar.includes('-dark-')
-        const modeKey = isDark ? 'dark' : 'light'
+      // Determine which mode (light or dark)
+      const isDark = targetCssVar.includes('-dark-')
+      const modeKey = isDark ? 'dark' : 'light'
 
-        if (isEmphasisOpacity) {
-          // Handle text-emphasis opacity
-          const isHigh = targetCssVar.includes('text-emphasis-high')
-          const emphasisKey = isHigh ? 'high' : 'low'
+      if (isEmphasisOpacity) {
+        // Handle text-emphasis opacity
+        const isHigh = targetCssVar.includes('text-emphasis-high')
+        const emphasisKey = isHigh ? 'high' : 'low'
 
-          // Ensure text-emphasis structure exists, then update the opacity reference in theme JSON
-          ensureObject(ensureObject(modes, modeKey), 'text-emphasis')[emphasisKey] = {
-            $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`,
-          }
-        } else if (isDisabledOpacity) {
-          // Handle disabled opacity
-          // Ensure states structure exists, then update the disabled opacity reference in theme JSON
-          ensureObject(ensureObject(modes, modeKey), 'states').disabled = {
-            $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`,
-          }
-        } else if (isOverlayOpacity) {
-          // Handle overlay opacity
-          // Ensure states structure exists, then update the overlay opacity reference in theme JSON
-          ensureObject(ensureObject(ensureObject(modes, modeKey), 'states'), 'overlay').opacity = {
-            $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`,
-          }
+        // Ensure text-emphasis structure exists, then update the opacity reference in theme JSON
+        ensureObject(ensureObject(modes, modeKey), 'text-emphasis')[emphasisKey] = {
+          $type: 'number',
+          $value: `{tokens.opacities.${tokenKey}}`,
         }
-
-        // Update CSS var first for immediate visual feedback
-        updateCssVar(targetCssVar, `var(${opacityCssVar})`)
-        // Persist theme JSON silently (no recompute — CSS var already set)
-        getVarsStore().setThemeSilent(themeCopy)
-      } catch {
-        // Fallback: update CSS var directly if theme update fails
-        updateCssVar(targetCssVar, `var(${opacityCssVar})`)
+      } else if (isDisabledOpacity) {
+        // Handle disabled opacity
+        // Ensure states structure exists, then update the disabled opacity reference in theme JSON
+        ensureObject(ensureObject(modes, modeKey), 'states').disabled = {
+          $type: 'number',
+          $value: `{tokens.opacities.${tokenKey}}`,
+        }
+      } else if (isOverlayOpacity) {
+        // Handle overlay opacity
+        // Ensure states structure exists, then update the overlay opacity reference in theme JSON
+        ensureObject(ensureObject(ensureObject(modes, modeKey), 'states'), 'overlay').opacity = {
+          $type: 'number',
+          $value: `{tokens.opacities.${tokenKey}}`,
+        }
       }
+
+      // Update CSS var first for immediate visual feedback
+      updateCssVar(targetCssVar, `var(${opacityCssVar})`)
+      // Persist theme JSON silently (no recompute — CSS var already set)
+      getVarsStore().setThemeSilent(themeCopy)
     } else {
       // Not a theme-managed opacity, just update CSS var directly
       updateCssVar(targetCssVar, `var(${opacityCssVar})`)

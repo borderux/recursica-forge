@@ -175,11 +175,7 @@ export const DEFAULT_SAMPLE =
   'The quick onyx goblin jumps over the lazy dwarf, executing a superb and swift maneuver with extraordinary zeal.'
 
 export function readSampleText(): string {
-  try {
-    return localStorage.getItem(SAMPLE_KEY) || DEFAULT_SAMPLE
-  } catch {
-    return DEFAULT_SAMPLE
-  }
+  return localStorage.getItem(SAMPLE_KEY) || DEFAULT_SAMPLE
 }
 
 export type Style = { key: string; label: string; prefix: string; tag: string }
