@@ -54,7 +54,6 @@ import { RadioButtonGroup } from '../../components/adapters/RadioButtonGroup'
 import { RadioButtonItem } from '../../components/adapters/RadioButtonItem'
 import { normalizeToolbarKey } from './utils/toolbarPathResolver'
 import { getTypographyStyle } from '../components/typographyStyles'
-import uikitJson from '../../../recursica_ui-kit.json'
 import { brandModes } from '../../core/types/brand'
 import { objectAt, type JsonValue } from '../../core/types/json'
 
@@ -254,7 +253,7 @@ export default function ComponentToolbar({
 
   const handleReset = (target: 'imported' | 'original') => {
     const store = getVarsStore()
-    const sourceUikit = target === 'imported' ? store.getImportedUikit() : uikitJson
+    const sourceUikit = target === 'imported' ? store.getImportedUikit() : store.getPristineUikit()
     const currentState = store.getState().uikit
     const updatedUikit = structuredClone(currentState)
     const sourceRoot: JsonValue = sourceUikit

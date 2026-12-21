@@ -1204,10 +1204,14 @@ class VarsStore {
     return this.pristineBrand
   }
 
-  /** Returns the last user-imported uikit JSON, or pristineUikit if none was ever imported. */
+  /**
+   * Returns the last user-imported uikit JSON, or pristineUikit if none was ever imported.
+   * The import is stored as written, which may be the short layer form, so it is expanded here to
+   * the four-layer structure the store and the CSS variables use.
+   */
   getImportedUikit(): JsonLike {
     const stored = localStorage.getItem(STORAGE_KEYS.importedUikit)
-    if (stored) return parseJsonObject(stored)
+    if (stored) return expandLayers(parseJsonObject(stored))
     return this.pristineUikit
   }
 
@@ -1733,7 +1737,7 @@ class VarsStore {
     const normalizedTheme: JsonObject = cloneJSON(
       isJsonObject(nextThemeRaw) && nextThemeRaw.brand ? nextThemeRaw : { brand: nextThemeRaw },
     )
-    const uikit = objectAt(cloneJSON(nextUikitRaw)) ?? {}
+    const uikit = expandLayers(objectAt(cloneJSON(nextUikitRaw)) ?? {})
 
     // Reset localStorage to original values
     // Dispatch event to notify components of the reset
