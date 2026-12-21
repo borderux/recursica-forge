@@ -1,6 +1,5 @@
 import '../theme/index.css'
 import { genericLayerProperty, genericLayerText } from '../../core/css/cssVarBuilder'
-import OpacityPicker from '../pickers/OpacityPicker'
 import BaseColorsGrid from './BaseColorsGrid'
 import ElementsModalDemo from './ElementsModalDemo'
 
@@ -56,8 +55,6 @@ export default function CorePropertiesPage() {
 
           <ElementsModalDemo />
         </div>
-
-        <OpacityPicker />
       </div>
     </div>
   )

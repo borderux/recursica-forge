@@ -6,7 +6,6 @@ import { useVars } from '../../vars/VarsContext'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { Switch } from '../../../components/adapters/Switch'
 import { Tabs } from '../../../components/adapters/Tabs'
-import { readOverrides, writeOverrides, type TokenOverrides } from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
@@ -87,22 +86,9 @@ export default function FontPropertiesTokens() {
         })
     }
 
-    // Remove all font/typeface overrides that aren't in the original JSON
-    const all = readOverrides()
-    const updated: TokenOverrides = {}
-
-    // Keep all non-font/typeface overrides
-    Object.keys(all).forEach((k) => {
-      if (!k.startsWith('font/typeface/')) {
-        updated[k] = all[k]
-      }
-    })
-
-    writeOverrides(updated)
-
     // Dispatch event with reset flag to trigger FontFamiliesTokens to rebuild
     window.dispatchEvent(
-      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+      new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }),
     )
   }
 

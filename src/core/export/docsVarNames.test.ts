@@ -184,15 +184,13 @@ describe('variable names in the documentation', () => {
     expect(missing).toEqual([])
   })
 
-  it('never recommends the deprecated name builder', () => {
-    const recommending: string[] = []
+  it('never cites the removed name builder getComponentCssVar', () => {
+    const citing: string[] = []
     for (const path of DOCS) {
       for (const line of readFileSync(path, 'utf8').split('\n')) {
-        if (!line.includes('getComponentCssVar')) continue
-        // Mentioning it to say it is deprecated is the point; recommending it is not.
-        if (!/deprecated|also still exists/.test(line)) recommending.push(`${path}: ${line.trim()}`)
+        if (line.includes('getComponentCssVar')) citing.push(`${path}: ${line.trim()}`)
       }
     }
-    expect(recommending).toEqual([])
+    expect(citing).toEqual([])
   })
 })

@@ -8,6 +8,7 @@
 import { Component, type ReactNode } from 'react'
 import { useRouteError } from 'react-router-dom'
 import { createBugReport } from './utils/bugReport'
+import { clearSavedData } from './utils/clearSavedData'
 
 function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value))
@@ -35,6 +36,23 @@ export function FatalErrorScreen({ error }: { error: Error }) {
           Reload
         </button>
       </p>
+      <details style={{ marginBottom: 16 }}>
+        <summary style={{ cursor: 'pointer' }}>Reload doesn't help? Clear saved data</summary>
+        <p>
+          If saved data is what fails to load, clearing it lets Forge start again with the default
+          theme. This deletes everything Forge keeps in this browser: your unexported changes,
+          imported files, added fonts, settings and GitHub sign-in. It cannot be undone.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            clearSavedData()
+            window.location.reload()
+          }}
+        >
+          Clear saved data and reload
+        </button>
+      </details>
       <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{details}</pre>
     </main>
   )

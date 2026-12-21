@@ -5,8 +5,10 @@ meant as a refactor: the product should behave as it did on `main`. This documen
 the branch did, how it was checked, and the bugs and loose ends found along the way, so they can
 be fixed later in their own branches.
 
-Status as of 2026-12-17: 21 commits ahead of `main`. Lint reports 0 errors. The 244 warnings are
-all `no-deprecated`; see "Deprecated APIs still in use" below.
+The branch merged as #524. The follow-ups are being fixed in groups, each in its own pull request:
+visible bugs (#528), core logic (#529), variable names (#530), coding rules (#532) and deprecated
+APIs. With the last of these, lint reports no errors or warnings and `no-deprecated` is an error.
+What remains is below.
 
 ## What the branch did
 
@@ -137,67 +139,19 @@ fixing it, because line numbers drift.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
 
-## Deprecated APIs still in use
-
-These are the 244 `no-deprecated` warnings. Fix them, then make the rule an error.
-
-- **Generated icon names (212):** `src/modules/components/iconLibrary.ts` imports Phosphor icons by
-  their old names (`DiamondsFour` rather than `DiamondsFourIcon`). The file is written by
-  `scripts/watch-icon-mapping.mjs` (`kebabToPascal`), so fix the generator to add the `Icon`
-  suffix, then regenerate.
-- **Overrides API (20):** `readOverrides` (14), `writeOverrides` (3) and `setOverride` (3).
-  `readOverrides` always returns `{}`, so these are dead paths to remove.
-- **The deprecated `getComponentCssVar` (12):** in `getComponentColorVars.ts`, `layerStyles.ts`, `MantineShell.tsx`
-  and `ButtonPreview.tsx`. Replace with `buildComponentCssVarPath`. The old function guesses
-  variant names, so check each call's output while replacing it.
-
 ## Decisions needed
 
 - **Custom variants on other axes.** Custom variants can still be created on about 45 axes. Some
   look as wrong as size did: form-field `states`, `layout`, `selection-states`, SegmentedControl
   `fill-width` (true/false), and Avatar `style`, which holds the content type. Lock an axis by
   setting `"fixedOptions": true` in its `*.toolbar.json`.
-- **Button section CSS.** `.recursica-button-left-section` and `-right-section` in `Button.css`
-  never match, because Mantine's Button has no such parts. Retarget them to `section` or delete
-  them.
-- **Compliance link for component text:** in `ThemeCompliance.tsx` `getIssueHref`, a
-  `component-text` issue links to `/theme/core-properties`. Should it link to the component's
-  own page?
 - **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
   This needs a design call.
-- **Clearing saved data from the error screen.** When saved state is corrupt, the fatal error
-  screen offers only Report bug and Reload, and Reload hits the same error. Add a "Clear saved
-  data and reload" button, or leave recovery to the browser's own storage tools?
 - **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
   `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
   variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
   variables that are legitimately unset; others may be hiding a missing variable. Decide whether
   a missing variable should throw, then check each caller.
-- **Files nothing imports.** Delete them?
-  - `src/modules/type/TypeSample.tsx` and `TypeControls.tsx`, plus `typeTokenValues.ts` and
-    `typeChoices.ts` if then unused, and update README.md ~33–34.
-  - `src/modules/components/TypeStyleSelector.tsx`.
-  - `src/modules/toolbar/menu/floating-palette/ElevationControl.tsx` and
-    `floating-palette/index.ts`, which only re-exports it.
-  - `src/components/utils/layerStyles.ts`.
-  - `src/components/adapters/local/Button/Button.css.ts`.
-  - `src/modules/pickers/InteractiveHoverModal.tsx`.
-  - `src/modules/tokens/font/Switch.tsx`.
-  - `src/modules/core/OverlayTokenPicker.tsx`, unused since `ce8c6972`. It was the only caller
-    of `window.openOpacityPicker`, so `OpacityPicker.tsx` (mounted on Core properties) and
-    `OpacityPickerOverlay.tsx` (mounted on the Opacity tokens page) can never open and always
-    render nothing. Remove all three, their mounts and the `openOpacityPicker` global.
-  - `src/modules/toolbar/utils/BrandSpacerSlider.tsx`, and its entry in
-    `COMPONENT_DEVELOPMENT_GUIDE.md` (~640). It also reads `dimensions.spacers`, which the brand
-    file does not have, so its list would always be empty.
-
-  `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
-  nothing matches. That bug goes away when the files do.
-
-- **Preview examples that never render.** `ComponentDetailPage.tsx` has its own preview for
-  Checkbox group item, Checkbox group and Radio button group item, so the `render` callbacks for
-  those sections in `componentSections.tsx`, and `CheckboxItemExamples`, `CheckboxGroupExample`
-  and `RadioButtonItemExamples` in `componentExamples.tsx`, are never used. Delete them?
 
 ## Cleanup (low risk)
 
@@ -205,7 +159,6 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `apiService` in `src/core/export/auth.ts` has no callers.
   - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
   - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
-  - `readOverrides()` always returns `{}`.
   - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
 - **Duplicated code:**
   - The helper that lists a component's CSS variables, copied in `ComponentCssVarsPanel.tsx` and
@@ -250,13 +203,3 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
     module.
   - `@changesets/changelog-github` is unused.
   - `npm audit` reports findings.
-  - `@recursica/adapter-mantine-v8` 1.9.0 is available; it only changes Text and Heading.
-
-## Waiting on upstream
-
-- **Toast buttons do not render with the Mantine adapter.** Mantine's `Notification` has no slot
-  for an action, so `src/components/adapters/mantine/Toast/Toast.tsx` drops `action`. The
-  shell's Upgrade, Export and Report bug buttons are missing as a result. Requested in
-  [recursica-adapter-mantine-v8#91](https://github.com/borderux/recursica-adapter-mantine-v8/issues/91).
-  Once a release has the slot, upgrade `@recursica/adapter-mantine-v8`, pass `action` through
-  in the Forge adapter, and remove `'action'` from its `AssertWired` exclusions.

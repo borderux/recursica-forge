@@ -86,7 +86,7 @@ export default defineConfig([
       // An object turned into "[object Object]".
       '@typescript-eslint/no-base-to-string': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/no-deprecated': 'warn',
+      '@typescript-eslint/no-deprecated': 'error',
     },
   },
 

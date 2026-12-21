@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useVars } from '../vars/VarsContext'
-import { readOverrides } from '../theme/tokenOverrides'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateInteractiveColor, updateCoreColorOnTones } from './interactiveColorUpdater'
@@ -60,7 +59,6 @@ export default function ColorTokenPicker() {
 
   const options = useMemo(() => {
     const byFamily: Record<string, Array<{ level: string; name: string; value: string }>> = {}
-    const overrideMap = readOverrides()
 
     // Process new colors structure (colors.scale-XX.level)
     const jsonColors = tokenColorScales(tokensJson)
@@ -83,44 +81,14 @@ export default function ColorTokenPicker() {
       }
     }
 
-    // Add override families
-    const overrideFamilies = Array.from(
-      new Set(
-        Object.keys(overrideMap)
-          .filter((k) => k.startsWith('color/') || k.startsWith('colors/'))
-          .map((k) => {
-            const parts = k.split('/')
-            return parts.length >= 2 ? parts[1] : null
-          })
-          .filter((f): f is string => f !== null && f !== 'translucent'),
-      ),
-    )
-
-    overrideFamilies.forEach((fam) => {
-      if (!colorFamilyMap[fam]) {
-        colorFamilyMap[fam] = new Set()
-      }
-    })
-
-    const families = Array.from(
-      new Set([...Object.keys(colorFamilyMap), ...overrideFamilies]),
-    ).sort((a, b) => {
+    const families = Object.keys(colorFamilyMap).sort((a, b) => {
       if (a === 'gray' && b !== 'gray') return -1
       if (b === 'gray' && a !== 'gray') return 1
       return a.localeCompare(b)
     })
 
     families.forEach((fam) => {
-      const allLevels = Array.from(colorFamilyMap[fam] || new Set())
-
-      // Also check override levels
-      const overrideLevels = Object.keys(overrideMap)
-        .filter((k) => k.startsWith(`color/${fam}/`) || k.startsWith(`colors/${fam}/`))
-        .map((k) => k.split('/')[2])
-        .filter((lvl) => lvl && /^(\d{2,4}|000|050)$/.test(lvl))
-
-      const levelSet = new Set<string>([...allLevels, ...overrideLevels])
-      const finalLevels = Array.from(levelSet)
+      const finalLevels = Array.from(colorFamilyMap[fam])
 
       // Show all levels including 000 and 1000 - no deduplication
       byFamily[fam] = finalLevels
@@ -136,10 +104,6 @@ export default function ColorTokenPicker() {
               val = objectAt(scale, lvl)?.$value
               if (val) break
             }
-          }
-          // Fallback to old structure
-          if (!val) {
-            val = overrideMap[name] ?? overrideMap[`color/${fam}/${lvl}`]
           }
           return {
             level: lvl,
@@ -494,14 +458,7 @@ export default function ColorTokenPicker() {
       targetVar === `--recursica_brand_modes_${modeLower}_palettes_core-colors_interactive`
 
     if (isInteractiveDefault) {
-      // Get the hex value for the selected token from tokens JSON (checking overrides first)
-      const overrideMap = readOverrides()
-      // Try new format first, then old format
-      const tokenNameNew = `colors/${family}/${level}`
-      const tokenNameOld = `color/${family}/${level}`
-      const overrideValue = overrideMap[tokenNameNew] ?? overrideMap[tokenNameOld]
-
-      // Try to get value from new colors structure
+      // Get the hex value for the selected token from tokens JSON
       let tokenValue: JsonValue | undefined = null
       const jsonColors = tokenColorScales(tokensJson)
       for (const [scaleKey, scale] of Object.entries(jsonColors)) {
@@ -513,12 +470,10 @@ export default function ColorTokenPicker() {
         }
       }
 
-      const finalTokenValue = overrideValue ?? tokenValue
-
       let tokenHex: string | null
 
-      if (typeof finalTokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(finalTokenValue)) {
-        tokenHex = finalTokenValue
+      if (typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)) {
+        tokenHex = tokenValue
       } else {
         // Fallback to reading from CSS var
         tokenHex =
