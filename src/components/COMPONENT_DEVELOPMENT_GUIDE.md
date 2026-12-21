@@ -635,32 +635,15 @@ Create a toolbar configuration file that defines:
 
 #### Using Slider Abstractions
 
-The toolbar system provides reusable slider abstractions for common property types. **Use these abstractions instead of generic dimension selectors** when appropriate:
+You don't choose a slider in the toolbar config: define the property normally and
+`PropControlContent.tsx` picks the control.
 
-**BrandSpacerSlider** - Use for properties that use brand spacer tokens:
-
-- `padding`
-- `vertical-padding`
-- `horizontal-padding`
-- `item-gap`
-- `divider-item-gap`
-- Any other property that should use spacer tokens (xs, sm, md, lg, xl, default)
-
-**BrandBorderRadiusSlider** - Use for properties that use brand border radius tokens:
-
-- `border-radius`
-- `thumb-border-radius`
-- `track-border-radius`
-- Any other property that should use border radius tokens (none, sm, default, lg, xl, 2xl)
-
-These abstractions automatically:
-
-- Include a "none" option (which removes the CSS variable)
-- Use the appropriate brand tokens
-- Handle CSS variable reading and updating
-- Match current values to tokens correctly
-
-**Implementation**: The slider abstractions are automatically used in `PropControlContent.tsx` based on the property name. You don't need to do anything special in the toolbar config - just define the property normally, and the system will automatically use the appropriate slider.
+- **Token dimensions** — a property whose value in `recursica_ui-kit.json` references a brand
+  dimension token (padding, gaps, sizes and so on) gets `BrandDimensionSliderInline`. Its token
+  category (`general`, `border-radii`, `icons` or `text-size`) comes from the referenced token;
+  when that can't be read, the property name decides, and padding, gap and spacing props use
+  `general`.
+- **Border radius in a border group** — `BorderGroupToolbar.tsx` uses `BrandBorderRadiusSlider`.
 
 #### Using Toolbar Modules for Common Props
 

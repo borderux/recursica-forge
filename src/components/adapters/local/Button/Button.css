@@ -1,8 +1,5 @@
 /* Override Mantine Button section[left] margin to use our CSS variable */
 /* Mantine v7 uses .mantine-Button-section with data-position attribute */
-.recursica-button-left-section,
-.mantine-Button-root .recursica-button-left-section,
-[class*='m_a74036a'].recursica-button-left-section,
 [class*='m_a74036a'][data-position='left'],
 .mantine-Button-root .mantine-Button-section[data-position='left'],
 .mantine-Button-root[data-position='left'],
@@ -27,7 +24,6 @@
 }
 
 /* Set icon size based on button size variant - small buttons use small-icon */
-.mantine-Button-root[data-size='xs'] .recursica-button-left-section,
 .mantine-Button-root[data-size='xs'] .mantine-Button-section[data-position='left'] {
   width: var(
     --button-icon-size,
@@ -40,9 +36,7 @@
 }
 
 /* Default and large buttons use default-icon */
-.mantine-Button-root[data-size='md'] .recursica-button-left-section,
 .mantine-Button-root[data-size='md'] .mantine-Button-section[data-position='left'],
-.mantine-Button-root[data-size='lg'] .recursica-button-left-section,
 .mantine-Button-root[data-size='lg'] .mantine-Button-section[data-position='left'] {
   width: var(
     --button-icon-size,
@@ -114,9 +108,7 @@
   color: var(--button-icon-color, inherit) !important;
 }
 
-.mantine-Button-root:hover:not([data-disabled='true']) svg,
-.mantine-Button-root:hover:not([data-disabled='true']) .recursica-button-left-section,
-.mantine-Button-root:hover:not([data-disabled='true']) .recursica-button-right-section {
+.mantine-Button-root:hover:not([data-disabled='true']) svg {
   /* Keep base icon color on hover (no per-component hover override). */
   color: var(--button-icon-color, inherit) !important;
 }
@@ -236,8 +228,7 @@
 }
 
 /* Trailing icons - use Mantine's section[data-position='right'] */
-.mantine-Button-root .mantine-Button-section[data-position='right'],
-.mantine-Button-root .recursica-button-right-section {
+.mantine-Button-root .mantine-Button-section[data-position='right'] {
   width: var(
     --button-icon-size,
     var(--recursica_ui-kit_components_button_variants_sizes_default_properties_icon)
@@ -259,8 +250,7 @@
   color: var(--button-icon-color, inherit) !important;
 }
 
-.mantine-Button-root .mantine-Button-section[data-position='right'] svg,
-.mantine-Button-root .recursica-button-right-section svg {
+.mantine-Button-root .mantine-Button-section[data-position='right'] svg {
   width: 100% !important;
   height: 100% !important;
   display: block !important;
@@ -273,12 +263,8 @@
 .mantine-Button-root:has(.mantine-Button-section[data-position='right'])
   .mantine-Button-label
   .recursica-button-trailing-icon,
-.mantine-Button-root:has(.recursica-button-right-section)
-  .mantine-Button-label
-  .recursica-button-trailing-icon,
 .mantine-Button-root:has(.mantine-Button-section[data-position='right'])
-  .recursica-button-trailing-icon,
-.mantine-Button-root:has(.recursica-button-right-section) .recursica-button-trailing-icon {
+  .recursica-button-trailing-icon {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;

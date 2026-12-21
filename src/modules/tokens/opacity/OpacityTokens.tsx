@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useVars } from '../../vars/VarsContext'
 import { announceTokenChange } from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
-import OpacityPickerOverlay from '../../pickers/OpacityPickerOverlay'
 import { Slider } from '../../../components/adapters/Slider'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { genericLayerText } from '../../../core/css/cssVarBuilder'
@@ -106,7 +105,6 @@ export default function OpacityTokens() {
 
   return (
     <>
-      <OpacityPickerOverlay />
       <div style={{ display: 'grid', gap: 0 }}>
         {/* Header */}
         <div
