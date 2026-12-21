@@ -167,6 +167,14 @@ export function elevation(mode: string, level: string | number, prop: string): s
   return `${P}brand_modes_${mode}_elevations_elevation-${level}_${prop}`
 }
 
+/**
+ * `--recursica_brand_modes_{mode}_elevations_elevation-{N}`: the composite box-shadow built
+ * from the part vars, as the export writes it. Component elevation properties point here.
+ */
+export function elevationShadow(mode: string, level: string | number): string {
+  return `${P}brand_modes_${mode}_elevations_elevation-${level}`
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Generic (consumer-level) names — no theme prefix, resolved by CSS cascade
 // ═══════════════════════════════════════════════════════════════════════════════

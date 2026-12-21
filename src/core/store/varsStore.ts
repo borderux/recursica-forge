@@ -17,6 +17,8 @@ import {
   tokenFont,
   tokenSize,
   token,
+  elevation as elevationPartVar,
+  elevationShadow,
 } from '../css/cssVarBuilder'
 import { buildTokenIndex } from '../resolvers/tokens'
 import { buildPaletteVars } from '../resolvers/palettes'
@@ -2958,6 +2960,12 @@ class VarsStore {
             vars[`${prefixedScope}_x-axis`] = dir.x === 'right' ? `${xValue}px` : `-${xValue}px`
             vars[`${prefixedScope}_y-axis`] = dir.y === 'down' ? `${yValue}px` : `-${yValue}px`
           }
+
+          // The composite shadow, as the export writes it: component elevation properties
+          // resolve to this, so the adapter's `box-shadow: var(...)` gets a real shadow.
+          const part = (prop: string) => `var(${elevationPartVar(mode, i, prop)})`
+          vars[elevationShadow(mode, i)] =
+            `${part('x-axis')} ${part('y-axis')} ${part('blur')} ${part('spread')} ${part('shadow-color')}`
         }
         Object.assign(allVars, vars)
       }

@@ -14,6 +14,7 @@ import {
   type TokenReferenceContext,
 } from '../utils/tokenReferenceParser'
 import { typographySubVars } from '../css/typographySubVars'
+import { elevationShadow } from '../css/cssVarBuilder'
 
 /**
  * Converts a recursica_ui-kit.json path to a CSS variable name
@@ -249,11 +250,10 @@ function traverseUIKit(
           vars[cssVarName] = trimmed
         }
       } else if (type === 'elevation') {
-        // Handle elevation type: extract elevation name from reference
-        // e.g., {brand.elevations.elevation-0} -> elevation-0
-        // e.g., {brand.modes.light.elevations.elevation-0} -> elevation-0
-
-        // Handle null values for elevations — means no elevation
+        // An elevation property points at the composite shadow var for its level, as the export
+        // writes it: {brand.elevations.elevation-1} -> var(--recursica_brand_modes_light_elevations_elevation-1).
+        // The adapter reads the property straight into `box-shadow`, so it must be a shadow.
+        // Null means no elevation.
         if (val === null || val === undefined) {
           vars[cssVarName] = 'none'
           return
@@ -261,32 +261,22 @@ function traverseUIKit(
 
         if (typeof val === 'string') {
           const trimmed = val.trim()
-          if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-            const inner = trimmed.slice(1, -1).trim()
-            // Normalize spaces to dots
-            const normalized = inner
-              .replace(/\s*\.\s*/g, '.')
-              .replace(/\s+/g, '.')
-              .replace(/\.+/g, '.')
-              .replace(/^\.|\.$/g, '')
-
-            // Extract elevation name from both themed and non-themed patterns:
-            // brand.elevations.elevation-0
-            // brand.modes.light.elevations.elevation-0
-            const elevationMatch = /elevations?\.(elevation-\d+)$/i.exec(normalized)
-            if (elevationMatch) {
-              vars[cssVarName] = elevationMatch[1] // Just the elevation name like "elevation-0"
-            } else {
-              // Try to resolve as a regular token reference
-              const resolved = resolveTokenRef(val, tokenIndex, theme, uikit, 0, vars, mode)
-              if (resolved) {
-                vars[cssVarName] = resolved
-              } else {
-                vars[cssVarName] = val.trim()
-              }
-            }
+          const inner =
+            trimmed.startsWith('{') && trimmed.endsWith('}')
+              ? trimmed
+                  .slice(1, -1)
+                  .trim()
+                  .replace(/\s*\.\s*/g, '.')
+                  .replace(/\s+/g, '.')
+              : trimmed
+          // brand.elevations.elevation-1, brand.modes.light.elevations.elevation-1, or elevation-1
+          const level = /(?:^|elevations?\.)elevation-(\d+)$/i.exec(inner)?.[1]
+          if (level !== undefined) {
+            vars[cssVarName] = `var(${elevationShadow(mode, level)})`
+          } else if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+            const resolved = resolveTokenRef(val, tokenIndex, theme, uikit, 0, vars, mode)
+            vars[cssVarName] = resolved ?? trimmed
           } else {
-            // Not a brace reference, use as-is (e.g. already "elevation-0" or "none")
             vars[cssVarName] = trimmed
           }
         } else {

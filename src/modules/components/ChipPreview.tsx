@@ -32,6 +32,10 @@ export default function ChipPreview({
   })
   const toggle = (key: string) => setSelected((prev) => ({ ...prev, [key]: !prev[key] }))
 
+  // Removable chips show the remove icon; removing one takes it out of the preview.
+  const [removable, setRemovable] = useState(['Starmetal', 'Phoenix Feather'])
+  const remove = (name: string) => setRemovable((prev) => prev.filter((n) => n !== name))
+
   // For built-in states, keep the rich demo: unselected + selected shown together, with the
   // Error tab overlaying the error colours, driven by the real checked/error props. For a
   // custom state, every chip renders that state via the `variant` escape hatch so its property
@@ -79,6 +83,25 @@ export default function ChipPreview({
           Mithril Wire
         </Chip>
       </div>
+
+      {/* Removable chips — the remove icon removes the chip */}
+      {removable.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {removable.map((name) => (
+            <Chip
+              key={name}
+              {...chipStateProps(false)}
+              layer={selectedLayer}
+              elevation={componentElevation}
+              icon={name === 'Phoenix Feather' && ShieldIcon ? <ShieldIcon /> : undefined}
+              deletable
+              onDelete={() => remove(name)}
+            >
+              {name}
+            </Chip>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
