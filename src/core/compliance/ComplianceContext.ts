@@ -20,17 +20,10 @@ export interface ComplianceContextValue {
   applyAllSuggestions: () => number
 }
 
-export const ComplianceContext = createContext<ComplianceContextValue>({
-  issues: [],
-  componentIssues: [],
-  issueCount: 0,
-  lightIssueCount: 0,
-  darkIssueCount: 0,
-  runScan: () => {},
-  applySuggestion: () => false,
-  applyAllSuggestions: () => 0,
-})
+export const ComplianceContext = createContext<ComplianceContextValue | null>(null)
 
-export function useCompliance() {
-  return useContext(ComplianceContext)
+export function useCompliance(): ComplianceContextValue {
+  const ctx = useContext(ComplianceContext)
+  if (!ctx) throw new Error('useCompliance must be used within ComplianceProvider')
+  return ctx
 }

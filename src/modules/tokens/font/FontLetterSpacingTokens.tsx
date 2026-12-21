@@ -69,17 +69,13 @@ export default function FontLetterSpacingTokens({
     const short = fullName.replace('font/letter-spacing/', '')
     const actual = resolveShortToActual(short)
     // Read directly from tokensJson - support both plural and singular
-    try {
-      const v =
-        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacings', actual, '$value']) ||
-        getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacing', actual, '$value'])
-      // Handle both bare number and { value, unit } dimension object
-      const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
-      const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : NaN
-      return Number.isFinite(n) ? n : 0
-    } catch {
-      return 0
-    }
+    const v =
+      getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacings', actual, '$value']) ||
+      getJsonPath(tokensJson, ['tokens', 'font', 'letter-spacing', actual, '$value'])
+    // Handle both bare number and { value, unit } dimension object
+    const raw = isJsonObject(v) && Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : v
+    const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : NaN
+    return Number.isFinite(n) ? n : 0
   }
   const computeD = () => {
     const def = getVal('font/letter-spacing/default')

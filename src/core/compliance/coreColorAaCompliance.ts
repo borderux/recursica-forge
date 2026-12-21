@@ -265,23 +265,19 @@ export function updateCoreColorInteractiveOnToneForCompliance(
         // During AA compliance checks, setTheme is a no-op, so JSON is never updated
         // Only user-initiated changes should update JSON
         if (setTheme && theme && setTheme.toString() !== '() => {}') {
-          try {
-            const themeCopy: JsonObject = getVarsStore().getLatestThemeCopy()
-            const coreColors = objectAt(
-              unwrapValue(objectAt(brandModes(themeCopy), mode, 'palettes')?.['core-colors']),
-            )
-            const colorDef = objectAt(coreColors?.[coreColorName])
-            if (colorDef) {
-              const tokenRef = `{tokens.colors.${interactiveToneRef.family}.${normalizedLevel}}`
-              if (!colorDef.interactive) colorDef.interactive = {}
-              const interactive = colorDef.interactive
-              if (isJsonObject(interactive)) {
-                interactive.$value = tokenRef
-                getVarsStore().setThemeSilent(themeCopy)
-              }
+          const themeCopy: JsonObject = getVarsStore().getLatestThemeCopy()
+          const coreColors = objectAt(
+            unwrapValue(objectAt(brandModes(themeCopy), mode, 'palettes')?.['core-colors']),
+          )
+          const colorDef = objectAt(coreColors?.[coreColorName])
+          if (colorDef) {
+            const tokenRef = `{tokens.colors.${interactiveToneRef.family}.${normalizedLevel}}`
+            if (!colorDef.interactive) colorDef.interactive = {}
+            const interactive = colorDef.interactive
+            if (isJsonObject(interactive)) {
+              interactive.$value = tokenRef
+              getVarsStore().setThemeSilent(themeCopy)
             }
-          } catch (err) {
-            console.error('Failed to update interactive in theme JSON:', err)
           }
         }
         return

@@ -16,6 +16,7 @@ import { Link } from '../../components/adapters/Link'
 import { Tooltip } from '../../components/adapters/Tooltip'
 import { Modal } from '../../components/adapters/Modal'
 import { genericLayerText, genericLayerProperty } from '../../core/css/cssVarBuilder'
+import { uikitKeyToSlug } from '../preview/componentUrlUtils'
 
 interface ComponentComplianceProps {
   issues: ComponentComplianceIssue[]
@@ -84,7 +85,7 @@ export function ComponentCompliance({ issues, runScan }: ComponentComplianceProp
   }, [issues, fixedMap, runScan])
 
   const getComponentHref = (issue: ComponentComplianceIssue): string => {
-    const path = `/components/${issue.componentName}`
+    const path = `/components/${uikitKeyToSlug(issue.componentName)}`
     const params = new URLSearchParams()
 
     // Extract layer and variant from the issue ID for deep linking

@@ -48,58 +48,54 @@ const buildFontUrl = (
   weights: number[],
   styles: string[],
 ): string => {
-  try {
-    const urlObj = new URL(sanitizeGoogleFontsUrl(baseUrl))
+  const urlObj = new URL(sanitizeGoogleFontsUrl(baseUrl))
 
-    // Replace spaces with + for the font name (Google Fonts format)
-    const fontNameWithPlus = fontName.replace(/\s+/g, '+')
-    let familyParam = fontNameWithPlus
+  // Replace spaces with + for the font name (Google Fonts format)
+  const fontNameWithPlus = fontName.replace(/\s+/g, '+')
+  let familyParam = fontNameWithPlus
 
-    const hasItalic = styles.includes('italic')
-    const hasNormal = styles.includes('normal') || (!hasItalic && styles.length === 0)
-    const sortedWeights = [...weights].sort((a, b) => a - b)
+  const hasItalic = styles.includes('italic')
+  const hasNormal = styles.includes('normal') || (!hasItalic && styles.length === 0)
+  const sortedWeights = [...weights].sort((a, b) => a - b)
 
-    if (sortedWeights.length > 0 && hasItalic && hasNormal) {
-      // Both normal and italic: use combined ital,wght axis tuples
-      // Format: ital,wght@0,100;0,200;...;1,100;1,200;...
-      const tuples: string[] = []
-      // Normal (ital=0) first
-      for (const w of sortedWeights) {
-        tuples.push(`0,${w}`)
-      }
-      // Then italic (ital=1)
-      for (const w of sortedWeights) {
-        tuples.push(`1,${w}`)
-      }
-      familyParam += `:ital,wght@${tuples.join(';')}`
-    } else if (sortedWeights.length > 0 && hasItalic) {
-      // Italic only: use combined ital,wght with ital=1
-      const tuples = sortedWeights.map((w) => `1,${w}`)
-      familyParam += `:ital,wght@${tuples.join(';')}`
-    } else if (sortedWeights.length > 0) {
-      // Normal only (or no style specified): use wght axis only
-      familyParam += `:wght@${sortedWeights.join(';')}`
+  if (sortedWeights.length > 0 && hasItalic && hasNormal) {
+    // Both normal and italic: use combined ital,wght axis tuples
+    // Format: ital,wght@0,100;0,200;...;1,100;1,200;...
+    const tuples: string[] = []
+    // Normal (ital=0) first
+    for (const w of sortedWeights) {
+      tuples.push(`0,${w}`)
     }
-
-    // Manually construct the URL to avoid encoding : and @ characters
-    // URLSearchParams.set() would encode them, but Google Fonts needs them unencoded
-    const baseUrlWithoutSearch = urlObj.origin + urlObj.pathname
-    const existingParams = new URLSearchParams(urlObj.search)
-
-    // Get all existing params except 'family'
-    const otherParams: string[] = []
-    existingParams.forEach((value, key) => {
-      if (key !== 'family') {
-        otherParams.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-      }
-    })
-
-    const allParams = [`family=${familyParam}`, ...otherParams]
-
-    return `${baseUrlWithoutSearch}?${allParams.join('&')}`
-  } catch {
-    return baseUrl
+    // Then italic (ital=1)
+    for (const w of sortedWeights) {
+      tuples.push(`1,${w}`)
+    }
+    familyParam += `:ital,wght@${tuples.join(';')}`
+  } else if (sortedWeights.length > 0 && hasItalic) {
+    // Italic only: use combined ital,wght with ital=1
+    const tuples = sortedWeights.map((w) => `1,${w}`)
+    familyParam += `:ital,wght@${tuples.join(';')}`
+  } else if (sortedWeights.length > 0) {
+    // Normal only (or no style specified): use wght axis only
+    familyParam += `:wght@${sortedWeights.join(';')}`
   }
+
+  // Manually construct the URL to avoid encoding : and @ characters
+  // URLSearchParams.set() would encode them, but Google Fonts needs them unencoded
+  const baseUrlWithoutSearch = urlObj.origin + urlObj.pathname
+  const existingParams = new URLSearchParams(urlObj.search)
+
+  // Get all existing params except 'family'
+  const otherParams: string[] = []
+  existingParams.forEach((value, key) => {
+    if (key !== 'family') {
+      otherParams.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    }
+  })
+
+  const allParams = [`family=${familyParam}`, ...otherParams]
+
+  return `${baseUrlWithoutSearch}?${allParams.join('&')}`
 }
 
 export function EditFontVariantsModal({
@@ -156,22 +152,18 @@ export function EditFontVariantsModal({
   const getVariantsForFont = (): Array<{ weight: string; style: string }> | null => {
     if (!fontName) return null
 
-    try {
-      const cleanFontName = fontName
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .toLowerCase()
+    const cleanFontName = fontName
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
 
-      // Try store state first (most up-to-date)
-      const store = getVarsStore()
-      const state = store.getState()
-      const storeFontRoot = fontRootOf(state.tokens)
+    // Try store state first (most up-to-date)
+    const store = getVarsStore()
+    const state = store.getState()
+    const storeFontRoot = fontRootOf(state.tokens)
 
-      // Check new fontVariants structure
-      return storedVariants(storeFontRoot, cleanFontName)
-    } catch {
-      return null
-    }
+    // Check new fontVariants structure
+    return storedVariants(storeFontRoot, cleanFontName)
   }
 
   // Helper function to get variants for a given sequence (for when sequence changes)
@@ -179,43 +171,39 @@ export function EditFontVariantsModal({
   const getVariantsForSequence = (
     sequence: string,
   ): Array<{ weight: string; style: string }> | null => {
-    try {
-      // Try store state first (most up-to-date)
-      const store = getVarsStore()
-      const state = store.getState()
-      const storeFontRoot = fontRootOf(state.tokens)
-      const storeTypefaces = typefacesOf(storeFontRoot)
+    // Try store state first (most up-to-date)
+    const store = getVarsStore()
+    const state = store.getState()
+    const storeFontRoot = fontRootOf(state.tokens)
+    const storeTypefaces = typefacesOf(storeFontRoot)
 
-      // Also check tokensJson as fallback
-      const jsonFontRoot = fontRootOf(tokensJson)
-      const jsonTypefaces = typefacesOf(jsonFontRoot)
+    // Also check tokensJson as fallback
+    const jsonFontRoot = fontRootOf(tokensJson)
+    const jsonTypefaces = typefacesOf(jsonFontRoot)
 
-      // Combine both sources (store takes precedence)
-      const allTypefaces: JsonObject = { ...jsonTypefaces, ...storeTypefaces }
-      const typefaceDef = allTypefaces[sequence]
+    // Combine both sources (store takes precedence)
+    const allTypefaces: JsonObject = { ...jsonTypefaces, ...storeTypefaces }
+    const typefaceDef = allTypefaces[sequence]
 
-      if (!typefaceDef) return null
+    if (!typefaceDef) return null
 
-      // Get the font value
-      let fontValue = ''
-      const rawValue = isJsonObject(typefaceDef) ? typefaceDef.$value : undefined
-      if (Array.isArray(rawValue) && rawValue.length > 0) {
-        fontValue =
-          typeof rawValue[0] === 'string' ? rawValue[0].trim().replace(/^["']|["']$/g, '') : ''
-      } else if (typeof rawValue === 'string') {
-        fontValue = rawValue.trim().replace(/^["']|["']$/g, '')
-      }
-
-      // Look up variants by font name (not sequence)
-      if (fontValue && fontName && fontValue.toLowerCase() === fontName.toLowerCase()) {
-        const cleanFontName = fontValue.toLowerCase()
-        return storedVariants(storeFontRoot, cleanFontName)
-      }
-
-      return null
-    } catch {
-      return null
+    // Get the font value
+    let fontValue = ''
+    const rawValue = isJsonObject(typefaceDef) ? typefaceDef.$value : undefined
+    if (Array.isArray(rawValue) && rawValue.length > 0) {
+      fontValue =
+        typeof rawValue[0] === 'string' ? rawValue[0].trim().replace(/^["']|["']$/g, '') : ''
+    } else if (typeof rawValue === 'string') {
+      fontValue = rawValue.trim().replace(/^["']|["']$/g, '')
     }
+
+    // Look up variants by font name (not sequence)
+    if (fontValue && fontName && fontValue.toLowerCase() === fontName.toLowerCase()) {
+      const cleanFontName = fontValue.toLowerCase()
+      return storedVariants(storeFontRoot, cleanFontName)
+    }
+
+    return null
   }
 
   // Helper function to convert variants to selected combos

@@ -151,19 +151,15 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
       // Update theme JSON
       if (themeJson) {
-        try {
-          const themeCopy = getVarsStore().getLatestThemeCopy()
-          const modes = themeCopyModes(themeCopy)
+        const themeCopy = getVarsStore().getLatestThemeCopy()
+        const modes = themeCopyModes(themeCopy)
 
-          ensureOverlayState(modes, modeLower).opacity = {
-            $type: 'number',
-            $value: `{tokens.opacities.${tokenKey}}`,
-          }
-
-          getVarsStore().setThemeSilent(themeCopy)
-        } catch (err) {
-          console.error('Failed to update theme JSON for overlay opacity:', err)
+        ensureOverlayState(modes, modeLower).opacity = {
+          $type: 'number',
+          $value: `{tokens.opacities.${tokenKey}}`,
         }
+
+        getVarsStore().setThemeSilent(themeCopy)
       }
     }
   }
@@ -256,88 +252,72 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
 
   // Handle core color selection
   const handleCoreColorSelect = (coreColorCssVar: string, coreColorKey: string) => {
-    try {
-      // Update CSS var directly (same as palette colors)
-      const cssVarValue = `var(${coreColorCssVar})`
-      updateCssVar(overlayColorVar, cssVarValue, tokensJson)
+    // Update CSS var directly (same as palette colors)
+    const cssVarValue = `var(${coreColorCssVar})`
+    updateCssVar(overlayColorVar, cssVarValue, tokensJson)
 
-      // Update theme JSON
-      if (themeJson) {
-        try {
-          const themeCopy = getVarsStore().getLatestThemeCopy()
-          const modes = themeCopyModes(themeCopy)
-          const overlay = ensureOverlayState(modes, modeLower)
+    // Update theme JSON
+    if (themeJson) {
+      const themeCopy = getVarsStore().getLatestThemeCopy()
+      const modes = themeCopyModes(themeCopy)
+      const overlay = ensureOverlayState(modes, modeLower)
 
-          // Handle interactive colors
-          if (coreColorKey === 'interactive') {
-            overlay.color = {
-              $type: 'color',
-              $value: `{brand.modes.${modeLower}.palettes.core-colors.interactive.tone}`,
-            }
-          } else {
-            // For non-interactive core colors (black, white, alert, warning, success),
-            // use the reference format with .tone to match the CSS variable format
-            // This will resolve to: var(--recursica_brand_palettes_core_${coreColorKey}_color_tone)
-            overlay.color = {
-              $type: 'color',
-              $value: `{brand.palettes.core-colors.${coreColorKey}.tone}`,
-            }
-          }
-
-          getVarsStore().setThemeSilent(themeCopy)
-        } catch (err) {
-          console.error('Failed to update theme JSON for overlay color:', err)
+      // Handle interactive colors
+      if (coreColorKey === 'interactive') {
+        overlay.color = {
+          $type: 'color',
+          $value: `{brand.modes.${modeLower}.palettes.core-colors.interactive.tone}`,
+        }
+      } else {
+        // For non-interactive core colors (black, white, alert, warning, success),
+        // use the reference format with .tone to match the CSS variable format
+        // This will resolve to: var(--recursica_brand_palettes_core_${coreColorKey}_color_tone)
+        overlay.color = {
+          $type: 'color',
+          $value: `{brand.palettes.core-colors.${coreColorKey}.tone}`,
         }
       }
 
-      // Dispatch event
-      setTimeout(() => {
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [overlayColorVar] },
-          }),
-        )
-      }, 0)
-    } catch (err) {
-      console.error('Failed to set overlay color:', err)
+      getVarsStore().setThemeSilent(themeCopy)
     }
+
+    // Dispatch event
+    setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [overlayColorVar] },
+        }),
+      )
+    }, 0)
   }
 
   // Handle palette color selection
   const handleColorSelect = (paletteCssVar: string, paletteKey: string, level: string) => {
-    try {
-      // Update CSS var
-      updateCssVar(overlayColorVar, `var(${paletteCssVar})`, tokensJson)
+    // Update CSS var
+    updateCssVar(overlayColorVar, `var(${paletteCssVar})`, tokensJson)
 
-      // Update theme JSON
-      if (themeJson) {
-        try {
-          const themeCopy = getVarsStore().getLatestThemeCopy()
-          const modes = themeCopyModes(themeCopy)
-          const cssLevel = level === 'primary' ? 'default' : level
+    // Update theme JSON
+    if (themeJson) {
+      const themeCopy = getVarsStore().getLatestThemeCopy()
+      const modes = themeCopyModes(themeCopy)
+      const cssLevel = level === 'primary' ? 'default' : level
 
-          ensureOverlayState(modes, modeLower).color = {
-            $type: 'color',
-            $value: `{brand.modes.${modeLower}.palettes.${paletteKey}.${cssLevel}.color.tone}`,
-          }
-
-          getVarsStore().setThemeSilent(themeCopy)
-        } catch (err) {
-          console.error('Failed to update theme JSON for overlay color:', err)
-        }
+      ensureOverlayState(modes, modeLower).color = {
+        $type: 'color',
+        $value: `{brand.modes.${modeLower}.palettes.${paletteKey}.${cssLevel}.color.tone}`,
       }
 
-      // Dispatch event
-      setTimeout(() => {
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [overlayColorVar] },
-          }),
-        )
-      }, 0)
-    } catch (err) {
-      console.error('Failed to set overlay color:', err)
+      getVarsStore().setThemeSilent(themeCopy)
     }
+
+    // Dispatch event
+    setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent('cssVarsUpdated', {
+          detail: { cssVars: [overlayColorVar] },
+        }),
+      )
+    }, 0)
   }
 
   const toTitle = (str: string): string => {
@@ -452,34 +432,25 @@ export default function OverlayTokenPicker({ anchorElement, onClose }: OverlayTo
             title="None"
             onClick={(e) => {
               e.stopPropagation()
-              try {
-                removeCssVar(overlayColorVar)
+              removeCssVar(overlayColorVar)
 
-                if (themeJson) {
-                  const themeCopy = getVarsStore().getLatestThemeCopy()
-                  const overlay = objectAt(
-                    themeCopyModes(themeCopy),
-                    modeLower,
-                    'states',
-                    'overlay',
-                  )
+              if (themeJson) {
+                const themeCopy = getVarsStore().getLatestThemeCopy()
+                const overlay = objectAt(themeCopyModes(themeCopy), modeLower, 'states', 'overlay')
 
-                  if (overlay) {
-                    delete overlay.color
-                    getVarsStore().setThemeSilent(themeCopy)
-                  }
+                if (overlay) {
+                  delete overlay.color
+                  getVarsStore().setThemeSilent(themeCopy)
                 }
-
-                setTimeout(() => {
-                  window.dispatchEvent(
-                    new CustomEvent('cssVarsUpdated', {
-                      detail: { cssVars: [overlayColorVar] },
-                    }),
-                  )
-                }, 0)
-              } catch (err) {
-                console.error('Failed to set none:', err)
               }
+
+              setTimeout(() => {
+                window.dispatchEvent(
+                  new CustomEvent('cssVarsUpdated', {
+                    detail: { cssVars: [overlayColorVar] },
+                  }),
+                )
+              }, 0)
             }}
             style={{
               position: 'relative',

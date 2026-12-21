@@ -67,13 +67,9 @@ export function buildPaletteVars(
   ]
   // Derive palette keys from Brand JSON (exclude 'core'); do NOT synthesize extra palettes
   const palettes = (() => {
-    try {
-      const lightPal = getJsonPath(brandModes(theme), ['light', 'palettes'])
-      if (!isJsonObject(lightPal)) return []
-      return Object.keys(lightPal).filter((k) => k !== 'core' && k !== 'core-colors')
-    } catch {
-      return []
-    }
+    const lightPal = getJsonPath(brandModes(theme), ['light', 'palettes'])
+    if (!isJsonObject(lightPal)) return []
+    return Object.keys(lightPal).filter((k) => k !== 'core' && k !== 'core-colors')
   })()
   const vars: Record<string, string> = {}
   const resolveThemeRef = (ref: unknown): ResolvedRef =>
@@ -216,86 +212,64 @@ export function buildPaletteVars(
   }
 
   // Read brand-level state from Brand JSON and emit brand vars
-  try {
-    const stateAt = (...keys: string[]) => getJsonPath(modes, [modeKey, 'states', ...keys])
-    // Resolve a px/dimension value that may be either a token reference string
-    // or an object of shape { value, unit } (e.g. focus margin).
-    const getPxVar = (v: JsonValue | undefined): string => {
-      const raw = isDtcgToken(v) ? v.$value : v
-      if (isJsonObject(raw) && isJsonPrimitive(raw.value)) {
-        const unit = typeof raw.unit === 'string' && raw.unit ? raw.unit : 'px'
-        return `${raw.value}${unit}`
-      }
-      if (typeof raw === 'string') {
-        const cssVar = resolveTokenReferenceToCssVar(raw, context)
-        if (cssVar) return cssVar
-        const trimmed = raw.trim()
-        if (/^-?\d+(\.\d+)?$/.test(trimmed)) return `${trimmed}px`
-        return trimmed
-      }
-      if (typeof raw === 'number') return `${raw}px`
-      return '0px'
+  const stateAt = (...keys: string[]) => getJsonPath(modes, [modeKey, 'states', ...keys])
+  // Resolve a px/dimension value that may be either a token reference string
+  // or an object of shape { value, unit } (e.g. focus margin).
+  const getPxVar = (v: JsonValue | undefined): string => {
+    const raw = isDtcgToken(v) ? v.$value : v
+    if (isJsonObject(raw) && isJsonPrimitive(raw.value)) {
+      const unit = typeof raw.unit === 'string' && raw.unit ? raw.unit : 'px'
+      return `${raw.value}${unit}`
     }
-    const disabled = getOpacityVar(stateAt('disabled'))
-    const hoverColor = getColorVar(stateAt('hover', 'color'))
-    const hoverOpacity = getOpacityVar(stateAt('hover', 'opacity'))
-    const focusColor = getColorVar(stateAt('focus', 'color'))
-    const focusBorderSize = getPxVar(stateAt('focus', 'border-size'))
-    const focusMargin = getPxVar(stateAt('focus', 'margin'))
-    const focusBlur = getPxVar(stateAt('focus', 'blur'))
-    const overlayOpacity = getOpacityVar(stateAt('overlay', 'opacity'))
-    const overlayColor = getColorVar(stateAt('overlay', 'color'))
-    // Link-only hover text treatment (literal string values: e.g. underline / italic / 700).
-    const linkVal = (v: JsonValue | undefined, fallback: string) =>
-      isDtcgToken(v) && isJsonPrimitive(v.$value) ? String(v.$value) : fallback
-    const linkDecoration = linkVal(stateAt('link', 'decoration'), 'underline')
-    const linkStyle = linkVal(stateAt('link', 'style'), 'normal')
-    const linkWeight = linkVal(stateAt('link', 'weight'), '400')
-
-    // Always emit state CSS variables, even if values are undefined (they'll have fallback defaults)
-    vars[stateVar(modeLower, 'disabled')] = disabled
-    vars[stateVar(modeLower, 'hover', 'color')] = hoverColor
-    vars[stateVar(modeLower, 'hover', 'opacity')] = hoverOpacity
-    vars[stateVar(modeLower, 'focus', 'color')] = focusColor
-    vars[stateVar(modeLower, 'focus', 'border-size')] = focusBorderSize
-    vars[stateVar(modeLower, 'focus', 'margin')] = focusMargin
-    vars[stateVar(modeLower, 'focus', 'blur')] = focusBlur
-    vars[stateVar(modeLower, 'link', 'decoration')] = linkDecoration
-    vars[stateVar(modeLower, 'link', 'style')] = linkStyle
-    vars[stateVar(modeLower, 'link', 'weight')] = linkWeight
-    vars[stateVar(modeLower, 'overlay', 'opacity')] = overlayOpacity
-    vars[stateVar(modeLower, 'overlay', 'color')] = overlayColor
-  } catch {
-    vars[stateVar(modeLower, 'disabled')] = `var(${tokenOpacity('solid')})`
-    vars[stateVar(modeLower, 'hover', 'color')] =
-      `var(${paletteCore(modeLower, 'high-contrast', 'tone')})`
-    vars[stateVar(modeLower, 'hover', 'opacity')] = `var(${tokenOpacity('mist')})`
-    vars[stateVar(modeLower, 'focus', 'color')] =
-      `var(${paletteCore(modeLower, 'interactive', 'tone')})`
-    vars[stateVar(modeLower, 'focus', 'border-size')] = '1px'
-    vars[stateVar(modeLower, 'focus', 'margin')] = '2px'
-    vars[stateVar(modeLower, 'focus', 'blur')] = '4px'
-    vars[stateVar(modeLower, 'link', 'decoration')] = 'underline'
-    vars[stateVar(modeLower, 'link', 'style')] = 'normal'
-    vars[stateVar(modeLower, 'link', 'weight')] = '400'
-    vars[stateVar(modeLower, 'overlay', 'opacity')] = `var(${tokenOpacity('solid')})`
-    vars[stateVar(modeLower, 'overlay', 'color')] =
-      `var(${paletteCore(modeLower, 'high-contrast')})`
+    if (typeof raw === 'string') {
+      const cssVar = resolveTokenReferenceToCssVar(raw, context)
+      if (cssVar) return cssVar
+      const trimmed = raw.trim()
+      if (/^-?\d+(\.\d+)?$/.test(trimmed)) return `${trimmed}px`
+      return trimmed
+    }
+    if (typeof raw === 'number') return `${raw}px`
+    return '0px'
   }
+  const disabled = getOpacityVar(stateAt('disabled'))
+  const hoverColor = getColorVar(stateAt('hover', 'color'))
+  const hoverOpacity = getOpacityVar(stateAt('hover', 'opacity'))
+  const focusColor = getColorVar(stateAt('focus', 'color'))
+  const focusBorderSize = getPxVar(stateAt('focus', 'border-size'))
+  const focusMargin = getPxVar(stateAt('focus', 'margin'))
+  const focusBlur = getPxVar(stateAt('focus', 'blur'))
+  const overlayOpacity = getOpacityVar(stateAt('overlay', 'opacity'))
+  const overlayColor = getColorVar(stateAt('overlay', 'color'))
+  // Link-only hover text treatment (literal string values: e.g. underline / italic / 700).
+  const linkVal = (v: JsonValue | undefined, fallback: string) =>
+    isDtcgToken(v) && isJsonPrimitive(v.$value) ? String(v.$value) : fallback
+  const linkDecoration = linkVal(stateAt('link', 'decoration'), 'underline')
+  const linkStyle = linkVal(stateAt('link', 'style'), 'normal')
+  const linkWeight = linkVal(stateAt('link', 'weight'), '400')
+
+  // Always emit state CSS variables, even if values are undefined (they'll have fallback defaults)
+  vars[stateVar(modeLower, 'disabled')] = disabled
+  vars[stateVar(modeLower, 'hover', 'color')] = hoverColor
+  vars[stateVar(modeLower, 'hover', 'opacity')] = hoverOpacity
+  vars[stateVar(modeLower, 'focus', 'color')] = focusColor
+  vars[stateVar(modeLower, 'focus', 'border-size')] = focusBorderSize
+  vars[stateVar(modeLower, 'focus', 'margin')] = focusMargin
+  vars[stateVar(modeLower, 'focus', 'blur')] = focusBlur
+  vars[stateVar(modeLower, 'link', 'decoration')] = linkDecoration
+  vars[stateVar(modeLower, 'link', 'style')] = linkStyle
+  vars[stateVar(modeLower, 'link', 'weight')] = linkWeight
+  vars[stateVar(modeLower, 'overlay', 'opacity')] = overlayOpacity
+  vars[stateVar(modeLower, 'overlay', 'color')] = overlayColor
   palettes.forEach((pk) => {
     // Get actual levels defined for this palette in the theme
     const paletteLevels = (() => {
-      try {
-        const palette = getJsonPath(modes, [modeLower, 'palettes', pk])
-        if (!isJsonObject(palette)) return []
-        // Get all level keys (excluding $type, $value, etc.)
-        // Include both 'primary' and 'default' - 'default' will be mapped to 'primary' for CSS vars
-        return Object.keys(palette).filter(
-          (k) => /^\d+$/.test(k) || k === 'primary' || k === 'default',
-        )
-      } catch {
-        return []
-      }
+      const palette = getJsonPath(modes, [modeLower, 'palettes', pk])
+      if (!isJsonObject(palette)) return []
+      // Get all level keys (excluding $type, $value, etc.)
+      // Include both 'primary' and 'default' - 'default' will be mapped to 'primary' for CSS vars
+      return Object.keys(palette).filter(
+        (k) => /^\d+$/.test(k) || k === 'primary' || k === 'default',
+      )
     })()
 
     // Always process all standard levels (including 1000) to ensure CSS variables are generated
@@ -371,19 +345,9 @@ export function buildPaletteVars(
         }
       }
 
-      // If parsing failed, try resolving the theme reference (but this should rarely be needed)
-      if (!toneVar && toneRaw) {
-        const tone = resolveThemeRef({ collection: 'Theme', name: toneName })
-        if (typeof tone === 'string' && tone.startsWith('var(')) {
-          toneVar = tone
-        }
-      }
-
       // Emit tone only if we successfully resolved it
       if (toneVar) {
         vars[toneKey] = toneVar
-      } else if (toneRaw && typeof toneRaw === 'string') {
-        // Parsing failed — variable not emitted
       }
 
       // Always process on-tone, even if tone wasn't found (some levels might only have on-tone defined)
@@ -463,18 +427,8 @@ export function buildPaletteVars(
               } else {
                 // Try to resolve as CSS var
                 const cssVar = resolveTokenReferenceToCssVar(onToneRaw, context)
-                if (cssVar) {
-                  onToneVar = cssVar
-                } else {
-                  // Try to resolve as theme reference
-                  const onTone = resolveThemeRef({ collection: 'Theme', name: onToneName })
-                  if (typeof onTone === 'string' && onTone.startsWith('var(')) {
-                    onToneVar = onTone
-                  } else {
-                    // Default to black if unknown
-                    onToneVar = `var(${paletteCore(modeLower, 'high-contrast')})`
-                  }
-                }
+                // Default to black if unknown
+                onToneVar = cssVar || `var(${paletteCore(modeLower, 'high-contrast')})`
               }
             } else if (parsed && parsed.type === 'token') {
               // Handle token references like {tokens.colors.scale-01.000}
@@ -489,17 +443,8 @@ export function buildPaletteVars(
             } else {
               // Not a brand or token reference, try to resolve as theme reference
               const cssVar = resolveTokenReferenceToCssVar(onToneRaw, context)
-              if (cssVar) {
-                onToneVar = cssVar
-              } else {
-                const onTone = resolveThemeRef({ collection: 'Theme', name: onToneName })
-                if (typeof onTone === 'string' && onTone.startsWith('var(')) {
-                  onToneVar = onTone
-                } else {
-                  // Default to black if unknown
-                  onToneVar = `var(${paletteCore(modeLower, 'high-contrast')})`
-                }
-              }
+              // Default to black if unknown
+              onToneVar = cssVar || `var(${paletteCore(modeLower, 'high-contrast')})`
             }
           }
         } else {

@@ -34,6 +34,7 @@ import {
 import { detectJsonFileType, type ImportFiles } from './jsonImport'
 import { getJsonPath, isJsonObject, parseJson } from '../types/json'
 import { getVarsStore } from '../store/varsStore'
+import { uikitKeyToSlug } from '../../modules/preview/componentUrlUtils'
 
 const IMPORT_MODE_STORAGE_KEY = 'recursica_import_preferredMode'
 
@@ -43,6 +44,17 @@ type GitHubStep = 'auth' | 'repositories' | 'fetch-files'
 const devTestFilesMap = import.meta.env.DEV
   ? import.meta.glob('../../components/test-exports/*.json')
   : {}
+
+interface UploadedFile {
+  item: FileUploadItem
+  file: File
+}
+
+function toFileList(files: File[]): FileList {
+  const transfer = new DataTransfer()
+  files.forEach((file) => transfer.items.add(file))
+  return transfer.files
+}
 
 function toSentenceCase(filename: string) {
   const base = filename.replace(/\.json$/, '')
@@ -80,8 +92,8 @@ export function ImportModal({
 }: ImportModalProps) {
   const [mode, setMode] = useState<ImportMode>('local')
 
-  // Local state
-  const [uploadedFiles, setUploadedFiles] = useState<FileUploadItem[]>([])
+  // Local state: each chip shown in the upload list, with the file it stands for
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
 
   // GitHub state
   const [githubStep, setGithubStep] = useState<GitHubStep>('auth')
@@ -120,8 +132,8 @@ export function ImportModal({
 
         onGithubFilesFetched({ uikit: merged }, [path.split('/').pop() || ''])
       })
-      .catch(() => {
-        setError('Failed to load test file')
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err))
       })
       .finally(() => setLoading(false))
 
@@ -281,19 +293,16 @@ export function ImportModal({
       const foundNames: string[] = []
 
       for (const fileName of fileNamesToTry) {
-        try {
-          const content = await getFileContent(authToken, owner, repoName, fileName, branch)
-          if (content) {
-            const json = parseJson(content)
-            if (!isJsonObject(json)) continue
-            const type = detectJsonFileType(json)
-            if (type && !importFiles[type]) {
-              importFiles[type] = json
-              foundNames.push(fileName)
-            }
-          }
-        } catch {
-          // ignore individual file fetch/parse errors
+        const content = await getFileContent(authToken, owner, repoName, fileName, branch)
+        if (content === null) continue
+        const json = parseJson(content)
+        const type = isJsonObject(json) ? detectJsonFileType(json) : null
+        if (!isJsonObject(json) || !type) {
+          throw new Error(`${fileName} is not a Recursica tokens, brand or ui-kit file`)
+        }
+        if (!importFiles[type]) {
+          importFiles[type] = json
+          foundNames.push(fileName)
         }
       }
 
@@ -313,17 +322,13 @@ export function ImportModal({
     onImportClick()
     if (mode === 'test-files' && selectedTestFile) {
       const baseName = selectedTestFile.split('/').pop()?.replace('.json', '') || ''
-      // Override map for filenames whose kebab conversion doesn't match the route slug
-      const filenameSlugOverrides: Record<string, string> = {
-        hoverCardPopover: 'hover-card',
-        switch: 'switch-group',
-      }
-      const slug =
-        filenameSlugOverrides[baseName] ??
+      // Fixture files are named after the camel-cased ui-kit key
+      const slug = uikitKeyToSlug(
         baseName
           .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
           .replace(/\s+/g, '-')
-          .toLowerCase()
+          .toLowerCase(),
+      )
       if (slug) {
         navigate(`/components/${slug}`)
       }
@@ -383,29 +388,26 @@ export function ImportModal({
               layer="layer-1"
               layout="stacked"
               disableTopBottomMargin
-              files={uploadedFiles}
+              files={uploadedFiles.map(({ item }) => item)}
               onUpload={(files: File[]) => {
-                const dt = new DataTransfer()
-                files.forEach((f) => dt.items.add(f))
-                onFileSelect(dt.files)
+                onFileSelect(toFileList(files))
                 setUploadedFiles(
-                  files.map((f, i) => ({
-                    id: `file-${i}`,
-                    name: f.name,
-                    size: f.size,
-                    type: f.type,
-                    status: 'success' as const,
+                  files.map((file, i) => ({
+                    item: {
+                      id: `file-${i}`,
+                      name: file.name,
+                      size: file.size,
+                      type: file.type,
+                      status: 'success' as const,
+                    },
+                    file,
                   })),
                 )
               }}
               onRemove={(fileId: string) => {
-                const updated = uploadedFiles.filter((f) => f.id !== fileId)
-                setUploadedFiles(updated)
-
-                // If we removed a file, we need to pass the remaining files back to onFileSelect
-                // But FileUpload doesn't easily let us get the actual File objects back
-                // For simplicity, we just clear everything and rely on the parent state
-                onClearFiles()
+                const remaining = uploadedFiles.filter(({ item }) => item.id !== fileId)
+                setUploadedFiles(remaining)
+                onFileSelect(toFileList(remaining.map(({ file }) => file)))
               }}
             />
           </div>

@@ -10,11 +10,12 @@
  * SegmentedControl) would otherwise hit React Router's ErrorBoundary and blank the page —
  * hiding every other component you were trying to inspect.
  *
- * The boundary does not swallow the problem: it renders a labelled marker and logs the
- * error, so a broken component is obvious both on screen and in the console.
+ * The boundary does not swallow the problem: it renders a labelled marker in place of the
+ * component and reports the error, which shows an error toast with a Report bug button.
  */
 
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react'
+import { reportError } from '../../core/errors/errorReporter'
 
 interface Props {
   componentName: string
@@ -32,13 +33,8 @@ export class AdapterErrorBoundary extends Component<Props, State> {
     return { error }
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(
-      `[adapter] <${this.props.componentName}> from @recursica/adapter-mantine-v8 threw while rendering. ` +
-        `This is usually a prop-contract mismatch between Forge's dispatcher and the real adapter.`,
-      error,
-      info.componentStack,
-    )
+  componentDidCatch(error: Error) {
+    reportError(`Rendering ${this.props.componentName} from @recursica/adapter-mantine-v8`, error)
   }
 
   render() {

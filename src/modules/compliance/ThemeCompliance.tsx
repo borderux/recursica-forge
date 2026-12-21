@@ -42,52 +42,44 @@ const typeLabels: Record<string, string> = {
 }
 
 function formatColorLabel(hex: string): string {
-  try {
-    const store = getVarsStore()
-    const tokens = store.getState().tokens
-    if (!tokens) return ''
-    const info = findColorFamilyAndLevel(hex, tokens)
-    if (!info) return ''
-    const scaleMatch = info.family.match(/^scale-(\d+)$/)
-    const familyLabel = scaleMatch
-      ? `Scale ${parseInt(scaleMatch[1], 10)}`
-      : info.family.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    return `${familyLabel} / ${info.level}`
-  } catch {
-    return ''
-  }
+  const store = getVarsStore()
+  const tokens = store.getState().tokens
+  if (!tokens) return ''
+  const info = findColorFamilyAndLevel(hex, tokens)
+  if (!info) return ''
+  const scaleMatch = info.family.match(/^scale-(\d+)$/)
+  const familyLabel = scaleMatch
+    ? `Scale ${parseInt(scaleMatch[1], 10)}`
+    : info.family.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return `${familyLabel} / ${info.level}`
 }
 
 function formatOnToneLabel(issue: ComplianceIssue): string {
-  try {
-    const directLabel = formatColorLabel(issue.onToneHex)
-    if (directLabel) return directLabel
+  const directLabel = formatColorLabel(issue.onToneHex)
+  if (directLabel) return directLabel
 
-    const h = issue.onToneHex.replace('#', '')
-    const r = parseInt(h.slice(0, 2), 16)
-    const g = parseInt(h.slice(2, 4), 16)
-    const b = parseInt(h.slice(4, 6), 16)
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  const h = issue.onToneHex.replace('#', '')
+  const r = parseInt(h.slice(0, 2), 16)
+  const g = parseInt(h.slice(2, 4), 16)
+  const b = parseInt(h.slice(4, 6), 16)
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
 
-    const th = issue.toneHex.replace('#', '')
-    const tr = parseInt(th.slice(0, 2), 16)
-    const tg = parseInt(th.slice(2, 4), 16)
-    const tb = parseInt(th.slice(4, 6), 16)
-    const toneLuminance = (0.299 * tr + 0.587 * tg + 0.114 * tb) / 255
+  const th = issue.toneHex.replace('#', '')
+  const tr = parseInt(th.slice(0, 2), 16)
+  const tg = parseInt(th.slice(2, 4), 16)
+  const tb = parseInt(th.slice(4, 6), 16)
+  const toneLuminance = (0.299 * tr + 0.587 * tg + 0.114 * tb) / 255
 
-    const isBlackBased = luminance < toneLuminance
-    const coreVar = paletteCore(issue.mode, isBlackBased ? 'high-contrast' : 'low-contrast')
-    const resolved = getComputedStyle(document.documentElement).getPropertyValue(coreVar).trim()
+  const isBlackBased = luminance < toneLuminance
+  const coreVar = paletteCore(issue.mode, isBlackBased ? 'high-contrast' : 'low-contrast')
+  const resolved = getComputedStyle(document.documentElement).getPropertyValue(coreVar).trim()
 
-    if (resolved && resolved.startsWith('#')) {
-      const label = formatColorLabel(resolved)
-      if (label) return label
-    }
-
-    return issue.onToneHex
-  } catch {
-    return issue.onToneHex
+  if (resolved && resolved.startsWith('#')) {
+    const label = formatColorLabel(resolved)
+    if (label) return label
   }
+
+  return issue.onToneHex
 }
 
 function getIssueHref(issue: ComplianceIssue): string {

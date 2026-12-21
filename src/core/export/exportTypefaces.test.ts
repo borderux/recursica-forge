@@ -20,11 +20,19 @@ const typeface = (family: string, generic = 'sans-serif') => ({
 })
 
 let storeTypefaces: Record<string, unknown> = {}
+let storeFontVariants: Record<string, unknown> = {}
 
 vi.mock('../store/varsStore', () => ({
   getVarsStore: vi.fn(() => ({
     getState: vi.fn(() => ({
-      tokens: { tokens: { font: { typefaces: { $type: 'fontFamily', ...storeTypefaces } } } },
+      tokens: {
+        tokens: {
+          font: {
+            typefaces: { $type: 'fontFamily', ...storeTypefaces },
+            fontVariants: storeFontVariants,
+          },
+        },
+      },
       theme: { brand: {} },
       uikit: { 'ui-kit': {} },
     })),
@@ -38,6 +46,7 @@ const exportedTypefaces = () => {
 
 describe('typeface export', () => {
   beforeEach(() => {
+    storeFontVariants = {}
     if (typeof document !== 'undefined') document.documentElement.style.cssText = ''
   })
 
@@ -72,5 +81,16 @@ describe('typeface export', () => {
     // list never synced, and dropping every typeface then would be data loss.
     storeTypefaces = {}
     expect(exportedTypefaces()).toEqual(BUNDLED)
+  })
+
+  it('copies the store typeface $extensions instead of writing variants into them', () => {
+    const extensions = { 'com.google.fonts': { url: 'https://fonts.example/dongle' } }
+    storeTypefaces = { dongle: { ...typeface('Dongle'), $extensions: extensions } }
+    storeFontVariants = { dongle: [{ weight: '400', style: 'normal' }] }
+
+    const exported = getJsonPath(exportTokensJson(), 'tokens.font.typefaces.dongle.$extensions')
+
+    expect(getJsonPath(exported, 'variants')).toEqual([{ weight: '400', style: 'normal' }])
+    expect(extensions).toEqual({ 'com.google.fonts': { url: 'https://fonts.example/dongle' } })
   })
 })

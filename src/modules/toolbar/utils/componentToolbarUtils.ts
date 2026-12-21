@@ -127,14 +127,7 @@ export function parseComponentStructure(
   // Always prefer the live store uikit so custom variants created by cloneVariantInUIKit
   // (which deep-clones, making state.uikit diverge from the static module singleton) are
   // visible to all call sites that don't explicitly pass an override.
-  const liveUikit = (() => {
-    try {
-      return getVarsStore().getState().uikit
-    } catch {
-      return null
-    }
-  })()
-  const uikitRoot: JsonValue = uikitOverride ?? liveUikit ?? uikitJson
+  const uikitRoot: JsonValue = uikitOverride ?? getVarsStore().getState().uikit
   const components =
     objectAt(uikitRoot, 'ui-kit', 'components') ?? objectAt(uikitRoot, 'components') ?? {}
   const component = objectAt(components, componentKey)
@@ -986,57 +979,52 @@ export function getDimensionPropertyType(
   selectedVariants: Record<string, string> = {},
   sourceComponent?: string,
 ): 'token' | 'px' | null {
-  try {
-    let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
-    if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
-    if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
-    if (componentKey === 'switch-group-item') componentKey = 'switch-item'
-    if (componentKey === 'switchitem') componentKey = 'switch-item'
-    if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-    const uikitRoot: JsonValue = uikitJson
-    const component = objectAt(uikitRoot, 'ui-kit', 'components', componentKey)
+  let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
+  if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
+  if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
+  if (componentKey === 'switch-group-item') componentKey = 'switch-item'
+  if (componentKey === 'switchitem') componentKey = 'switch-item'
+  if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
+  const uikitRoot: JsonValue = uikitJson
+  const component = objectAt(uikitRoot, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      return null
-    }
-
-    const current = findComponentPropNode(component, propPath, selectedVariants)
-
-    // Check if we found a dimension property
-    if (
-      current &&
-      typeof current === 'object' &&
-      '$type' in current &&
-      current.$type === 'dimension'
-    ) {
-      const value = current.$value
-
-      // Check if $value is a plain string token reference (e.g., "{tokens.border-radius.sm}")
-      if (typeof value === 'string' && value.trim().startsWith('{')) {
-        return classifyDimensionRef(uikitRoot, value)
-      }
-
-      // Check if it's an object with value and unit
-      if (value && typeof value === 'object' && 'value' in value && 'unit' in value) {
-        const dimValue = value.value
-
-        // If value is a string starting with '{', it's a token reference
-        if (typeof dimValue === 'string' && dimValue.trim().startsWith('{')) {
-          return classifyDimensionRef(uikitRoot, dimValue)
-        }
-
-        // If value is a number, it's hardcoded px
-        if (typeof dimValue === 'number') {
-          return 'px'
-        }
-      }
-    }
-
-    return null
-  } catch (error) {
-    console.warn('Error checking dimension property type:', error)
+  if (!component) {
     return null
   }
+
+  const current = findComponentPropNode(component, propPath, selectedVariants)
+
+  // Check if we found a dimension property
+  if (
+    current &&
+    typeof current === 'object' &&
+    '$type' in current &&
+    current.$type === 'dimension'
+  ) {
+    const value = current.$value
+
+    // Check if $value is a plain string token reference (e.g., "{tokens.border-radius.sm}")
+    if (typeof value === 'string' && value.trim().startsWith('{')) {
+      return classifyDimensionRef(uikitRoot, value)
+    }
+
+    // Check if it's an object with value and unit
+    if (value && typeof value === 'object' && 'value' in value && 'unit' in value) {
+      const dimValue = value.value
+
+      // If value is a string starting with '{', it's a token reference
+      if (typeof dimValue === 'string' && dimValue.trim().startsWith('{')) {
+        return classifyDimensionRef(uikitRoot, dimValue)
+      }
+
+      // If value is a number, it's hardcoded px
+      if (typeof dimValue === 'number') {
+        return 'px'
+      }
+    }
+  }
+
+  return null
 }
 
 /**
@@ -1048,47 +1036,42 @@ export function getDimensionCategoryFromValue(
   selectedVariants: Record<string, string> = {},
   sourceComponent?: string,
 ): 'border-radii' | 'icons' | 'general' | 'text-size' | null {
-  try {
-    let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
-    if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
-    if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
-    if (componentKey === 'switch-group-item') componentKey = 'switch-item'
-    if (componentKey === 'switchitem') componentKey = 'switch-item'
-    if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-    const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
+  let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
+  if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
+  if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
+  if (componentKey === 'switch-group-item') componentKey = 'switch-item'
+  if (componentKey === 'switchitem') componentKey = 'switch-item'
+  if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
+  const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      return null
-    }
-
-    const current = findComponentPropNode(component, propPath, selectedVariants)
-
-    // Check if we found a dimension property
-    if (
-      current &&
-      typeof current === 'object' &&
-      '$type' in current &&
-      current.$type === 'dimension'
-    ) {
-      const value = current.$value
-      let stringValue = ''
-
-      if (typeof value === 'string') {
-        stringValue = value
-      } else if (value && typeof value === 'object' && 'value' in value) {
-        // Only a string reference can name a dimension category
-        stringValue = typeof value.value === 'string' ? value.value : ''
-      }
-
-      if (stringValue.includes('.border-radii.')) return 'border-radii'
-      if (stringValue.includes('.icons.')) return 'icons'
-      if (stringValue.includes('.general.')) return 'general'
-      if (stringValue.includes('.text-size.')) return 'text-size'
-    }
-
-    return null
-  } catch (error) {
-    console.warn('Error checking dimension category:', error)
+  if (!component) {
     return null
   }
+
+  const current = findComponentPropNode(component, propPath, selectedVariants)
+
+  // Check if we found a dimension property
+  if (
+    current &&
+    typeof current === 'object' &&
+    '$type' in current &&
+    current.$type === 'dimension'
+  ) {
+    const value = current.$value
+    let stringValue = ''
+
+    if (typeof value === 'string') {
+      stringValue = value
+    } else if (value && typeof value === 'object' && 'value' in value) {
+      // Only a string reference can name a dimension category
+      stringValue = typeof value.value === 'string' ? value.value : ''
+    }
+
+    if (stringValue.includes('.border-radii.')) return 'border-radii'
+    if (stringValue.includes('.icons.')) return 'icons'
+    if (stringValue.includes('.general.')) return 'general'
+    if (stringValue.includes('.text-size.')) return 'text-size'
+  }
+
+  return null
 }

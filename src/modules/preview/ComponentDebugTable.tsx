@@ -211,58 +211,54 @@ export default function ComponentDebugTable({
   const highlightedCssVars = useMemo(() => {
     if (!openPropControl) return new Set<string>()
 
-    try {
-      const structure = parseComponentStructure(componentName)
-      const prop = structure.props.find((p) => p.name === openPropControl)
-      if (!prop) return new Set<string>()
+    const structure = parseComponentStructure(componentName)
+    const prop = structure.props.find((p) => p.name === openPropControl)
+    if (!prop) return new Set<string>()
 
-      const vars = new Set<string>()
+    const vars = new Set<string>()
 
-      // Get CSS vars for this prop based on selected variants and layer
-      if (prop.isVariantSpecific && prop.variantProp) {
-        const selectedVariant = selectedVariants[prop.variantProp]
-        if (selectedVariant) {
-          if (prop.category === 'color') {
-            // For color props, match selected variant and layer
-            structure.props.forEach((p) => {
-              if (
-                p.name === prop.name &&
-                p.variantProp === prop.variantProp &&
-                p.category === 'color'
-              ) {
-                const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
-                const layerInPath = p.path.find((pathPart) => pathPart === selectedLayer)
-                if (variantInPath && layerInPath) {
-                  vars.add(p.cssVar)
-                }
+    // Get CSS vars for this prop based on selected variants and layer
+    if (prop.isVariantSpecific && prop.variantProp) {
+      const selectedVariant = selectedVariants[prop.variantProp]
+      if (selectedVariant) {
+        if (prop.category === 'color') {
+          // For color props, match selected variant and layer
+          structure.props.forEach((p) => {
+            if (
+              p.name === prop.name &&
+              p.variantProp === prop.variantProp &&
+              p.category === 'color'
+            ) {
+              const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
+              const layerInPath = p.path.find((pathPart) => pathPart === selectedLayer)
+              if (variantInPath && layerInPath) {
+                vars.add(p.cssVar)
               }
-            })
-          } else {
-            // For size props, match selected variant
-            structure.props.forEach((p) => {
-              if (p.name === prop.name && p.variantProp === prop.variantProp) {
-                const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
-                if (variantInPath) {
-                  vars.add(p.cssVar)
-                }
+            }
+          })
+        } else {
+          // For size props, match selected variant
+          structure.props.forEach((p) => {
+            if (p.name === prop.name && p.variantProp === prop.variantProp) {
+              const variantInPath = p.path.find((pathPart) => pathPart === selectedVariant)
+              if (variantInPath) {
+                vars.add(p.cssVar)
               }
-            })
-          }
+            }
+          })
         }
-      } else {
-        // For non-variant props, use the prop's CSS var
-        vars.add(prop.cssVar)
       }
-
-      // Also include hover prop if it exists
-      if (prop.hoverProp) {
-        vars.add(prop.hoverProp.cssVar)
-      }
-
-      return vars
-    } catch {
-      return new Set<string>()
+    } else {
+      // For non-variant props, use the prop's CSS var
+      vars.add(prop.cssVar)
     }
+
+    // Also include hover prop if it exists
+    if (prop.hoverProp) {
+      vars.add(prop.hoverProp.cssVar)
+    }
+
+    return vars
   }, [openPropControl, componentName, selectedVariants, selectedLayer])
 
   if (componentVars.length === 0) {

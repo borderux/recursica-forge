@@ -2,6 +2,8 @@
  * Audits CSS variables to find broken references
  */
 
+import { readableCssRules } from '../css/readableCssRules'
+
 export interface BrokenReference {
   variable: string
   value: string
@@ -136,53 +138,43 @@ export function auditRecursicaCssVars(): BrokenReference[] {
   }
 
   // Check all stylesheets for CSS variable definitions AND usage
-  try {
-    const allStyles = Array.from(document.styleSheets)
-    for (const sheet of allStyles) {
-      try {
-        const rules = Array.from(sheet.cssRules || [])
-        for (const rule of rules) {
-          if (rule instanceof CSSStyleRule) {
-            const selector = rule.selectorText || 'unknown'
-            const style = rule.style
-            // Check for CSS variable definitions (--recursica_* properties)
-            for (let i = 0; i < style.length; i++) {
-              const prop = style[i]
-              if (prop.startsWith('--recursica_')) {
-                const value = style.getPropertyValue(prop).trim()
-                addVar(prop, value, `stylesheet:${selector}`)
+  const allStyles = Array.from(document.styleSheets)
+  for (const sheet of allStyles) {
+    const rules = Array.from(readableCssRules(sheet) ?? [])
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const selector = rule.selectorText || 'unknown'
+        const style = rule.style
+        // Check for CSS variable definitions (--recursica_* properties)
+        for (let i = 0; i < style.length; i++) {
+          const prop = style[i]
+          if (prop.startsWith('--recursica_')) {
+            const value = style.getPropertyValue(prop).trim()
+            addVar(prop, value, `stylesheet:${selector}`)
+          }
+        }
+        // Also check all CSS property VALUES for var() references to --recursica_ variables
+        for (let i = 0; i < style.length; i++) {
+          const cssProp = style[i]
+          const cssValue = style.getPropertyValue(cssProp).trim()
+          if (cssValue && cssValue.includes('--recursica_')) {
+            // Extract all --recursica_ variable references from the CSS value
+            // This regex matches --recursica_* variable names anywhere in the value
+            // It handles both direct references and nested var() calls
+            const varNamePattern = /--recursica_[a-z0-9_-]+/g
+            let match
+            while ((match = varNamePattern.exec(cssValue)) !== null) {
+              const referencedVar = match[0]
+              // Track that this variable is referenced in a stylesheet
+              if (!varLocations.has(`usage:${referencedVar}`)) {
+                varLocations.set(`usage:${referencedVar}`, new Set())
               }
-            }
-            // Also check all CSS property VALUES for var() references to --recursica_ variables
-            for (let i = 0; i < style.length; i++) {
-              const cssProp = style[i]
-              const cssValue = style.getPropertyValue(cssProp).trim()
-              if (cssValue && cssValue.includes('--recursica_')) {
-                // Extract all --recursica_ variable references from the CSS value
-                // This regex matches --recursica_* variable names anywhere in the value
-                // It handles both direct references and nested var() calls
-                const varNamePattern = /--recursica_[a-z0-9_-]+/g
-                let match
-                while ((match = varNamePattern.exec(cssValue)) !== null) {
-                  const referencedVar = match[0]
-                  // Track that this variable is referenced in a stylesheet
-                  if (!varLocations.has(`usage:${referencedVar}`)) {
-                    varLocations.set(`usage:${referencedVar}`, new Set())
-                  }
-                  varLocations
-                    .get(`usage:${referencedVar}`)!
-                    .add(`stylesheet:${selector}:${cssProp}`)
-                }
-              }
+              varLocations.get(`usage:${referencedVar}`)!.add(`stylesheet:${selector}:${cssProp}`)
             }
           }
         }
-      } catch {
-        // Cross-origin stylesheets can't be accessed, skip
       }
     }
-  } catch {
-    // Ignore errors accessing stylesheets
   }
 
   // Check all DOM elements for CSS variable usage (both definitions and references)
@@ -283,36 +275,28 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             if (match) {
               const selector = match[1]
               const cssProp = match[2]
-              try {
-                const allStyles = Array.from(document.styleSheets)
-                for (const sheet of allStyles) {
-                  try {
-                    const rules = Array.from(sheet.cssRules || [])
-                    for (const rule of rules) {
-                      if (rule instanceof CSSStyleRule) {
-                        const ruleSelector = rule.selectorText || ''
-                        if (
-                          ruleSelector === selector ||
-                          ruleSelector.replace(/\s+/g, ' ').trim() ===
-                            selector.replace(/\s+/g, ' ').trim()
-                        ) {
-                          const value = rule.style.getPropertyValue(cssProp)
-                          if (checkValueForFallback(value)) {
-                            isUsedAsComponentFallback = true
-                            break
-                          }
-                        }
+              const allStyles = Array.from(document.styleSheets)
+              for (const sheet of allStyles) {
+                const rules = Array.from(readableCssRules(sheet) ?? [])
+                for (const rule of rules) {
+                  if (rule instanceof CSSStyleRule) {
+                    const ruleSelector = rule.selectorText || ''
+                    if (
+                      ruleSelector === selector ||
+                      ruleSelector.replace(/\s+/g, ' ').trim() ===
+                        selector.replace(/\s+/g, ' ').trim()
+                    ) {
+                      const value = rule.style.getPropertyValue(cssProp)
+                      if (checkValueForFallback(value)) {
+                        isUsedAsComponentFallback = true
+                        break
                       }
                     }
-                    if (isUsedAsComponentFallback) break
-                  } catch {
-                    // Cross-origin stylesheets can't be accessed
                   }
                 }
                 if (isUsedAsComponentFallback) break
-              } catch {
-                // Ignore errors
               }
+              if (isUsedAsComponentFallback) break
             }
           }
         }
@@ -322,47 +306,43 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         let existsInDom = false
 
         // Check DOM - CSS variables are inherited, so check root first
-        try {
-          // Check root inline styles first (where CSS variables are actually defined)
-          if (root.style) {
-            const rootInlineValue = root.style.getPropertyValue(referencedVar)
-            // Check if property exists in style object (even if value is empty)
-            const existsInRootStyle = Array.from(root.style).includes(referencedVar)
-            if (rootInlineValue !== '' || existsInRootStyle) {
-              existsInDom = true
-            }
+        // Check root inline styles first (where CSS variables are actually defined)
+        if (root.style) {
+          const rootInlineValue = root.style.getPropertyValue(referencedVar)
+          // Check if property exists in style object (even if value is empty)
+          const existsInRootStyle = Array.from(root.style).includes(referencedVar)
+          if (rootInlineValue !== '' || existsInRootStyle) {
+            existsInDom = true
           }
+        }
 
-          if (!existsInDom) {
-            // Check root computed styles
-            const rootComputedValue = computedStyle.getPropertyValue(referencedVar)
-            if (rootComputedValue !== '') {
-              existsInDom = true
-            } else {
-              // Check all elements (CSS variables can be defined on any element)
-              for (const el of allElements) {
-                const elComputed = getComputedStyle(el)
-                const elInline = (el as HTMLElement).style
-                // Check inline styles
-                if (elInline) {
-                  const inlineValue = elInline.getPropertyValue(referencedVar)
-                  const existsInInlineStyle = Array.from(elInline).includes(referencedVar)
-                  if (inlineValue !== '' || existsInInlineStyle) {
-                    existsInDom = true
-                    break
-                  }
-                }
-                // Check computed styles
-                const elComputedValue = elComputed.getPropertyValue(referencedVar)
-                if (elComputedValue !== '') {
+        if (!existsInDom) {
+          // Check root computed styles
+          const rootComputedValue = computedStyle.getPropertyValue(referencedVar)
+          if (rootComputedValue !== '') {
+            existsInDom = true
+          } else {
+            // Check all elements (CSS variables can be defined on any element)
+            for (const el of allElements) {
+              const elComputed = getComputedStyle(el)
+              const elInline = (el as HTMLElement).style
+              // Check inline styles
+              if (elInline) {
+                const inlineValue = elInline.getPropertyValue(referencedVar)
+                const existsInInlineStyle = Array.from(elInline).includes(referencedVar)
+                if (inlineValue !== '' || existsInInlineStyle) {
                   existsInDom = true
                   break
                 }
               }
+              // Check computed styles
+              const elComputedValue = elComputed.getPropertyValue(referencedVar)
+              if (elComputedValue !== '') {
+                existsInDom = true
+                break
+              }
             }
           }
-        } catch {
-          existsInDom = false
         }
 
         // If variable doesn't exist, add to broken references
@@ -478,54 +458,49 @@ export function auditRecursicaCssVars(): BrokenReference[] {
         // Check if variable exists in DOM by checking root and all elements
         let existsInDom = false
         let domLocation = ''
-        try {
-          // Check root inline styles first (where CSS variables are actually defined)
-          if (root.style) {
-            const rootInlineValue = root.style.getPropertyValue(referencedVarName)
-            // Check if property exists in style object (even if value is empty)
-            const existsInRootStyle = Array.from(root.style).includes(referencedVarName)
-            if (rootInlineValue !== '' || existsInRootStyle) {
-              existsInDom = true
-              domLocation = 'root-inline'
-            }
+        // Check root inline styles first (where CSS variables are actually defined)
+        if (root.style) {
+          const rootInlineValue = root.style.getPropertyValue(referencedVarName)
+          // Check if property exists in style object (even if value is empty)
+          const existsInRootStyle = Array.from(root.style).includes(referencedVarName)
+          if (rootInlineValue !== '' || existsInRootStyle) {
+            existsInDom = true
+            domLocation = 'root-inline'
           }
+        }
 
-          if (!existsInDom) {
-            // Check root computed styles
-            const rootComputedValue = computedStyle.getPropertyValue(referencedVarName)
-            if (rootComputedValue !== '') {
-              existsInDom = true
-              domLocation = 'root-computed'
-            } else {
-              // Check all elements for this variable
-              for (const el of allElements) {
-                const elComputed = getComputedStyle(el)
-                const elInline = (el as HTMLElement).style
+        if (!existsInDom) {
+          // Check root computed styles
+          const rootComputedValue = computedStyle.getPropertyValue(referencedVarName)
+          if (rootComputedValue !== '') {
+            existsInDom = true
+            domLocation = 'root-computed'
+          } else {
+            // Check all elements for this variable
+            for (const el of allElements) {
+              const elComputed = getComputedStyle(el)
+              const elInline = (el as HTMLElement).style
 
-                // Check inline first
-                if (elInline) {
-                  const inlineValue = elInline.getPropertyValue(referencedVarName)
-                  const existsInInlineStyle = Array.from(elInline).includes(referencedVarName)
-                  if (inlineValue !== '' || existsInInlineStyle) {
-                    existsInDom = true
-                    domLocation = `element-inline:${getElementDesc(el)}`
-                    break
-                  }
-                }
-
-                // Check computed
-                const elComputedValue = elComputed.getPropertyValue(referencedVarName)
-                if (elComputedValue !== '') {
+              // Check inline first
+              if (elInline) {
+                const inlineValue = elInline.getPropertyValue(referencedVarName)
+                const existsInInlineStyle = Array.from(elInline).includes(referencedVarName)
+                if (inlineValue !== '' || existsInInlineStyle) {
                   existsInDom = true
-                  domLocation = `element-computed:${getElementDesc(el)}`
+                  domLocation = `element-inline:${getElementDesc(el)}`
                   break
                 }
               }
+
+              // Check computed
+              const elComputedValue = elComputed.getPropertyValue(referencedVarName)
+              if (elComputedValue !== '') {
+                existsInDom = true
+                domLocation = `element-computed:${getElementDesc(el)}`
+                break
+              }
             }
           }
-        } catch {
-          // If there's an error reading, assume it doesn't exist
-          existsInDom = false
         }
 
         // Check if this variable is used as a fallback for component-level variables
@@ -677,102 +652,86 @@ export function auditRecursicaCssVars(): BrokenReference[] {
             if (match) {
               const selector = match[1]
               const cssProp = match[2]
-              try {
-                const allStyles = Array.from(document.styleSheets)
-                for (const sheet of allStyles) {
-                  try {
-                    const rules = Array.from(sheet.cssRules || [])
-                    for (const rule of rules) {
-                      if (rule instanceof CSSStyleRule) {
-                        // Match selector (may need to normalize)
-                        const ruleSelector = rule.selectorText || ''
-                        if (
-                          ruleSelector === selector ||
-                          ruleSelector.replace(/\s+/g, ' ').trim() ===
-                            selector.replace(/\s+/g, ' ').trim()
-                        ) {
-                          const value = rule.style.getPropertyValue(cssProp)
-                          if (checkValueForFallback(value)) {
-                            isUsedAsComponentFallback = true
-                            break
-                          }
-                        }
+              const allStyles = Array.from(document.styleSheets)
+              for (const sheet of allStyles) {
+                const rules = Array.from(readableCssRules(sheet) ?? [])
+                for (const rule of rules) {
+                  if (rule instanceof CSSStyleRule) {
+                    // Match selector (may need to normalize)
+                    const ruleSelector = rule.selectorText || ''
+                    if (
+                      ruleSelector === selector ||
+                      ruleSelector.replace(/\s+/g, ' ').trim() ===
+                        selector.replace(/\s+/g, ' ').trim()
+                    ) {
+                      const value = rule.style.getPropertyValue(cssProp)
+                      if (checkValueForFallback(value)) {
+                        isUsedAsComponentFallback = true
+                        break
                       }
                     }
-                    if (isUsedAsComponentFallback) break
-                  } catch {
-                    // Cross-origin stylesheets can't be accessed
                   }
                 }
                 if (isUsedAsComponentFallback) break
-              } catch {
-                // Ignore errors
               }
+              if (isUsedAsComponentFallback) break
             }
           } else if (location.includes('element-') || location.includes('used-in:')) {
             // Also check element inline styles and computed styles
-            try {
-              for (const el of allElements) {
-                const elInline = (el as HTMLElement).style
-                const elComputed = getComputedStyle(el)
+            for (const el of allElements) {
+              const elInline = (el as HTMLElement).style
+              const elComputed = getComputedStyle(el)
 
-                // Check all CSS properties for this element
-                if (elInline) {
-                  for (let i = 0; i < elInline.length; i++) {
-                    const prop = elInline[i]
-                    const value = elInline.getPropertyValue(prop)
-                    if (checkValueForFallback(value)) {
-                      isUsedAsComponentFallback = true
-                      break
-                    }
+              // Check all CSS properties for this element
+              if (elInline) {
+                for (let i = 0; i < elInline.length; i++) {
+                  const prop = elInline[i]
+                  const value = elInline.getPropertyValue(prop)
+                  if (checkValueForFallback(value)) {
+                    isUsedAsComponentFallback = true
+                    break
                   }
                 }
-
-                if (!isUsedAsComponentFallback && elComputed) {
-                  for (let i = 0; i < elComputed.length; i++) {
-                    const prop = elComputed[i]
-                    const value = elComputed.getPropertyValue(prop)
-                    if (checkValueForFallback(value)) {
-                      isUsedAsComponentFallback = true
-                      break
-                    }
-                  }
-                }
-
-                if (isUsedAsComponentFallback) break
               }
-            } catch {
-              // Ignore errors
+
+              if (!isUsedAsComponentFallback && elComputed) {
+                for (let i = 0; i < elComputed.length; i++) {
+                  const prop = elComputed[i]
+                  const value = elComputed.getPropertyValue(prop)
+                  if (checkValueForFallback(value)) {
+                    isUsedAsComponentFallback = true
+                    break
+                  }
+                }
+              }
+
+              if (isUsedAsComponentFallback) break
             }
           }
         }
 
         // Check DOM
-        try {
-          if (root.style && root.style.getPropertyValue(referencedVar) !== '') {
+        if (root.style && root.style.getPropertyValue(referencedVar) !== '') {
+          existsInDom = true
+        } else {
+          const rootComputedValue = computedStyle.getPropertyValue(referencedVar)
+          if (rootComputedValue !== '') {
             existsInDom = true
           } else {
-            const rootComputedValue = computedStyle.getPropertyValue(referencedVar)
-            if (rootComputedValue !== '') {
-              existsInDom = true
-            } else {
-              for (const el of allElements) {
-                const elComputed = getComputedStyle(el)
-                const elInline = (el as HTMLElement).style
-                if (elInline && elInline.getPropertyValue(referencedVar) !== '') {
-                  existsInDom = true
-                  break
-                }
-                const elComputedValue = elComputed.getPropertyValue(referencedVar)
-                if (elComputedValue !== '') {
-                  existsInDom = true
-                  break
-                }
+            for (const el of allElements) {
+              const elComputed = getComputedStyle(el)
+              const elInline = (el as HTMLElement).style
+              if (elInline && elInline.getPropertyValue(referencedVar) !== '') {
+                existsInDom = true
+                break
+              }
+              const elComputedValue = elComputed.getPropertyValue(referencedVar)
+              if (elComputedValue !== '') {
+                existsInDom = true
+                break
               }
             }
           }
-        } catch {
-          existsInDom = false
         }
 
         // If variable doesn't exist, add to broken references
@@ -890,7 +849,7 @@ export interface DeepAuditIssue {
   sourceFile: string | null // Likely source file (e.g., "Button.tsx")
   cssProperty: string // CSS property using the variable (e.g., "background-color")
   value: string // The CSS value containing the variable
-  issueType: 'undefined' | 'malformed' | 'wrong-format' | 'wrong-scope' | 'circular'
+  issueType: 'undefined' | 'malformed' | 'wrong-format' | 'wrong-scope'
   suggestedFix: string[] // Step-by-step fix instructions
   similarVars?: string[] // Similar variable names that exist (for format mismatches)
 }
@@ -1176,12 +1135,6 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
       instructions.push(
         `4. Fix the variable name if it's incorrect - do not add theme classes as a workaround.`,
       )
-    } else if (issueType === 'circular') {
-      instructions.push(`1. The CSS variable "${varName}" has a circular reference.`)
-      instructions.push(`2. Trace the reference chain and remove the circular dependency.`)
-      instructions.push(
-        `3. One of the variables in the chain should reference a token or direct value instead of another CSS variable.`,
-      )
     }
 
     return instructions
@@ -1226,31 +1179,23 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
   }
 
   // Check stylesheets
-  try {
-    const allStyles = Array.from(document.styleSheets)
-    for (const sheet of allStyles) {
-      try {
-        const rules = Array.from(sheet.cssRules || [])
-        for (const rule of rules) {
-          if (rule instanceof CSSStyleRule) {
-            const style = rule.style
-            for (let i = 0; i < style.length; i++) {
-              const prop = style[i]
-              if (prop.startsWith('--recursica_')) {
-                allDefinedVars.add(prop)
-                if (!varValues.has(prop)) {
-                  varValues.set(prop, style.getPropertyValue(prop).trim())
-                }
-              }
+  const allStyles = Array.from(document.styleSheets)
+  for (const sheet of allStyles) {
+    const rules = Array.from(readableCssRules(sheet) ?? [])
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const style = rule.style
+        for (let i = 0; i < style.length; i++) {
+          const prop = style[i]
+          if (prop.startsWith('--recursica_')) {
+            allDefinedVars.add(prop)
+            if (!varValues.has(prop)) {
+              varValues.set(prop, style.getPropertyValue(prop).trim())
             }
           }
         }
-      } catch {
-        // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch {
-    // Ignore errors
   }
 
   // Second pass: check all elements for CSS variable usage and trace references
@@ -1280,23 +1225,11 @@ export function deepAuditCssVars(): DeepAuditIssue[] {
           const isDefined = isCssVarDefined(varRef)
 
           if (!isDefined) {
-            // Trace the variable to see if nested references fail
-            const trace = traceCssVar(varRef)
-
             // Determine issue type
             let issueType: DeepAuditIssue['issueType'] = 'undefined'
             const malformed = detectMalformedVar(varRef)
             if (malformed.isMalformed) {
               issueType = 'malformed'
-            } else if (trace.chain.length > 1 && !trace.resolved) {
-              // Check if it's a circular reference
-              const lastVar = trace.chain[trace.chain.length - 1]
-              if (
-                trace.chain.includes(lastVar) &&
-                trace.chain.indexOf(lastVar) < trace.chain.length - 1
-              ) {
-                issueType = 'circular'
-              }
             }
 
             // Check for format mismatches

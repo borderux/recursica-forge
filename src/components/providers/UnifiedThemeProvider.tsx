@@ -22,6 +22,7 @@ const MantineProvider = ({ children }: { children: ReactNode }) => {
     () => _MantineProviderCached,
   )
   const [isLoading, setIsLoading] = useState(!_MantineProviderCached)
+  const [loadError, setLoadError] = useState<unknown>(null)
 
   useEffect(() => {
     if (_MantineProviderCached) return
@@ -31,10 +32,11 @@ const MantineProvider = ({ children }: { children: ReactNode }) => {
         setProvider(() => MP)
         setIsLoading(false)
       })
-      .catch(() => {
-        setIsLoading(false)
-      })
+      .catch(setLoadError)
   }, [])
+
+  // A failed import surfaces through the route error screen instead of rendering unstyled.
+  if (loadError) throw loadError
 
   // In test environment, wait for provider to load before rendering children
   // This prevents "MantineProvider was not found" errors
@@ -66,12 +68,7 @@ const RecursicaProvider = ({ children }: { children: ReactNode }) => {
   const uikit = vars?.uikit
   const manifest = useMemo(() => {
     if (!tokens || !brand || !uikit) return undefined
-    try {
-      return exportManifestJson(tokens, brand, uikit) as Record<string, unknown>
-    } catch (error) {
-      console.error('[UnifiedThemeProvider] Could not build the live manifest:', error)
-      return undefined
-    }
+    return exportManifestJson(tokens, brand, uikit) as Record<string, unknown>
   }, [tokens, brand, uikit])
   return (
     <RecursicaThemeProvider theme={mode} initLayer0={false} manifest={manifest}>

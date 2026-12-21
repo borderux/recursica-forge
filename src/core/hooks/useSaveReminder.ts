@@ -21,40 +21,20 @@ const CHANGE_THRESHOLD = 100
 const TIME_THRESHOLD_MS = 30 * 60 * 1000 // 30 minutes
 
 function readCount(): number {
-  try {
-    return parseInt(sessionStorage.getItem(STORAGE_KEY_COUNT) ?? '0', 10) || 0
-  } catch {
-    return 0
-  }
+  return parseInt(sessionStorage.getItem(STORAGE_KEY_COUNT) ?? '0', 10) || 0
 }
 function readStart(): number {
-  try {
-    return parseInt(sessionStorage.getItem(STORAGE_KEY_START) ?? '0', 10) || 0
-  } catch {
-    return 0
-  }
+  return parseInt(sessionStorage.getItem(STORAGE_KEY_START) ?? '0', 10) || 0
 }
 function writeCount(n: number) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY_COUNT, String(n))
-  } catch {
-    /* noop */
-  }
+  sessionStorage.setItem(STORAGE_KEY_COUNT, String(n))
 }
 function writeStart(t: number) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY_START, String(t))
-  } catch {
-    /* noop */
-  }
+  sessionStorage.setItem(STORAGE_KEY_START, String(t))
 }
 function clearStorage() {
-  try {
-    sessionStorage.removeItem(STORAGE_KEY_COUNT)
-    sessionStorage.removeItem(STORAGE_KEY_START)
-  } catch {
-    /* noop */
-  }
+  sessionStorage.removeItem(STORAGE_KEY_COUNT)
+  sessionStorage.removeItem(STORAGE_KEY_START)
 }
 
 export function useSaveReminder(onExport: () => void) {

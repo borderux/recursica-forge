@@ -11,7 +11,6 @@ const getBaseUrl = (): string => {
   if (!BASE_URL) {
     const errorMessage =
       'VITE_RECURSICA_API_URL environment variable is not set. Please configure this in your environment or .env file.'
-    console.error(errorMessage)
     throw new Error(errorMessage)
   }
   return BASE_URL
@@ -115,7 +114,6 @@ export const apiService = {
       const data: unknown = await response.json()
       return data
     } catch (jsonError) {
-      console.error('Error parsing JSON response:', jsonError)
       throw new Error('Invalid response from server', { cause: jsonError })
     }
   },

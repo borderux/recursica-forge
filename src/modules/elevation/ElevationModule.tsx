@@ -33,21 +33,17 @@ export default function ElevationModule({
 }: ElevationExampleProps) {
   const canToggle = selectable && !!onToggle
   const toRgba = (hex: string, aIn: number): string => {
-    try {
-      let h = hex.trim()
-      if (!h) return 'rgba(0,0,0,0)'
-      if (h.startsWith('var(')) return h // already a CSS var color
-      if (!h.startsWith('#')) h = `#${h}`
-      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
-      if (!m) return h
-      const r = parseInt(m[1], 16)
-      const g = parseInt(m[2], 16)
-      const b = parseInt(m[3], 16)
-      const a = Math.max(0, Math.min(1, Number(aIn) || 0))
-      return `rgba(${r}, ${g}, ${b}, ${a})`
-    } catch {
-      return hex
-    }
+    let h = hex.trim()
+    if (!h) return 'rgba(0,0,0,0)'
+    if (h.startsWith('var(')) return h // already a CSS var color
+    if (!h.startsWith('#')) h = `#${h}`
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h)
+    if (!m) return h
+    const r = parseInt(m[1], 16)
+    const g = parseInt(m[2], 16)
+    const b = parseInt(m[3], 16)
+    const a = Math.max(0, Math.min(1, Number(aIn) || 0))
+    return `rgba(${r}, ${g}, ${b}, ${a})`
   }
   const boxShadow = (() => {
     if (typeof level === 'number' && level >= 0) {

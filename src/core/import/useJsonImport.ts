@@ -14,6 +14,7 @@ import {
 } from './jsonImport'
 import { migrateImportedJson } from './migrateImportedJson'
 import { ImportValidationError } from './importHydration'
+import { reportError } from '../errors/errorReporter'
 import {
   validateTokensJson,
   validateBrandJson,
@@ -80,7 +81,7 @@ export function useJsonImport() {
         setErrorNodes(error.missingNodes)
         setShowErrorModal(true)
       } else {
-        alert(`Import failed: ${error instanceof Error ? error.message : 'Invalid JSON file(s)'}`)
+        reportError('Importing files', error)
       }
     }
   }
@@ -103,7 +104,7 @@ export function useJsonImport() {
           setErrorNodes(error.missingNodes)
           setShowErrorModal(true)
         } else {
-          alert(`Import failed: ${error instanceof Error ? error.message : 'Invalid JSON file(s)'}`)
+          reportError('Importing files', error)
         }
       }
     }
@@ -147,36 +148,33 @@ export async function processUploadedFilesAsync(files: FileList | null): Promise
 
   if (!files || files.length === 0) return result
 
-  const processJson = (json: JsonValue) => {
-    if (!isJsonObject(json)) return
-    const fileType = detectJsonFileType(json)
+  /** Files it cannot parse, or that are not a Recursica file, reject naming the file. */
+  const processJson = (fileName: string, text: string) => {
+    let json: JsonValue
+    try {
+      json = parseJson(text)
+    } catch (error) {
+      throw new Error(`${fileName} is not valid JSON`, { cause: error })
+    }
+    const fileType = isJsonObject(json) ? detectJsonFileType(json) : null
+    if (!isJsonObject(json) || !fileType) {
+      throw new Error(`${fileName} is not a Recursica tokens, brand or ui-kit file`)
+    }
     if (fileType === 'tokens') result.tokens = json
     else if (fileType === 'brand') result.brand = json
-    else if (fileType === 'uikit') result.uikit = json
+    else result.uikit = json
   }
 
   const promises = Array.from(files).map(async (file) => {
-    try {
-      if (file.name.endsWith('.zip') || file.type === 'application/zip') {
-        // Extract JSON files from the zip archive
-        const zip = await JSZip.loadAsync(file)
-        const jsonPromises = Object.values(zip.files)
-          .filter((entry) => !entry.dir && entry.name.endsWith('.json') && !isManifest(entry.name))
-          .map(async (entry) => {
-            try {
-              const text = await entry.async('text')
-              processJson(parseJson(text))
-            } catch {
-              /* skip malformed entries */
-            }
-          })
-        await Promise.all(jsonPromises)
-      } else if (!isManifest(file.name)) {
-        const text = await file.text()
-        processJson(parseJson(text))
-      }
-    } catch {
-      // Skip malformed files
+    if (file.name.endsWith('.zip') || file.type === 'application/zip') {
+      // Extract JSON files from the zip archive
+      const zip = await JSZip.loadAsync(file)
+      const jsonPromises = Object.values(zip.files)
+        .filter((entry) => !entry.dir && entry.name.endsWith('.json') && !isManifest(entry.name))
+        .map(async (entry) => processJson(entry.name, await entry.async('text')))
+      await Promise.all(jsonPromises)
+    } else if (!isManifest(file.name)) {
+      processJson(file.name, await file.text())
     }
   })
 

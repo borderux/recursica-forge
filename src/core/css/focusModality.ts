@@ -12,7 +12,6 @@
 const NAV_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
 export function initFocusModality() {
-  if (typeof window === 'undefined') return
   const root = document.documentElement
   const set = (on: boolean) => {
     if (on) root.setAttribute('data-recursica-kbd', '')

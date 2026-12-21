@@ -114,9 +114,9 @@ function createGitHubIssueUrl(title: string, body: string): string {
 
 /**
  * Main function to create bug report
- * @param extraInfo - Optional extra context to include at the top of the bug report body (plain text or markdown)
+ * @param details - Optional section placed at the top of the issue body: a heading and its markdown
  */
-export function createBugReport(extraInfo?: string) {
+export function createBugReport(details?: { heading: string; body: string }) {
   // Start intercepting console if not already
   interceptConsole()
 
@@ -138,7 +138,7 @@ export function createBugReport(extraInfo?: string) {
     '### Description',
     '<!-- Please describe the bug you encountered -->',
     '',
-    ...(extraInfo ? ['### Validation Errors', '', extraInfo, ''] : []),
+    ...(details ? [`### ${details.heading}`, '', details.body, ''] : []),
     '### Steps to Reproduce',
     '1. ',
     '2. ',

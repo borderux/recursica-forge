@@ -13,7 +13,6 @@
 
 import type { ToolbarPropConfig } from './loadToolbarConfig'
 import { getVarsStore } from '../../../core/store/varsStore'
-import uikitJson from '../../../../recursica_ui-kit.json'
 import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
 
 // ---------------------------------------------------------------------------
@@ -81,8 +80,7 @@ export interface ComponentExtensionGroup {
  * Scans `components[componentKey].properties` for all `recursica.component`
  * extension tokens and returns a `ComponentExtensionGroup` for each one.
  *
- * Uses the live store uikit when available so runtime-cloned variants are visible.
- * Falls back to the static import.
+ * Uses the live store uikit so runtime-cloned variants are visible.
  *
  * @param componentKey - kebab-case component key as it appears in recursica_ui-kit.json
  *                       (e.g. "pagination", "button")
@@ -92,14 +90,7 @@ export function buildComponentExtensionGroups(
   componentKey: string,
   uikitOverride?: JsonValue,
 ): ComponentExtensionGroup[] {
-  const liveUikit = (() => {
-    try {
-      return getVarsStore().getState().uikit
-    } catch {
-      return null
-    }
-  })()
-  const uikitRoot: JsonValue = uikitOverride ?? liveUikit ?? uikitJson
+  const uikitRoot: JsonValue = uikitOverride ?? getVarsStore().getState().uikit
   const components =
     objectAt(uikitRoot, 'ui-kit', 'components') ?? objectAt(uikitRoot, 'components') ?? {}
 

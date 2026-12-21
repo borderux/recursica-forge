@@ -35,6 +35,7 @@ import { recursicaJsonTransform as recursicaJsonTransformSpecific } from './recu
 import { recursicaJsonTransform as recursicaJsonTransformScoped } from './recursicaJsonTransformScoped'
 import { exportManifestJson } from './manifestExport'
 import JSZip from 'jszip'
+import { readableCssRules } from '../css/readableCssRules'
 
 /**
  * Gets all CSS variables from the DOM
@@ -59,13 +60,7 @@ function getAllCssVars(): Record<string, string> {
 
   // Also check computed styles for any we might have missed
   const allComputed = Array.from(document.styleSheets)
-    .flatMap((sheet) => {
-      try {
-        return Array.from(sheet.cssRules)
-      } catch {
-        return []
-      }
-    })
+    .flatMap((sheet) => Array.from(readableCssRules(sheet) ?? []))
     .filter((rule) => rule instanceof CSSStyleRule)
     .flatMap((rule) => {
       const styleRule = rule as CSSStyleRule
@@ -404,7 +399,7 @@ export function exportTokensJson(): JsonObject {
           }
           // Preserve $extensions from the store (has Google Fonts URL)
           if (storeTypeface.$extensions) {
-            exportedTypeface.$extensions = storeTypeface.$extensions
+            exportedTypeface.$extensions = cloneJson(storeTypeface.$extensions)
           }
         }
 

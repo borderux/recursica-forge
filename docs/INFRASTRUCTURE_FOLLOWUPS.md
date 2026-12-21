@@ -56,8 +56,8 @@ All of these match `main`:
 - Unit tests: 648 pass, 6 skipped.
 - Browser tests: 98 pass, 151 skipped.
 - `npx tsx scripts/validate-export.ts .`: the generated CSS is unchanged.
-- **Import:** the full three-file export imports. The 45 bundled test fixtures give identical
-  results on both branches (see "Known problems").
+- **Import:** the full three-file export imports. The bundled test fixtures give identical
+  results on both branches.
 - **Every page:** all 14 Tokens and Brand pages and all 43 component pages were loaded in the
   running app. None crashed. Only Card, Modal, Panel and Transfer list logged errors, which
   also happen on `main` (see "Known problems").
@@ -78,22 +78,19 @@ are not type-checked.
 
 ## Known problems that predate this branch
 
-- **Removing one file in the Import dialog clears all of them.** `onRemove` in `ImportModal.tsx`
-  calls `onClearFiles()`, so the Import button disables while the other file chips stay on
-  screen. The user has to start the selection again.
-- **A fresh session reports unexported changes.** On a new origin with no edits, importing still
-  asked to discard unsaved changes. Check `detectDirtyData`.
-- **Typography dropdown crashes on Card, Modal, Panel and Transfer list.** The toolbar configs
-  give three options the same value: "Subtitle", "Subtitle (small)" and "Body" all point to
-  `{brand.typography.body}`. Mantine rejects duplicate option values and throws. This was
-  introduced in #485 when the `subtitle` styles were removed. Fix the four `*.toolbar.json` files.
-- **29 of the 45 import test fixtures fail validation.** They hold a single component and no
-  ui-kit `globals`, which the schema requires. Either the fixtures should be complete
-  documents, or a single-component import should merge into the current ui-kit before
-  validation. A failed import is reported through `alert()`.
-- **`/components/checkbox-item` and `/components/radio-button-item` render a blank page.** The
-  sidebar treats them as aliases, but the real routes are `checkbox-group-item` and
-  `radio-button-group-item`.
+All fixed on `fix/visible-bugs`:
+
+- The typography dropdowns on Card, Modal, Panel and Transfer list crashed on repeated option
+  values.
+- Removing one file in the Import dialog cleared all of them.
+- A fresh session, or a fresh import, reported unexported changes.
+- Links built from ui-kit keys, such as compliance's, opened blank pages for `checkbox-item`,
+  `radio-button-item` and four other components.
+
+The component files in `src/components/test-exports/` hold one component each and no ui-kit
+`globals`. They fail validation if uploaded through the Local tab, but they are dev-only and
+are meant for the Import dialog's Test tab, which merges them into the current ui-kit first.
+That is intended: partial ui-kit files are not a supported upload.
 
 ## Bugs found during the cleanup
 
@@ -124,12 +121,10 @@ fixing it, because line numbers drift.
   limit and returns nothing. The same file has an empty `else if` block in the tone step.
 - **Unused `overrides` argument:** no caller passes it to `buildLayerVars` or
   `buildTypographyVars`.
-- **Hyphenated variable names never match the real underscore names:**
-  - `extractTokenFromCssVar` in `OpacityPicker.tsx` and `ElementsModalDemo.tsx`.
-  - `BrandSpacerSlider.tsx` (`general-${spacerName}`).
-  - `OpacityPickerOverlay.tsx`, whose selected checkmark probably never shows.
-- **Two components both assign `window.openOpacityPicker`:** `OpacityPicker.tsx` and
-  `OpacityPickerOverlay.tsx`. The last one mounted wins.
+- **Hyphenated variable names never match the real underscore names.** Fixed on
+  `fix/var-names` for `ElementsModalDemo.tsx`, the only live copy, through `opacityTokenKey` in
+  `cssVarBuilder.ts`. The other copies are in files that never run; see "Files nothing
+  imports".
 - **Smaller bugs:**
   - The local DatePicker fallback ignores `dateFormat`.
   - Slider's `input-padding-right` token has no effect.
@@ -141,19 +136,6 @@ fixing it, because line numbers drift.
   fixture.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
-
-### Breaks the project's coding rules
-
-- **Swallowed errors or `console.error`:**
-  - `varsStore.ts`: a `console.error`, and a font `Promise.all(...).catch(() => {})`.
-  - `OverlayTokenPicker.tsx`.
-  - `PaletteColorSelector.tsx`.
-  - `PaletteScale.tsx`, which falls back to `{}` when family names fail.
-  - `FontFamiliesTokens.tsx` (~433): `loadFontsFromStore().catch(() => {})`.
-  - `main.tsx`, which suppresses errors from browser extensions.
-- **Silent fallbacks:** `ComplianceContext` has a default value, and `familyNames.ts` falls back
-  to `{}` when the store isn't ready.
-- **`React.useState` inside render callbacks:** `componentSections.tsx`.
 
 ## Deprecated APIs still in use
 
@@ -183,6 +165,14 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   own page?
 - **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
   This needs a design call.
+- **Clearing saved data from the error screen.** When saved state is corrupt, the fatal error
+  screen offers only Report bug and Reload, and Reload hits the same error. Add a "Clear saved
+  data and reload" button, or leave recovery to the browser's own storage tools?
+- **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
+  `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
+  variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
+  variables that are legitimately unset; others may be hiding a missing variable. Decide whether
+  a missing variable should throw, then check each caller.
 - **Files nothing imports.** Delete them?
   - `src/modules/type/TypeSample.tsx` and `TypeControls.tsx`, plus `typeTokenValues.ts` and
     `typeChoices.ts` if then unused, and update README.md ~33–34.
@@ -193,9 +183,21 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `src/components/adapters/local/Button/Button.css.ts`.
   - `src/modules/pickers/InteractiveHoverModal.tsx`.
   - `src/modules/tokens/font/Switch.tsx`.
+  - `src/modules/core/OverlayTokenPicker.tsx`, unused since `ce8c6972`. It was the only caller
+    of `window.openOpacityPicker`, so `OpacityPicker.tsx` (mounted on Core properties) and
+    `OpacityPickerOverlay.tsx` (mounted on the Opacity tokens page) can never open and always
+    render nothing. Remove all three, their mounts and the `openOpacityPicker` global.
+  - `src/modules/toolbar/utils/BrandSpacerSlider.tsx`, and its entry in
+    `COMPONENT_DEVELOPMENT_GUIDE.md` (~640). It also reads `dimensions.spacers`, which the brand
+    file does not have, so its list would always be empty.
 
   `TypeStyleSelector` and `ElevationControl` contain `findIndex(...) || 0`, which yields -1 when
   nothing matches. That bug goes away when the files do.
+
+- **Preview examples that never render.** `ComponentDetailPage.tsx` has its own preview for
+  Checkbox group item, Checkbox group and Radio button group item, so the `render` callbacks for
+  those sections in `componentSections.tsx`, and `CheckboxItemExamples`, `CheckboxGroupExample`
+  and `RadioButtonItemExamples` in `componentExamples.tsx`, are never used. Delete them?
 
 ## Cleanup (low risk)
 
@@ -249,3 +251,12 @@ These are the 244 `no-deprecated` warnings. Fix them, then make the rule an erro
   - `@changesets/changelog-github` is unused.
   - `npm audit` reports findings.
   - `@recursica/adapter-mantine-v8` 1.9.0 is available; it only changes Text and Heading.
+
+## Waiting on upstream
+
+- **Toast buttons do not render with the Mantine adapter.** Mantine's `Notification` has no slot
+  for an action, so `src/components/adapters/mantine/Toast/Toast.tsx` drops `action`. The
+  shell's Upgrade, Export and Report bug buttons are missing as a result. Requested in
+  [recursica-adapter-mantine-v8#91](https://github.com/borderux/recursica-adapter-mantine-v8/issues/91).
+  Once a release has the slot, upgrade `@recursica/adapter-mantine-v8`, pass `action` through
+  in the Forge adapter, and remove `'action'` from its `AssertWired` exclusions.
