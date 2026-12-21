@@ -16,10 +16,7 @@ import { updateCssVar } from '../../../core/css/updateCssVar'
 import { getComponentLevelCssVar } from '../../utils/cssVarNames'
 import { readCssVar } from '../../../core/css/readCssVar'
 
-// TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-describe.skip('Card Toolbar Props Integration', () => {
+describe('Card Toolbar Props Integration', () => {
   beforeEach(() => {
     // Clear all CSS variables before each test
     document.documentElement.style.cssText = ''

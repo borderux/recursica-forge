@@ -29,6 +29,9 @@ const LOCAL_ADAPTER_SUITES = [
   'src/components/adapters/__tests__/Panel.toolbar.test.tsx',
   'src/components/adapters/__tests__/Accordion.toolbar.test.tsx',
   'src/components/adapters/__tests__/AssistiveElement.toolbar.test.tsx',
+  'src/components/adapters/__tests__/Link.toolbar.test.tsx',
+  'src/components/adapters/__tests__/Breadcrumb.toolbar.test.tsx',
+  'src/components/adapters/__tests__/Card.toolbar.test.tsx',
 ]
 
 // A function, not a shared object: Vitest writes each project's name onto its browser

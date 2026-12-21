@@ -17,26 +17,21 @@ describe('AccordionItem Toolbar Config', () => {
 
   it('should have required fields for all props', () => {
     const properties = propertiesOf(toolbarConfig)
-    if (properties) {
-      Object.entries(properties).forEach(([propName, propConfig]) => {
-        expect(propConfig.icon, `Prop ${propName} missing icon`).toBeDefined()
-        expect(propConfig.label, `Prop ${propName} missing label`).toBeDefined()
-        expect(typeof propConfig.icon).toBe('string')
-        expect(typeof propConfig.label).toBe('string')
+    Object.entries(properties).forEach(([propName, propConfig]) => {
+      expect(propConfig.icon, `Prop ${propName} missing icon`).toBeDefined()
+      expect(propConfig.label, `Prop ${propName} missing label`).toBeDefined()
+      expect(typeof propConfig.icon).toBe('string')
+      expect(typeof propConfig.label).toBe('string')
 
-        if (propConfig.group) {
-          Object.entries(propConfig.group).forEach(([groupName, groupConfig]) => {
-            expect(groupConfig.label, `Grouped prop ${groupName} missing label`).toBeDefined()
-            expect(typeof groupConfig.label).toBe('string')
-            // Grouped props should NOT have icons
-            expect(
-              groupConfig.icon,
-              `Grouped prop ${groupName} should not have icon`,
-            ).toBeUndefined()
-          })
-        }
-      })
-    }
+      if (propConfig.group) {
+        Object.entries(propConfig.group).forEach(([groupName, groupConfig]) => {
+          expect(groupConfig.label, `Grouped prop ${groupName} missing label`).toBeDefined()
+          expect(typeof groupConfig.label).toBe('string')
+          // Grouped props should NOT have icons
+          expect(groupConfig.icon, `Grouped prop ${groupName} should not have icon`).toBeUndefined()
+        })
+      }
+    })
   })
 
   it('should have props that match recursica_ui-kit.json structure', () => {
@@ -44,13 +39,7 @@ describe('AccordionItem Toolbar Config', () => {
     const componentKey = 'accordion-item'
     const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      console.warn(
-        `Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`,
-      )
-      consoleSpy.mockRestore()
-      return
-    }
+    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
 
     const uikitProps = new Set<string>()
 
@@ -94,12 +83,7 @@ describe('AccordionItem Toolbar Config', () => {
     const componentKey = 'accordion-item'
     const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      console.warn(
-        `Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`,
-      )
-      return
-    }
+    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
 
     const requiredProps = new Set<string>()
 

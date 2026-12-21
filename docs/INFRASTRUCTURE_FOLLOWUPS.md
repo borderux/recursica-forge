@@ -110,6 +110,13 @@ fixing it, because line numbers drift.
   the brand file nests modes under `brand.modes`. It finds nothing and skips the save. Use
   `brandModes()` from `src/core/types/brand.ts`. `updatePaletteForFamily` in the same file
   still carries a fallback for the old shape.
+- **Palette on-tone writes don't stick.** `AAComplianceWatcher.updatePaletteOnTone` calls
+  `updateCssVar` for `--recursica_brand_modes_<mode>_palettes_<palette>_<level>_on-tone`. The call
+  validates the value and returns `true`, yet the variable reads back empty straight afterwards,
+  with a made-up palette and with the real `neutral` one. Something clears it after the write;
+  not yet traced. The test "should update palette on-tone when tone changes" in
+  `src/core/compliance/AAComplianceWatcher.test.ts` stays `it.skip` until this is fixed, and
+  should pass unchanged once it is. Likely related to the AA re-check item above.
 - **Nearest-size-token snapping is dead and should be deleted.** `pickSizeTokenByNumeric` in
   `src/core/resolvers/layers.ts` reads `tokens.size`; the file uses `sizes`, so it never
   matches. Correcting the path would snap a raw value to the _nearest_ token, so 13px would
@@ -180,10 +187,21 @@ fixing it, because line numbers drift.
   - `MantineShell`: `kit` and `onKitChange`.
   - `SegmentedControl.componentNameForCssVars`.
 - **Tests:**
-  - Test files aren't type-checked. A test tsconfig would have caught an always-true check at
-    `vitest.setup.ts:119`.
-  - The Link, Breadcrumb and Panel toolbar tests assert little.
-  - `Card.toolbar.test.tsx` is `describe.skip`, and one `AAComplianceWatcher` test is `it.skip`.
+  - Test files are type-checked through `tsconfig.test.json`, part of `npx tsc -b`.
+  - The Card, Link and Breadcrumb toolbar suites run again, under the local adapter: they assert
+    its own `--card-*`, `--link-*` and `--breadcrumb-*` variables. Breadcrumb's tests for
+    properties the UI kit dropped (colours, icon-label gap, icon) were deleted. Panel's tests now
+    assert the value that reaches the component instead of "is set".
+  - Still `describe.skip`: `Button.cssVars`, `Button.toolbar`, `Loader.toolbar`,
+    `SegmentedControl.toolbar`, `TransferList.toolbar` and `Tree`. Each needs the same treatment:
+    run it under the right adapter and drop assertions for properties that no longer exist.
+  - Breadcrumb's "updates CSS variables when layer changes" asserts nothing, and the UI kit's
+    Breadcrumb no longer has per-layer properties. Its "multiple updates" test still writes the
+    removed colour and icon-label-gap variables and reads them back.
+  - The "match UI kit" checks in the Accordion, AccordionItem, Breadcrumb and TransferList config
+    tests (`src/modules/toolbar/configs/__tests__/`) only ever compare group names, never property
+    paths, so they warn and assert nothing. A real check needs a mapping from toolbar paths to UI
+    kit paths; a prototype found many mismatches across 673 leaves.
 - **Behaviour to watch:**
   - Every CSS variable subscriber re-renders on any change. If the app feels slow,
     `ColorTokens.colorScaleUsageMap` is the first suspect.

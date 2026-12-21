@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { vi } from 'vitest'
 import { configure, cleanup as rtlCleanup } from '@testing-library/react'
 
@@ -111,15 +111,4 @@ afterAll(async () => {
 
   // Wait for any pending operations
   await new Promise((resolve) => setTimeout(resolve, 100))
-
-  // Force exit if we're in a test environment (prevents hanging)
-  if (process.env.NODE_ENV === 'test') {
-    // Give a small delay then force exit
-    setTimeout(() => {
-      if (typeof process !== 'undefined' && process.exit) {
-        // Only exit if we're truly stuck (this is a last resort)
-        // Vitest should handle cleanup, but this prevents infinite hangs
-      }
-    }, 1000)
-  }
 })
