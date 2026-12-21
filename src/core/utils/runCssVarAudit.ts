@@ -3,6 +3,7 @@
  * Can be called from browser console: window.auditCssVars()
  */
 
+import { readableCssRules } from '../css/readableCssRules'
 import {
   auditRecursicaCssVars,
   deepAuditCssVars,
@@ -11,6 +12,7 @@ import {
 } from './auditCssVars'
 import { getCssAuditAutoRun } from './cssAuditPreference'
 import { objectAt, parseJson } from '../types/json'
+import { uikitKeyToSlug } from '../../modules/preview/componentUrlUtils'
 
 type RoutedIssue = DeepAuditIssue & { routes: string[] }
 
@@ -83,28 +85,20 @@ export function runCssVarAudit(silent: boolean = false): AuditSummary {
   }
 
   // Check stylesheets
-  try {
-    const allStyles = Array.from(document.styleSheets)
-    for (const sheet of allStyles) {
-      try {
-        const rules = Array.from(sheet.cssRules || [])
-        for (const rule of rules) {
-          if (rule instanceof CSSStyleRule) {
-            const style = rule.style
-            for (let i = 0; i < style.length; i++) {
-              const prop = style[i]
-              if (prop.startsWith('--recursica_')) {
-                allVars.add(prop)
-              }
-            }
+  const allStyles = Array.from(document.styleSheets)
+  for (const sheet of allStyles) {
+    const rules = Array.from(readableCssRules(sheet) ?? [])
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const style = rule.style
+        for (let i = 0; i < style.length; i++) {
+          const prop = style[i]
+          if (prop.startsWith('--recursica_')) {
+            allVars.add(prop)
           }
         }
-      } catch {
-        // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch {
-    // Ignore errors
   }
 
   const allVarsArray = Array.from(allVars).sort()
@@ -272,28 +266,20 @@ function getAllCssVars(): string[] {
   }
 
   // Check stylesheets
-  try {
-    const allStyles = Array.from(document.styleSheets)
-    for (const sheet of allStyles) {
-      try {
-        const rules = Array.from(sheet.cssRules || [])
-        for (const rule of rules) {
-          if (rule instanceof CSSStyleRule) {
-            const style = rule.style
-            for (let i = 0; i < style.length; i++) {
-              const prop = style[i]
-              if (prop.startsWith('--recursica_')) {
-                allVars.add(prop)
-              }
-            }
+  const allStyles = Array.from(document.styleSheets)
+  for (const sheet of allStyles) {
+    const rules = Array.from(readableCssRules(sheet) ?? [])
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const style = rule.style
+        for (let i = 0; i < style.length; i++) {
+          const prop = style[i]
+          if (prop.startsWith('--recursica_')) {
+            allVars.add(prop)
           }
         }
-      } catch {
-        // Cross-origin stylesheets can't be accessed
       }
     }
-  } catch {
-    // Ignore errors
   }
 
   return Array.from(allVars).sort()
@@ -328,24 +314,18 @@ if (
     ]
 
     // Dynamically get component routes from recursica_ui-kit.json
-    try {
-      // Fetch recursica_ui-kit.json to get the list of mapped components
-      const response = await fetch('/recursica_ui-kit.json')
-      const uikitJson = parseJson(await response.text())
-      const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
+    // Fetch recursica_ui-kit.json to get the list of mapped components
+    const response = await fetch('/recursica_ui-kit.json')
+    if (!response.ok) throw new Error(`/recursica_ui-kit.json returned ${response.status}`)
+    const uikitJson = parseJson(await response.text())
+    const components = objectAt(uikitJson, 'ui-kit', 'components') ?? {}
 
-      // Convert component keys to routes (e.g., "button" -> "/components/button")
-      const componentRoutes = Object.keys(components)
-        .sort()
-        .map((name) => `/components/${name}`)
+    // Convert component keys to routes (e.g., "button" -> "/components/button")
+    const componentRoutes = Object.keys(components)
+      .sort()
+      .map((name) => `/components/${uikitKeyToSlug(name)}`)
 
-      defaultRoutes.push(...componentRoutes)
-    } catch (error) {
-      console.warn(
-        'Failed to load recursica_ui-kit.json for component routes, using base routes only:',
-        error,
-      )
-    }
+    defaultRoutes.push(...componentRoutes)
 
     const routesToAudit = routes || defaultRoutes
     const results: Record<string, AuditSummary> = {}

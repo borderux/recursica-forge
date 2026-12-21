@@ -86,7 +86,7 @@ style={{
 The Switch component supports elevation:
 
 - **Prop**: `elevation?: string` (e.g., `"elevation-0"`, `"elevation-1"`, etc.)
-- **CSS Variable**: `--recursica-ui-kit-components-switch-elevation` (read via `getComponentCssVar('Switch', 'size', 'elevation', undefined)`)
+- **CSS Variable**: `--recursica_ui-kit_components_switch_properties_elevation` (built with `buildComponentCssVarPath('Switch', 'properties', 'elevation')`)
 - **Priority Order**:
   1. Prop value (`elevation` prop)
   2. recursica_ui-kit.json value (from CSS variable)

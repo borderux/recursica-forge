@@ -21,6 +21,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { reportError } from '../errors/errorReporter'
 
 const POLL_INTERVAL_MS = 7 * 60 * 1000 // 7 minutes
 
@@ -49,15 +50,15 @@ export function useVersionCheck() {
     dismissedRef.current = false
     try {
       const res = await fetch(`/index.html?t=${Date.now()}`, { cache: 'no-store' })
-      if (!res.ok) return
+      if (!res.ok) throw new Error(`/index.html returned ${res.status}`)
       const html = await res.text()
       const latestSrc = extractMainScriptSrc(html)
       if (!latestSrc || !bootSrcRef.current) return
       if (latestSrc !== bootSrcRef.current) {
         setUpdateAvailable(true)
       }
-    } catch {
-      // Network failure – silently ignore, try again next poll cycle.
+    } catch (error) {
+      reportError('Checking for a new version', error)
     }
   }, [])
 

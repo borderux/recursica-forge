@@ -48,20 +48,16 @@ export default function FontSizeTokens({ autoScale = false }: FontSizeTokensProp
 
   const getVal = (name: string): number => {
     const key = name.replace('font/size/', '')
-    try {
-      const v =
-        getJsonPath(tokensJson, ['tokens', 'font', 'sizes', key, '$value']) ||
-        getJsonPath(tokensJson, ['tokens', 'font', 'size', key, '$value'])
-      const num =
-        typeof v === 'number'
-          ? v
-          : isJsonObject(v) && typeof v.value === 'number'
-            ? v.value
-            : Number(v)
-      return Number.isFinite(num) ? num : 16
-    } catch {
-      return 16
-    }
+    const v =
+      getJsonPath(tokensJson, ['tokens', 'font', 'sizes', key, '$value']) ||
+      getJsonPath(tokensJson, ['tokens', 'font', 'size', key, '$value'])
+    const num =
+      typeof v === 'number'
+        ? v
+        : isJsonObject(v) && typeof v.value === 'number'
+          ? v.value
+          : Number(v)
+    return Number.isFinite(num) ? num : 16
   }
 
   const computeLogRatio = () => {

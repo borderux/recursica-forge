@@ -233,17 +233,13 @@ export default function Slider({
 
   // Calculate display value for readonly label
   let displayValue: string | number | undefined
-  try {
-    if (valueLabel) {
-      if (typeof valueLabel === 'function') {
-        displayValue = valueLabel(singleValue)
-      } else {
-        displayValue = valueLabel
-      }
+  if (valueLabel) {
+    if (typeof valueLabel === 'function') {
+      displayValue = valueLabel(singleValue)
     } else {
-      displayValue = singleValue
+      displayValue = valueLabel
     }
-  } catch {
+  } else {
     displayValue = singleValue
   }
   const displayValueStr =

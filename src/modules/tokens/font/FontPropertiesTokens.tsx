@@ -6,7 +6,6 @@ import { useVars } from '../../vars/VarsContext'
 import { ResetButton } from '../../../components/shared/ResetButton'
 import { Switch } from '../../../components/adapters/Switch'
 import { Tabs } from '../../../components/adapters/Tabs'
-import { readOverrides, writeOverrides, type TokenOverrides } from '../../theme/tokenOverrides'
 import tokensImport from '../../../../recursica_tokens.json'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { isJsonObject, objectAt, type JsonValue } from '../../../core/types/json'
@@ -31,82 +30,65 @@ export default function FontPropertiesTokens() {
 
   const handleReset = () => {
     // Reset font token values based on active tab
-    try {
-      const tokensDoc: JsonValue = tokensImport
-      const fontRoot = objectAt(tokensDoc, 'tokens', 'font') ?? objectAt(tokensDoc, 'font') ?? {}
+    const tokensDoc: JsonValue = tokensImport
+    const fontRoot = objectAt(tokensDoc, 'tokens', 'font') ?? objectAt(tokensDoc, 'font') ?? {}
 
-      if (activeTab === 'size') {
-        // Reset all font size tokens to defaults
-        const sizes = objectAt(fontRoot, 'sizes') ?? objectAt(fontRoot, 'size') ?? {}
-        Object.keys(sizes)
-          .filter((k) => !k.startsWith('$'))
-          .forEach((k) => {
-            const val = objectAt(sizes, k)?.$value
-            const num =
-              typeof val === 'number'
-                ? val
-                : isJsonObject(val) && typeof val.value === 'number'
-                  ? val.value
-                  : Number(val)
-            if (Number.isFinite(num)) {
-              updateToken(`font/size/${k}`, num)
-            }
-          })
-      } else if (activeTab === 'letter-spacing') {
-        // Reset all font letter spacing tokens to defaults
-        const letterSpacings =
-          objectAt(fontRoot, 'letter-spacings') ?? objectAt(fontRoot, 'letter-spacing') ?? {}
-        Object.keys(letterSpacings)
-          .filter((k) => !k.startsWith('$'))
-          .forEach((k) => {
-            const val = objectAt(letterSpacings, k)?.$value
-            const raw =
-              isJsonObject(val) && Object.prototype.hasOwnProperty.call(val, 'value')
+    if (activeTab === 'size') {
+      // Reset all font size tokens to defaults
+      const sizes = objectAt(fontRoot, 'sizes') ?? objectAt(fontRoot, 'size') ?? {}
+      Object.keys(sizes)
+        .filter((k) => !k.startsWith('$'))
+        .forEach((k) => {
+          const val = objectAt(sizes, k)?.$value
+          const num =
+            typeof val === 'number'
+              ? val
+              : isJsonObject(val) && typeof val.value === 'number'
                 ? val.value
-                : val
-            const num = typeof raw === 'number' ? raw : Number(raw)
-            if (Number.isFinite(num)) {
-              updateToken(`font/letter-spacing/${k}`, num === 0 ? '0' : num)
-            }
-          })
-      } else if (activeTab === 'line-height') {
-        // Reset all font line height tokens to defaults
-        const lineHeights =
-          objectAt(fontRoot, 'line-heights') ?? objectAt(fontRoot, 'line-height') ?? {}
-        Object.keys(lineHeights)
-          .filter((k) => !k.startsWith('$'))
-          .forEach((k) => {
-            const val = objectAt(lineHeights, k)?.$value
-            const raw =
-              isJsonObject(val) && Object.prototype.hasOwnProperty.call(val, 'value')
-                ? val.value
-                : val
-            const num = typeof raw === 'number' ? raw : Number(raw)
-            if (Number.isFinite(num)) {
-              updateToken(`font/line-height/${k}`, num)
-            }
-          })
-      }
-    } catch (error) {
-      console.error('Failed to reset font tokens:', error)
+                : Number(val)
+          if (Number.isFinite(num)) {
+            updateToken(`font/size/${k}`, num)
+          }
+        })
+    } else if (activeTab === 'letter-spacing') {
+      // Reset all font letter spacing tokens to defaults
+      const letterSpacings =
+        objectAt(fontRoot, 'letter-spacings') ?? objectAt(fontRoot, 'letter-spacing') ?? {}
+      Object.keys(letterSpacings)
+        .filter((k) => !k.startsWith('$'))
+        .forEach((k) => {
+          const val = objectAt(letterSpacings, k)?.$value
+          const raw =
+            isJsonObject(val) && Object.prototype.hasOwnProperty.call(val, 'value')
+              ? val.value
+              : val
+          const num = typeof raw === 'number' ? raw : Number(raw)
+          if (Number.isFinite(num)) {
+            updateToken(`font/letter-spacing/${k}`, num === 0 ? '0' : num)
+          }
+        })
+    } else if (activeTab === 'line-height') {
+      // Reset all font line height tokens to defaults
+      const lineHeights =
+        objectAt(fontRoot, 'line-heights') ?? objectAt(fontRoot, 'line-height') ?? {}
+      Object.keys(lineHeights)
+        .filter((k) => !k.startsWith('$'))
+        .forEach((k) => {
+          const val = objectAt(lineHeights, k)?.$value
+          const raw =
+            isJsonObject(val) && Object.prototype.hasOwnProperty.call(val, 'value')
+              ? val.value
+              : val
+          const num = typeof raw === 'number' ? raw : Number(raw)
+          if (Number.isFinite(num)) {
+            updateToken(`font/line-height/${k}`, num)
+          }
+        })
     }
-
-    // Remove all font/typeface overrides that aren't in the original JSON
-    const all = readOverrides()
-    const updated: TokenOverrides = {}
-
-    // Keep all non-font/typeface overrides
-    Object.keys(all).forEach((k) => {
-      if (!k.startsWith('font/typeface/')) {
-        updated[k] = all[k]
-      }
-    })
-
-    writeOverrides(updated)
 
     // Dispatch event with reset flag to trigger FontFamiliesTokens to rebuild
     window.dispatchEvent(
-      new CustomEvent('tokenOverridesChanged', { detail: { all: updated, reset: true } }),
+      new CustomEvent('tokenOverridesChanged', { detail: { all: {}, reset: true } }),
     )
   }
 

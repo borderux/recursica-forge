@@ -83,7 +83,7 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
     .join('\n\n')
 
   const handleFileBug = () => {
-    createBugReport(bugReportBody)
+    createBugReport({ heading: 'Validation Errors', body: bugReportBody })
     onClose()
   }
 

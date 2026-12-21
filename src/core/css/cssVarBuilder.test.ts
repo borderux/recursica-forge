@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cssVarToRef } from './cssVarBuilder'
+import { cssVarToRef, opacityTokenKey, tokenOpacity } from './cssVarBuilder'
 
 describe('cssVarToRef', () => {
   it('converts raw brand generic palette variables to reference maps', () => {
@@ -46,5 +46,18 @@ describe('cssVarToRef', () => {
   it('returns null for invalid inputs', () => {
     expect(cssVarToRef('')).toBeNull()
     expect(cssVarToRef('var()')).toBeNull()
+  })
+})
+
+describe('opacityTokenKey', () => {
+  it('reads the token key from a reference to an opacity token', () => {
+    expect(opacityTokenKey('var(--recursica_tokens_opacities_solid)')).toBe('solid')
+    expect(opacityTokenKey(`var(${tokenOpacity('veiled')})`)).toBe('veiled')
+  })
+
+  it('returns null for raw values, other tokens and hyphenated names', () => {
+    expect(opacityTokenKey('0.5')).toBeNull()
+    expect(opacityTokenKey('var(--recursica_tokens_sizes_md)')).toBeNull()
+    expect(opacityTokenKey('var(--recursica-tokens-opacities-solid)')).toBeNull()
   })
 })

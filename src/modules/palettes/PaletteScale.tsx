@@ -11,10 +11,10 @@ import { readCssVarNumber, readCssVarResolved } from '../../core/css/readCssVar'
 import { useState, useRef, useEffect } from 'react'
 import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
 import { useVars } from '../vars/VarsContext'
-import { readOverrides } from '../theme/tokenOverrides'
 import { genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
 import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
+import { reportError } from '../../core/errors/errorReporter'
 
 // Helper to extract token name from CSS variable value
 function extractTokenNameFromCssVar(cssVarValue: string | undefined): string | null {
@@ -70,22 +70,18 @@ export function PaletteScaleHeader({
   // Load family names from CSS vars
   useEffect(() => {
     const onNames = (ev: Event) => {
-      try {
-        const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-        if (isJsonObject(detail)) {
-          setFamilyNames(
-            Object.fromEntries(
-              Object.entries(detail).filter(
-                (entry): entry is [string, string] => typeof entry[1] === 'string',
-              ),
+      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
+      if (isJsonObject(detail)) {
+        setFamilyNames(
+          Object.fromEntries(
+            Object.entries(detail).filter(
+              (entry): entry is [string, string] => typeof entry[1] === 'string',
             ),
-          )
-          return
-        }
-        setFamilyNames(getAllFamilyNames())
-      } catch {
-        setFamilyNames({})
+          ),
+        )
+        return
       }
+      setFamilyNames(getAllFamilyNames())
     }
     window.addEventListener('familyNamesChanged', onNames)
     return () => window.removeEventListener('familyNamesChanged', onNames)
@@ -204,11 +200,8 @@ export function PaletteScaleHeader({
           const tokenName = openPicker.tokenName
           const parts = tokenName.split('/')
           const family = parts[1]
-          const overrideMap = readOverrides()
           const jsonColors = objectAt(tokens, 'tokens', 'colors')
-          const overrideValue = overrideMap[tokenName]
           const tokenValue =
-            overrideValue ??
             getJsonPath(jsonColors, [family, parts[2], '$value']) ??
             getJsonPath(jsonColors, [family, parts[2]])
           const currentHex =
@@ -249,58 +242,52 @@ export function PaletteScaleHeader({
                         },
                       )
                     })
-                    .catch((err) => {
-                      console.warn('Failed to cascade color:', err)
-                    })
+                    .catch((error: unknown) => reportError('Cascading the color change', error))
                 }
 
                 // Update on-tone value in theme JSON for AA compliance
                 if (paletteKey && level && theme) {
-                  try {
-                    const themeCopy = getVarsStore().getLatestThemeCopy()
-                    const root = objectAt(themeCopy, 'brand') ?? themeCopy
-                    const modes = objectAt(root, 'modes') ?? root
-                    const modeKey = mode.toLowerCase()
-                    const levelNode = objectAt(modes, modeKey, 'palettes', paletteKey, level)
+                  const themeCopy = getVarsStore().getLatestThemeCopy()
+                  const root = objectAt(themeCopy, 'brand') ?? themeCopy
+                  const modes = objectAt(root, 'modes') ?? root
+                  const modeKey = mode.toLowerCase()
+                  const levelNode = objectAt(modes, modeKey, 'palettes', paletteKey, level)
 
-                    if (levelNode) {
-                      // Read actual core colors from CSS vars
-                      const hcHex = (
-                        readCssVarResolved(paletteCore(modeKey, 'high-contrast')) ||
-                        (modeKey === 'dark' ? '#fcfcfc' : '#131313')
-                      ).toLowerCase()
-                      const lcHex = (
-                        readCssVarResolved(paletteCore(modeKey, 'low-contrast')) ||
-                        (modeKey === 'dark' ? '#131313' : '#fcfcfc')
-                      ).toLowerCase()
-                      const cHC = contrastRatio(hex, hcHex)
-                      const cLC = contrastRatio(hex, lcHex)
-                      const AA = 4.5
+                  if (levelNode) {
+                    // Read actual core colors from CSS vars
+                    const hcHex = (
+                      readCssVarResolved(paletteCore(modeKey, 'high-contrast')) ||
+                      (modeKey === 'dark' ? '#fcfcfc' : '#131313')
+                    ).toLowerCase()
+                    const lcHex = (
+                      readCssVarResolved(paletteCore(modeKey, 'low-contrast')) ||
+                      (modeKey === 'dark' ? '#131313' : '#fcfcfc')
+                    ).toLowerCase()
+                    const cHC = contrastRatio(hex, hcHex)
+                    const cLC = contrastRatio(hex, lcHex)
+                    const AA = 4.5
 
-                      let chosen: 'high-contrast' | 'low-contrast'
-                      if (cHC >= AA && cLC >= AA) {
-                        chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
-                      } else if (cHC >= AA) {
-                        chosen = 'high-contrast'
-                      } else if (cLC >= AA) {
-                        chosen = 'low-contrast'
-                      } else {
-                        chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
-                      }
-
-                      // Update the on-tone value in theme JSON - use short alias format (no theme path)
-                      ensureObject(levelNode, 'color')['on-tone'] = {
-                        $type: 'color',
-                        $value: `{brand.palettes.core-colors.${chosen}.tone}`,
-                      }
-
-                      // Set the CSS var directly for immediate visual feedback
-                      const onToneCssVar = `--recursica_brand_modes_${modeKey}_palettes_${paletteKey}_${level}_color_on-tone`
-                      updateCssVar(onToneCssVar, `var(${paletteCore(modeKey, chosen)})`)
-                      getVarsStore().setThemeSilent(themeCopy)
+                    let chosen: 'high-contrast' | 'low-contrast'
+                    if (cHC >= AA && cLC >= AA) {
+                      chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
+                    } else if (cHC >= AA) {
+                      chosen = 'high-contrast'
+                    } else if (cLC >= AA) {
+                      chosen = 'low-contrast'
+                    } else {
+                      chosen = cHC >= cLC ? 'high-contrast' : 'low-contrast'
                     }
-                  } catch (err) {
-                    console.error('Failed to update on-tone in theme JSON:', err)
+
+                    // Update the on-tone value in theme JSON - use short alias format (no theme path)
+                    ensureObject(levelNode, 'color')['on-tone'] = {
+                      $type: 'color',
+                      $value: `{brand.palettes.core-colors.${chosen}.tone}`,
+                    }
+
+                    // Set the CSS var directly for immediate visual feedback
+                    const onToneCssVar = `--recursica_brand_modes_${modeKey}_palettes_${paletteKey}_${level}_color_on-tone`
+                    updateCssVar(onToneCssVar, `var(${paletteCore(modeKey, chosen)})`)
+                    getVarsStore().setThemeSilent(themeCopy)
                   }
                 }
 

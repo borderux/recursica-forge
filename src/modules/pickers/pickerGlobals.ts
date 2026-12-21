@@ -16,8 +16,6 @@ declare global {
       allowNone?: boolean,
       onSelectCallback?: (cssVarName: string) => void,
     ) => void
-    /** Registered by OpacityPicker / OpacityPickerOverlay: picks an opacity token for a CSS var or token name. */
-    openOpacityPicker?: (el: HTMLElement, targetTokenNameOrCssVar?: string) => void
   }
 }
 

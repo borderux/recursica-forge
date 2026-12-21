@@ -40,10 +40,12 @@ import type { SegmentedControlItem } from '../../../components/adapters/Segmente
 import { ImportModal } from '../../../core/import/ImportModal'
 import { Sidebar } from '../Sidebar'
 import { ThemeSidebar } from '../ThemeSidebar'
-import { getComponentCssVar, buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../../components/utils/cssVarNames'
 import { useRawCssVar } from '../../../components/hooks/useCssVar'
 import { genericLayerProperty, genericLayerText } from '../../../core/css/cssVarBuilder'
 import { createBugReport } from '../utils/bugReport'
+import { ErrorToasts } from '../ErrorToasts'
+import { reportError } from '../../../core/errors/errorReporter'
 import { useCompliance } from '../../../core/compliance/ComplianceContext'
 import { randomizeAllVariables } from '../../../core/utils/randomizeVariables'
 import { RandomizeOptionsModal } from '../../../core/utils/RandomizeOptionsModal'
@@ -222,7 +224,7 @@ export default function MantineShell({
       // Store files for import
       setSelectedFiles(importFiles)
     } catch (error) {
-      console.error('Error processing files:', error)
+      reportError('Reading import files', error)
       setSelectedFiles({})
       setSelectedFileNames([])
     }
@@ -534,11 +536,13 @@ export default function MantineShell({
               </div>
 
               {(() => {
-                const buttonSmallIcon = getComponentCssVar(
+                const buttonSmallIcon = buildComponentCssVarPath(
                   'Button',
-                  'size',
-                  'small-icon',
-                  undefined,
+                  'variants',
+                  'sizes',
+                  'small',
+                  'properties',
+                  'icon',
                 )
                 const SunIcon = iconNameToReactComponent('sun')
                 const MoonIcon = iconNameToReactComponent('moon')
@@ -722,17 +726,21 @@ export default function MantineShell({
             </div>
           }
         />
-        {/* Update Available Toast */}
-        {updateAvailable && (
-          <div
-            style={{
-              position: 'fixed',
-              bottom: reminderVisible ? '112px' : '24px',
-              right: '24px',
-              zIndex: 40001,
-              transition: 'bottom 0.3s ease',
-            }}
-          >
+        {/* Toast stack: errors, then the update notice, then the save reminder at the bottom */}
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 40001,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-end',
+            gap: '16px',
+          }}
+        >
+          <ErrorToasts />
+          {updateAvailable && (
             <Toast
               variant="error"
               layer="layer-0"
@@ -751,11 +759,8 @@ export default function MantineShell({
             >
               A new version of Forge is available. Upgrading won't lose any of your changes.
             </Toast>
-          </div>
-        )}
-        {/* Save Reminder Toast */}
-        {reminderVisible && (
-          <div style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 40000 }}>
+          )}
+          {reminderVisible && (
             <Toast
               layer="layer-0"
               onClose={dismissReminder}
@@ -773,8 +778,8 @@ export default function MantineShell({
             >
               It's been a while since you've exported your theme (to save it).
             </Toast>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </MantineProvider>
   )

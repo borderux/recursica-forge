@@ -86,33 +86,21 @@ let pendingConflict: OnToneConflict | null = null
 // ─── Preference helpers ───────────────────────────────────────────────────────
 
 export function getOnTonePreference(): OnTonePreference {
-  try {
-    const stored = localStorage.getItem(PREFERENCE_KEY)
-    if (stored === 'always-update' || stored === 'never-update') return stored
-  } catch {
-    /* noop */
-  }
+  const stored = localStorage.getItem(PREFERENCE_KEY)
+  if (stored === 'always-update' || stored === 'never-update') return stored
   return 'ask'
 }
 
 export function setOnTonePreference(pref: OnTonePreference): void {
-  try {
-    if (pref === 'ask') {
-      localStorage.removeItem(PREFERENCE_KEY)
-    } else {
-      localStorage.setItem(PREFERENCE_KEY, pref)
-    }
-  } catch {
-    /* noop */
+  if (pref === 'ask') {
+    localStorage.removeItem(PREFERENCE_KEY)
+  } else {
+    localStorage.setItem(PREFERENCE_KEY, pref)
   }
 }
 
 export function clearOnTonePreference(): void {
-  try {
-    localStorage.removeItem(PREFERENCE_KEY)
-  } catch {
-    /* noop */
-  }
+  localStorage.removeItem(PREFERENCE_KEY)
 }
 
 // ─── Ref helpers ──────────────────────────────────────────────────────────────
@@ -409,7 +397,7 @@ function applyOnToneUpdates(conflict: OnToneConflict): void {
   // controls — which re-read via useRawCssVar on `cssVarsUpdated` — never hear about these
   // on-tone sibling changes and keep showing stale values. Dispatch the event explicitly so
   // every affected control refreshes to the newly-applied on-tone value(s).
-  if (updatedVars.length > 0 && typeof window !== 'undefined') {
+  if (updatedVars.length > 0) {
     window.dispatchEvent(new CustomEvent('cssVarsUpdated', { detail: { cssVars: updatedVars } }))
   }
 }

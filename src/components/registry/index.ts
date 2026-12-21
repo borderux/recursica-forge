@@ -81,15 +81,9 @@ export function getComponent(
     return null
   }
 
-  // Create lazy component and cache it
-  try {
-    const LazyComponent = lazy(() => loadComponent(loader, kit, componentName))
-    lazyComponentCache[cacheKey] = LazyComponent
-    return LazyComponent
-  } catch (error) {
-    console.error(`Failed to load component ${componentName} for ${kit}:`, error)
-    return null
-  }
+  const LazyComponent = lazy(() => loadComponent(loader, kit, componentName))
+  lazyComponentCache[cacheKey] = LazyComponent
+  return LazyComponent
 }
 
 /**
@@ -109,11 +103,7 @@ export async function preloadComponent(
     return
   }
 
-  try {
-    const module = await loadComponent(loader, kit, componentName)
-    // Cache the default export directly
-    lazyComponentCache[cacheKey] = module.default
-  } catch (error) {
-    console.error(`Failed to preload component ${componentName} for ${kit}:`, error)
-  }
+  const module = await loadComponent(loader, kit, componentName)
+  // Cache the default export directly
+  lazyComponentCache[cacheKey] = module.default
 }

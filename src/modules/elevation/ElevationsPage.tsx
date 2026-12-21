@@ -41,7 +41,7 @@ function opacityOf(opRaw: JsonValue | undefined): number {
 }
 
 export default function ElevationsPage() {
-  const { tokens: tokensJson, theme, elevation, updateElevation, updateToken } = useVars()
+  const { tokens: tokensJson, theme, elevation, updateElevation } = useVars()
   const { mode } = useThemeMode()
   const [selectedLevels, setSelectedLevels] = useState<Set<number>>(() => new Set<number>())
   const [colorMirrorEnabled, setColorMirrorEnabled] = useState(() => getElevationColorMirror())
@@ -83,31 +83,27 @@ export default function ElevationsPage() {
   const getThemeDefaults = (
     elevationKey: string,
   ): { blur: number; spread: number; offsetX: number; offsetY: number; opacity: number } => {
-    try {
-      const elevations =
-        objectAt(brandModes(theme), mode, 'elevations') ??
-        objectAt(brandRoot(theme), mode, 'elevations') ??
-        {}
-      const node = objectAt(elevations, elevationKey, '$value') ?? {}
-      const toNum = (ref: JsonValue | undefined): number => {
-        if (isDtcgToken(ref)) {
-          const val = ref.$value
-          if (isJsonObject(val) && 'value' in val)
-            return typeof val.value === 'number' ? val.value : Number(val.value) || 0
-          if (typeof val === 'number') return val
-        }
-        if (typeof ref === 'number') return ref
-        return 0
+    const elevations =
+      objectAt(brandModes(theme), mode, 'elevations') ??
+      objectAt(brandRoot(theme), mode, 'elevations') ??
+      {}
+    const node = objectAt(elevations, elevationKey, '$value') ?? {}
+    const toNum = (ref: JsonValue | undefined): number => {
+      if (isDtcgToken(ref)) {
+        const val = ref.$value
+        if (isJsonObject(val) && 'value' in val)
+          return typeof val.value === 'number' ? val.value : Number(val.value) || 0
+        if (typeof val === 'number') return val
       }
-      return {
-        blur: toNum(node.blur),
-        spread: toNum(node.spread),
-        offsetX: toNum(node.x),
-        offsetY: toNum(node.y),
-        opacity: opacityOf(node.opacity),
-      }
-    } catch {
-      return { blur: 0, spread: 0, offsetX: 0, offsetY: 0, opacity: 0.84 }
+      if (typeof ref === 'number') return ref
+      return 0
+    }
+    return {
+      blur: toNum(node.blur),
+      spread: toNum(node.spread),
+      offsetX: toNum(node.x),
+      offsetY: toNum(node.y),
+      opacity: opacityOf(node.opacity),
     }
   }
 
@@ -118,7 +114,7 @@ export default function ElevationsPage() {
   ) => {
     const otherMode = mode === 'light' ? 'dark' : 'light'
 
-    // Opacity has no token — handle it directly without the pre-loop
+    // Opacity is set directly on each control
     if (property === 'opacity') {
       updateElevation((prev) => {
         const next = { ...prev }
@@ -146,36 +142,6 @@ export default function ElevationsPage() {
       return
     }
 
-    // Determine token names and final values BEFORE updating state
-    const updates: Array<{
-      elevationKey: string
-      tokenName: string
-      finalValue: number
-      level: string
-    }> = []
-
-    elevationKeys.forEach((elevationKey) => {
-      const level = elevationKey.replace('elevation-', '')
-      let tokenName: string | null = null
-      let finalValue = value
-
-      if (property === 'offsetX') {
-        finalValue = Math.abs(value)
-        tokenName = elevation?.offsetXTokens[elevationKey] || `size/elevation-${level}-offset-x`
-      } else if (property === 'offsetY') {
-        finalValue = Math.abs(value)
-        tokenName = elevation?.offsetYTokens[elevationKey] || `size/elevation-${level}-offset-y`
-      } else if (property === 'blur') {
-        tokenName = elevation?.blurTokens[elevationKey] || `size/elevation-${level}-blur`
-      } else if (property === 'spread') {
-        tokenName = elevation?.spreadTokens[elevationKey] || `size/elevation-${level}-spread`
-      }
-
-      if (tokenName) {
-        updates.push({ elevationKey, tokenName, finalValue, level })
-      }
-    })
-
     // Update ALL elevations in a single updateElevation call (triggers only ONE recomputeAndApplyAll)
     updateElevation((prev) => {
       const next = { ...prev }
@@ -191,7 +157,7 @@ export default function ElevationsPage() {
       }
 
       const applyToMode = (targetMode: 'light' | 'dark') => {
-        updates.forEach(({ elevationKey }) => {
+        elevationKeys.forEach((elevationKey) => {
           if (property === 'offsetX') {
             const absValue = Math.abs(value)
             const direction = value >= 0 ? 'right' : 'left'
@@ -358,19 +324,6 @@ export default function ElevationsPage() {
             opacity: defaultOpacity,
           },
         }
-
-        // Update token values in tokens.json to match theme defaults for this mode
-        // Get token names from elevation state (or use defaults)
-        const blurTokenName = next.blurTokens[key] || `size/elevation-${lvl}-blur`
-        const spreadTokenName = next.spreadTokens[key] || `size/elevation-${lvl}-spread`
-        const offsetXTokenName = next.offsetXTokens[key] || `size/elevation-${lvl}-offset-x`
-        const offsetYTokenName = next.offsetYTokens[key] || `size/elevation-${lvl}-offset-y`
-
-        // Update the actual token values (these will be used when controls don't exist)
-        updateToken(blurTokenName, defaultBlur)
-        updateToken(spreadTokenName, defaultSpread)
-        updateToken(offsetXTokenName, defaultOffsetX)
-        updateToken(offsetYTokenName, defaultOffsetY)
 
         // Update color tokens from pristine node
         const colorToken = parseColorToken(pristineNode.color)

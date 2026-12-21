@@ -874,37 +874,33 @@ export class AAComplianceWatcher {
    */
   checkAllPaletteOnTones() {
     // Get all palettes from theme and check all their on-tone variables
-    try {
-      const modes = brandModes(this.theme)
-      // Include all standard levels including 1000 and 000
-      const levels = [
-        '1000',
-        '900',
-        '800',
-        '700',
-        '600',
-        '500',
-        '400',
-        '300',
-        '200',
-        '100',
-        '050',
-        '000',
-      ]
+    const modes = brandModes(this.theme)
+    // Include all standard levels including 1000 and 000
+    const levels = [
+      '1000',
+      '900',
+      '800',
+      '700',
+      '600',
+      '500',
+      '400',
+      '300',
+      '200',
+      '100',
+      '050',
+      '000',
+    ]
 
-      // Check both light and dark modes
-      for (const mode of ['light', 'dark'] as const) {
-        const pal = objectAt(modes, mode, 'palettes') ?? {}
-        Object.keys(pal).forEach((paletteKey) => {
-          if (paletteKey === 'core' || paletteKey === 'core-colors') return
-          levels.forEach((level) => {
-            // Force update on-tone for this palette/level combination
-            this.updatePaletteOnTone(paletteKey, level, mode)
-          })
+    // Check both light and dark modes
+    for (const mode of ['light', 'dark'] as const) {
+      const pal = objectAt(modes, mode, 'palettes') ?? {}
+      Object.keys(pal).forEach((paletteKey) => {
+        if (paletteKey === 'core' || paletteKey === 'core-colors') return
+        levels.forEach((level) => {
+          // Force update on-tone for this palette/level combination
+          this.updatePaletteOnTone(paletteKey, level, mode)
         })
-      }
-    } catch (err) {
-      console.error('Error checking all palette on-tone variables:', err)
+      })
     }
   }
 

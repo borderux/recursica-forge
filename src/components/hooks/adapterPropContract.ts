@@ -14,11 +14,11 @@
  *               under a Mantine sub-prop object). Expressed as a function.
  *   DROPPED   — a Forge prop with no adapter equivalent. Dropping it is not hiding a
  *               problem: the capability genuinely does not exist upstream, and dropping is
- *               what stops it leaking to the DOM. Each one is logged once (dev only) and
+ *               what stops it leaking to the DOM. Each one is a `null` entry below and
  *               is a candidate to raise upstream.
  *
  * Renames and reshapes are translation — the adapter can already do the thing. Drops are
- * adapter gaps, and are the entries that should drive upstream fixes; they are marked GAP.
+ * adapter gaps, and are the entries that should drive upstream fixes.
  * Nothing here may substitute a Forge implementation for a missing adapter capability.
  *
  * Keeping this as data rather than edits spread across ~50 dispatcher files means the gap
@@ -155,14 +155,7 @@ for (const component of FIELD_COMPONENTS) {
   PROP_CONTRACT[component] = { ...FIELD_CONTRACT, ...(PROP_CONTRACT[component] ?? {}) }
 }
 
-const reported = new Set<string>()
-
-/**
- * Applies the contract to one component's props.
- *
- * Logs each dropped prop once per session in dev so the gap stays visible without flooding
- * the console the way the raw React warnings did.
- */
+/** Applies the contract to one component's props. */
 export function applyPropContract(
   componentName: ComponentName,
   props: Record<string, unknown>,
@@ -188,19 +181,7 @@ export function applyPropContract(
       continue
     }
 
-    if (mapped === null) {
-      if (import.meta.env.DEV) {
-        const id = `${componentName}.${key}`
-        if (!reported.has(id)) {
-          reported.add(id)
-          console.info(
-            `[adapter] <${componentName}> prop "${key}" has no equivalent in ` +
-              `@recursica/adapter-mantine-v8 and was dropped. Candidate to raise upstream.`,
-          )
-        }
-      }
-      continue
-    }
+    if (mapped === null) continue
 
     out[mapped] = value
   }

@@ -704,23 +704,19 @@ export default function PropControlContent({
   const { mode } = useThemeMode()
 
   const elevationOptions = useMemo(() => {
-    try {
-      const root = brandRoot(themeJson)
-      const elev =
-        objectAt(brandModes(themeJson), mode, 'elevations') ??
-        objectAt(root, mode, 'elevations') ??
-        {}
-      const names = Object.keys(elev)
-        .filter((k) => /^elevation-\d+$/.test(k))
-        .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
-      return names.map((n) => {
-        const idx = Number(n.split('-')[1])
-        const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
-        return { name: n, label }
-      })
-    } catch {
-      return []
-    }
+    const root = brandRoot(themeJson)
+    const elev =
+      objectAt(brandModes(themeJson), mode, 'elevations') ??
+      objectAt(root, mode, 'elevations') ??
+      {}
+    const names = Object.keys(elev)
+      .filter((k) => /^elevation-\d+$/.test(k))
+      .sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+    return names.map((n) => {
+      const idx = Number(n.split('-')[1])
+      const label = idx === 0 ? 'Elevation 0 (No elevation)' : `Elevation ${idx}`
+      return { name: n, label }
+    })
   }, [themeJson, mode])
 
   const getCssVarsForProp = (propToCheck: ComponentProp): string[] => {
@@ -1303,54 +1299,50 @@ export default function PropControlContent({
     (prop.type === 'text-group' ||
       (() => {
         // Fallback: Check recursica_ui-kit.json structure directly
-        try {
-          const uikitRoot: JsonValue = uikitJson
-          const components = objectAt(uikitRoot, 'ui-kit', 'components') ?? {}
-          let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
-          if (componentKey === 'switchitem') componentKey = 'switch-item'
-          if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-          const component = objectAt(components, componentKey)
+        const uikitRoot: JsonValue = uikitJson
+        const components = objectAt(uikitRoot, 'ui-kit', 'components') ?? {}
+        let componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
+        if (componentKey === 'switchitem') componentKey = 'switch-item'
+        if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
+        const component = objectAt(components, componentKey)
 
-          // Try multiple paths to find the text property group
-          // Path 1: component.properties.text (component-level)
-          let textPropertyGroup = getJsonPath(component, ['properties', propNameLower])
+        // Try multiple paths to find the text property group
+        // Path 1: component.properties.text (component-level)
+        let textPropertyGroup = getJsonPath(component, ['properties', propNameLower])
 
-          // Path 2: If not found, check if it's nested under variants (like Button has text under variants.sizes.default.properties.text)
-          if (!textPropertyGroup && component?.variants) {
-            // Check all size variants for text property groups
-            const sizes = objectAt(component, 'variants', 'sizes')
-            if (sizes) {
-              for (const sizeKey in sizes) {
-                const sizeGroup = getJsonPath(sizes, [sizeKey, 'properties', propNameLower])
-                if (sizeGroup) {
-                  textPropertyGroup = sizeGroup
-                  break
-                }
+        // Path 2: If not found, check if it's nested under variants (like Button has text under variants.sizes.default.properties.text)
+        if (!textPropertyGroup && component?.variants) {
+          // Check all size variants for text property groups
+          const sizes = objectAt(component, 'variants', 'sizes')
+          if (sizes) {
+            for (const sizeKey in sizes) {
+              const sizeGroup = getJsonPath(sizes, [sizeKey, 'properties', propNameLower])
+              if (sizeGroup) {
+                textPropertyGroup = sizeGroup
+                break
               }
             }
           }
+        }
 
-          if (isJsonObject(textPropertyGroup) && !('$type' in textPropertyGroup)) {
-            // This is an object (not a value), check if it has text properties
-            const textPropertyNames = [
-              'font-family',
-              'font-size',
-              'font-weight',
-              'letter-spacing',
-              'line-height',
-              'text-decoration',
-              'text-transform',
-              'font-style',
-            ]
-            const group = textPropertyGroup
-            const hasTextProps = textPropertyNames.some(
-              (textPropName) => group[textPropName] !== undefined,
-            )
+        if (isJsonObject(textPropertyGroup) && !('$type' in textPropertyGroup)) {
+          // This is an object (not a value), check if it has text properties
+          const textPropertyNames = [
+            'font-family',
+            'font-size',
+            'font-weight',
+            'letter-spacing',
+            'line-height',
+            'text-decoration',
+            'text-transform',
+            'font-style',
+          ]
+          const group = textPropertyGroup
+          const hasTextProps = textPropertyNames.some(
+            (textPropName) => group[textPropName] !== undefined,
+          )
 
-            return hasTextProps
-          }
-        } catch {
-          // Error checking text property group
+          return hasTextProps
         }
         return false
       })())

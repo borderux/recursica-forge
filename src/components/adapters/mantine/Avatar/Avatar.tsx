@@ -10,8 +10,8 @@
  *     `RecursicaAvatarProps['size']` — a clean rename, values line up 1:1.
  *   - `colorVariant` -> `variant` is NOT a clean rename, despite that being the initial
  *     assumption: Forge's colorVariant is a compound value (content type + style, e.g.
- *     'icon-ghost', 'text-solid', 'image' — see utils/getComponentColorVars.ts and
- *     adapters/Avatar.tsx, which already split it exactly this way for CSS var lookups),
+ *     'icon-ghost', 'text-solid', 'image' — adapters/Avatar.tsx splits it exactly this way for
+ *     CSS var lookups),
  *     while the real `variant` is style-only ('solid' | 'outline' | 'ghost' | custom). The real
  *     component (confirmed from the adapter's own source, not just its .d.ts) auto-detects
  *     content type from *which* of `src` / `icon` / `children` is actually populated — it
@@ -32,8 +32,7 @@ import type { AssertWired } from '../../common/wiringCheck'
 
 /** Style suffix of a compound colorVariant ('text-ghost', 'icon-solid', 'icon', 'image', ...)
  *  passed to the real Avatar's style-only `variant`, which accepts custom style names. A bare
- *  content type defaults to "solid", as in utils/getComponentColorVars.ts; 'image' has no
- *  real style equivalent. */
+ *  content type defaults to "solid"; 'image' has no real style equivalent. */
 function resolveAvatarVariant(
   colorVariant: AvatarProps['colorVariant'],
 ): MantineAvatarProps['variant'] {

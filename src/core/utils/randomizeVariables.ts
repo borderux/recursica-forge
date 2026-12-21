@@ -37,8 +37,7 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
   }
 
   if (process.env.NODE_ENV !== 'development') {
-    console.warn('randomizeAllVariables can only be called in development mode')
-    return
+    throw new Error('randomizeAllVariables can only be called in development mode')
   }
 
   const store = getVarsStore()
@@ -113,78 +112,72 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
         alphaTokens: { light: {}, dark: {} },
       }))
 
-      if (typeof document !== 'undefined') {
-        for (let lvl = 1; lvl <= 4; lvl++) {
-          // Clear generic themed variables
-          for (const mode of ['light', 'dark']) {
-            removeCssVar(`--recursica_brand_modes_${mode}_elevations_elevation-${lvl}_shadow-color`)
-            const propNames = ['blur', 'spread', 'x-axis', 'y-axis'] as const
-            propNames.forEach((prop) => {
-              removeCssVar(`--recursica_brand_modes_${mode}_elevations_elevation-${lvl}_${prop}`)
-            })
-          }
-          // Clear scoped overlay parameters
-          removeCssVar(`--recursica_brand_elevations_elevation-${lvl}_shadow-color`)
+      for (let lvl = 1; lvl <= 4; lvl++) {
+        // Clear generic themed variables
+        for (const mode of ['light', 'dark']) {
+          removeCssVar(`--recursica_brand_modes_${mode}_elevations_elevation-${lvl}_shadow-color`)
           const propNames = ['blur', 'spread', 'x-axis', 'y-axis'] as const
           propNames.forEach((prop) => {
-            removeCssVar(`--recursica_brand_elevations_elevation-${lvl}_${prop}`)
+            removeCssVar(`--recursica_brand_modes_${mode}_elevations_elevation-${lvl}_${prop}`)
           })
         }
+        // Clear scoped overlay parameters
+        removeCssVar(`--recursica_brand_elevations_elevation-${lvl}_shadow-color`)
+        const propNames = ['blur', 'spread', 'x-axis', 'y-axis'] as const
+        propNames.forEach((prop) => {
+          removeCssVar(`--recursica_brand_elevations_elevation-${lvl}_${prop}`)
+        })
       }
     }
 
     // If the user requested Layers to be randomized, purge localized overlay manual settings
     if (opts.theme.layers) {
-      if (typeof document !== 'undefined') {
-        for (let lvl = 0; lvl <= 3; lvl++) {
-          // Clear generic themed layer properties and text elements
-          const allLayerProperties = [
-            'surface',
-            'border-color',
-            'padding',
-            'border-radius',
-            'border-size',
-            'elevation',
-          ]
-          const allTextProperties = ['color', 'high-emphasis', 'low-emphasis']
+      for (let lvl = 0; lvl <= 3; lvl++) {
+        // Clear generic themed layer properties and text elements
+        const allLayerProperties = [
+          'surface',
+          'border-color',
+          'padding',
+          'border-radius',
+          'border-size',
+          'elevation',
+        ]
+        const allTextProperties = ['color', 'high-emphasis', 'low-emphasis']
 
-          for (const mode of ['light', 'dark']) {
-            allLayerProperties.forEach((prop) =>
-              removeCssVar(
-                `--recursica_brand_modes_${mode}_layers_layer-${lvl}_properties_${prop}`,
-              ),
-            )
-            allTextProperties.forEach((prop) =>
-              removeCssVar(
-                `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_text-${prop}`,
-              ),
-            )
-            // Interactive tones
-            removeCssVar(
-              `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_tone`,
-            )
-            removeCssVar(
-              `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_tone-hover`,
-            )
-            removeCssVar(
-              `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_on-tone`,
-            )
-            removeCssVar(
-              `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_on-tone-hover`,
-            )
-          }
-          // Clear scoped properties
+        for (const mode of ['light', 'dark']) {
           allLayerProperties.forEach((prop) =>
-            removeCssVar(`--recursica_brand_layer_${lvl}_properties_${prop}`),
+            removeCssVar(`--recursica_brand_modes_${mode}_layers_layer-${lvl}_properties_${prop}`),
           )
           allTextProperties.forEach((prop) =>
-            removeCssVar(`--recursica_brand_layer_${lvl}_elements_text-${prop}`),
+            removeCssVar(
+              `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_text-${prop}`,
+            ),
           )
-          removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_tone`)
-          removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_tone-hover`)
-          removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_on-tone`)
-          removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_on-tone-hover`)
+          // Interactive tones
+          removeCssVar(
+            `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_tone`,
+          )
+          removeCssVar(
+            `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_tone-hover`,
+          )
+          removeCssVar(
+            `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_on-tone`,
+          )
+          removeCssVar(
+            `--recursica_brand_modes_${mode}_layers_layer-${lvl}_elements_interactive_on-tone-hover`,
+          )
         }
+        // Clear scoped properties
+        allLayerProperties.forEach((prop) =>
+          removeCssVar(`--recursica_brand_layer_${lvl}_properties_${prop}`),
+        )
+        allTextProperties.forEach((prop) =>
+          removeCssVar(`--recursica_brand_layer_${lvl}_elements_text-${prop}`),
+        )
+        removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_tone`)
+        removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_tone-hover`)
+        removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_on-tone`)
+        removeCssVar(`--recursica_brand_layer_${lvl}_elements_interactive_on-tone-hover`)
       }
     }
 
@@ -192,19 +185,11 @@ export function randomizeAllVariables(options?: RandomizeOptions): void {
   }
 
   // Save the run to sessionStorage
-  try {
-    sessionStorage.setItem('randomizer_diffs', JSON.stringify(diffs))
-  } catch (e) {
-    console.error('Failed to save diffs to sessionStorage', e)
-  }
+  sessionStorage.setItem('randomizer_diffs', JSON.stringify(diffs))
 
   // Force global style recomputation cascade for any caching listeners (e.g. SizeTokens, Toolbar configs)
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('cssVarsUpdated'))
-  }
+  window.dispatchEvent(new CustomEvent('cssVarsUpdated'))
 
   // Open the results tab
-  if (typeof window !== 'undefined') {
-    window.open('/dev/random', '_blank')
-  }
+  window.open('/dev/random', '_blank')
 }

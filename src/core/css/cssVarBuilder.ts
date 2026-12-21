@@ -480,6 +480,17 @@ export function parseTokenCssVar(input: string): ParsedToken | null {
   return null
 }
 
+/**
+ * The opacity token a CSS value refers to, if it is a reference to one.
+ *
+ * @example opacityTokenKey('var(--recursica_tokens_opacities_solid)') → 'solid'
+ * @example opacityTokenKey('0.5') → null
+ */
+export function opacityTokenKey(value: string): string | null {
+  const parsed = parseTokenCssVar(value)
+  return parsed?.type === 'opacity' ? parsed.key : null
+}
+
 // ─── Brand CSS var parsers ──────────────────────────────────────────────────
 
 export interface ParsedBrandPalette {

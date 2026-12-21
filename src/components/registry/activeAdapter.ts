@@ -17,17 +17,13 @@ export type MantineAdapter = 'local' | 'mantine'
 export const MANTINE_ADAPTER_STORAGE_KEY = 'recursica:mantine-adapter'
 
 function read(): MantineAdapter {
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get('adapter')
-    if (fromUrl === 'local' || fromUrl === 'mantine') {
-      window.localStorage.setItem(MANTINE_ADAPTER_STORAGE_KEY, fromUrl)
-      return fromUrl
-    }
-    const stored = window.localStorage.getItem(MANTINE_ADAPTER_STORAGE_KEY)
-    if (stored === 'local' || stored === 'mantine') return stored
-  } catch {
-    // No window/localStorage (SSR, locked-down storage): fall through to the default.
+  const fromUrl = new URLSearchParams(window.location.search).get('adapter')
+  if (fromUrl === 'local' || fromUrl === 'mantine') {
+    window.localStorage.setItem(MANTINE_ADAPTER_STORAGE_KEY, fromUrl)
+    return fromUrl
   }
+  const stored = window.localStorage.getItem(MANTINE_ADAPTER_STORAGE_KEY)
+  if (stored === 'local' || stored === 'mantine') return stored
   return 'mantine'
 }
 

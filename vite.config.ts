@@ -22,6 +22,12 @@ export default defineConfig({
     // (see vitest.browser.config.ts). Logic tests (*.test.ts) run here; some read `document`,
     // so we keep a lightweight DOM environment (happy-dom).
     environment: 'happy-dom',
+    // Unit tests never fetch stylesheets (Google Fonts and the like); a <link> reports `load`.
+    environmentOptions: {
+      happyDOM: {
+        settings: { disableCSSFileLoading: true, handleDisabledFileLoadingAsSuccess: true },
+      },
+    },
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
     testTimeout: 30000,

@@ -25,7 +25,7 @@ export function getFamilyName(scaleKey: string): string | undefined {
 }
 
 function resolveTokensRoot(tokens: JsonValue | undefined): JsonObject {
-  if (!isJsonObject(tokens)) return {}
+  if (!isJsonObject(tokens)) throw new Error('The tokens JSON is not an object')
   const inner = tokens.tokens
   if (isJsonObject(inner) && (inner.colors || inner.font || inner.sizes || inner.opacities)) {
     return inner
@@ -43,13 +43,9 @@ export function getAllFamilyNames(tokensJson?: JsonValue): Record<string, string
   if (tokensJson) {
     tokensRoot = resolveTokensRoot(tokensJson)
   } else {
-    try {
-      const store = getVarsStore()
-      const state = store.getState()
-      tokensRoot = resolveTokensRoot(state.tokens)
-    } catch {
-      tokensRoot = {}
-    }
+    const store = getVarsStore()
+    const state = store.getState()
+    tokensRoot = resolveTokensRoot(state.tokens)
   }
   const colorsRoot = tokensRoot.colors
 
@@ -99,13 +95,9 @@ export function findScaleKeyByAlias(alias: string, tokensJson?: JsonValue): stri
   if (tokensJson) {
     tokensRoot = resolveTokensRoot(tokensJson)
   } else {
-    try {
-      const store = getVarsStore()
-      const state = store.getState()
-      tokensRoot = resolveTokensRoot(state.tokens)
-    } catch {
-      return undefined
-    }
+    const store = getVarsStore()
+    const state = store.getState()
+    tokensRoot = resolveTokensRoot(state.tokens)
   }
   const colorsRoot = tokensRoot.colors
   if (!isJsonObject(colorsRoot)) return undefined
