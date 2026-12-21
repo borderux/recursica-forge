@@ -31,6 +31,25 @@
 import { Tooltip as MantineTooltip } from '@recursica/adapter-mantine-v8'
 import type { TooltipProps } from '../../common/Tooltip'
 import type { AssertWired } from '../../common/wiringCheck'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
+import { useCssVar } from '../../../hooks/useCssVar'
+import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
+
+/**
+ * The real Tooltip takes its arrow size and offset as JS numbers (Mantine computes the
+ * arrow's inline width, height and position from them), so CSS alone can't drive them.
+ * Reads the `beak-size`/`beak-inset` tokens reactively and returns them as pixel numbers.
+ */
+function useBeakPx(property: 'beak-size' | 'beak-inset'): number {
+  const { mode } = useThemeMode()
+  const varName = buildComponentCssVarPath('Tooltip', 'properties', property, mode)
+  const raw = useCssVar(varName)
+  const px = parseFloat(raw)
+  if (Number.isNaN(px)) {
+    throw new Error(`Tooltip: ${varName} is not a dimension (got "${raw}")`)
+  }
+  return px
+}
 
 function toFloatingPosition(
   position: NonNullable<TooltipProps['position']>,
@@ -53,10 +72,15 @@ export default function Tooltip({
   style,
   mantine,
 }: TooltipProps) {
+  const arrowSize = useBeakPx('beak-size')
+  const arrowOffset = useBeakPx('beak-inset')
+
   return (
     <MantineTooltip
       overStyled
       label={label}
+      arrowSize={arrowSize}
+      arrowOffset={arrowOffset}
       position={toFloatingPosition(position, alignment)}
       opened={opened}
       zIndex={zIndex}
