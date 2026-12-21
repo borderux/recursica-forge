@@ -1536,7 +1536,7 @@
                       },
                       "track-color": {
                         "$type": "color",
-                        "$value": "{brand.palettes.neutral.300.color.tone}"
+                        "$value": "{brand.palettes.neutral.100.color.tone}"
                       },
                       "icon-color": {
                         "$type": "color",
