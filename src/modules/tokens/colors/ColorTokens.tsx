@@ -924,7 +924,7 @@ export default function ColorTokens() {
 
   const handleNameFromHex = async (family: string, hex: string) => {
     if (!family) return
-    const label = await getNtcName(hex)
+    const label = (await getNtcName(hex)) ?? hex.toUpperCase()
     const newName = toTitleCase(label)
     // Update the display name
     setFamilyNames((prev) => ({ ...prev, [family]: newName }))

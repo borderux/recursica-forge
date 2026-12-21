@@ -127,6 +127,9 @@ fixing it, because line numbers drift.
   `fix/var-names` for `ElementsModalDemo.tsx`, the only live copy, through `opacityTokenKey` in
   `cssVarBuilder.ts`. The other copies are in files that never run; see "Files nothing
   imports".
+- **`DimensionTokenSelector` never offers font-size or border-radius tokens.** It reads
+  `tokens.font.size` and `brand.dimensions.border-radius`, but the groups are `sizes` and
+  `border-radii`, so those lists are always empty and the control falls back to pixels.
 - **Smaller bugs:**
   - The local DatePicker fallback ignores `dateFormat`.
   - Slider's `input-padding-right` token has no effect.
@@ -160,11 +163,6 @@ fixing it, because line numbers drift.
   - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
   - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
   - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
-- **Duplicated code:**
-  - The helper that lists a component's CSS variables, copied in `ComponentCssVarsPanel.tsx` and
-    `ComponentDebugTable.tsx`.
-  - Two ntc colour-name loaders: `PaletteColorSelector.tsx` and `colorNaming.ts`.
-  - `DimensionTokenSelector.tsx` repeats one block four times.
 - **Type choices nobody can set.** `writeChoices` in `src/modules/type/typeChoices.ts` has had
   no caller since `TypeControls` and `TypeSample` were deleted in #533; it was the only writer of
   `recursica_type_token_choices`. `varsStore.ts` (`readTypeChoices`) and `LayerModule.tsx`

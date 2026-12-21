@@ -11,8 +11,8 @@ declare global {
 
 let ntcReadyPromise: Promise<boolean> | null = null
 
-/** Loads ntc.js from its CDN. Resolves false when the script cannot be fetched (offline, blocked). */
-function ensureNtcLoaded(): Promise<boolean> {
+/** Loads ntc.js from its CDN once. Resolves false when the script cannot be fetched (offline, blocked). */
+export function ensureNtcLoaded(): Promise<boolean> {
   if (window.ntc) return Promise.resolve(true)
   if (ntcReadyPromise) return ntcReadyPromise
   ntcReadyPromise = new Promise<boolean>((resolve) => {
@@ -26,13 +26,12 @@ function ensureNtcLoaded(): Promise<boolean> {
   return ntcReadyPromise
 }
 
-export async function getNtcName(hex: string): Promise<string> {
-  if (await ensureNtcLoaded()) {
-    if (!window.ntc) throw new Error('ntc.js loaded but did not define window.ntc')
-    const res = window.ntc.name(hex)
-    if (Array.isArray(res) && typeof res[1] === 'string') return res[1]
-  }
-  return hex.toUpperCase()
+/** The ntc name for `hex`, or null when ntc.js cannot be loaded or gives no name. */
+export async function getNtcName(hex: string): Promise<string | null> {
+  if (!(await ensureNtcLoaded())) return null
+  if (!window.ntc) throw new Error('ntc.js loaded but did not define window.ntc')
+  const res = window.ntc.name(hex)
+  return Array.isArray(res) && typeof res[1] === 'string' && res[1] ? res[1] : null
 }
 
 export async function getFriendlyNamePreferNtc(hex: string): Promise<string> {
