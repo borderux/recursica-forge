@@ -53,6 +53,7 @@ import {
   getCssAuditAutoRun,
   setCssAuditAutoRun as saveCssAuditAutoRun,
 } from '../../../core/utils/cssAuditPreference'
+import { isLocalDev } from '../../../core/utils/isLocalDev'
 
 import { useSaveReminder } from '../../../core/hooks/useSaveReminder'
 import { useVersionCheck } from '../../../core/hooks/useVersionCheck'
@@ -465,26 +466,28 @@ export default function MantineShell({
                 </Tooltip>
 
                 {!import.meta.env.DEV && (
-                  <>
-                    <Tooltip label="Report a bug">
-                      <Button
-                        variant="outline"
-                        size="small"
-                        icon={(() => {
-                          const BugIcon = iconNameToReactComponent('bug')
-                          return BugIcon ? (
-                            <BugIcon
-                              style={{
-                                width: 'var(--recursica_brand_dimensions_icons_default)',
-                                height: 'var(--recursica_brand_dimensions_icons_default)',
-                              }}
-                            />
-                          ) : null
-                        })()}
-                        onClick={() => createBugReport()}
-                      />
-                    </Tooltip>
+                  <Tooltip label="Report a bug">
+                    <Button
+                      variant="outline"
+                      size="small"
+                      icon={(() => {
+                        const BugIcon = iconNameToReactComponent('bug')
+                        return BugIcon ? (
+                          <BugIcon
+                            style={{
+                              width: 'var(--recursica_brand_dimensions_icons_default)',
+                              height: 'var(--recursica_brand_dimensions_icons_default)',
+                            }}
+                          />
+                        ) : null
+                      })()}
+                      onClick={() => createBugReport()}
+                    />
+                  </Tooltip>
+                )}
 
+                {isLocalDev && (
+                  <>
                     <Tooltip label="Simulate version update (dev only)">
                       <Button
                         variant="outline"
