@@ -43,15 +43,6 @@ export function Stepper({
 }: StepperProps) {
   const Component = useComponent('Stepper')
 
-  if (!Component) {
-    // Fallback to simple div if component not available
-    return (
-      <div className={className} style={style}>
-        {children}
-      </div>
-    )
-  }
-
   const libraryProps = {
     active,
     onStepClick,

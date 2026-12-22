@@ -98,20 +98,6 @@ export function TimePicker({
   )
 
   // If no library component is available, render fallback
-  if (!Component) {
-    return (
-      <div
-        style={{
-          marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-          marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-          ...style,
-        }}
-      >
-        <span>TimePicker (no library loaded)</span>
-      </div>
-    )
-  }
-
   // Render library-specific component
   return (
     <div

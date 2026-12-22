@@ -40,15 +40,6 @@ export function Timeline({
 }: TimelineProps) {
   const Component = useComponent('Timeline')
 
-  if (!Component) {
-    // Fallback to simple div if component not available
-    return (
-      <div className={className} style={style}>
-        {children}
-      </div>
-    )
-  }
-
   const libraryProps = {
     active,
     align,

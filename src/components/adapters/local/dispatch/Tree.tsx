@@ -39,10 +39,6 @@ export function Tree({
 }: TreeProps) {
   const Component = useComponent('Tree')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<div />}>
       <Component

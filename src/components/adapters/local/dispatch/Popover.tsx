@@ -10,8 +10,7 @@ import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
-import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
+import { parseElevationValue } from '../../../utils/brandCssVars'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
@@ -44,7 +43,6 @@ export function Popover({
   mantine,
 }: PopoverProps) {
   const Component = useComponent('Popover')
-  const { mode } = useThemeMode()
 
   // Get elevation from CSS vars if not provided as props
   const elevationVar = getComponentLevelCssVar('HoverCardPopover', 'elevation')
@@ -54,41 +52,6 @@ export function Popover({
   const elevationFromVar = parseElevationValue(readCssVar(elevationVar))
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
-
-  if (!Component) {
-    // Basic fallback
-    return (
-      <div
-        className={className}
-        style={{ display: 'inline-block', position: 'relative', ...style }}
-      >
-        {children}
-        {isOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              ...(position === 'top'
-                ? { bottom: '100%', marginBottom: 8 }
-                : { top: '100%', marginTop: 8 }),
-              padding: '12px 16px',
-              backgroundColor: '#fff',
-              borderRadius: 8,
-              border: '1px solid #ddd',
-              boxShadow:
-                getElevationBoxShadow(mode, componentElevation) || '0 2px 8px rgba(0,0,0,0.1)',
-              zIndex: zIndex ?? 300,
-              minWidth: 200,
-              maxWidth: 400,
-            }}
-          >
-            {content}
-          </div>
-        )}
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={<span />}>

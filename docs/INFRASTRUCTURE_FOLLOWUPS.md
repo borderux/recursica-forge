@@ -148,6 +148,20 @@ fixing it, because line numbers drift.
   fixture.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
+- **`SegmentedControl.componentNameForCssVars` is ignored.** The component toolbar, the shell and
+  `SegmentedControlItemPreview` pass it so the control reads another component's CSS variables,
+  but the local adapter discards it and the Mantine contract drops it. Those callers get
+  SegmentedControl's own variables.
+- **Elevation Reset after an edit does nothing.** In the Elevations panel, changing a slider and
+  then pressing the panel's Reset leaves the value as it was. Reset works after a reload. Same on
+  `main`.
+- **Local adapter only:**
+  - The local `Dropdown` dispatcher never passes `disabled`, `editIcon`, `onEditIconClick` or
+    `editIconTitle` to its component; only its unreachable fallback branch used them. The text
+    style toolbar, `TypeStylePanel` and `PropControlContent` pass them.
+  - `TextField.editIconGap` is ignored the same way; `LabelPreview` passes it.
+  - `SwitchGroup` and `SwitchItem` are not registered for the local adapter, so their pages show
+    "Component not implemented".
 
 ## Decisions needed
 
@@ -155,8 +169,6 @@ fixing it, because line numbers drift.
   look as wrong as size did: form-field `states`, `layout`, `selection-states`, SegmentedControl
   `fill-width` (true/false), and Avatar `style`, which holds the content type. Lock an axis by
   setting `"fixedOptions": true` in its `*.toolbar.json`.
-- **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
-  This needs a design call.
 - **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
   `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
   variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
@@ -165,27 +177,17 @@ fixing it, because line numbers drift.
 
 ## Cleanup (low risk)
 
-- **Dead code:**
-  - `apiService` in `src/core/export/auth.ts` has no callers.
-  - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
-  - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
-  - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
 - **Type choices nobody can set.** `writeChoices` in `src/modules/type/typeChoices.ts` has had
   no caller since `TypeControls` and `TypeSample` were deleted in #533; it was the only writer of
   `recursica_type_token_choices`. `varsStore.ts` (`readTypeChoices`) and `LayerModule.tsx`
   (`readChoices`) still read and apply choices saved by older versions, and only a reset clears
-  them. Both readers also drop malformed entries instead of failing. Decide whether to remove
-  the feature or restore a way to set choices.
-- **Props accepted but ignored:**
-  - `ColorPickerOverlay.displayFamilyName`.
-  - Local `CheckboxGroup` and `RadioButtonGroup`: `itemGap` and `padding`.
-  - Local `FileInput`: `readOnly`, `defaultValue` and `disableTopBottomMargin`.
-  - Local `FileUpload`: `disableTopBottomMargin` and `mantine`.
-  - `PaddingGroupToolbar`: `selectedLayer` and `prop`. `BorderGroupToolbar`: `prop`.
-  - `ElevationStylePanel`: `availableSizeTokens`, `shadowColorControl` and the direction setters.
-  - `PaletteColorSelector.primaryLevel` and `PaletteScaleHeader.headerLevels`.
-  - `MantineShell`: `kit` and `onKitChange`.
-  - `SegmentedControl.componentNameForCssVars`.
+  them. Both readers also drop malformed entries instead of failing. Kept as is for now
+  (decided during the cleanup).
+- **Props accepted but ignored:** no caller passes these. The local `FileInput` ignores
+  `readOnly`, `defaultValue` and `disableTopBottomMargin` (shared props the Mantine wrapper does
+  use), and the local `FileUpload` ignores `disableTopBottomMargin` and `mantine`.
+- **`setKit` is a no-op.** `UiKitProvider` defines it as `() => {}`; with the shell's kit props
+  gone, only the `Accordion` and `Button` integration test helpers call it.
 - **Tests:**
   - Test files are type-checked through `tsconfig.test.json`, part of `npx tsc -b`.
   - The Card, Link and Breadcrumb toolbar suites run again, under the local adapter: they assert

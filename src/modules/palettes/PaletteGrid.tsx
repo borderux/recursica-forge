@@ -379,7 +379,6 @@ export default function PaletteGrid({
           <PaletteColorSelector
             paletteKey={paletteKey}
             mode={mode}
-            primaryLevel={primaryLevelStr}
             headerLevels={headerLevels}
             onFamilyChange={(family) => {
               setSelectedFamily(family)
@@ -454,7 +453,6 @@ export default function PaletteGrid({
                 key={`header-${lvl}`}
                 level={lvl}
                 isPrimary={lvl === primaryLevelStr}
-                headerLevels={headerLevels}
                 onSetPrimary={() => handleSetPrimary(lvl)}
                 paletteKey={paletteKey}
                 tokens={tokensJson}

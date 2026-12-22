@@ -13,7 +13,7 @@ import { ColorPickerOverlay } from '../pickers/ColorPickerOverlay'
 import { useVars } from '../vars/VarsContext'
 import { genericLayerText, paletteCore, extractColorToken } from '../../core/css/cssVarBuilder'
 import { updateCssVar } from '../../core/css/updateCssVar'
-import { getAllFamilyNames, setFamilyNameByAlias } from '../../core/utils/familyNames'
+import { setFamilyNameByAlias } from '../../core/utils/familyNames'
 import { reportError } from '../../core/errors/errorReporter'
 
 // Helper to extract token name from CSS variable value
@@ -43,10 +43,7 @@ export function PaletteScaleHeader({
   onSetPrimary,
   paletteKey,
   tokens,
-}: Pick<
-  PaletteScaleProps,
-  'level' | 'isPrimary' | 'headerLevels' | 'onSetPrimary' | 'paletteKey' | 'tokens'
->) {
+}: Pick<PaletteScaleProps, 'level' | 'isPrimary' | 'onSetPrimary' | 'paletteKey' | 'tokens'>) {
   // No fixed width - cells will size naturally with padding
   const [openPicker, setOpenPicker] = useState<{
     tokenName: string
@@ -61,24 +58,10 @@ export function PaletteScaleHeader({
     window.addEventListener('closeAllPickersAndPanels', handleCloseAll)
     return () => window.removeEventListener('closeAllPickersAndPanels', handleCloseAll)
   }, [])
-  const [familyNames, setFamilyNames] = useState<Record<string, string>>(() => getAllFamilyNames())
   const headerRef = useRef<HTMLTableCellElement>(null)
   const { updateToken, theme } = useVars()
   // Compliance below reads tone and emphasis CSS vars during render.
   useCssVarsRevision()
-
-  // Load family names from CSS vars
-  useEffect(() => {
-    const onNames = (ev: WindowEventMap['familyNamesChanged']) => {
-      if (ev.detail) {
-        setFamilyNames(ev.detail)
-        return
-      }
-      setFamilyNames(getAllFamilyNames())
-    }
-    window.addEventListener('familyNamesChanged', onNames)
-    return () => window.removeEventListener('familyNamesChanged', onNames)
-  }, [])
 
   // Check AA compliance for this level - check both high and low emphasis
   let isNonCompliant = false
@@ -201,7 +184,6 @@ export function PaletteScaleHeader({
             typeof tokenValue === 'string' && /^#?[0-9a-f]{6}$/i.test(tokenValue)
               ? (tokenValue.startsWith('#') ? tokenValue : `#${tokenValue}`).toLowerCase()
               : '#000000'
-          const displayFamilyName = familyNames[family] || family
 
           return (
             <ColorPickerOverlay
@@ -218,7 +200,6 @@ export function PaletteScaleHeader({
                     }
                   })
               }}
-              displayFamilyName={displayFamilyName}
               onChange={(hex: string, cascadeDown: boolean, cascadeUp: boolean) => {
                 updateToken(tokenName, hex)
 

@@ -10,9 +10,8 @@
 import { Suspense } from 'react'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { getElevationBoxShadow, parseElevationValue } from '../../../utils/brandCssVars'
-import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
+import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
+import { parseElevationValue } from '../../../utils/brandCssVars'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
@@ -54,7 +53,6 @@ export function Panel({
   mantine,
 }: PanelProps) {
   const Component = useComponent('Panel')
-  const { mode } = useThemeMode()
 
   // Get elevation from CSS vars if not provided as props
   const elevationVar = getComponentLevelCssVar('Panel', 'elevation')
@@ -65,20 +63,6 @@ export function Panel({
   const elevationFromVar = elevationValue ? parseElevationValue(elevationValue) : undefined
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
-
-  if (!Component) {
-    // Basic fallback if no library implementation is available
-    return (
-      <div
-        className={className}
-        style={getPanelFallbackStyles(layer, position, componentElevation, mode, style)}
-      >
-        {title && <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>{title}</div>}
-        <div style={{ flex: 1 }}>{children}</div>
-        {footer && <div>{footer}</div>}
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={<div className={className} style={style} />}>
@@ -101,43 +85,4 @@ export function Panel({
       </Component>
     </Suspense>
   )
-}
-
-function getPanelFallbackStyles(
-  layer: ComponentLayer,
-  position: PanelPosition,
-  elevation?: string,
-  mode: 'light' | 'dark' = 'light',
-  additionalStyle?: React.CSSProperties,
-): React.CSSProperties {
-  const bgVar = buildComponentCssVarPath('Panel', 'properties', 'colors', layer, 'background-color')
-  const borderColorVar = buildComponentCssVarPath(
-    'Panel',
-    'properties',
-    'colors',
-    layer,
-    'border-color',
-  )
-  const hfHPaddingVar = getComponentLevelCssVar('Panel', 'header-footer-horizontal-padding')
-  const hfVPaddingVar = getComponentLevelCssVar('Panel', 'header-footer-vertical-padding')
-  const maxWidthVar = getComponentLevelCssVar('Panel', 'max-width')
-
-  const styles: React.CSSProperties = {
-    backgroundColor: `var(${bgVar}, #fff)`,
-    borderLeft: position === 'right' ? `1px solid var(${borderColorVar}, #e0e0e0)` : 'none',
-    borderRight: position === 'left' ? `1px solid var(${borderColorVar}, #e0e0e0)` : 'none',
-    padding: `var(${hfVPaddingVar}, 16px) var(${hfHPaddingVar}, 24px)`,
-    maxWidth: `var(${maxWidthVar}, 400px)`,
-    height: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    ...additionalStyle,
-  }
-
-  const elevationBoxShadow = getElevationBoxShadow(mode, elevation)
-  if (elevationBoxShadow) {
-    styles.boxShadow = elevationBoxShadow
-  }
-
-  return styles
 }

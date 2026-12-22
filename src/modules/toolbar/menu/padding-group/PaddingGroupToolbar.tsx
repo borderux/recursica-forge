@@ -13,13 +13,11 @@ import { useVars } from '../../../vars/VarsContext'
 import BrandDimensionSliderInline from '../../utils/BrandDimensionSliderInline'
 import type { ToolbarPropConfig } from '../../utils/loadToolbarConfig'
 import './PaddingGroupToolbar.css'
-import type { ComponentLayer } from '../../../../components/registry/types'
 
 interface PaddingGroupToolbarProps {
   componentName: string
   prop: ComponentProp // The parent "padding" prop
   selectedVariants: Record<string, string>
-  selectedLayer: ComponentLayer
   groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility
   config?: {
     propNameMapping?: {

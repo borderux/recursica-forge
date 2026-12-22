@@ -41,6 +41,7 @@ import {
   objectAt,
   type JsonObject,
   type JsonValue,
+  ensureObject,
 } from '../types/json'
 
 const TARGET_STRUCTURE_VERSION = '2.2.0'
@@ -227,14 +228,6 @@ function applyStringRulesToObject(data: JsonObject): JsonObject {
 
 /** The value when it is a JSON object, otherwise undefined. */
 /** The object held at `parent[key]`, creating an empty one there when it is absent. */
-function ensureObject(parent: JsonObject, key: string): JsonObject {
-  const existing = parent[key]
-  if (isJsonObject(existing)) return existing
-  const created: JsonObject = {}
-  parent[key] = created
-  return created
-}
-
 const px = (value: number) => ({ value, unit: 'px' })
 
 /** 2.x default focus-glow block for a given theme mode. */

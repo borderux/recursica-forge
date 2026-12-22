@@ -35,10 +35,6 @@ export function TableHeader({
 }: TableHeaderProps) {
   const Component = useComponent('TableHeader')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<th />}>
       <Component

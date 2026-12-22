@@ -8,7 +8,7 @@
 import { Suspense, useState, useEffect, useMemo } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { parseElevationValue, getElevationBoxShadow } from '../../../utils/brandCssVars'
+import { parseElevationValue } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
@@ -125,38 +125,6 @@ export function Tooltip({
   }, [elevationVar, mode])
 
   const componentElevation = elevation ?? elevationFromVar ?? 'elevation-4'
-
-  if (!Component) {
-    return (
-      <div
-        className={className}
-        style={{ display: 'inline-block', position: 'relative', ...style }}
-      >
-        {label && opened && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '100%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              padding: '4px 8px',
-              backgroundColor: '#333',
-              color: '#fff',
-              borderRadius: 4,
-              fontSize: 12,
-              whiteSpace: 'nowrap',
-              marginBottom: 8,
-              zIndex: zIndex ?? 300,
-              boxShadow: getElevationBoxShadow(mode, componentElevation),
-            }}
-          >
-            {label}
-          </div>
-        )}
-        {children}
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={<span />}>

@@ -125,47 +125,6 @@ export function Accordion({
     applyOpenItems(nextOpenItems)
   }
 
-  if (!Component) {
-    return (
-      <div className={className} style={style}>
-        {items.map((item) => {
-          const isOpen = openItems.includes(item.id)
-          const ItemIcon = item.icon
-          const titleWithIcon = ItemIcon ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div
-                style={{
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ItemIcon style={{ width: '100%', height: '100%', display: 'block' }} />
-              </div>
-              <span>{item.title}</span>
-            </div>
-          ) : (
-            item.title
-          )
-          return (
-            <div key={item.id}>
-              <button
-                type="button"
-                onClick={() => handleItemToggle(item.id, !isOpen)}
-                aria-expanded={isOpen}
-                disabled={item.disabled}
-              >
-                {titleWithIcon}
-              </button>
-              {isOpen && <div>{item.content}</div>}
-            </div>
-          )
-        })}
-      </div>
-    )
-  }
-
   const libraryProps: AccordionLibraryProps = {
     items,
     layer,

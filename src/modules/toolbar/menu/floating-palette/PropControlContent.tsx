@@ -1387,7 +1387,6 @@ export default function PropControlContent({
       return (
         <BorderGroupToolbar
           componentName={componentName}
-          prop={prop}
           selectedVariants={selectedVariants}
           selectedLayer={selectedLayer}
           groupedPropsConfig={groupedPropsConfig}
@@ -1437,7 +1436,6 @@ export default function PropControlContent({
           componentName={componentName}
           prop={prop}
           selectedVariants={selectedVariants}
-          selectedLayer={selectedLayer}
           groupedPropsConfig={groupedPropsConfig}
         />
       )
@@ -1456,7 +1454,6 @@ export default function PropControlContent({
           componentName={componentName}
           prop={prop}
           selectedVariants={selectedVariants}
-          selectedLayer={selectedLayer}
           groupedPropsConfig={autoGroupedConfig}
         />
       )
@@ -1467,7 +1464,6 @@ export default function PropControlContent({
           componentName={componentName}
           prop={prop}
           selectedVariants={selectedVariants}
-          selectedLayer={selectedLayer}
           groupedPropsConfig={undefined}
         />
       )

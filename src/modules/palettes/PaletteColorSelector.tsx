@@ -45,7 +45,6 @@ function familyTokenName(colorsRoot: JsonObject, family: string, level: string):
 type PaletteColorSelectorProps = {
   paletteKey: string
   mode: 'Light' | 'Dark'
-  primaryLevel: string
   headerLevels: string[]
   onFamilyChange?: (family: string) => void
 }

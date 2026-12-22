@@ -184,7 +184,6 @@ export function ColorScale({
                 if (tokenName) onChange(tokenName, hex, cascadeDown, cascadeUp)
               }}
               onNameFromHex={onNameFromHex}
-              displayFamilyName={displayFamilyName}
               openPicker={openPicker}
               setOpenPicker={setOpenPicker}
               tokens={tokens}

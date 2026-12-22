@@ -59,49 +59,6 @@ export function MenuItem({
     effectiveVariant = 'selected'
   }
 
-  if (!Component) {
-    // Fallback to native button if component not available
-    return (
-      <button
-        disabled={disabled}
-        onClick={onClick}
-        className={className}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 12px',
-          border: 'none',
-          background: 'transparent',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          opacity: disabled ? 0.5 : 1,
-          ...style,
-        }}
-      >
-        {leadingIcon && leadingIconType !== 'none' && <span>{leadingIcon}</span>}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <span>{children}</span>
-          {supportingText && (
-            <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>{supportingText}</span>
-          )}
-        </div>
-        {trailingIcon && <span>{trailingIcon}</span>}
-        {divider === 'bottom' && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: '1px',
-              background: '#e0e0e0',
-            }}
-          />
-        )}
-      </button>
-    )
-  }
-
   // Map unified props to library-specific props
   const libraryProps = {
     variant: effectiveVariant,

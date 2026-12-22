@@ -89,16 +89,6 @@ export function Tabs({
 
   const Component = useComponent('Tabs')
 
-  if (!Component) {
-    return (
-      <TabsContext.Provider value={contextValue}>
-        <div className={className} style={style}>
-          {children}
-        </div>
-      </TabsContext.Provider>
-    )
-  }
-
   const libraryProps = {
     value: activeValue,
     onChange: handleTabChange,

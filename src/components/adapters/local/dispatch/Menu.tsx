@@ -85,15 +85,6 @@ export function Menu({
   const componentElevation = elevation ?? elevationFromVar ?? undefined
   const componentMaxHeight = maxHeight ?? maxHeightFromVar ?? 600
 
-  if (!Component) {
-    // Fallback to simple div if component not available
-    return (
-      <div className={className} style={style}>
-        {children}
-      </div>
-    )
-  }
-
   const libraryProps = {
     layer,
     elevation: componentElevation,

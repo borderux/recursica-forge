@@ -31,10 +31,6 @@ export function Badge({
 }: BadgeProps) {
   const Component = useComponent('Badge')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<span />}>
       <Component

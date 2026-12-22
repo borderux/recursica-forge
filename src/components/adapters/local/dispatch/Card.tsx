@@ -16,7 +16,6 @@
 import { Suspense } from 'react'
 import { useCssVarsRevision } from '../../../hooks/useCssVar'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { getLayerElevationBoxShadow } from '../../../utils/brandCssVars'
 import { useThemeMode } from '../../../../modules/theme/ThemeModeContext'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
@@ -59,44 +58,6 @@ export function Card({
   // Card uses the brand layer one level above its container
   const cardLayer = getCardElevationLayer(layer)
   const elevationBoxShadow = getLayerElevationBoxShadow(mode, cardLayer)
-
-  // UIKit per-layer CSS vars (these reference brand layer props by default)
-  const bgVar = getComponentLevelCssVar('Card', `colors.${layer}.background`)
-  const borderColorVar = getComponentLevelCssVar('Card', `colors.${layer}.border-color`)
-  const borderSizeVar = getComponentLevelCssVar('Card', `borders.${layer}.border-size`)
-  const borderRadiusVar = getComponentLevelCssVar('Card', `borders.${layer}.border-radius`)
-  const titleColorVar = getComponentLevelCssVar('Card', `colors.${layer}.title`)
-  const contentColorVar = getComponentLevelCssVar('Card', `colors.${layer}.content`)
-
-  if (!Component) {
-    // Basic fallback — uses UIKit CSS vars (which ref brand layer by default)
-    return (
-      <div
-        className={className}
-        style={{
-          backgroundColor: `var(${bgVar}, #fff)`,
-          border: withBorder
-            ? `var(${borderSizeVar}, 1px) solid var(${borderColorVar}, #e0e0e0)`
-            : 'none',
-          borderRadius: `var(${borderRadiusVar}, 8px)`,
-          boxShadow: elevationBoxShadow || undefined,
-          color: `var(${contentColorVar})`,
-          overflow: 'hidden',
-          ...style,
-        }}
-      >
-        {title && (
-          <div
-            style={{ fontWeight: 'bold', padding: '16px 16px 8px', color: `var(${titleColorVar})` }}
-          >
-            {title}
-          </div>
-        )}
-        <div style={{ padding: '16px', color: `var(${contentColorVar})` }}>{children}</div>
-        {footer && <div style={{ padding: '8px 16px 16px' }}>{footer}</div>}
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={<div className={className} style={style} />}>
