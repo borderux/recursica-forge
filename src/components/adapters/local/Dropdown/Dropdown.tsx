@@ -46,6 +46,10 @@ export default function Dropdown({
   className,
   style,
   zIndex,
+  disabled = false,
+  editIcon,
+  editIconTitle,
+  onEditIconClick,
   mantine,
 }: AdapterDropdownProps & { labelId?: string; helpId?: string; errorId?: string }) {
   const [opened, setOpened] = useState(false)
@@ -54,8 +58,8 @@ export default function Dropdown({
   const generatedId = useId()
   const uniqueId = id || `dropdown-${generatedId}`
 
-  // Determine effective state
-  const effectiveState = state
+  // `disabled` is the same as the disabled state variant
+  const effectiveState = disabled ? 'disabled' : state
   const isOpenedState = opened ? 'focus' : effectiveState
 
   // Get CSS variables for colors
@@ -191,6 +195,9 @@ export default function Dropdown({
       align={labelAlign || 'left'}
       layer={layer}
       id={labelId}
+      editIcon={editIcon}
+      editIconTitle={editIconTitle}
+      onEditIconClick={onEditIconClick}
       style={
         layout === 'side-by-side' ? { paddingTop: 0, minHeight: `var(${minHeightVar})` } : undefined
       }
@@ -224,8 +231,8 @@ export default function Dropdown({
   const dropdownTrigger = (
     <UnstyledButton
       id={uniqueId}
-      disabled={state === 'disabled'}
-      className={`recursica-dropdown-trigger ${opened || state === 'focus' ? 'opened focus' : ''} ${state === 'disabled' ? 'disabled' : ''}`}
+      disabled={effectiveState === 'disabled'}
+      className={`recursica-dropdown-trigger ${opened || effectiveState === 'focus' ? 'opened focus' : ''} ${effectiveState === 'disabled' ? 'disabled' : ''}`}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -241,9 +248,9 @@ export default function Dropdown({
         height: 'auto',
         borderRadius: `var(${borderRadiusVar})`,
         backgroundColor: `var(${backgroundVar})`,
-        boxShadow: `inset 0 0 0 var(${opened || state === 'focus' ? focusBorderSizeVar : borderSizeVar}) var(${opened || state === 'focus' ? focusBorderVar : borderVar})`,
+        boxShadow: `inset 0 0 0 var(${opened || effectiveState === 'focus' ? focusBorderSizeVar : borderSizeVar}) var(${opened || effectiveState === 'focus' ? focusBorderVar : borderVar})`,
         color: `var(${textVar})`,
-        cursor: state === 'disabled' ? 'not-allowed' : 'pointer',
+        cursor: effectiveState === 'disabled' ? 'not-allowed' : 'pointer',
         transition: 'box-shadow 0.2s, background-color 0.2s',
       }}
     >
@@ -322,7 +329,7 @@ export default function Dropdown({
           <Menu
             opened={opened}
             onChange={setOpened}
-            disabled={state === 'disabled'}
+            disabled={effectiveState === 'disabled'}
             onOpen={() => setOpened(true)}
             onClose={() => setOpened(false)}
             position="bottom-start"

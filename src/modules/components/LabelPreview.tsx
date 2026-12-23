@@ -30,16 +30,6 @@ export default function LabelPreview({ selectedVariants, selectedLayer }: LabelP
       <div style={{ display: 'flex', flexDirection: 'column', gap: verticalGapValue }}>
         <h2 style={h2Style}>Left aligned</h2>
         <TextField
-          label="Label with Large Gap"
-          placeholder="Input field"
-          layout={layoutVariant}
-          labelSize={sizeVariant}
-          layer={selectedLayer}
-          editIcon={true}
-          editIconGap={24}
-          disableTopBottomMargin
-        />
-        <TextField
           label="Label"
           placeholder="Input field"
           layout={layoutVariant}

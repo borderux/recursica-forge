@@ -55,7 +55,6 @@ type PropMapping = string | null | ((value: unknown) => Record<string, unknown>)
 export const FORGE_ONLY_PROPS = new Set([
   'layer', // translated into a <Layer> wrapper by useComponent
   'elevation', // token-driven upstream, not a prop
-  'componentNameForCssVars', // Forge's CSS-var lookup hint
   'selectionState', // Forge's custom selection-state variant name
   // `showLabel` is NOT dropped here (it used to be): SegmentedControl's mantine wrapper
   // (mantine/SegmentedControl/SegmentedControl.tsx) translates it onto the real adapter's

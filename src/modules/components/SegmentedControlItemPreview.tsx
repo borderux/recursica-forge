@@ -121,7 +121,6 @@ export default function SegmentedControlItemPreview({
           fullWidth={false}
           layer={selectedLayer}
           elevation={componentElevation}
-          componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
         />
       </div>
@@ -137,7 +136,6 @@ export default function SegmentedControlItemPreview({
           fullWidth={false}
           layer={selectedLayer}
           elevation={componentElevation}
-          componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
         />
       </div>
@@ -154,7 +152,6 @@ export default function SegmentedControlItemPreview({
           layer={selectedLayer}
           elevation={componentElevation}
           showLabel={false}
-          componentNameForCssVars="SegmentedControlItem"
           selectionState={selectionState}
         />
       </div>

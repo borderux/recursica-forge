@@ -51,15 +51,21 @@ const MONTH_NAMES = [
   'December',
 ]
 
-/**
- * Format a Date to "MM / DD / YY"
- */
-function formatDate(date: Date | null | undefined): string {
+/** The dayjs tokens `dateFormat` may use, longest first so `YYYY` wins over `YY`. */
+const DATE_TOKENS = /YYYY|YY|MM|M|DD|D/g
+
+/** Format a Date with a dayjs-style pattern, as the Mantine DatePicker's `valueFormat` does. */
+function formatDate(date: Date | null | undefined, pattern: string): string {
   if (!date) return ''
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const dd = String(date.getDate()).padStart(2, '0')
-  const yy = String(date.getFullYear()).slice(-2)
-  return `${mm} / ${dd} / ${yy}`
+  const parts: Record<string, string> = {
+    YYYY: String(date.getFullYear()),
+    YY: String(date.getFullYear()).slice(-2),
+    MM: String(date.getMonth() + 1).padStart(2, '0'),
+    M: String(date.getMonth() + 1),
+    DD: String(date.getDate()).padStart(2, '0'),
+    D: String(date.getDate()),
+  }
+  return pattern.replace(DATE_TOKENS, (token) => parts[token])
 }
 
 /**
@@ -136,6 +142,7 @@ export default function DatePicker({
   labelAlign,
   labelSize,
   readOnly,
+  dateFormat = 'MM / DD / YY',
 }: AdapterDatePickerProps & { labelId?: string; helpId?: string; errorId?: string }) {
   // Generate unique ID if not provided
   const generatedId = useId()
@@ -278,7 +285,7 @@ export default function DatePicker({
   const ChevronRightIcon = useMemo(() => iconNameToReactComponent('chevron-right'), [])
 
   // Format display value
-  const displayValue = formatDate(selectedDate)
+  const displayValue = formatDate(selectedDate, dateFormat)
 
   // Calendar navigation
   const handlePrevMonth = useCallback(() => {

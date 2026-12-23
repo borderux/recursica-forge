@@ -707,7 +707,6 @@ export default function ComponentToolbar({
             orientation="horizontal"
             fullWidth={false}
             layer="layer-0"
-            componentNameForCssVars="SegmentedControl"
           />
         </div>
       </div>

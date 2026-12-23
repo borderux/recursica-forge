@@ -579,7 +579,6 @@ export default function MantineShell({ children }: { children: ReactNode }) {
                       orientation="horizontal"
                       fullWidth={false}
                       layer="layer-0"
-                      componentNameForCssVars="SegmentedControl"
                       showLabel={false}
                     />
                   </div>

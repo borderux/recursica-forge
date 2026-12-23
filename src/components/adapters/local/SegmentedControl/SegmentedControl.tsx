@@ -26,7 +26,6 @@ export default function SegmentedControl({
   elevation,
   disabled = false,
   showLabel = true,
-  componentNameForCssVars: _componentNameForCssVars,
   selectionState,
   className,
   style,

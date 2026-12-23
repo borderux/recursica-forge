@@ -5,15 +5,13 @@
  * (`value`, `onChange`, `onKeyDown`, `onBlur`, `type`, `min`/`max`/`step`, `name`, `autoFocus`,
  * ...) already match the real TextField's own native `<input>` attrs one-for-one, since the
  * real type is built from `ComponentPropsWithoutRef<"input">` directly (confirmed against
- * @recursica/adapter-mantine-v8's RecursicaTextFieldProps). Two real gaps, both moved in here
- * from adapterPropContract.ts's per-component `PROP_CONTRACT['TextField']` entry:
+ * @recursica/adapter-mantine-v8's RecursicaTextFieldProps). One real gap, moved in here from
+ * adapterPropContract.ts's per-component `PROP_CONTRACT['TextField']` entry:
  *
  *   - `minWidth`: GAP. The real type Omits `controlMinWidth`/`controlMaxWidth` entirely and
  *     hardcodes them to `var(--text-field-control-min-width)`, so a caller that needs a field
  *     to shrink below the token (Forge's colour scale passes `minWidth={0}` to fit a dense
  *     grid) has no way to say so.
- *   - `editIconGap`: no real destination, and the TextField dispatcher
- *     (`adapters/TextField.tsx`) never forwards it to this component either.
  *
  * `editIcon`/`editIconTitle`/`onEditIconClick` (2026-08, corrected — previously dropped on the
  * incorrect claim "no real slot"): translated via the shared `resolveLabelActionArea` helper
@@ -111,8 +109,8 @@ export default React.forwardRef<HTMLInputElement, TextFieldProps>(function TextF
 // is excluded like DatePicker's: Forge types it as an open `string`, wider than the real
 // `formLayout` union, and the ternary above is the real translation. `editIcon`/`editIconTitle`/
 // `onEditIconClick` are excluded: they're a real reshape via `resolveLabelActionArea` above (see
-// header), not a straight rename. `state`/`minWidth`/`editIconGap` are excluded with no rename
-// and no adaptation: confirmed no real equivalent exists for any of them.
+// header), not a straight rename. `state`/`minWidth` are excluded with no rename and no
+// adaptation: confirmed no real equivalent exists for either.
 type _Wiring = AssertWired<
   TextFieldProps,
   typeof MantineTextField,
@@ -125,7 +123,6 @@ type _Wiring = AssertWired<
   | 'state'
   | 'minWidth'
   | 'editIcon'
-  | 'editIconGap'
   | 'editIconTitle'
   | 'onEditIconClick',
   {

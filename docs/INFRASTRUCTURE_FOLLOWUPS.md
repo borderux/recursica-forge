@@ -112,29 +112,16 @@ fixing it, because line numbers drift.
   `src/modules/preview/componentCssVars.ts`. With an imported ui-kit that differs from the
   bundled one they give the bundled answer. The dimension classifier had the same problem and
   was fixed on `fix/wrong-data`.
-- **Smaller bugs:**
-  - The local DatePicker fallback ignores `dateFormat`.
-  - Slider's `input-padding-right` token has no effect.
-  - The components sidebar never uses `onDebugModeChange`, so it can't toggle debug mode.
 - **Old elevation size-token code never runs.** It lives in `varsStore.ts`, in the
   `recomputeAndApplyAll` branch. Confirm elevation tokens belong in the brand file, then delete it.
 - **Schema or fixture mismatch:** `src/vars/validateSchemas.test.ts` (~470, ~512) only asserts
   `toBeDefined()`. Asserting validity fails because the brand schema rejects the DTCG elevation
   fixture.
-- **`SegmentedControl.componentNameForCssVars` is ignored.** The component toolbar, the shell and
-  `SegmentedControlItemPreview` pass it so the control reads another component's CSS variables,
-  but the local adapter discards it and the Mantine contract drops it. Those callers get
-  SegmentedControl's own variables.
-- **Elevation Reset after an edit does nothing.** In the Elevations panel, changing a slider and
-  then pressing the panel's Reset leaves the value as it was. Reset works after a reload. Same on
-  `main`.
-- **Local adapter only:**
-  - The local `Dropdown` dispatcher never passes `disabled`, `editIcon`, `onEditIconClick` or
-    `editIconTitle` to its component; only its unreachable fallback branch used them. The text
-    style toolbar, `TypeStylePanel` and `PropControlContent` pass them.
-  - `TextField.editIconGap` is ignored the same way; `LabelPreview` passes it.
+- **Local adapter only** (the default Mantine adapter is correct in both cases; left as is):
   - `SwitchGroup` and `SwitchItem` are not registered for the local adapter, so their pages show
     "Component not implemented".
+  - Slider ignores its `input-padding-right` token. The local `TextField` and `NumberInput` apply
+    one horizontal padding inline to both sides, so the Slider can only pass the left value.
 
 ## Decisions needed
 
