@@ -17,7 +17,6 @@ import {
 import { readCssVar, readCssVarResolved } from '../../../../core/css/readCssVar'
 import { updateCssVar } from '../../../../core/css/updateCssVar'
 import PaletteColorControl from '../../../forms/PaletteColorControl'
-import DimensionTokenSelector from '../../../components/DimensionTokenSelector'
 import { useVars } from '../../../vars/VarsContext'
 import { useThemeMode } from '../../../theme/ThemeModeContext'
 import type { ComponentLayer, ComponentName } from '../../../../components/registry/types'
@@ -1115,10 +1114,7 @@ export default function PropControlContent({
         propToRender.sourceComponent,
       )
 
-      // If recursica_ui-kit.json indicates this uses tokens, use BrandDimensionSliderInline (unless overridden below)
-      const isSliderOverride = false
-
-      if (dimensionType === 'token' && !isSliderOverride) {
+      if (dimensionType === 'token') {
         // Determine dimension category based on the actual value in the JSON definition
         let dimensionCategory: 'border-radii' | 'icons' | 'general' | 'text-size' = 'general'
         const categoryFromJSON = getDimensionCategoryFromValue(
@@ -1179,28 +1175,16 @@ export default function PropControlContent({
       // Px dimensions: bounds come from the config `range` (migrated from the old
       // per-component pixel ladder). Token-backed dimensions were handled above.
       const [rangeMin, rangeMax] = propToRender.range ?? []
-      if (dimensionType === 'px' || propToRender.range) {
-        return (
-          <PixelValueSlider
-            key={`${primaryVar}-${selectedVariants.layout || ''}-${selectedVariants.size || ''}`}
-            primaryVar={primaryVar}
-            cssVars={cssVars}
-            label={label}
-            minPixelValue={rangeMin ?? 0}
-            maxPixelValue={rangeMax ?? 1000}
-            step={propToRender.step}
-            type={config?.sliderType}
-          />
-        )
-      }
-
       return (
-        <DimensionTokenSelector
+        <PixelValueSlider
           key={`${primaryVar}-${selectedVariants.layout || ''}-${selectedVariants.size || ''}`}
-          targetCssVar={primaryVar}
-          targetCssVars={cssVars}
+          primaryVar={primaryVar}
+          cssVars={cssVars}
           label={label}
-          propName={propToRender.name}
+          minPixelValue={rangeMin ?? 0}
+          maxPixelValue={rangeMax ?? 1000}
+          step={propToRender.step}
+          type={config?.sliderType}
         />
       )
     }

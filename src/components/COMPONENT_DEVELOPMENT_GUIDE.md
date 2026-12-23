@@ -860,7 +860,7 @@ const baseComponents = useMemo(() => {
 
 2. **ALL Dimension Properties MUST Use Slider Components**
    - ✅ **ALWAYS** use the `Slider` component for ALL dimension properties (padding, margin, width, height, border-thickness, border-radius, icon-size, gaps, etc.)
-   - ❌ **NEVER** use `DimensionTokenSelector` or any other non-slider control for dimension properties
+   - ❌ **NEVER** use a non-slider control for dimension properties. `PropControlContent` gives a token reference the token slider and a `{value, unit}` the pixel slider; any other dimension value throws, naming the component and path
    - ❌ **NEVER** allow dimension properties to fall through to default handlers that might use dropdowns or other non-slider controls
    - **This rule applies to:**
      - All padding properties (horizontal-padding, vertical-padding, padding, etc.)

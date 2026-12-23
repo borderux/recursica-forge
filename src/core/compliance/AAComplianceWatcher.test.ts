@@ -92,13 +92,11 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
     expect(watcher).toBeDefined()
   })
 
-  it.skip('should update palette on-tone when tone changes', async () => {
-    // Disabled: Complex integration test with event handling issues in CI
-    // The watcher's event-driven updates are flaky in test environment
+  it('should update palette on-tone when tone changes', () => {
     const watcher = new AAComplianceWatcher(mockTokens, mockTheme)
 
-    const toneVar = '--recursica_brand_modes_light_palettes_test_500_tone'
-    const onToneVar = '--recursica_brand_modes_light_palettes_test_500_on-tone'
+    const toneVar = '--recursica_brand_modes_light_palettes_test_500_color_tone'
+    const onToneVar = '--recursica_brand_modes_light_palettes_test_500_color_on-tone'
 
     // Set an initial value first
     // Use a direct hex value instead of a token reference to ensure it resolves
@@ -113,9 +111,6 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
 
     // Explicitly call the update method (no watcher - must be called explicitly)
     watcher.updatePaletteOnTone('test', '500', 'light')
-
-    // Wait for update to complete
-    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const onTone = readCssVar(onToneVar)
     expect(onTone).toBeDefined()
@@ -137,9 +132,6 @@ describe('AAComplianceWatcher', { timeout: 60000 }, () => {
 
     // Explicitly call updateLayerElementColors (no watcher - must be called explicitly)
     watcher.updateLayerElementColors(0, 'light')
-
-    // Wait for update to complete
-    await new Promise((resolve) => setTimeout(resolve, 100))
 
     const textColor = readCssVar('--recursica_brand_modes_light_layers_layer-0_elements_text-color')
     expect(textColor).toBeDefined()
