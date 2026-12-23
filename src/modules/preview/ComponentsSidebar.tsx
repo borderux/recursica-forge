@@ -62,12 +62,7 @@ const FORM_INPUT_PARENTS = new Set<string>([
   'Transfer list',
 ])
 
-export function ComponentsSidebar({
-  debugMode,
-}: {
-  debugMode: boolean
-  onDebugModeChange: (show: boolean) => void
-}) {
+export function ComponentsSidebar({ debugMode }: { debugMode: boolean }) {
   const location = useLocation()
   const navigate = useNavigate()
 

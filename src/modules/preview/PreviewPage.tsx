@@ -15,7 +15,7 @@ export default function PreviewPage() {
           minHeight: debugMode ? undefined : '100%',
         }}
       >
-        <ComponentsSidebar debugMode={debugMode} onDebugModeChange={setDebugMode} />
+        <ComponentsSidebar debugMode={debugMode} />
         <div style={{ flex: 1, minHeight: 0 }}>
           <Outlet />
         </div>

@@ -9,9 +9,9 @@
  * item's required `label` as the radio's accessible name and as a hover/keyboard-focus
  * tooltip. Upstream throws if an item has no icon or an empty label in that mode.
  *
- * `componentNameForCssVars` and `selectionState` have no upstream equivalent — upstream's
- * selected-segment styling is entirely token-driven — so they're simply not forwarded, the
- * same way an adapter gap is dropped for any other component.
+ * `selectionState` has no upstream equivalent — upstream's selected-segment styling is
+ * entirely token-driven — so it's simply not forwarded, the same way an adapter gap is dropped
+ * for any other component.
  *
  * `disabled` (whole-control) (2026-08, upstreamed — see
  * `docs/MANTINE_ADAPTER_UPSTREAM_REQUESTS.md` #8): the real type now has a genuine top-level
@@ -75,9 +75,8 @@ export default React.forwardRef<HTMLDivElement, SegmentedControlAdapterProps>(
 
 // `items` is reshaped into `data` above, not forwarded raw. `showLabel` is translated onto
 // `hideLabels` (inverted), so it has no same-name counterpart. `disabled` is no longer excluded — it's
-// a direct same-name pass-through now (see header). `layer`/`elevation`/
-// `componentNameForCssVars`/`selectionState` never arrive (FORGE_ONLY_PROPS). `className`/
-// `style` aren't forwarded — see the header comment.
+// a direct same-name pass-through now (see header). `layer`/`elevation`/`selectionState` never
+// arrive (FORGE_ONLY_PROPS). `className`/`style` aren't forwarded — see the header comment.
 type _Wiring = AssertWired<
   SegmentedControlAdapterProps,
   typeof MantineSegmentedControl,
@@ -85,7 +84,6 @@ type _Wiring = AssertWired<
   | 'showLabel'
   | 'layer'
   | 'elevation'
-  | 'componentNameForCssVars'
   | 'selectionState'
   | 'className'
   | 'style'

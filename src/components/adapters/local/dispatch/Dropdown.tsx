@@ -79,6 +79,10 @@ export function Dropdown({
   style,
   disableTopBottomMargin = false,
   zIndex,
+  disabled,
+  editIcon,
+  onEditIconClick,
+  editIconTitle,
   mantine,
 }: DropdownProps) {
   const Component = useComponent('Dropdown')
@@ -143,6 +147,10 @@ export function Dropdown({
           className={className}
           style={style}
           zIndex={zIndex}
+          disabled={disabled}
+          editIcon={editIcon}
+          onEditIconClick={onEditIconClick}
+          editIconTitle={editIconTitle}
           mantine={mantine}
         />
       </Suspense>

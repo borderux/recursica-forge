@@ -47,16 +47,8 @@ export default function TextField({
   ...restProps
 }: AdapterTextFieldProps & { labelId?: string; helpId?: string; errorId?: string }) {
   // Extract props that shouldn't be passed to DOM elements
-  const {
-    optional,
-    labelAlign,
-    labelSize,
-    editIcon,
-    editIconGap,
-    editIconTitle,
-    onEditIconClick,
-    ...domProps
-  } = restProps
+  const { optional, labelAlign, labelSize, editIcon, editIconTitle, onEditIconClick, ...domProps } =
+    restProps
 
   // Generate unique ID if not provided (needed for scoped styles)
   const generatedId = useId()
@@ -222,7 +214,6 @@ export default function TextField({
       layer={layer}
       id={labelId}
       editIcon={editIcon}
-      editIconGap={editIconGap}
       editIconTitle={editIconTitle}
       onEditIconClick={onEditIconClick}
       style={layout === 'side-by-side' ? { minHeight: `var(${minHeightVar})` } : undefined}

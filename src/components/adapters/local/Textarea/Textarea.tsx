@@ -42,16 +42,8 @@ export default function Textarea({
   ...restProps
 }: AdapterTextareaProps & { labelId?: string; helpId?: string; errorId?: string }) {
   // Extract props that shouldn't be passed to DOM elements
-  const {
-    optional,
-    labelAlign,
-    labelSize,
-    editIcon,
-    editIconGap,
-    leadingIcon,
-    trailingIcon,
-    ...domProps
-  } = restProps
+  const { optional, labelAlign, labelSize, editIcon, leadingIcon, trailingIcon, ...domProps } =
+    restProps
 
   // Generate unique ID if not provided (needed for scoped styles)
   const generatedId = useId()
@@ -183,7 +175,6 @@ export default function Textarea({
       layer={layer}
       id={labelId}
       editIcon={editIcon}
-      editIconGap={editIconGap}
     >
       {label}
     </Label>

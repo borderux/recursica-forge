@@ -40,7 +40,6 @@ export type TextareaProps = {
   readOnly?: boolean
   disableTopBottomMargin?: boolean
   editIcon?: React.ReactNode | boolean
-  editIconGap?: string | number
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
 } & LibrarySpecificProps

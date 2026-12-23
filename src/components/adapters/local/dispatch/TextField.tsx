@@ -44,7 +44,6 @@ export type TextFieldProps = {
   readOnly?: boolean
   disableTopBottomMargin?: boolean
   editIcon?: React.ReactNode | boolean
-  editIconGap?: string | number
   onEditIconClick?: (e: React.MouseEvent) => void
   editIconTitle?: string
 } & LibrarySpecificProps

@@ -8,7 +8,7 @@
 import { Suspense } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
 
-import type { ComponentLayer, LibrarySpecificProps, ComponentName } from '../../../registry/types'
+import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 import './SegmentedControl.css'
 
 export type SegmentedControlItem = {
@@ -30,7 +30,6 @@ export type SegmentedControlProps = {
   elevation?: string // e.g., "elevation-0", "elevation-1", etc.
   disabled?: boolean
   showLabel?: boolean // Whether to show labels (default: true)
-  componentNameForCssVars?: ComponentName // Component name to use for CSS variables (default: 'SegmentedControl')
   // Optional selection-state variant name for the SegmentedControlItem. Built-in states
   // (selected/unselected) keep the default behavior; any other value is a custom variant whose
   // selected-segment colours resolve generically from variants.selection-states.<name>.
@@ -50,7 +49,6 @@ export function SegmentedControl({
   elevation,
   disabled = false,
   showLabel = true,
-  componentNameForCssVars = 'SegmentedControl' as ComponentName,
   selectionState,
   className,
   style,
@@ -71,7 +69,6 @@ export function SegmentedControl({
         elevation={elevation}
         disabled={disabled}
         showLabel={showLabel}
-        componentNameForCssVars={componentNameForCssVars}
         selectionState={selectionState}
         className={className}
         style={style}

@@ -6,7 +6,7 @@
  * (`adapters/mantine/SegmentedControl`).
  */
 
-import type { ComponentLayer, LibrarySpecificProps, ComponentName } from '../../registry/types'
+import type { ComponentLayer, LibrarySpecificProps } from '../../registry/types'
 
 export type SegmentedControlItem = {
   value: string
@@ -48,7 +48,6 @@ export type SegmentedControlProps = {
    * must then have an `icon`, and its `label` becomes the accessible name and tooltip.
    */
   showLabel?: boolean
-  componentNameForCssVars?: ComponentName // Component name to use for CSS variables (default: 'SegmentedControl')
   // Optional selection-state variant name for the SegmentedControlItem. Built-in states
   // (selected/unselected) keep the default behavior; any other value is a custom variant whose
   // selected-segment colours resolve generically from variants.selection-states.<name>.

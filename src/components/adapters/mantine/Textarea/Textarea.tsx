@@ -15,7 +15,7 @@
  * TextField's/Label's) has no `editIconTitle`/`onEditIconClick` of its own — a narrower, but
  * genuine, gap in Forge's own common type for this component, not addressed here — so those two
  * are passed as `undefined` to the helper; only the plain-icon and boolean-shorthand cases are
- * reachable through Textarea today. `editIconGap` still has no real equivalent.
+ * reachable through Textarea today.
  */
 
 import React from 'react'
@@ -97,8 +97,7 @@ export default React.forwardRef<HTMLTextAreaElement, TextareaProps>(function Tex
 // excluded like DatePicker's: Forge types it as an open `string`, wider than the real
 // `formLayout` union, and the ternary above is the real translation. `editIcon` is excluded:
 // it's a real reshape via `resolveLabelActionArea` above (see header), not a straight rename.
-// `state`/`editIconGap` are excluded with no rename and no adaptation: confirmed no real
-// equivalent exists for either.
+// `state` is excluded with no rename and no adaptation: confirmed no real equivalent exists.
 type _Wiring = AssertWired<
   TextareaProps,
   typeof MantineTextarea,
@@ -109,8 +108,7 @@ type _Wiring = AssertWired<
   | 'style'
   | 'layout'
   | 'state'
-  | 'editIcon'
-  | 'editIconGap',
+  | 'editIcon',
   {
     helpText: 'assistiveText'
     errorText: 'error'
