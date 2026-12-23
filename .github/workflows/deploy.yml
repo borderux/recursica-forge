@@ -96,7 +96,6 @@ jobs:
         uses: changesets/action@v2
         with:
           publish-script: npm run release
-          github-token: ${{ secrets.CHANGESETS_RELEASE_PAT }}
 
       # Deploy to GitHub Pages (only after a release is created)
       #
