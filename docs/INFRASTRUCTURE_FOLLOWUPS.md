@@ -108,14 +108,38 @@ fixing it, because line numbers drift.
   `src/modules/preview/componentCssVars.ts`. With an imported ui-kit that differs from the
   bundled one they give the bundled answer. The dimension classifier had the same problem and
   was fixed on `fix/wrong-data`.
-- **Schema or fixture mismatch:** `src/vars/validateSchemas.test.ts` (~470, ~512) only asserts
-  `toBeDefined()`. Asserting validity fails because the brand schema rejects the DTCG elevation
-  fixture.
+- **Toolbar props that name nothing in the UI kit.** 33 of the 673 props in the 52
+  `*.toolbar.json` files name a property that isn't under their component in
+  `recursica_ui-kit.json` (by name, anywhere under the component). Some may be read from another
+  component on purpose (the item toolbars); confirm each before changing it:
+  - `CheckboxItem` and `RadioButtonItem` (7 each): `size`, `border-radius`, `border-size`,
+    `icon-size`, and the `background-color`, `border-color` and `icon-color` colours.
+  - `SwitchItem` (12): the `thumb-*` and `track-*` dimensions, elevations and colours, and
+    `icon-color`.
+  - `Stepper` (3): `completed-`, `current-` and `upcoming-indicator-background`.
+  - `Card` (2): `header-background`, `footer-background`. `Label`: `asterisk`. `Slider`:
+    `input-background`.
+
+  The four config tests that check this (Accordion, AccordionItem, Breadcrumb, TransferList)
+  use `propsMissingFromUiKit` in `src/modules/toolbar/configs/__tests__/toolbarConfigShape.ts`;
+  adding the same assertion to a config test for each of the others fails until it is resolved.
+
 - **Local adapter only** (the default Mantine adapter is correct in both cases; left as is):
   - `SwitchGroup` and `SwitchItem` are not registered for the local adapter, so their pages show
     "Component not implemented".
   - Slider ignores its `input-padding-right` token. The local `TextField` and `NumberInput` apply
     one horizontal padding inline to both sides, so the Slider can only pass the left value.
+  - Loader reads `Loader.properties.track-color`, which the UI kit doesn't have, so it is always
+    empty. It also falls back to its own `FALLBACK_SIZES` and `FALLBACK_STROKE` when a size
+    token is missing.
+  - TransferList writes every token as `var(<token>, <hard-coded value>)` (12px, 8px, 200px,
+    `transparent`…), and `TransferList.css` repeats those fallbacks, so a missing token shows a
+    plausible default instead of failing.
+  - `Breadcrumb.css` reads `--breadcrumb-interactive-color`, `--breadcrumb-read-only-color`, the
+    `--breadcrumb-font-*` set, `--breadcrumb-icon-label-gap`, `--breadcrumb-separator-color` and
+    `--breadcrumb-icon-size`. Nothing sets them (the component sets only padding and item gap,
+    and the UI kit's Breadcrumb has only those two), so those rules fall back to their defaults
+    or to nothing.
 
 ## Decisions needed
 
@@ -123,6 +147,13 @@ fixing it, because line numbers drift.
   look as wrong as size did: form-field `states`, `layout`, `selection-states`, SegmentedControl
   `fill-width` (true/false), and Avatar `style`, which holds the content type. Lock an axis by
   setting `"fixedOptions": true` in its `*.toolbar.json`.
+- **Export validation filters schema errors.** `validateBrandJson`, `validateTokensJson` and
+  `validateUIKitJson` in `src/core/utils/validateJsonSchemas.ts` drop whole classes of schema
+  error (`filterCriticalErrors`: every `additionalProperties` error, `$type` enum errors,
+  anything under typography or grids…) before deciding an export is valid. The shipped files now
+  validate against the schemas with no errors, and the tests check that without a filter. Decide
+  whether exports should be held to the same standard; removing the filter can make an export
+  of a user-edited file fail where it passes today.
 - **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
   `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
   variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
@@ -146,16 +177,15 @@ fixing it, because line numbers drift.
     its own `--card-*`, `--link-*` and `--breadcrumb-*` variables. Breadcrumb's tests for
     properties the UI kit dropped (colours, icon-label gap, icon) were deleted. Panel's tests now
     assert the value that reaches the component instead of "is set".
-  - Still `describe.skip`: `Button.cssVars`, `Button.toolbar`, `Loader.toolbar`,
-    `SegmentedControl.toolbar`, `TransferList.toolbar` and `Tree`. Each needs the same treatment:
-    run it under the right adapter and drop assertions for properties that no longer exist.
-  - Breadcrumb's "updates CSS variables when layer changes" asserts nothing, and the UI kit's
-    Breadcrumb no longer has per-layer properties. Its "multiple updates" test still writes the
-    removed colour and icon-label-gap variables and reads them back.
-  - The "match UI kit" checks in the Accordion, AccordionItem, Breadcrumb and TransferList config
-    tests (`src/modules/toolbar/configs/__tests__/`) only ever compare group names, never property
-    paths, so they warn and assert nothing. A real check needs a mapping from toolbar paths to UI
-    kit paths; a prototype found many mismatches across 673 leaves.
+  - The Button, SegmentedControl, Loader, TransferList, Tree and Breadcrumb suites and the config
+    "match UI kit" checks were repaired on `fix/tests`. Each case now changes a token and checks
+    the computed style of the element it styles, after first checking that the style doesn't
+    already have the test value. Button and SegmentedControl run against the real adapter
+    through `renderWithForge`; the others run under the local adapter.
+  - Ten single tests are still `it.skip`, with no reason given: four in
+    `src/core/export/exportValidation.test.ts` plus its comprehensive test, "renders with
+    children" and "handles onClick events" in `Button.test.tsx`, Accordion's "multiple
+    simultaneous updates", AssistiveElement's icon-text gap, and Card's `layer-1` border colour.
 - **Behaviour to watch:**
   - Components that read one variable through `useCssVar` re-render only when its value changes.
     The 58 files that call `useCssVarsRevision` re-render on every CSS variable change. Nothing

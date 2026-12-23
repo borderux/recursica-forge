@@ -1,9 +1,9 @@
 /**
- * Toolbar Props Integration Tests - Loader
+ * Toolbar Props Integration Tests - Loader (local adapter)
  *
- * Tests that verify the Loader component reactively updates when toolbar props are changed.
- * These tests simulate toolbar updates by directly updating CSS variables and
- * verifying that components respond correctly.
+ * The Loader reads its colour from `properties.indicator-color` and its size, stroke and radius
+ * from `variants.sizes.<size>`. These check that each reaches the rendered loader, and that a
+ * toolbar edit (a CSS variable write) does too.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -13,12 +13,17 @@ import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Loader } from '../Loader'
 import { updateCssVar } from '../../../core/css/updateCssVar'
-import { getComponentLevelCssVar } from '../../utils/cssVarNames'
+import { buildComponentCssVarPath } from '../../utils/cssVarNames'
 
-// TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-describe.skip('Loader Toolbar Props Integration', () => {
+const sizeVar = (size: string, prop: string) =>
+  buildComponentCssVarPath('Loader', 'variants', 'sizes', size, 'properties', prop)
+const indicatorColorVar = buildComponentCssVarPath('Loader', 'properties', 'indicator-color')
+
+/** A variable's value on the document root, as the browser resolves it. */
+const rootValue = (name: string) =>
+  window.getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+describe('Loader Toolbar Props Integration', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = ''
   })
@@ -27,158 +32,73 @@ describe.skip('Loader Toolbar Props Integration', () => {
     document.documentElement.style.cssText = ''
   })
 
-  const renderWithProviders = (ui: React.ReactElement) => {
-    return render(
-      <UiKitProvider>
-        <ThemeModeProvider>
-          <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
-        </ThemeModeProvider>
-      </UiKitProvider>,
-    )
-  }
-
-  const waitForLoader = async (container: HTMLElement) => {
-    return await waitFor(
+  const renderLoader = async (size: 'small' | 'default' | 'large') => {
+    let container: HTMLElement
+    await act(async () => {
+      container = render(
+        <UiKitProvider>
+          <ThemeModeProvider>
+            <UnifiedThemeProvider>
+              <Loader size={size} />
+            </UnifiedThemeProvider>
+          </ThemeModeProvider>
+        </UiKitProvider>,
+      ).container
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    return waitFor(
       () => {
-        const loader = container.querySelector('.recursica-loader')
+        const loader = container.querySelector<HTMLElement>('.recursica-loader')
         if (!loader) throw new Error('Loader not found')
-        return loader as HTMLElement
+        return loader
       },
       { timeout: 20000 },
     )
   }
 
-  describe('Color Props Updates', () => {
-    it('updates indicator color when toolbar changes indicator-color', async () => {
-      let container: HTMLElement
-      await act(async () => {
-        const result = renderWithProviders(<Loader />)
-        container = result.container
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
+  /** The oval loader's wrapper (carries the stroke) and Mantine root (size and colour). */
+  const oval = (loader: HTMLElement) => {
+    const wrapper = loader.querySelector<HTMLElement>('.recursica-loader-oval')
+    const root = wrapper?.querySelector<HTMLElement>('.mantine-Loader-root')
+    if (!wrapper || !root) throw new Error('Oval loader not rendered')
+    return { wrapper, root }
+  }
 
-      const loader = await waitForLoader(container!)
-      const indicatorColorVar = getComponentLevelCssVar('Loader', 'indicator-color')
-
-      await act(async () => {
-        updateCssVar(indicatorColorVar, '#ff0000')
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [indicatorColorVar] },
-          }),
-        )
-      })
-
-      await waitFor(() => {
-        // Check that loader is rendered with the indicator color variable reference
-        const loaderIndicators = loader.querySelectorAll(
-          '.recursica-loader-indicator, .mantine-Loader-root',
-        )
-        expect(loaderIndicators.length).toBeGreaterThan(0)
-      })
-    })
-
-    it('updates track color when toolbar changes track-color', async () => {
-      let container: HTMLElement
-      await act(async () => {
-        const result = renderWithProviders(<Loader />)
-        container = result.container
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
-
-      const loader = await waitForLoader(container!)
-      const trackColorVar = getComponentLevelCssVar('Loader', 'track-color')
-
-      await act(async () => {
-        updateCssVar(trackColorVar, '#cccccc')
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [trackColorVar] },
-          }),
-        )
-      })
-
-      await waitFor(() => {
-        expect(loader).toBeTruthy()
-      })
-    })
+  it('renders the oval, bars and dots loaders', async () => {
+    const loader = await renderLoader('default')
+    expect(loader.querySelectorAll('.recursica-loader-item')).toHaveLength(3)
   })
 
-  describe('Size Props Updates', () => {
-    it('updates size when toolbar changes sizes-default', async () => {
-      let container: HTMLElement
-      await act(async () => {
-        const result = renderWithProviders(<Loader size="default" />)
-        container = result.container
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
+  for (const size of ['small', 'default', 'large'] as const) {
+    it(`takes its ${size} size, stroke and colour from the ui-kit`, async () => {
+      const loader = await renderLoader(size)
+      const { wrapper, root } = oval(loader)
 
-      const loader = await waitForLoader(container!)
-      const sizeVar = getComponentLevelCssVar('Loader', 'sizes-default')
+      const sizePx = parseInt(rootValue(sizeVar(size, 'size')), 10)
+      const stroke = rootValue(sizeVar(size, 'thickness-size'))
+      const color = rootValue(indicatorColorVar)
+      expect(sizePx).toBeGreaterThan(0)
+      expect(stroke).not.toBe('')
+      expect(color).not.toBe('')
 
-      await act(async () => {
-        updateCssVar(sizeVar, '48px')
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [sizeVar] },
-          }),
-        )
-      })
+      expect(window.getComputedStyle(wrapper).getPropertyValue('--rl-stroke').trim()).toBe(stroke)
+      expect(root.style.getPropertyValue('--loader-size')).toContain(`${sizePx / 16}rem`)
+      expect(window.getComputedStyle(root).getPropertyValue('--loader-color').trim()).toBe(color)
+    })
+  }
 
-      await waitFor(() => {
-        expect(loader).toBeTruthy()
-      })
+  it('follows a toolbar edit to the stroke and size', async () => {
+    const loader = await renderLoader('default')
+
+    await act(async () => {
+      updateCssVar(sizeVar('default', 'thickness-size'), '7px')
+      updateCssVar(sizeVar('default', 'size'), '64px')
     })
 
-    it('renders all three loader types', async () => {
-      let container: HTMLElement
-      await act(async () => {
-        const result = renderWithProviders(<Loader />)
-        container = result.container
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
-
-      const loader = await waitForLoader(container!)
-
-      await waitFor(() => {
-        const items = loader.querySelectorAll('.recursica-loader-item')
-        expect(items.length).toBe(3)
-      })
-    })
-  })
-
-  describe('Multiple Props Updates', () => {
-    it('handles multiple simultaneous CSS variable updates', async () => {
-      let container: HTMLElement
-      await act(async () => {
-        const result = renderWithProviders(<Loader size="default" />)
-        container = result.container
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
-
-      const loader = await waitForLoader(container!)
-
-      const indicatorColorVar = getComponentLevelCssVar('Loader', 'indicator-color')
-      const trackColorVar = getComponentLevelCssVar('Loader', 'track-color')
-      const sizeVar = getComponentLevelCssVar('Loader', 'sizes-default')
-
-      await act(async () => {
-        updateCssVar(indicatorColorVar, '#ff0000')
-        updateCssVar(trackColorVar, '#cccccc')
-        updateCssVar(sizeVar, '48px')
-
-        window.dispatchEvent(
-          new CustomEvent('cssVarsUpdated', {
-            detail: { cssVars: [indicatorColorVar, trackColorVar, sizeVar] },
-          }),
-        )
-      })
-
-      await waitFor(() => {
-        expect(loader).toBeTruthy()
-        const items = loader.querySelectorAll('.recursica-loader-item')
-        expect(items.length).toBe(3)
-      })
+    await waitFor(() => {
+      const { wrapper, root } = oval(loader)
+      expect(window.getComputedStyle(wrapper).getPropertyValue('--rl-stroke').trim()).toBe('7px')
+      expect(root.style.getPropertyValue('--loader-size')).toContain('4rem')
     })
   })
 })

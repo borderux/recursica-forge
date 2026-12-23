@@ -21,6 +21,7 @@ import {
   type RefWorkaroundId,
 } from '../core/utils/validateJsonSchemas'
 import {
+  cloneJson,
   getJsonPath,
   isJsonObject,
   objectAt,
@@ -33,45 +34,10 @@ describe('JSON Schema Validation', () => {
   addFormats(ajv)
 
   describe('recursica_brand.json', () => {
-    it('should validate against brand schema', () => {
+    it('should validate, with no errors, against brand schema', () => {
       const validate = ajv.compile(brandSchema)
-      const valid = validate(brandJson)
-
-      // Schema validation - check for critical structural errors only
-      // Allow additionalProperties and other non-critical issues
-      if (!valid && validate.errors) {
-        const criticalErrors = validate.errors.filter((e) => {
-          // Ignore additionalProperties errors
-          if (e.keyword === 'additionalProperties') return false
-          // Ignore errors in typography/grid sections (they're flexible)
-          if (e.instancePath?.includes('typography') || e.instancePath?.includes('grid'))
-            return false
-          // Ignore enum errors for $type (flexible)
-          if (e.keyword === 'enum' && e.instancePath?.includes('$type')) return false
-          // Ignore oneOf/required/false schema errors for palette default fields (known structural issue - default can be $value or color object)
-          if (
-            (e.keyword === 'oneOf' || e.keyword === 'required' || e.keyword === 'false schema') &&
-            e.instancePath?.includes('/default') &&
-            e.instancePath?.includes('/palettes/')
-          )
-            return false
-          // Ignore oneOf errors for palette pattern properties (known structural flexibility)
-          if (e.keyword === 'oneOf' && e.instancePath?.match(/\/palettes\/[^/]+\/\d{2,4}|000|050$/))
-            return false
-          return true
-        })
-
-        if (criticalErrors.length > 0) {
-          console.error('recursica_brand.json has critical validation errors:', criticalErrors)
-          // Fail the test on critical errors
-          throw new Error(
-            `recursica_brand.json validation failed with ${criticalErrors.length} critical error(s). First error: ${JSON.stringify(criticalErrors[0])}`,
-          )
-        }
-      }
-
-      // Test passes if schema compiles and critical structures exist (tested in other tests)
-      expect(validate).toBeDefined()
+      validate(brandJson)
+      expect(validate.errors).toBeNull()
     })
 
     it('should have brand.modes.light.palettes.core-colors', () => {
@@ -124,40 +90,10 @@ describe('JSON Schema Validation', () => {
   })
 
   describe('recursica_tokens.json', () => {
-    it('should validate against tokens schema', () => {
+    it('should validate, with no errors, against tokens schema', () => {
       const validate = ajv.compile(tokensSchema)
-      const valid = validate(tokensJson)
-
-      // Schema validation - check for critical structural errors only
-      if (!valid && validate.errors) {
-        const criticalErrors = validate.errors.filter((e) => {
-          // Ignore enum errors for $type (flexible - can be "dimension", "number", etc.)
-          if (e.keyword === 'enum' && e.instancePath?.includes('$type')) return false
-          // Ignore additionalProperties
-          if (e.keyword === 'additionalProperties') return false
-          // Ignore type errors for size $value when it's a dimension object (known structure)
-          if (
-            e.keyword === 'type' &&
-            e.instancePath?.includes('/size/') &&
-            e.instancePath?.includes('/$value')
-          ) {
-            // Allow dimension objects with value/unit structure
-            return false
-          }
-          return true
-        })
-
-        if (criticalErrors.length > 0) {
-          console.error('recursica_tokens.json has critical validation errors:', criticalErrors)
-          // Fail the test on critical errors
-          throw new Error(
-            `recursica_tokens.json validation failed with ${criticalErrors.length} critical error(s). First error: ${JSON.stringify(criticalErrors[0])}`,
-          )
-        }
-      }
-
-      // Test passes if schema compiles and critical structures exist (tested in other tests)
-      expect(validate).toBeDefined()
+      validate(tokensJson)
+      expect(validate.errors).toBeNull()
     })
 
     it('should have tokens.color structure', () => {
@@ -206,31 +142,10 @@ describe('JSON Schema Validation', () => {
   })
 
   describe('recursica_ui-kit.json', () => {
-    it('should validate against uikit schema', () => {
+    it('should validate, with no errors, against uikit schema', () => {
       const validate = ajv.compile(uikitSchema)
-      const valid = validate(uikitJson)
-
-      // Schema validation - check for critical structural errors only
-      if (!valid && validate.errors) {
-        const criticalErrors = validate.errors.filter((e) => {
-          // Ignore additionalProperties errors
-          if (e.keyword === 'additionalProperties') return false
-          // Ignore enum errors for $type (flexible)
-          if (e.keyword === 'enum' && e.instancePath?.includes('$type')) return false
-          return true
-        })
-
-        if (criticalErrors.length > 0) {
-          console.error('recursica_ui-kit.json has critical validation errors:', criticalErrors)
-          // Fail the test on critical errors
-          throw new Error(
-            `recursica_ui-kit.json validation failed with ${criticalErrors.length} critical error(s). First error: ${JSON.stringify(criticalErrors[0])}`,
-          )
-        }
-      }
-
-      // Test passes if schema compiles and critical structures exist
-      expect(validate).toBeDefined()
+      validate(uikitJson)
+      expect(validate.errors).toBeNull()
     })
 
     it('should have ui-kit.globals structure', () => {
@@ -431,51 +346,24 @@ describe('JSON Schema Validation', () => {
       }
     })
 
-    it('should validate correct token reference patterns in recursica_brand.json', () => {
-      const validBrand = {
-        brand: {
-          modes: {
-            light: {
-              palettes: {
-                'core-colors': {
-                  $type: 'color',
-                  $value: {
-                    'high-contrast': '{tokens.colors.scale-02.900}',
-                    'low-contrast': '{tokens.colors.scale-02.000}',
-                    alert: '{tokens.colors.scale-02.900}',
-                    success: '{tokens.colors.scale-02.900}',
-                    warning: '{tokens.colors.scale-02.900}',
-                    interactive: {
-                      default: {
-                        tone: { $value: '{tokens.colors.scale-02.500}' },
-                        'on-tone': { $value: '{tokens.colors.scale-02.000}' },
-                      },
-                      hover: {
-                        tone: { $value: '{tokens.colors.scale-02.600}' },
-                        'on-tone': { $value: '{tokens.colors.scale-02.000}' },
-                      },
-                    },
-                  },
-                },
-                neutral: {
-                  '500': {
-                    color: {
-                      tone: { $value: '{tokens.colors.scale-02.500}' },
-                      'on-tone': { $value: '{tokens.colors.scale-02.000}' },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      }
-
+    it('should accept core colors written as token references', () => {
+      const brand = cloneJson(brandJson as JsonValue)
+      const interactive = objectAt(
+        brand,
+        'brand',
+        'modes',
+        'light',
+        'palettes',
+        'core-colors',
+        'interactive',
+        'tone',
+      )
+      if (!interactive)
+        throw new Error('core-colors.interactive.tone missing from recursica_brand.json')
+      interactive.$value = '{tokens.colors.scale-02.500}'
       const validate = ajv.compile(brandSchema)
-      validate(validBrand)
-
-      // Should pass basic structure validation (pattern matching may be lenient)
-      expect(validate).toBeDefined()
+      validate(brand)
+      expect(validate.errors).toBeNull()
     })
 
     it('should handle empty objects gracefully', () => {
@@ -487,37 +375,16 @@ describe('JSON Schema Validation', () => {
       expect(valid).toBe(true)
     })
 
-    it('should validate elevation structure in recursica_brand.json', () => {
-      const brandWithElevation = {
-        brand: {
-          modes: {
-            light: {
-              elevations: {
-                'elevation-0': {
-                  // DTCG-compliant: $type:'shadow' (DTCG spec type for box-shadow)
-                  // with $extensions.recursica.type preserving the 'boxShadow' semantic
-                  $type: 'shadow',
-                  $extensions: { 'recursica.type': 'boxShadow' },
-                  $value: {
-                    x: { $value: '0', unit: 'px' },
-                    y: { $value: '0', unit: 'px' },
-                    blur: { $value: '0', unit: 'px' },
-                    spread: { $value: '0', unit: 'px' },
-                    color: { $value: '#000000', $type: 'color' },
-                    opacity: { $value: '{tokens.opacities.solid}', $type: 'number' },
-                  },
-                },
-              },
-            },
-          },
-        },
-      }
-
+    it('should reject an elevation typed with the pre-DTCG boxShadow', () => {
+      const brand = cloneJson(brandJson as JsonValue)
+      const elevation = objectAt(brand, 'brand', 'modes', 'light', 'elevations', 'elevation-0')
+      if (!elevation) throw new Error('elevation-0 missing from recursica_brand.json')
+      elevation.$type = 'boxShadow'
       const validate = ajv.compile(brandSchema)
-      validate(brandWithElevation)
-
-      // Should validate elevation structure
-      expect(validate).toBeDefined()
+      expect(validate(brand)).toBe(false)
+      expect(validate.errors?.map((e) => e.instancePath)).toContain(
+        '/brand/modes/light/elevations/elevation-0/$type',
+      )
     })
   })
 })

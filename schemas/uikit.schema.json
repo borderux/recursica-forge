@@ -22,6 +22,10 @@
   },
 
   "properties": {
+    "$extensions": {
+      "type": "object",
+      "description": "DTCG $extensions: vendor-namespaced metadata."
+    },
     "ui-kit": {
       "type": "object",
       "required": ["globals"],

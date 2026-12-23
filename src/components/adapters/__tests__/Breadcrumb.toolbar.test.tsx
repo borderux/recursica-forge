@@ -1,9 +1,8 @@
 /**
- * Toolbar Props Integration Tests
+ * Toolbar Props Integration Tests - Breadcrumb (local adapter)
  *
- * Tests that verify Breadcrumb component reactively updates when toolbar props are changed.
- * These tests simulate toolbar updates by directly updating CSS variables and
- * verifying that components respond correctly.
+ * The ui-kit gives Breadcrumb two properties, padding and item-gap. Each case writes the variable
+ * the toolbar edits and checks the computed style of the element it styles.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -14,220 +13,99 @@ import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Breadcrumb } from '../Breadcrumb'
 import { updateCssVar } from '../../../core/css/updateCssVar'
 import { getComponentLevelCssVar } from '../../utils/cssVarNames'
-import { readCssVar } from '../../../core/css/readCssVar'
+
+const sampleItems = [
+  { label: 'Home', href: '#' },
+  { label: 'Category', href: '#' },
+  { label: 'Current Page' },
+]
+
+type Case = {
+  name: string
+  forgeVar: string
+  value: string
+  /** Selector of the element the variable styles. */
+  target: string
+  property: string
+  expected: string
+}
+
+const cases: Case[] = [
+  {
+    name: 'padding',
+    forgeVar: getComponentLevelCssVar('Breadcrumb', 'padding'),
+    value: '21px',
+    target: '.mantine-Breadcrumbs-root',
+    property: 'padding-left',
+    expected: '21px',
+  },
+  {
+    name: 'item gap',
+    forgeVar: getComponentLevelCssVar('Breadcrumb', 'item-gap'),
+    value: '17px',
+    target: '.mantine-Breadcrumbs-separator',
+    property: 'margin-left',
+    expected: '17px',
+  },
+]
 
 describe('Breadcrumb Toolbar Props Integration', () => {
   beforeEach(() => {
-    // Clear all CSS variables before each test
     document.documentElement.style.cssText = ''
   })
 
   afterEach(() => {
-    // Clean up after each test
     document.documentElement.style.cssText = ''
   })
 
-  const renderWithProviders = async (ui: React.ReactElement) => {
-    let result: ReturnType<typeof render>
+  const renderBreadcrumb = async () => {
+    let container: HTMLElement
     await act(async () => {
-      result = render(
+      container = render(
         <UiKitProvider>
           <ThemeModeProvider>
-            <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
+            <UnifiedThemeProvider>
+              <Breadcrumb items={sampleItems} layer="layer-0" />
+            </UnifiedThemeProvider>
           </ThemeModeProvider>
         </UiKitProvider>,
-      )
+      ).container
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    return result!
-  }
-
-  // Helper to wait for breadcrumb component to load
-  const waitForBreadcrumb = async (container: HTMLElement) => {
-    return await waitFor(
+    return waitFor(
       () => {
-        const breadcrumb = container.querySelector(
-          '.test-breadcrumb, [class*="Breadcrumb"], nav[aria-label*="breadcrumb"], nav[aria-label*="Breadcrumb"], nav[role="navigation"]',
-        )
-        if (!breadcrumb) throw new Error('Breadcrumb not found')
-        return breadcrumb
+        const root = container.querySelector<HTMLElement>('.mantine-Breadcrumbs-root')
+        if (!root) throw new Error('Breadcrumb not found')
+        return root
       },
       { timeout: 30000 },
     )
   }
 
-  const sampleItems = [
-    { label: 'Home', href: '#' },
-    { label: 'Category', href: '#' },
-    { label: 'Current Page' },
-  ]
-
-  describe('Component-Level Props Updates', () => {
-    it('updates padding when toolbar changes padding', async () => {
-      const { container } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
-
-      const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
-
-      // Update padding CSS variable
-      updateCssVar(paddingVar, '20px')
-
-      // Wait for component to update
-      await waitFor(
-        () => {
-          const styles = window.getComputedStyle(breadcrumb!)
-          // Padding should be applied directly or via CSS custom property
-          const paddingValue =
-            styles.getPropertyValue('padding') || styles.getPropertyValue('--breadcrumb-padding')
-          expect(paddingValue).toBeTruthy()
-        },
-        { timeout: 1000 },
-      )
-    })
-
-    it('updates item-gap when toolbar changes item-gap', async () => {
-      const { container } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
-
-      const itemGapVar = getComponentLevelCssVar('Breadcrumb', 'item-gap')
-
-      // Update item-gap CSS variable
-      updateCssVar(itemGapVar, '16px')
-
-      // Wait for component to update
-      await waitFor(
-        () => {
-          // Check that the CSS variable was updated correctly
-          expect(readCssVar(itemGapVar)).toBe('16px')
-          const styles = window.getComputedStyle(breadcrumb!)
-          // Item-gap should be set as CSS custom property (may reference the var)
-          const gapValue = styles.getPropertyValue('--breadcrumb-item-gap')
-          expect(gapValue).toBeTruthy()
-        },
-        { timeout: 1000 },
-      )
-    })
+  it('renders an item and a separator between each pair', async () => {
+    const root = await renderBreadcrumb()
+    expect(root.querySelectorAll('.recursica-breadcrumb-item')).toHaveLength(3)
+    expect(root.querySelectorAll('.mantine-Breadcrumbs-separator')).toHaveLength(2)
   })
 
-  describe('Multiple Props Updates', () => {
-    it('handles multiple simultaneous CSS variable updates', async () => {
-      const { container } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" layer="layer-0" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
+  for (const c of cases) {
+    it(`restyles ${c.name}`, async () => {
+      const root = await renderBreadcrumb()
+      const el = root.matches(c.target) ? root : root.querySelector<HTMLElement>(c.target)
+      if (!el) throw new Error(`${c.target} not found`)
+      // Guard against a vacuous pass: the value must not already be the test value.
+      expect(getComputedStyle(el).getPropertyValue(c.property)).not.toBe(c.expected)
 
-      const interactiveColorVar = getComponentLevelCssVar(
-        'Breadcrumb',
-        'colors.layer-0.interactive',
-      )
-      const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
-      const iconLabelGapVar = getComponentLevelCssVar('Breadcrumb', 'icon-label-gap')
-      const itemGapVar = getComponentLevelCssVar('Breadcrumb', 'item-gap')
-
-      // Update multiple CSS variables simultaneously
-      updateCssVar(interactiveColorVar, '#00ff00')
-      updateCssVar(paddingVar, '16px')
-      updateCssVar(iconLabelGapVar, '8px')
-      updateCssVar(itemGapVar, '12px')
-
-      window.dispatchEvent(
-        new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [interactiveColorVar, paddingVar, iconLabelGapVar, itemGapVar] },
-        }),
-      )
-
-      // Wait for component to update all properties
-      await waitFor(
-        () => {
-          expect(readCssVar(interactiveColorVar)).toBe('#00ff00')
-          expect(readCssVar(paddingVar)).toBe('16px')
-          expect(readCssVar(iconLabelGapVar)).toBe('8px')
-          expect(readCssVar(itemGapVar)).toBe('12px')
-        },
-        { timeout: 1000 },
-      )
-    })
-  })
-
-  describe('Reactive Updates', () => {
-    it('component updates when CSS variable changes without event', async () => {
-      const { container } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" layer="layer-0" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
-
-      const paddingVar = getComponentLevelCssVar('Breadcrumb', 'padding')
-
-      // Directly update CSS variable via DOM (simulating MutationObserver detection)
-      document.documentElement.style.setProperty(paddingVar, '24px')
-
-      // Wait for component to detect the change
-      await waitFor(
-        () => {
-          const styles = window.getComputedStyle(breadcrumb!)
-          const paddingValue =
-            styles.getPropertyValue('padding') || styles.getPropertyValue('--breadcrumb-padding')
-          expect(paddingValue).toBeTruthy()
-        },
-        { timeout: 1000 },
-      )
-    })
-  })
-
-  describe('Variant Switching', () => {
-    it('updates CSS variables when layer changes', async () => {
-      const { container, rerender } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" layer="layer-0" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
-
-      // Switch to layer-1
       await act(async () => {
-        rerender(
-          <UiKitProvider>
-            <ThemeModeProvider>
-              <UnifiedThemeProvider>
-                <Breadcrumb items={sampleItems} className="test-breadcrumb" layer="layer-1" />
-              </UnifiedThemeProvider>
-            </ThemeModeProvider>
-          </UiKitProvider>,
+        updateCssVar(c.forgeVar, c.value)
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', { detail: { cssVars: [c.forgeVar] } }),
         )
-        await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      // Component should use layer-1 CSS variables
-      await waitFor(
-        () => {
-          const styles = window.getComputedStyle(breadcrumb!)
-          // Component should reference layer-1 variables
-          expect(styles).toBeTruthy()
-        },
-        { timeout: 1000 },
-      )
+      await waitFor(() => {
+        expect(getComputedStyle(el).getPropertyValue(c.property)).toBe(c.expected)
+      })
     })
-  })
-
-  describe('Preview CSS Variables', () => {
-    it('CSS variables connected to preview update correctly', async () => {
-      const { container } = await renderWithProviders(
-        <Breadcrumb items={sampleItems} className="test-breadcrumb" layer="layer-0" />,
-      )
-      const breadcrumb = await waitForBreadcrumb(container)
-      expect(breadcrumb).toBeInTheDocument()
-
-      // Verify all CSS variables are accessible
-      const styles = window.getComputedStyle(breadcrumb!)
-      expect(styles.getPropertyValue('--breadcrumb-padding')).toBeTruthy()
-      expect(styles.getPropertyValue('--breadcrumb-item-gap')).toBeTruthy()
-    })
-  })
+  }
 })
