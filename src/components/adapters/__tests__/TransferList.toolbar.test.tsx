@@ -13,8 +13,7 @@ import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { TransferList, TransferListData } from '../TransferList'
 import { updateCssVar } from '../../../core/css/updateCssVar'
-import { getComponentLevelCssVar } from '../../utils/cssVarNames'
-import { readCssVar } from '../../../core/css/readCssVar'
+import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../utils/cssVarNames'
 
 const sampleData: TransferListData = [
   [
@@ -31,10 +30,7 @@ const sampleData: TransferListData = [
  * These tests verify the TransferList component renders correctly
  * with various props and states.
  */
-// TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-describe.skip('TransferList Component Rendering', () => {
+describe('TransferList Component Rendering', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = ''
   })
@@ -194,13 +190,10 @@ describe.skip('TransferList Component Rendering', () => {
 })
 
 /**
- * CSS Variable Toolbar Integration Tests
- *
- * Skipped by default as they require full CSS bootstrap.
- * These test that CSS variable updates via toolbar controls
- * correctly propagate to the component.
+ * Toolbar edits reach the rendered list: each case writes the variable the TransferList toolbar
+ * edits and checks the computed style of the element that variable styles.
  */
-describe.skip('TransferList Toolbar Props Integration', () => {
+describe('TransferList Toolbar Props Integration', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = ''
   })
@@ -209,222 +202,151 @@ describe.skip('TransferList Toolbar Props Integration', () => {
     document.documentElement.style.cssText = ''
   })
 
-  const renderWithProviders = async (ui: React.ReactElement) => {
-    let result: ReturnType<typeof render>
-    await act(async () => {
-      result = render(
-        <UiKitProvider>
-          <ThemeModeProvider>
-            <UnifiedThemeProvider>{ui}</UnifiedThemeProvider>
-          </ThemeModeProvider>
-        </UiKitProvider>,
-      )
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    })
-    return result!
+  type Case = {
+    name: string
+    state?: 'error'
+    forgeVar: string
+    value: string
+    /** Selector of the element the variable styles, inside .recursica-transfer-list. */
+    target: string
+    property: string
+    expected: string
   }
 
-  const waitForTransferList = async (container: HTMLElement) => {
-    return await waitFor(
-      () => {
-        const tl = container.querySelector('.recursica-transfer-list')
-        if (!tl) throw new Error('TransferList not found')
-        return tl as HTMLElement
-      },
-      { timeout: 30000 },
+  const level = (prop: string) => getComponentLevelCssVar('TransferList', prop)
+  const color = (prop: string) =>
+    buildComponentCssVarPath('TransferList', 'properties', 'colors', 'layer-0', prop)
+  const errorColor = (prop: string) =>
+    buildComponentCssVarPath(
+      'TransferList',
+      'variants',
+      'states',
+      'error',
+      'properties',
+      'colors',
+      'layer-0',
+      prop,
     )
-  }
 
-  describe('Color Props Updates', () => {
-    const layers = ['layer-0', 'layer-1', 'layer-2', 'layer-3'] as const
-    const colorProps = [
-      'background-color',
-      'text',
-      'item-text',
-      'item-hover',
-      'border-color',
-    ] as const
+  const cases: Case[] = [
+    {
+      name: 'background color',
+      forgeVar: color('background-color'),
+      value: '#ff0000',
+      target: '.recursica-transfer-list-pane',
+      property: 'background-color',
+      expected: 'rgb(255, 0, 0)',
+    },
+    {
+      name: 'border color',
+      forgeVar: color('border-color'),
+      value: '#00ff00',
+      target: '.recursica-transfer-list-pane',
+      property: 'border-top-color',
+      expected: 'rgb(0, 255, 0)',
+    },
+    {
+      name: 'header color',
+      forgeVar: color('header-color'),
+      value: '#0000ff',
+      target: '.recursica-transfer-list-title',
+      property: 'color',
+      expected: 'rgb(0, 0, 255)',
+    },
+    {
+      name: 'error border color',
+      state: 'error',
+      forgeVar: errorColor('border-color'),
+      value: '#ff00ff',
+      target: '.recursica-transfer-list-pane',
+      property: 'border-top-color',
+      expected: 'rgb(255, 0, 255)',
+    },
+    {
+      name: 'border radius',
+      forgeVar: level('border-radius'),
+      value: '13px',
+      target: '.recursica-transfer-list-pane',
+      property: 'border-top-left-radius',
+      expected: '13px',
+    },
+    {
+      name: 'gap',
+      forgeVar: level('gap'),
+      value: '27px',
+      target: '.recursica-transfer-list-body',
+      property: 'column-gap',
+      expected: '27px',
+    },
+    {
+      name: 'width',
+      forgeVar: level('width'),
+      // Narrower than the test viewport allows, so the flex row doesn't shrink it.
+      value: '120px',
+      target: '.recursica-transfer-list-pane',
+      property: 'width',
+      expected: '120px',
+    },
+    {
+      name: 'height',
+      forgeVar: level('height'),
+      value: '173px',
+      target: '.recursica-transfer-list-items',
+      property: 'height',
+      expected: '173px',
+    },
+    {
+      name: 'horizontal padding',
+      forgeVar: level('horizontal-padding'),
+      value: '19px',
+      target: '.recursica-transfer-list-pane-header',
+      property: 'padding-left',
+      expected: '19px',
+    },
+  ]
 
-    layers.forEach((layer) => {
-      colorProps.forEach((colorProp) => {
-        it(
-          `updates ${colorProp} color when toolbar changes for ${layer}`,
-          { timeout: 60000 },
-          async () => {
-            const { container } = await renderWithProviders(
-              <TransferList defaultData={sampleData} label="Test Transfer List" layer={layer} />,
-            )
-
-            const tl = await waitForTransferList(container)
-            expect(tl).toBeInTheDocument()
-
-            const colorVar = getComponentLevelCssVar('TransferList', `colors.${layer}.${colorProp}`)
-
-            // Simulate toolbar update
-            updateCssVar(colorVar, '#ff0000')
-
-            window.dispatchEvent(
-              new CustomEvent('cssVarsUpdated', {
-                detail: { cssVars: [colorVar] },
-              }),
-            )
-
-            await waitFor(
-              () => {
-                const updatedValue = readCssVar(colorVar)
-                expect(updatedValue).toBe('#ff0000')
-              },
-              { timeout: 10000 },
-            )
-          },
-        )
-      })
-    })
-  })
-
-  describe('Component-Level Props Updates', () => {
-    it('updates border-radius when toolbar changes', async () => {
-      const { container } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      const borderRadiusVar = getComponentLevelCssVar('TransferList', 'border-radius')
-
-      updateCssVar(borderRadiusVar, '12px')
-
-      await waitFor(
-        () => {
-          expect(readCssVar(borderRadiusVar)).toBe('12px')
-        },
-        { timeout: 1000 },
-      )
-    })
-
-    it('updates horizontal-padding when toolbar changes', async () => {
-      const { container } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      const paddingVar = getComponentLevelCssVar('TransferList', 'horizontal-padding')
-
-      updateCssVar(paddingVar, '24px')
-
-      await waitFor(
-        () => {
-          expect(readCssVar(paddingVar)).toBe('24px')
-        },
-        { timeout: 1000 },
-      )
-    })
-
-    it('updates gap when toolbar changes', async () => {
-      const { container } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      const gapVar = getComponentLevelCssVar('TransferList', 'gap')
-
-      updateCssVar(gapVar, '20px')
-
-      await waitFor(
-        () => {
-          expect(readCssVar(gapVar)).toBe('20px')
-        },
-        { timeout: 1000 },
-      )
-    })
-
-    it('updates item-height when toolbar changes', async () => {
-      const { container } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      const itemHeightVar = getComponentLevelCssVar('TransferList', 'item-height')
-
-      updateCssVar(itemHeightVar, '44px')
-
-      await waitFor(
-        () => {
-          expect(readCssVar(itemHeightVar)).toBe('44px')
-        },
-        { timeout: 1000 },
-      )
-    })
-  })
-
-  describe('Multiple Props Updates', () => {
-    it('handles multiple simultaneous CSS variable updates', async () => {
-      const { container } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" layer="layer-0" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      const borderRadiusVar = getComponentLevelCssVar('TransferList', 'border-radius')
-      const gapVar = getComponentLevelCssVar('TransferList', 'gap')
-      const itemHeightVar = getComponentLevelCssVar('TransferList', 'item-height')
-
-      updateCssVar(borderRadiusVar, '16px')
-      updateCssVar(gapVar, '24px')
-      updateCssVar(itemHeightVar, '40px')
-
-      window.dispatchEvent(
-        new CustomEvent('cssVarsUpdated', {
-          detail: { cssVars: [borderRadiusVar, gapVar, itemHeightVar] },
-        }),
-      )
-
-      await waitFor(
-        () => {
-          expect(readCssVar(borderRadiusVar)).toBe('16px')
-          expect(readCssVar(gapVar)).toBe('24px')
-          expect(readCssVar(itemHeightVar)).toBe('40px')
-        },
-        { timeout: 1000 },
-      )
-    })
-  })
-
-  describe('Variant Switching', () => {
-    it('updates CSS variables when layer changes', async () => {
-      const { container, rerender } = await renderWithProviders(
-        <TransferList defaultData={sampleData} label="Test" layer="layer-0" />,
-      )
-      const tl = await waitForTransferList(container)
-      expect(tl).toBeInTheDocument()
-
-      // Switch to layer-1
+  for (const c of cases) {
+    it(`restyles ${c.name}`, async () => {
+      let container: HTMLElement
       await act(async () => {
-        rerender(
+        container = render(
           <UiKitProvider>
             <ThemeModeProvider>
               <UnifiedThemeProvider>
-                <TransferList defaultData={sampleData} label="Test" layer="layer-1" />
+                <TransferList
+                  defaultData={sampleData}
+                  label="Test"
+                  layer="layer-0"
+                  state={c.state}
+                  errorText={c.state ? 'Error' : undefined}
+                />
               </UnifiedThemeProvider>
             </ThemeModeProvider>
           </UiKitProvider>,
-        )
+        ).container
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
-
-      await waitFor(
+      const el = await waitFor(
         () => {
-          const layer1ColorVar = getComponentLevelCssVar(
-            'TransferList',
-            'colors.layer-1.background',
-          )
-          expect(layer1ColorVar).toBeTruthy()
+          const found = container.querySelector<HTMLElement>(`.recursica-transfer-list ${c.target}`)
+          if (!found) throw new Error(`${c.target} not found`)
+          return found
         },
-        { timeout: 1000 },
+        { timeout: 30000 },
       )
-    })
-  })
+      // Guard against a vacuous pass: the value must not already be the test value.
+      expect(getComputedStyle(el).getPropertyValue(c.property)).not.toBe(c.expected)
+
+      await act(async () => {
+        updateCssVar(c.forgeVar, c.value)
+        window.dispatchEvent(
+          new CustomEvent('cssVarsUpdated', { detail: { cssVars: [c.forgeVar] } }),
+        )
+      })
+
+      await waitFor(() => {
+        expect(getComputedStyle(el).getPropertyValue(c.property)).toBe(c.expected)
+      })
+    }, 60000)
+  }
 })

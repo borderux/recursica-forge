@@ -142,7 +142,7 @@ To migrate existing tests:
 See these files for examples:
 
 - `src/components/adapters/__tests__/Button.test.tsx` - DOM tests using `describeDom`
-- `src/components/adapters/__tests__/Button.cssVars.test.tsx` - Mix of DOM and logic tests
+- `src/components/adapters/__tests__/Button.toolbar.test.tsx` - Toolbar edits checked against the real adapter's computed styles (browser suite)
 - `src/core/compliance/AAComplianceWatcher.test.ts` - Pure logic tests
 
 ## Troubleshooting

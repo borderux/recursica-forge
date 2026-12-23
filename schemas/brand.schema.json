@@ -48,19 +48,28 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "interactive": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -73,19 +82,28 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "interactive": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -98,19 +116,28 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "interactive": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -123,19 +150,28 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "interactive": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -148,19 +184,28 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "interactive": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -173,13 +218,19 @@
             "tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             },
             "on-tone": {
               "type": "object",
               "required": ["$value"],
-              "properties": { "$value": { "type": "string" } },
+              "properties": {
+                "$type": { "type": "string", "enum": ["color"] },
+                "$value": { "type": "string" }
+              },
               "additionalProperties": false
             }
           },
@@ -436,7 +487,7 @@
       "properties": {
         "$type": {
           "type": "string",
-          "enum": ["boxShadow"]
+          "enum": ["shadow"]
         },
         "$value": {
           "type": "object",

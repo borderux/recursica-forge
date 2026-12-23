@@ -6,12 +6,9 @@ import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
 import { Tree } from '../Tree'
 import { preloadComponent } from '../../registry'
 import '../../../components/registry/mantine'
-import { getComponentTextCssVar, getComponentLevelCssVar } from '../../utils/cssVarNames'
+import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../utils/cssVarNames'
 
-// TODO(browser-tests): re-enable once repaired. Runs in browser (no OOM) but has stale
-// assertions from the toolbar rewrite (old CSS-var names, var() refs a real browser resolves,
-// or changed DOM). Fix against the current toolbar/component DOM, then drop .skip.
-describe.skip('Tree Component (Adapter)', () => {
+describe('Tree Component (Adapter)', () => {
   beforeAll(async () => {
     await Promise.all([import('@mantine/core')])
     await preloadComponent('mantine', 'Tree')
@@ -55,28 +52,34 @@ describe.skip('Tree Component (Adapter)', () => {
     expect(screen.getByText('Root Node')).toBeInTheDocument()
   }, 120000)
 
-  it('applies custom typography and layout CSS variables correctly', async () => {
-    const data = [
-      {
-        value: 'root',
-        label: 'Root Node',
-      },
-    ]
+  it('wires typography and layout to the ui-kit variables', async () => {
+    const data = [{ value: 'root', label: 'Root Node' }]
     const { container } = renderWithProviders(<Tree data={data} selected={['root']} />)
     const root = await waitForTree(container)
 
-    // Resolve expected CSS variable names for typography
-    const selectedFontFamilyVar = getComponentTextCssVar('Tree', 'selected-text', 'font-family')
-    const unselectedFontFamilyVar = getComponentTextCssVar('Tree', 'unselected-text', 'font-family')
-    const indentVar = getComponentLevelCssVar('Tree', 'indent')
-    const buttonNodeGapVar = getComponentLevelCssVar('Tree', 'button-node-gap')
-
-    const styles = window.getComputedStyle(root)
-    expect(styles.getPropertyValue('--tree-selected-font-family')).toContain(selectedFontFamilyVar)
-    expect(styles.getPropertyValue('--tree-unselected-font-family')).toContain(
-      unselectedFontFamilyVar,
-    )
-    expect(styles.getPropertyValue('--tree-indent')).toContain(indentVar)
-    expect(styles.getPropertyValue('--tree-button-node-gap')).toContain(buttonNodeGapVar)
+    const textVar = (state: string) =>
+      buildComponentCssVarPath(
+        'Tree',
+        'variants',
+        'selection-states',
+        state,
+        'properties',
+        'text',
+        'font-family',
+      )
+    // Each --tree-* variable must resolve to the value of the ui-kit variable it reads.
+    const pairs: Array<[string, string]> = [
+      ['--tree-selected-font-family', textVar('selected')],
+      ['--tree-unselected-font-family', textVar('unselected')],
+      ['--tree-indent', getComponentLevelCssVar('Tree', 'indent')],
+      ['--tree-button-node-gap', getComponentLevelCssVar('Tree', 'button-node-gap')],
+    ]
+    const treeStyles = window.getComputedStyle(root)
+    const rootStyles = window.getComputedStyle(document.documentElement)
+    for (const [treeVar, uikitVar] of pairs) {
+      const expected = rootStyles.getPropertyValue(uikitVar).trim()
+      expect(expected, uikitVar).not.toBe('')
+      expect(treeStyles.getPropertyValue(treeVar).trim(), treeVar).toBe(expected)
+    }
   }, 120000)
 })

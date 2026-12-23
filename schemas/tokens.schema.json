@@ -5,6 +5,10 @@
   "type": "object",
   "required": ["tokens"],
   "properties": {
+    "$extensions": {
+      "type": "object",
+      "description": "DTCG $extensions: vendor-namespaced metadata."
+    },
     "tokens": {
       "type": "object",
       "properties": {
@@ -17,6 +21,10 @@
               "properties": {
                 "alias": {
                   "type": "string"
+                },
+                "$extensions": {
+                  "type": "object",
+                  "description": "DTCG $extensions: vendor-namespaced metadata."
                 }
               },
               "patternProperties": {
@@ -137,6 +145,7 @@
                   "type": "object",
                   "required": ["$value"],
                   "properties": {
+                    "$type": { "type": "string", "enum": ["fontFamily"] },
                     "$value": {
                       "oneOf": [
                         {

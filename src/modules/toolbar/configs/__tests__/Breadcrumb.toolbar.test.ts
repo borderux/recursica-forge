@@ -3,7 +3,7 @@ import config from '../Breadcrumb.toolbar.json'
 import uikitRaw from '../../../../../recursica_ui-kit.json'
 import { expandLayers } from '../../../../core/uikit/expandLayers'
 import { objectAt } from '../../../../core/types/json'
-import { type ToolbarConfigShape, propertiesOf } from './toolbarConfigShape'
+import { type ToolbarConfigShape, propertiesOf, propsMissingFromUiKit } from './toolbarConfigShape'
 
 // The ui-kit ships in the short layer form; these checks walk full paths.
 const uikitJson = expandLayers(uikitRaw)
@@ -34,82 +34,8 @@ describe('Breadcrumb Toolbar Config', () => {
     })
   })
 
-  it('should have props that match recursica_ui-kit.json structure', () => {
-    const componentKey = 'breadcrumb'
-    const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
-
-    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
-
-    // Extract root-level props from recursica_ui-kit.json
-    const uikitProps = new Set<string>()
-
-    // Component-level properties
-    const componentProperties = objectAt(component, 'properties')
-    if (componentProperties) {
-      Object.keys(componentProperties).forEach((prop) => {
-        if (prop !== 'colors') {
-          // Skip colors object (handled separately)
-          uikitProps.add(prop)
-        }
-      })
-    }
-
-    // Extract color properties from colors.layer-X structure
-    const componentColors = objectAt(component, 'properties', 'colors')
-    if (componentColors) {
-      const layers = ['layer-0', 'layer-1', 'layer-2', 'layer-3']
-      layers.forEach((layer) => {
-        const layerColors = objectAt(componentColors, layer)
-        if (layerColors) {
-          Object.keys(layerColors).forEach((prop) => {
-            uikitProps.add(prop)
-          })
-        }
-      })
-    }
-
-    // Variant properties (check if they're referenced in toolbar)
-    const styles = objectAt(component, 'variants', 'styles')
-    if (styles) {
-      Object.values(styles).forEach((variant) => {
-        const variantColors = objectAt(variant, 'properties', 'colors')
-        if (variantColors) {
-          Object.values(variantColors).forEach((layer) => {
-            Object.keys(objectAt(layer) ?? {}).forEach((prop) => uikitProps.add(prop))
-          })
-        }
-      })
-    }
-
-    // Check that config props exist in recursica_ui-kit.json (or are grouped)
-    const configProps = new Set<string>()
-    const containerProps = new Set<string>() // Props that are containers (like "color")
-    const properties = propertiesOf(toolbarConfig)
-    Object.keys(properties).forEach((prop) => {
-      const propConfig = properties[prop]
-      // If it has a group, it's a container prop
-      if (propConfig.group) {
-        containerProps.add(prop)
-        // Add grouped props
-        Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
-      } else {
-        configProps.add(prop)
-      }
-    })
-
-    // All config props should exist in recursica_ui-kit.json (or be valid grouped props)
-    configProps.forEach((prop) => {
-      // Skip container props (they're organizational)
-      if (containerProps.has(prop)) {
-        return
-      }
-      // Allow some flexibility for grouped props that combine multiple UIKit props
-      if (!uikitProps.has(prop) && !prop.includes('-') && !prop.includes('.')) {
-        console.warn(
-          `Config prop ${prop} not found in recursica_ui-kit.json - may be a grouped prop`,
-        )
-      }
-    })
+  it('should only have props that name properties in recursica_ui-kit.json', () => {
+    expect(propsMissingFromUiKit(toolbarConfig, uikitJson, 'breadcrumb')).toEqual([])
   })
 
   it('should have valid variant structure if variants exist', () => {

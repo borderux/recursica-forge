@@ -1,9 +1,14 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import config from '../TransferList.toolbar.json'
 import uikitRaw from '../../../../../recursica_ui-kit.json'
 import { expandLayers } from '../../../../core/uikit/expandLayers'
 import { objectAt } from '../../../../core/types/json'
-import { type ToolbarConfigShape, type ToolbarPropShape, propertiesOf } from './toolbarConfigShape'
+import {
+  type ToolbarConfigShape,
+  type ToolbarPropShape,
+  propertiesOf,
+  propsMissingFromUiKit,
+} from './toolbarConfigShape'
 
 // The ui-kit ships in the short layer form; these checks walk full paths.
 const uikitJson = expandLayers(uikitRaw)
@@ -39,72 +44,8 @@ describe('TransferList Toolbar Config', () => {
     expect(config.variants.states.label).toBe('State')
   })
 
-  it('should have props that match recursica_ui-kit.json structure', () => {
-    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const componentKey = 'transfer-list'
-    const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
-
-    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
-
-    const uikitProps = new Set<string>()
-
-    // Add component-level properties
-    const componentProperties = objectAt(component, 'properties')
-    if (componentProperties) {
-      Object.keys(componentProperties).forEach((prop) => {
-        if (prop !== 'colors') {
-          uikitProps.add(prop)
-        }
-      })
-    }
-
-    // Add color properties from any layer
-    const componentColors = objectAt(component, 'properties', 'colors')
-    if (componentColors) {
-      Object.values(componentColors).forEach((layer) => {
-        Object.keys(objectAt(layer) ?? {}).forEach((prop) => uikitProps.add(prop))
-      })
-    }
-
-    // Add variant state properties
-    const states = objectAt(component, 'variants', 'states')
-    if (states) {
-      Object.values(states).forEach((state) => {
-        const stateColors = objectAt(state, 'properties', 'colors')
-        if (stateColors) {
-          Object.values(stateColors).forEach((layer) => {
-            Object.keys(objectAt(layer) ?? {}).forEach((prop) => uikitProps.add(prop))
-          })
-        }
-        const stateProperties = objectAt(state, 'properties')
-        if (stateProperties) {
-          Object.keys(stateProperties).forEach((prop) => {
-            if (prop !== 'colors') {
-              uikitProps.add(prop)
-            }
-          })
-        }
-      })
-    }
-
-    const configProps = new Set<string>()
-    const properties = propertiesOf(toolbarConfig)
-    Object.keys(properties).forEach((prop) => {
-      configProps.add(prop)
-      const propConfig = properties[prop]
-      if (propConfig.group) {
-        Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
-      }
-    })
-
-    configProps.forEach((prop) => {
-      if (!uikitProps.has(prop) && !prop.includes('-') && !prop.includes('.')) {
-        console.warn(
-          `Config prop ${prop} not found in recursica_ui-kit.json - may be a grouped prop`,
-        )
-      }
-    })
-    consoleSpy.mockRestore()
+  it('should only have props that name properties in recursica_ui-kit.json', () => {
+    expect(propsMissingFromUiKit(toolbarConfig, uikitJson, 'transfer-list')).toEqual([])
   })
 
   it('should have all required props from recursica_ui-kit.json', () => {
