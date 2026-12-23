@@ -5,10 +5,10 @@ meant as a refactor: the product should behave as it did on `main`. This documen
 the branch did, how it was checked, and the bugs and loose ends found along the way, so they can
 be fixed later in their own branches.
 
-The branch merged as #524. The follow-ups are being fixed in groups, each in its own pull request:
-visible bugs (#528), core logic (#529), variable names (#530), coding rules (#532) and deprecated
-APIs. With the last of these, lint reports no errors or warnings and `no-deprecated` is an error.
-What remains is below.
+The branch merged as #524. The follow-ups were then fixed in groups, each in its own pull request:
+visible bugs (#528), core logic (#529), variable names (#530), coding rules (#532), deprecated
+APIs (#533), decisions and dead code (#537) and cleanup (#540). Lint reports no errors or
+warnings. What remains is below.
 
 ## What the branch did
 
@@ -101,42 +101,17 @@ fixing it, because line numbers drift.
 
 ### Wrong results
 
-- **Exporting tokens mutates the store.** `src/core/export/jsonExport.ts` (~408) puts the
-  store's typeface `$extensions` object into the export, then writes `variants` into it. Copy
-  it first. A regression test was drafted: export with a typeface that has `$extensions` plus
-  a `fontVariants` entry, and assert the store's object is unchanged.
-- **AA re-check never saves on-tone colours.** `recheckAACompliance` in
-  `src/modules/palettes/PaletteColorSelector.tsx` looks for palettes under `brand.<mode>`, but
-  the brand file nests modes under `brand.modes`. It finds nothing and skips the save. Use
-  `brandModes()` from `src/core/types/brand.ts`. `updatePaletteForFamily` in the same file
-  still carries a fallback for the old shape.
-- **Palette on-tone writes don't stick.** `AAComplianceWatcher.updatePaletteOnTone` calls
-  `updateCssVar` for `--recursica_brand_modes_<mode>_palettes_<palette>_<level>_on-tone`. The call
-  validates the value and returns `true`, yet the variable reads back empty straight afterwards,
-  with a made-up palette and with the real `neutral` one. Something clears it after the write;
-  not yet traced. The test "should update palette on-tone when tone changes" in
-  `src/core/compliance/AAComplianceWatcher.test.ts` stays `it.skip` until this is fixed, and
-  should pass unchanged once it is. Likely related to the AA re-check item above.
-- **Nearest-size-token snapping is dead and should be deleted.** `pickSizeTokenByNumeric` in
-  `src/core/resolvers/layers.ts` reads `tokens.size`; the file uses `sizes`, so it never
-  matches. Correcting the path would snap a raw value to the _nearest_ token, so 13px would
-  become the 12px token. Delete the helper and keep raw values; the output does not change.
 - **`componentElevation` is always `undefined`.** `ComponentDetailPage` passes it to about 35
   previews, but its setter was removed in `e2779d90` when elevation moved into the toolbar's
   CSS variables. Remove the prop from the page and the previews. Adapters have their own local
   `componentElevation` variable, which is separate and stays.
-- **Palette fallbacks never resolve.** `buildPaletteVars` in `src/core/resolvers/palettes.ts`
-  calls `resolveThemeRef` with an object that has no `$value`, so it recurses to the depth
-  limit and returns nothing. The same file has an empty `else if` block in the tone step.
-- **Unused `overrides` argument:** no caller passes it to `buildLayerVars` or
-  `buildTypographyVars`.
-- **Hyphenated variable names never match the real underscore names.** Fixed on
-  `fix/var-names` for `ElementsModalDemo.tsx`, the only live copy, through `opacityTokenKey` in
-  `cssVarBuilder.ts`. The other copies are in files that never run; see "Files nothing
-  imports".
-- **`DimensionTokenSelector` never offers font-size or border-radius tokens.** It reads
-  `tokens.font.size` and `brand.dimensions.border-radius`, but the groups are `sizes` and
-  `border-radii`, so those lists are always empty and the control falls back to pixels.
+- **Toolbar code reads the bundled ui-kit instead of the live one.** The toolbar lists props from
+  the store's ui-kit, which an import replaces, but these read `recursica_ui-kit.json` as
+  bundled: `getComponentDefaultValues` in `src/modules/toolbar/utils/componentToolbarUtils.ts`,
+  the `uikitRoot` lookup in `PropControlContent.tsx` (~1284), `ComponentsSidebar.tsx` and
+  `src/modules/preview/componentCssVars.ts`. With an imported ui-kit that differs from the
+  bundled one they give the bundled answer. The dimension classifier had the same problem and
+  was fixed on `fix/wrong-data`.
 - **Smaller bugs:**
   - The local DatePicker fallback ignores `dateFormat`.
   - Slider's `input-padding-right` token has no effect.
@@ -146,8 +121,6 @@ fixing it, because line numbers drift.
 - **Schema or fixture mismatch:** `src/vars/validateSchemas.test.ts` (~470, ~512) only asserts
   `toBeDefined()`. Asserting validity fails because the brand schema rejects the DTCG elevation
   fixture.
-- **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
-  `chain` from a Set, so it can never contain a duplicate.
 - **`SegmentedControl.componentNameForCssVars` is ignored.** The component toolbar, the shell and
   `SegmentedControlItemPreview` pass it so the control reads another component's CSS variables,
   but the local adapter discards it and the Mantine contract drops it. Those callers get

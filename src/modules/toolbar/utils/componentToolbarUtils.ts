@@ -891,17 +891,15 @@ export function getComponentDefaultValues(componentName: string): Record<string,
   return defaults
 }
 
-const VARIANT_CATEGORY_TO_SELECTION_KEY: Record<string, string> = {
-  styles: 'style',
-  sizes: 'size',
-  layouts: 'layout',
-  states: 'state',
-  types: 'type',
-  orientation: 'orientation',
-  content: 'content',
-  'selection-states': 'selection-states',
-  appearance: 'appearance',
-}
+/**
+ * The key a ui-kit variant category is selected under: the inverse of VARIANT_PROP_TO_CATEGORY,
+ * which is how the toolbar keys its selected variants. `color` is a legacy alias of `style`.
+ */
+const VARIANT_CATEGORY_TO_SELECTION_KEY: Record<string, string> = Object.fromEntries(
+  Object.entries(VARIANT_PROP_TO_CATEGORY)
+    .filter(([prop]) => prop !== 'color')
+    .map(([prop, category]) => [category, prop]),
+)
 
 /**
  * Walks `propPath` below a ui-kit component node. At each variant category (styles, sizes, …) it
@@ -943,13 +941,6 @@ function findComponentPropNode(
 }
 
 /**
- * Checks if a dimension property in recursica_ui-kit.json uses a token reference or hardcoded px value
- * @param componentName - The component name (e.g., "Button", "TextField")
- * @param propPath - The path to the property in recursica_ui-kit.json (e.g., ["variants", "sizes", "default", "properties", "horizontal-padding"])
- * @param selectedVariants - Currently selected variants to resolve variant-specific paths
- * @returns 'token' if the property uses a token reference, 'px' if it uses hardcoded px, or null if not found
- */
-/**
  * Classify a dimension `{...}` reference as a design token vs a raw px value.
  * Design tokens (`{brand.*}`, `{tokens.*}`) drive the token slider. A `{ui-kit.globals.*}`
  * reference, however, points at a form-field global that itself holds a raw px literal, so the
@@ -973,62 +964,72 @@ function classifyDimensionRef(uikitRoot: JsonValue, ref: string, depth = 0): 'to
   return 'token'
 }
 
-export function getDimensionPropertyType(
+/**
+ * The live ui-kit's dimension node at `propPath`, for the selected variants. The toolbar lists
+ * props from the live ui-kit (`parseComponentStructure`), so they are looked up there too: an
+ * imported ui-kit may carry props the bundled file does not. Throws when the node is missing or
+ * is not a dimension, naming the component and path.
+ */
+function findDimensionNode(
   componentName: string,
   propPath: string[],
-  selectedVariants: Record<string, string> = {},
-  sourceComponent?: string,
-): 'token' | 'px' | null {
+  selectedVariants: Record<string, string>,
+  sourceComponent: string | undefined,
+): { uikitRoot: JsonValue; node: JsonObject } {
   let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
   if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
   if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
   if (componentKey === 'switch-group-item') componentKey = 'switch-item'
   if (componentKey === 'switchitem') componentKey = 'switch-item'
   if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-  const uikitRoot: JsonValue = uikitJson
+  const uikitRoot: JsonValue = getVarsStore().getState().uikit
   const component = objectAt(uikitRoot, 'ui-kit', 'components', componentKey)
-
   if (!component) {
-    return null
+    throw new Error(`The ui-kit has no component "${componentKey}"`)
   }
-
-  const current = findComponentPropNode(component, propPath, selectedVariants)
-
-  // Check if we found a dimension property
-  if (
-    current &&
-    typeof current === 'object' &&
-    '$type' in current &&
-    current.$type === 'dimension'
-  ) {
-    const value = current.$value
-
-    // Check if $value is a plain string token reference (e.g., "{tokens.border-radius.sm}")
-    if (typeof value === 'string' && value.trim().startsWith('{')) {
-      return classifyDimensionRef(uikitRoot, value)
-    }
-
-    // Check if it's an object with value and unit
-    if (value && typeof value === 'object' && 'value' in value && 'unit' in value) {
-      const dimValue = value.value
-
-      // If value is a string starting with '{', it's a token reference
-      if (typeof dimValue === 'string' && dimValue.trim().startsWith('{')) {
-        return classifyDimensionRef(uikitRoot, dimValue)
-      }
-
-      // If value is a number, it's hardcoded px
-      if (typeof dimValue === 'number') {
-        return 'px'
-      }
-    }
+  const node = findComponentPropNode(component, propPath, selectedVariants)
+  if (!isJsonObject(node) || node.$type !== 'dimension') {
+    throw new Error(
+      `ui-kit component "${componentKey}" has no dimension at ${propPath.join('.')} for variants ${JSON.stringify(selectedVariants)}`,
+    )
   }
-
-  return null
+  return { uikitRoot, node }
 }
 
 /**
- * Gets the dimension category (e.g., 'border-radii', 'general') based on the token value in the UI Kit JSON.
+ * Whether a dimension property takes a design token (`'token'`) or a raw px value (`'px'`).
+ * Throws when the value is neither, naming the component and path.
+ */
+export function getDimensionPropertyType(
+  componentName: string,
+  propPath: string[],
+  selectedVariants: Record<string, string> = {},
+  sourceComponent?: string,
+): 'token' | 'px' {
+  const { uikitRoot, node } = findDimensionNode(
+    componentName,
+    propPath,
+    selectedVariants,
+    sourceComponent,
+  )
+  const value = node.$value
+  if (typeof value === 'string' && value.trim().startsWith('{')) {
+    return classifyDimensionRef(uikitRoot, value)
+  }
+  if (isJsonObject(value) && 'unit' in value) {
+    if (typeof value.value === 'string' && value.value.trim().startsWith('{')) {
+      return classifyDimensionRef(uikitRoot, value.value)
+    }
+    if (typeof value.value === 'number') return 'px'
+  }
+  throw new Error(
+    `Dimension at ${propPath.join('.')} in "${sourceComponent || componentName}" is neither a reference nor a {value, unit}: ${JSON.stringify(value)}`,
+  )
+}
+
+/**
+ * The brand dimension category ('border-radii', 'general', …) a dimension property references,
+ * or null when its reference names none of them.
  */
 export function getDimensionCategoryFromValue(
   componentName: string,
@@ -1036,42 +1037,17 @@ export function getDimensionCategoryFromValue(
   selectedVariants: Record<string, string> = {},
   sourceComponent?: string,
 ): 'border-radii' | 'icons' | 'general' | 'text-size' | null {
-  let componentKey = sourceComponent || componentName.toLowerCase().replace(/\s+/g, '-')
-  if (componentKey === 'checkbox-group-item') componentKey = 'checkbox-item'
-  if (componentKey === 'radio-button-group-item') componentKey = 'radio-button-item'
-  if (componentKey === 'switch-group-item') componentKey = 'switch-item'
-  if (componentKey === 'switchitem') componentKey = 'switch-item'
-  if (componentKey === 'hover-card-/-popover') componentKey = 'hover-card-popover'
-  const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
-
-  if (!component) {
-    return null
-  }
-
-  const current = findComponentPropNode(component, propPath, selectedVariants)
-
-  // Check if we found a dimension property
-  if (
-    current &&
-    typeof current === 'object' &&
-    '$type' in current &&
-    current.$type === 'dimension'
-  ) {
-    const value = current.$value
-    let stringValue = ''
-
-    if (typeof value === 'string') {
-      stringValue = value
-    } else if (value && typeof value === 'object' && 'value' in value) {
-      // Only a string reference can name a dimension category
-      stringValue = typeof value.value === 'string' ? value.value : ''
-    }
-
-    if (stringValue.includes('.border-radii.')) return 'border-radii'
-    if (stringValue.includes('.icons.')) return 'icons'
-    if (stringValue.includes('.general.')) return 'general'
-    if (stringValue.includes('.text-size.')) return 'text-size'
-  }
-
+  const { node } = findDimensionNode(componentName, propPath, selectedVariants, sourceComponent)
+  const value = node.$value
+  const ref =
+    typeof value === 'string'
+      ? value
+      : isJsonObject(value) && typeof value.value === 'string'
+        ? value.value
+        : ''
+  if (ref.includes('.border-radii.')) return 'border-radii'
+  if (ref.includes('.icons.')) return 'icons'
+  if (ref.includes('.general.')) return 'general'
+  if (ref.includes('.text-size.')) return 'text-size'
   return null
 }
