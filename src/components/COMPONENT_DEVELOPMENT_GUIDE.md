@@ -397,7 +397,7 @@ The adapter component provides a unified interface that works across all librari
 
      return (
        <Suspense fallback={<loading-state />}>
-         <Component {...props} elevation={componentElevation} />
+         <Component {...props} />
        </Suspense>
      )
    }
@@ -530,13 +530,11 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 interface {ComponentName}PreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", layout: "stacked" }
   selectedLayer: string // e.g., "layer-0"
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
 export default function {ComponentName}Preview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: {ComponentName}PreviewProps) {
   const { mode } = useThemeMode()
 
@@ -551,7 +549,6 @@ export default function {ComponentName}Preview({
         variant={styleVariant}
         layout={layoutVariant}
         layer={selectedLayer as any}
-        elevation={componentElevation}
       >
         Example 1
       </{ComponentName}>
@@ -561,7 +558,6 @@ export default function {ComponentName}Preview({
         variant={styleVariant}
         layout={layoutVariant}
         layer={selectedLayer as any}
-        elevation={componentElevation}
         // Add props for different states
       >
         Example 2
@@ -588,7 +584,6 @@ import {ComponentName}Preview from '../components/{ComponentName}Preview'
   <{ComponentName}Preview
     selectedVariants={selectedVariants}
     selectedLayer={selectedLayer}
-    componentElevation={componentElevation}
   />
 ) : component.name === 'OtherComponent' ? (
   // ... other components

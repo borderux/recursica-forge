@@ -7,7 +7,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface ReadOnlyFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { layouts: "stacked" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for ReadOnlyField, but kept for consistency
 }
 
 export default function ReadOnlyFieldPreview({

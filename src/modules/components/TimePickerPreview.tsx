@@ -6,7 +6,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface TimePickerPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for TimePicker, but kept for consistency
 }
 
 export default function TimePickerPreview({

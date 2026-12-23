@@ -149,7 +149,6 @@ export default function ComponentDetailPage() {
     () => readUrlSelection(location.search, getInitialVariants, componentStructure).layer,
   )
   const [activeState, setActiveState] = useState<string>('base')
-  const [componentElevation] = useState<string | undefined>(undefined)
   const [openPropControl, setOpenPropControl] = useState<Set<string>>(() => new Set())
 
   const url = location.pathname + location.search
@@ -472,26 +471,22 @@ export default function ComponentDetailPage() {
                   <ButtonPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Accordion' ? (
                   <AccordionPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Accordion item' ? (
                   <AccordionItemPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Checkbox group item' ? (
                   <CheckboxItemPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
                     activeState={previewState}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Checkbox group' ? (
                   <CheckboxGroupPreview
@@ -503,58 +498,40 @@ export default function ComponentDetailPage() {
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
                     activeState={previewState}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Avatar' ? (
                   <AvatarPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Toast' ? (
                   <ToastPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Badge' ? (
-                  <BadgePreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <BadgePreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Chip' ? (
                   <ChipPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
                     activeState={previewState}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Label' ? (
-                  <LabelPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <LabelPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Link' ? (
-                  <LinkPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <LinkPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Assistive element' ? (
                   <AssistiveElementPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Text field' ? (
                   <TextFieldPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Date picker' ? (
                   <DatePickerPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Textarea' ? (
                   <TextareaPreview
@@ -570,31 +547,23 @@ export default function ComponentDetailPage() {
                   <DropdownPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Autocomplete' ? (
                   <AutocompletePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Menu' ? (
-                  <MenuPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <MenuPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Menu item' ? (
                   <MenuItemPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Breadcrumb' ? (
                   <BreadcrumbPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Slider' ? (
                   <SliderPreview
@@ -606,7 +575,6 @@ export default function ComponentDetailPage() {
                     <SegmentedControlPreview
                       selectedVariants={selectedVariants}
                       selectedLayer={selectedLayer}
-                      componentElevation={componentElevation}
                     />
                   </div>
                 ) : component.name === 'Segmented control item' ? (
@@ -614,38 +582,26 @@ export default function ComponentDetailPage() {
                     <SegmentedControlItemPreview
                       selectedVariants={selectedVariants}
                       selectedLayer={selectedLayer}
-                      componentElevation={componentElevation}
                     />
                   </div>
                 ) : component.name === 'Tabs' ? (
-                  <TabsPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <TabsPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Tabs item' ? (
                   <TabsItemPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Modal' ? (
-                  <ModalPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <ModalPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Read only field' ? (
                   <ReadOnlyFieldPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'File input' ? (
                   <FileInputPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'File upload' ? (
                   <FileUploadPreview
@@ -653,16 +609,11 @@ export default function ComponentDetailPage() {
                     selectedLayer={selectedLayer}
                   />
                 ) : component.name === 'Panel' ? (
-                  <PanelPreview
-                    selectedVariants={selectedVariants}
-                    selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
-                  />
+                  <PanelPreview selectedVariants={selectedVariants} selectedLayer={selectedLayer} />
                 ) : component.name === 'Hover card / Popover' ? (
                   <HoverCardPopoverPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Card' ? (
                   <CardPreview selectedLayer={selectedLayer} />
@@ -670,49 +621,41 @@ export default function ComponentDetailPage() {
                   <PaginationPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Time picker' ? (
                   <TimePickerPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Loader' ? (
                   <LoaderPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Stepper' ? (
                   <StepperPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Timeline' ? (
                   <TimelinePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Timeline bullet' ? (
                   <TimelineBulletPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Transfer list' ? (
                   <TransferListPreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                   />
                 ) : component.name === 'Table' ? (
                   <TablePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                     showHeader={true}
                     showFooter={true}
                   />
@@ -720,7 +663,6 @@ export default function ComponentDetailPage() {
                   <TablePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                     singleRowMode={true}
                     showHeader={false}
                     showFooter={false}
@@ -729,7 +671,6 @@ export default function ComponentDetailPage() {
                   <TablePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                     singleRowMode={true}
                     showHeader={true}
                     showFooter={false}
@@ -738,7 +679,6 @@ export default function ComponentDetailPage() {
                   <TablePreview
                     selectedVariants={selectedVariants}
                     selectedLayer={selectedLayer}
-                    componentElevation={componentElevation}
                     singleRowMode={true}
                     showHeader={false}
                     showFooter={true}

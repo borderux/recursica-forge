@@ -13,14 +13,9 @@ import './ButtonPreview.css'
 interface ButtonPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "solid", size: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
-export default function ButtonPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: ButtonPreviewProps) {
+export default function ButtonPreview({ selectedVariants, selectedLayer }: ButtonPreviewProps) {
   // Use 'style' instead of 'color' to match the new toolbar structure
   const styleVariant = selectedVariants.style || 'solid'
   const sizeVariant = toButtonSize(selectedVariants.size || 'default')
@@ -167,7 +162,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               icon={leadingIcon}
               style={iconOnlyPaddingStyle}
             />
@@ -177,7 +171,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               icon={leadingIcon}
               disabled
               style={iconOnlyPaddingStyle}
@@ -190,7 +183,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               style={labelPaddingStyle}
             >
               Enter Forge
@@ -201,7 +193,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               style={labelPaddingStyle}
             >
               Draw Sword
@@ -212,7 +203,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               disabled
               style={labelPaddingStyle}
             >
@@ -226,7 +216,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               icon={leadingIcon}
               style={iconLabelPaddingStyle}
             >
@@ -238,7 +227,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               icon={leadingIcon}
               style={iconLabelPaddingStyle}
             >
@@ -250,7 +238,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               mantine={{
                 rightSection: trailingIconElement,
               }}
@@ -268,7 +255,6 @@ export default function ButtonPreview({
               variant={styleVariant}
               size={sizeVariant}
               layer={actualLayer}
-              elevation={componentElevation}
               disabled
               style={iconLabelPaddingStyle}
             >

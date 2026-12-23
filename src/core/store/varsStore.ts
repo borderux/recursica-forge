@@ -2830,16 +2830,6 @@ class VarsStore {
       })
 
       // Elevation CSS variables (apply for levels 0..4) - generate for both modes
-      const elevationsWithControls = new Set<string>()
-      for (const mode of ['light', 'dark'] as const) {
-        for (let i = 0; i <= 4; i++) {
-          const k = `elevation-${i}`
-          if (this.state.elevation.controls[mode]?.[k]) {
-            elevationsWithControls.add(k)
-          }
-        }
-      }
-
       for (const mode of ['light', 'dark'] as const) {
         const toNumeric = elevationNumber
 
@@ -2884,7 +2874,6 @@ class VarsStore {
         const baseElevationNode = objectAt(modeElevations, 'elevation-0', '$value') ?? {}
 
         const vars: Record<string, string> = {}
-        const sizeTokens = ensureObject(this.getTokensRoot(), 'sizes')
 
         for (let i = 0; i <= 4; i += 1) {
           const k = `elevation-${i}`
@@ -2900,23 +2889,6 @@ class VarsStore {
           const dir = dirForLevel(i)
           const brandScope = `--brand_modes_${mode}_elevations_elevation-${i}`
           const prefixedScope = `--recursica_${brandScope.slice(2)}`
-
-          const hasControlsInAnyMode = elevationsWithControls.has(k)
-          if (!hasControlsInAnyMode && mode === 'dark') {
-            sizeTokens[`elevation-${i}-blur`] = { $type: 'number', $value: blurValue }
-            sizeTokens[`elevation-${i}-spread`] = { $type: 'number', $value: spreadValue }
-            sizeTokens[`elevation-${i}-offset-x`] = { $type: 'number', $value: xValue }
-            sizeTokens[`elevation-${i}-offset-y`] = { $type: 'number', $value: yValue }
-
-            vars[tokenSize(`elevation-${i}-blur`)] = `${blurValue}px`
-            vars[token('size', `elevation-${i}-blur`)] = `${blurValue}px`
-            vars[tokenSize(`elevation-${i}-spread`)] = `${spreadValue}px`
-            vars[token('size', `elevation-${i}-spread`)] = `${spreadValue}px`
-            vars[tokenSize(`elevation-${i}-offset-x`)] = `${xValue}px`
-            vars[token('size', `elevation-${i}-offset-x`)] = `${xValue}px`
-            vars[tokenSize(`elevation-${i}-offset-y`)] = `${yValue}px`
-            vars[token('size', `elevation-${i}-offset-y`)] = `${yValue}px`
-          }
 
           const ctrl = this.state.elevation.controls[mode]?.[k]
           const opacityNorm = ctrl?.opacity ?? 0.84
@@ -2941,23 +2913,10 @@ class VarsStore {
             vars[`${prefixedScope}_shadow-color`] = shadowColorForLevel(i, allPaletteVars)
           }
 
-          if (!hasControlsInAnyMode) {
-            vars[`${prefixedScope}_blur`] = `var(${tokenSize(`elevation-${i}-blur`)})`
-            vars[`${prefixedScope}_spread`] = `var(${tokenSize(`elevation-${i}-spread`)})`
-            vars[`${prefixedScope}_x-axis`] =
-              dir.x === 'right'
-                ? `var(${tokenSize(`elevation-${i}-offset-x`)})`
-                : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-x`)}))`
-            vars[`${prefixedScope}_y-axis`] =
-              dir.y === 'down'
-                ? `var(${tokenSize(`elevation-${i}-offset-y`)})`
-                : `calc(-1 * var(${tokenSize(`elevation-${i}-offset-y`)}))`
-          } else {
-            vars[`${prefixedScope}_blur`] = `${blurValue}px`
-            vars[`${prefixedScope}_spread`] = `${spreadValue}px`
-            vars[`${prefixedScope}_x-axis`] = dir.x === 'right' ? `${xValue}px` : `-${xValue}px`
-            vars[`${prefixedScope}_y-axis`] = dir.y === 'down' ? `${yValue}px` : `-${yValue}px`
-          }
+          vars[`${prefixedScope}_blur`] = `${blurValue}px`
+          vars[`${prefixedScope}_spread`] = `${spreadValue}px`
+          vars[`${prefixedScope}_x-axis`] = dir.x === 'right' ? `${xValue}px` : `-${xValue}px`
+          vars[`${prefixedScope}_y-axis`] = dir.y === 'down' ? `${yValue}px` : `-${yValue}px`
         }
         Object.assign(allVars, vars)
       }

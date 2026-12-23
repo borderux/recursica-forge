@@ -6,13 +6,11 @@ import { iconNameToReactComponent } from './iconUtils'
 interface SegmentedControlPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", size: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
 export default function SegmentedControlPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: SegmentedControlPreviewProps) {
   // Extract variants from selectedVariants
   const orientationVariant = (selectedVariants.orientation || 'horizontal') as
@@ -138,7 +136,6 @@ export default function SegmentedControlPreview({
           orientation={orientationVariant}
           fullWidth={fillWidth}
           layer={selectedLayer}
-          elevation={componentElevation}
         />
       </div>
 
@@ -151,7 +148,6 @@ export default function SegmentedControlPreview({
           orientation={orientationVariant}
           fullWidth={fillWidth}
           layer={selectedLayer}
-          elevation={componentElevation}
         />
       </div>
 
@@ -164,7 +160,6 @@ export default function SegmentedControlPreview({
           orientation={orientationVariant}
           fullWidth={fillWidth}
           layer={selectedLayer}
-          elevation={componentElevation}
           showLabel={false}
         />
       </div>

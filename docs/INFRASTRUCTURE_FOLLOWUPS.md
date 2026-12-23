@@ -101,10 +101,6 @@ fixing it, because line numbers drift.
 
 ### Wrong results
 
-- **`componentElevation` is always `undefined`.** `ComponentDetailPage` passes it to about 35
-  previews, but its setter was removed in `e2779d90` when elevation moved into the toolbar's
-  CSS variables. Remove the prop from the page and the previews. Adapters have their own local
-  `componentElevation` variable, which is separate and stays.
 - **Toolbar code reads the bundled ui-kit instead of the live one.** The toolbar lists props from
   the store's ui-kit, which an import replaces, but these read `recursica_ui-kit.json` as
   bundled: `getComponentDefaultValues` in `src/modules/toolbar/utils/componentToolbarUtils.ts`,
@@ -112,8 +108,6 @@ fixing it, because line numbers drift.
   `src/modules/preview/componentCssVars.ts`. With an imported ui-kit that differs from the
   bundled one they give the bundled answer. The dimension classifier had the same problem and
   was fixed on `fix/wrong-data`.
-- **Old elevation size-token code never runs.** It lives in `varsStore.ts`, in the
-  `recomputeAndApplyAll` branch. Confirm elevation tokens belong in the brand file, then delete it.
 - **Schema or fixture mismatch:** `src/vars/validateSchemas.test.ts` (~470, ~512) only asserts
   `toBeDefined()`. Asserting validity fails because the brand schema rejects the DTCG elevation
   fixture.
@@ -143,11 +137,9 @@ fixing it, because line numbers drift.
   (`readChoices`) still read and apply choices saved by older versions, and only a reset clears
   them. Both readers also drop malformed entries instead of failing. Kept as is for now
   (decided during the cleanup).
-- **Props accepted but ignored:** no caller passes these. The local `FileInput` ignores
-  `readOnly`, `defaultValue` and `disableTopBottomMargin` (shared props the Mantine wrapper does
-  use), and the local `FileUpload` ignores `disableTopBottomMargin` and `mantine`.
-- **`setKit` is a no-op.** `UiKitProvider` defines it as `() => {}`; with the shell's kit props
-  gone, only the `Accordion` and `Button` integration test helpers call it.
+- **Props the local adapter ignores:** no caller passes these. The local `FileInput` ignores
+  `readOnly` and `defaultValue`, and the local `FileUpload` ignores `mantine`; the dispatchers
+  pass them on and the Mantine wrapper uses them. Left as is (decided in the dead-code group).
 - **Tests:**
   - Test files are type-checked through `tsconfig.test.json`, part of `npx tsc -b`.
   - The Card, Link and Breadcrumb toolbar suites run again, under the local adapter: they assert

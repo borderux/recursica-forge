@@ -9,14 +9,9 @@ function isAvatarContent(style: string): style is AvatarContent {
 interface AvatarPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "ghost", size: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
-export default function AvatarPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: AvatarPreviewProps) {
+export default function AvatarPreview({ selectedVariants, selectedLayer }: AvatarPreviewProps) {
   // Combine style variants if both are selected
   // Primary style: text, icon, image
   // Appearance type: solid, ghost, outline (only for text and icon)
@@ -55,7 +50,6 @@ export default function AvatarPreview({
         colorVariant={colorVariant}
         sizeVariant={sizeVariant as 'small' | 'default' | 'large'}
         layer={actualLayer}
-        elevation={componentElevation}
         fallback={fallback}
         src={colorVariant === 'image' ? '/avatar-goblin.png' : undefined}
       />

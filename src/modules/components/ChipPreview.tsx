@@ -7,14 +7,12 @@ interface ChipPreviewProps {
   selectedVariants: Record<string, string> // e.g., { "selection-states": "unselected" }
   selectedLayer: ComponentLayer
   activeState?: string // active interaction-state tab (base/error)
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
 export default function ChipPreview({
   selectedVariants,
   selectedLayer,
   activeState = 'base',
-  componentElevation,
 }: ChipPreviewProps) {
   // The Error interaction-state tab promotes chips to their error/error-selected colour set.
   // Chips have no disabled state — a non-interactive chip is simply a default chip.
@@ -46,13 +44,12 @@ export default function ChipPreview({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-start' }}>
       {/* Default (non-selectable) chips — not interactive, no selection toggle */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip {...chipStateProps(false)} layer={selectedLayer} elevation={componentElevation}>
+        <Chip {...chipStateProps(false)} layer={selectedLayer}>
           Obsidian
         </Chip>
         <Chip
           {...chipStateProps(false)}
           layer={selectedLayer}
-          elevation={componentElevation}
           icon={ShieldIcon ? <ShieldIcon /> : undefined}
         >
           Dragon Scale
@@ -64,7 +61,6 @@ export default function ChipPreview({
         <Chip
           {...chipStateProps(selected.moonstone)}
           layer={selectedLayer}
-          elevation={componentElevation}
           onClick={() => toggle('moonstone')}
         >
           Moonstone
@@ -72,7 +68,6 @@ export default function ChipPreview({
         <Chip
           {...chipStateProps(selected.mithril)}
           layer={selectedLayer}
-          elevation={componentElevation}
           icon={LightningIcon ? <LightningIcon /> : undefined}
           onClick={() => toggle('mithril')}
         >

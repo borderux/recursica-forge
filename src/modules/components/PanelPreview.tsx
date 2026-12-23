@@ -14,7 +14,6 @@ import type { PanelPosition } from '../../components/adapters/Panel'
 interface PanelPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 const goblinChapter =
@@ -26,7 +25,7 @@ const goblinParagraph2 =
 const goblinParagraph3 =
   'With each step down the narrow ledge, Zog felt the weight of a thousand years of stories pressing against his back. He was no longer just a swift creature in a dark world; he was the next chapter in a legend that refused to end.'
 
-export default function PanelPreview({ selectedLayer, componentElevation }: PanelPreviewProps) {
+export default function PanelPreview({ selectedLayer }: PanelPreviewProps) {
   const { mode } = useThemeMode()
   const [updateKey, setUpdateKey] = useState(0)
   const [activePanel, setActivePanel] = useState<PanelPosition | null>(null)
@@ -94,7 +93,7 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
   ) as keyof JSX.IntrinsicElements
 
   const elevationVar = getComponentLevelCssVar('Panel', 'elevation')
-  const elevationName = readCssVar(elevationVar) || componentElevation
+  const elevationName = readCssVar(elevationVar)
   const elevationBoxShadow = getElevationBoxShadow(mode, elevationName)
 
   const headerStyle: React.CSSProperties = {
@@ -294,7 +293,6 @@ export default function PanelPreview({ selectedLayer, componentElevation }: Pane
           title="The Crystalline Abyss"
           position={activePanel}
           layer={layer}
-          elevation={componentElevation}
           onClose={() => setActivePanel(null)}
           footer={panelFooter()}
         >

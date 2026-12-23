@@ -14,7 +14,6 @@ import { Button } from '../../components/adapters/Button'
 interface StepperPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 const STEPS: StepperStepData[] = [

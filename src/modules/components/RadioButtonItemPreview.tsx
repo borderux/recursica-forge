@@ -6,7 +6,6 @@ interface RadioButtonItemPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
   activeState?: string
-  componentElevation?: string
 }
 
 // Mirrors the toolbar's current selection instead of showing every state at once: the "Selection"

@@ -23,7 +23,6 @@ import { useThemeMode } from '../theme/ThemeModeContext'
 interface TablePreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
   singleRowMode?: boolean
   /** Show the table header row (thead). Default false — only the Table header preview shows it. */
   showHeader?: boolean

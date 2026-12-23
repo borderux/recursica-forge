@@ -7,7 +7,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface DropdownPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function DropdownPreview({ selectedVariants, selectedLayer }: DropdownPreviewProps) {

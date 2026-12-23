@@ -23,13 +23,9 @@ import { genericLayerText, genericElevation } from '../../core/css/cssVarBuilder
 interface HoverCardPopoverPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
-export default function HoverCardPopoverPreview({
-  selectedLayer,
-  componentElevation,
-}: HoverCardPopoverPreviewProps) {
+export default function HoverCardPopoverPreview({ selectedLayer }: HoverCardPopoverPreviewProps) {
   const layer = selectedLayer
   const [popoverOpen, setPopoverOpen] = useState(false)
 
@@ -88,7 +84,7 @@ export default function HoverCardPopoverPreview({
   )
 
   // Get the elevation value
-  const activeElevation = componentElevation || parseElevationValue(readCssVar(elevationVar))
+  const activeElevation = parseElevationValue(readCssVar(elevationVar))
 
   // Build drop-shadow params for the beak
   const shadowParams = (() => {

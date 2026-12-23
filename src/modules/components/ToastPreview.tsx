@@ -6,14 +6,9 @@ import { iconNameToReactComponent } from './iconUtils'
 interface ToastPreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
-export default function ToastPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: ToastPreviewProps) {
+export default function ToastPreview({ selectedVariants, selectedLayer }: ToastPreviewProps) {
   // Use 'style' instead of 'color' to match the new toolbar structure
   const styleVariant = (selectedVariants.style || 'default') as 'default' | 'success' | 'error'
 
@@ -37,7 +32,6 @@ export default function ToastPreview({
       <Toast
         variant={styleVariant}
         layer={selectedLayer}
-        elevation={componentElevation}
         icon={
           styleVariant === 'success' ? (
             CheckIcon ? (
@@ -63,7 +57,6 @@ export default function ToastPreview({
       <Toast
         variant={styleVariant}
         layer={selectedLayer}
-        elevation={componentElevation}
         icon={
           styleVariant === 'success' ? (
             CheckIcon ? (

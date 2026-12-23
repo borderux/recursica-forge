@@ -4,7 +4,6 @@ import { Badge } from '../../components/adapters/Badge'
 interface BadgePreviewProps {
   selectedVariants: Record<string, string> // e.g., { color: "primary-color" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // e.g., "elevation-0", "elevation-1", etc.
 }
 
 export default function BadgePreview({ selectedVariants, selectedLayer }: BadgePreviewProps) {

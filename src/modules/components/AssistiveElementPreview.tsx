@@ -5,7 +5,6 @@ import { iconNameToReactComponent } from './iconUtils'
 interface AssistiveElementPreviewProps {
   selectedVariants: Record<string, string> // e.g., { types: "help" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for AssistiveElement, but kept for consistency
 }
 
 export default function AssistiveElementPreview({
