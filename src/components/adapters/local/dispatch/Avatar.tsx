@@ -7,7 +7,7 @@
 
 import { Suspense, useMemo, useState, useEffect } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { getComponentLevelCssVar, buildComponentCssVarPath } from '../../../utils/cssVarNames'
+import { getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { readCssVar } from '../../../../core/css/readCssVar'
 import { parseElevationValue } from '../../../utils/brandCssVars'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
@@ -54,8 +54,8 @@ export function Avatar({
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       // Update if this CSS var was updated or if no specific vars were specified
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
         const value = readCssVar(elevationVar)
@@ -115,48 +115,6 @@ export function Avatar({
 
     return src
   }, [src, colorVariant])
-
-  if (!Component) {
-    // Fallback to native implementation if component not available
-    const sizeVar = buildComponentCssVarPath(
-      'Avatar',
-      'variants',
-      'sizes',
-      sizeVariant,
-      'properties',
-      'size',
-    )
-
-    return (
-      <div
-        className={className}
-        style={{
-          width: `var(${sizeVar})`,
-          height: `var(${sizeVar})`,
-          borderRadius: shape === 'circle' ? '50%' : '0px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          ...style,
-        }}
-      >
-        {resolvedSrc ? (
-          <img
-            src={resolvedSrc}
-            alt={alt || ''}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
-        ) : (
-          resolvedFallback
-        )}
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={<span />}>

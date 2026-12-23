@@ -5,7 +5,6 @@
  */
 import { Suspense, lazy } from 'react'
 import { Outlet } from 'react-router-dom'
-import { useUiKit } from '../uikit/UiKitContext'
 import ColorTokenPicker from '../pickers/ColorTokenPicker'
 import { GlobalRefModalProvider } from '../toolbar/modals/GlobalRefModalProvider'
 import { OnToneModalProvider } from '../toolbar/modals/OnToneModalProvider'
@@ -16,12 +15,11 @@ import { useUndoRedoKeyboard } from '../../hooks/useUndoRedoKeyboard'
 const MantineShell = lazy(() => import('./shells/MantineShell'))
 
 export function Layout() {
-  const { kit, setKit } = useUiKit()
   useUndoRedoKeyboard()
 
   return (
     <Suspense fallback={<span />}>
-      <MantineShell kit={kit} onKitChange={setKit}>
+      <MantineShell>
         <Suspense fallback={<span />}>
           <Outlet />
         </Suspense>

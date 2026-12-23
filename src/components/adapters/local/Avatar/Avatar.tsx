@@ -205,8 +205,8 @@ export default function Avatar({
     updateBorderRadius()
 
     // Listen for CSS variable updates
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       if (!detail?.cssVars || detail.cssVars.includes(borderRadiusVar)) {
         updateBorderRadius()
       }
@@ -262,41 +262,39 @@ export default function Avatar({
       className={className}
       data-avatar-type={paddingStyleType}
       // Don't set radius prop - let our CSS and inline styles handle it
-      style={
-        {
-          // Set CSS custom properties that reference the UIKit CSS vars directly
-          '--avatar-bg': `var(${bgVar})`,
-          backgroundColor: paddingStyleType === 'image' ? `var(${bgVar})` : undefined,
-          '--avatar-border': borderColorValue || `var(${borderVar})`,
-          '--avatar-label':
-            paddingStyleType === 'image'
-              ? borderColorValue || `var(${borderVar})`
-              : `var(${labelVar})`,
-          '--avatar-size': `var(${iconWidthVar})`,
-          '--avatar-width': `var(${iconWidthVar})`,
-          '--avatar-height': `var(${iconHeightVar})`,
-          '--avatar-icon-size': `var(${iconSizeVar})`,
-          '--avatar-border-size': `var(${borderSizeStyleVar})`,
-          // Set the CSS variable - for circle, use 50%, otherwise use the resolved value
-          '--avatar-border-radius': borderRadiusForMantine,
-          // Also set borderRadius directly to ensure it applies (Mantine might override CSS custom properties)
-          borderRadius: borderRadiusForMantine,
-          '--avatar-padding': `var(${paddingVar})`,
-          '--avatar-icon-width': `var(${iconWidthVar})`,
-          '--avatar-icon-height': `var(${iconHeightVar})`,
-          '--avatar-font-family': `var(${fontFamilyVar})`,
-          '--avatar-font-size': `var(${fontSizeVar})`,
-          '--avatar-font-weight': `var(${fontWeightVar})`,
-          '--avatar-letter-spacing': `var(${letterSpacingVar})`,
-          '--avatar-line-height': `var(${lineHeightVar})`,
-          '--avatar-text-decoration': `var(${textDecorationVar})`,
-          '--avatar-text-transform': `var(${textTransformVar})`,
-          '--avatar-font-style': `var(${fontStyleVar})`,
-          // Only set non-CSS-variable styles here (like boxShadow for elevation)
-          ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        // Set CSS custom properties that reference the UIKit CSS vars directly
+        '--avatar-bg': `var(${bgVar})`,
+        backgroundColor: paddingStyleType === 'image' ? `var(${bgVar})` : undefined,
+        '--avatar-border': borderColorValue || `var(${borderVar})`,
+        '--avatar-label':
+          paddingStyleType === 'image'
+            ? borderColorValue || `var(${borderVar})`
+            : `var(${labelVar})`,
+        '--avatar-size': `var(${iconWidthVar})`,
+        '--avatar-width': `var(${iconWidthVar})`,
+        '--avatar-height': `var(${iconHeightVar})`,
+        '--avatar-icon-size': `var(${iconSizeVar})`,
+        '--avatar-border-size': `var(${borderSizeStyleVar})`,
+        // Set the CSS variable - for circle, use 50%, otherwise use the resolved value
+        '--avatar-border-radius': borderRadiusForMantine,
+        // Also set borderRadius directly to ensure it applies (Mantine might override CSS custom properties)
+        borderRadius: borderRadiusForMantine,
+        '--avatar-padding': `var(${paddingVar})`,
+        '--avatar-icon-width': `var(${iconWidthVar})`,
+        '--avatar-icon-height': `var(${iconHeightVar})`,
+        '--avatar-font-family': `var(${fontFamilyVar})`,
+        '--avatar-font-size': `var(${fontSizeVar})`,
+        '--avatar-font-weight': `var(${fontWeightVar})`,
+        '--avatar-letter-spacing': `var(${letterSpacingVar})`,
+        '--avatar-line-height': `var(${lineHeightVar})`,
+        '--avatar-text-decoration': `var(${textDecorationVar})`,
+        '--avatar-text-transform': `var(${textTransformVar})`,
+        '--avatar-font-style': `var(${fontStyleVar})`,
+        // Only set non-CSS-variable styles here (like boxShadow for elevation)
+        ...(elevationBoxShadow ? { boxShadow: elevationBoxShadow } : {}),
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

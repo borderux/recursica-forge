@@ -57,7 +57,8 @@ export default React.forwardRef<HTMLDivElement, BreadcrumbProps>(function Breadc
         const isInteractive = !isLast && !!item.href
         return (
           <Link
-            key={`${item.href ?? ''}|${item.label}`}
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+            key={index}
             href={isInteractive ? item.href : undefined}
             layer={layer}
             underline={isInteractive ? 'hover' : 'none'}

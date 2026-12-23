@@ -1166,14 +1166,6 @@ export class AAComplianceWatcher {
    * Fix layer element colors in allVars map for AA compliance.
    * Port of updateAllLayers() + updateLayerElementColors() operating on allVars.
    */
-  public fixLayerElementColorsInMap(_allVars: Record<string, string>) {
-    // NO-OP: Layer element colors come from theme JSON via buildLayerVars.
-    // Compliance fixes write corrected values to theme JSON via writeCssVarsDirect().
-    // We must NOT re-derive here — doing so overwrites compliance fixes.
-    // ComplianceService.runFullScan() handles flagging non-compliant values.
-    return
-  }
-
   // ─── Private helpers for allVars methods ───
 
   /**

@@ -246,35 +246,33 @@ export function Slider({
 
   const valueLabelElement = finalShowValueLabel ? (
     <span
-      style={
-        {
-          flexShrink: 1,
-          whiteSpace: 'nowrap',
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          fontFamily: readOnlyValueFontFamilyVar ? `var(${readOnlyValueFontFamilyVar})` : undefined,
-          fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
-          fontWeight: readOnlyValueFontWeightVar ? `var(${readOnlyValueFontWeightVar})` : undefined,
-          letterSpacing: readOnlyValueLetterSpacingVar
-            ? `var(${readOnlyValueLetterSpacingVar})`
-            : undefined,
-          lineHeight: readOnlyValueLineHeightVar ? `var(${readOnlyValueLineHeightVar})` : undefined,
-          textDecoration: readOnlyValueTextDecorationVar
-            ? readCssVar(readOnlyValueTextDecorationVar) || 'none'
-            : 'none',
-          textTransform: readOnlyValueTextTransformVar
-            ? readCssVar(readOnlyValueTextTransformVar) || 'none'
-            : 'none',
-          fontStyle: readOnlyValueFontStyleVar
-            ? readCssVar(readOnlyValueFontStyleVar) || 'normal'
-            : 'normal',
-          color: `var(${layerTextColorVar})`,
-          opacity: disabled ? 0.5 : `var(${layerTextEmphasisVar})`,
-          textAlign: 'right',
-          paddingBottom: labelBottomPaddingVar ? `var(${labelBottomPaddingVar})` : undefined,
-        } as React.CSSProperties
-      }
+      style={{
+        flexShrink: 1,
+        whiteSpace: 'nowrap',
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        fontFamily: readOnlyValueFontFamilyVar ? `var(${readOnlyValueFontFamilyVar})` : undefined,
+        fontSize: readOnlyValueFontSizeVar ? `var(${readOnlyValueFontSizeVar})` : undefined,
+        fontWeight: readOnlyValueFontWeightVar ? `var(${readOnlyValueFontWeightVar})` : undefined,
+        letterSpacing: readOnlyValueLetterSpacingVar
+          ? `var(${readOnlyValueLetterSpacingVar})`
+          : undefined,
+        lineHeight: readOnlyValueLineHeightVar ? `var(${readOnlyValueLineHeightVar})` : undefined,
+        textDecoration: readOnlyValueTextDecorationVar
+          ? readCssVar(readOnlyValueTextDecorationVar) || 'none'
+          : 'none',
+        textTransform: readOnlyValueTextTransformVar
+          ? readCssVar(readOnlyValueTextTransformVar) || 'none'
+          : 'none',
+        fontStyle: readOnlyValueFontStyleVar
+          ? readCssVar(readOnlyValueFontStyleVar) || 'normal'
+          : 'normal',
+        color: `var(${layerTextColorVar})`,
+        opacity: disabled ? 0.5 : `var(${layerTextEmphasisVar})`,
+        textAlign: 'right',
+        paddingBottom: labelBottomPaddingVar ? `var(${labelBottomPaddingVar})` : undefined,
+      }}
     >
       {finalDisplayValue}
     </span>

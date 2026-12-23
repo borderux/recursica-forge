@@ -5,7 +5,7 @@
  * Uses native HTML elements since we're composing Label and AssistiveElement.
  */
 
-import React, { useMemo, useId } from 'react'
+import { useMemo, useId } from 'react'
 import type { TextFieldProps as AdapterTextFieldProps } from '../dispatch/TextField'
 import {
   buildComponentCssVarPath,
@@ -314,20 +314,18 @@ export default function TextField({
         readOnly={domProps.readOnly}
         autoFocus={domProps.autoFocus}
         className={`recursica-text-field-input ${className || ''}`}
-        style={
-          {
-            flex: 1,
-            minWidth: 0,
-            maxWidth: '100%',
-            paddingTop: `var(${verticalPaddingVar})`,
-            paddingBottom: `var(${verticalPaddingVar})`,
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: `var(${textVar})`,
-            outline: 'none',
-            textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
-          } as React.CSSProperties
-        }
+        style={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: '100%',
+          paddingTop: `var(${verticalPaddingVar})`,
+          paddingBottom: `var(${verticalPaddingVar})`,
+          border: 'none',
+          backgroundColor: 'transparent',
+          color: `var(${textVar})`,
+          outline: 'none',
+          textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
+        }}
         {...mantine}
         {...domProps}
       />

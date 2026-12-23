@@ -1,5 +1,5 @@
 import '../theme/index.css'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useVars } from '../vars/VarsContext'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import ElevationStylePanel from './ElevationStylePanel'
@@ -41,7 +41,7 @@ function opacityOf(opRaw: JsonValue | undefined): number {
 }
 
 export default function ElevationsPage() {
-  const { tokens: tokensJson, theme, elevation, updateElevation } = useVars()
+  const { theme, elevation, updateElevation } = useVars()
   const { mode } = useThemeMode()
   const [selectedLevels, setSelectedLevels] = useState<Set<number>>(() => new Set<number>())
   const [colorMirrorEnabled, setColorMirrorEnabled] = useState(() => getElevationColorMirror())
@@ -53,32 +53,6 @@ export default function ElevationsPage() {
       return next
     })
   }
-
-  // Extract token lists for UI (values are resolved via CSS vars)
-  const availableSizeTokens = useMemo(() => {
-    const tokens: Array<{ name: string; value: number; label: string }> = []
-    const src = objectAt(tokensJson, 'tokens', 'size') ?? {}
-    Object.keys(src)
-      .filter((k) => !k.startsWith('$') && !k.startsWith('elevation-'))
-      .forEach((k) => {
-        const raw = objectAt(src, k)?.$value
-        const v = isJsonObject(raw) && typeof raw.value !== 'undefined' ? raw.value : raw
-        const num = typeof v === 'number' ? v : Number(v)
-        if (Number.isFinite(num)) {
-          const baseLabel = k.replace('-', '.')
-          const label =
-            baseLabel === 'none'
-              ? 'None'
-              : baseLabel === 'default'
-                ? 'Default'
-                : baseLabel.endsWith('x')
-                  ? baseLabel
-                  : `${baseLabel}x`
-          tokens.push({ name: `size/${k}`, value: num, label })
-        }
-      })
-    return tokens.sort((a, b) => a.value - b.value)
-  }, [tokensJson])
 
   const getThemeDefaults = (
     elevationKey: string,
@@ -518,59 +492,11 @@ export default function ElevationsPage() {
             <ElevationStylePanel
               selectedLevels={selectedLevels}
               elevationControls={elevationControlsWithDefaults}
-              availableSizeTokens={availableSizeTokens}
-              shadowColorControl={elevation.shadowColorControl}
               updateElevationControlsBatch={updateElevationControlsBatch}
               getDirectionForLevel={(key: string) => ({
                 x: getXDirForLevel(key),
                 y: getYDirForLevel(key),
               })}
-              setXDirectionForSelected={(dir: 'left' | 'right') => {
-                updateElevation((prev) => {
-                  const next = { ...prev }
-                  const otherMode = mode === 'light' ? 'dark' : 'light'
-                  if (!next.directions[mode]) next.directions[mode] = {}
-                  if (colorMirrorEnabled && !next.directions[otherMode])
-                    next.directions[otherMode] = {}
-                  selectedLevels.forEach((lvl) => {
-                    const k = `elevation-${lvl}`
-                    next.directions[mode] = {
-                      ...next.directions[mode],
-                      [k]: { x: dir, y: getYDirForLevel(k) },
-                    }
-                    if (colorMirrorEnabled) {
-                      next.directions[otherMode] = {
-                        ...next.directions[otherMode],
-                        [k]: { x: dir, y: getYDirForLevel(k) },
-                      }
-                    }
-                  })
-                  return next
-                })
-              }}
-              setYDirectionForSelected={(dir: 'up' | 'down') => {
-                updateElevation((prev) => {
-                  const next = { ...prev }
-                  const otherMode = mode === 'light' ? 'dark' : 'light'
-                  if (!next.directions[mode]) next.directions[mode] = {}
-                  if (colorMirrorEnabled && !next.directions[otherMode])
-                    next.directions[otherMode] = {}
-                  selectedLevels.forEach((lvl) => {
-                    const k = `elevation-${lvl}`
-                    next.directions[mode] = {
-                      ...next.directions[mode],
-                      [k]: { x: getXDirForLevel(k), y: dir },
-                    }
-                    if (colorMirrorEnabled) {
-                      next.directions[otherMode] = {
-                        ...next.directions[otherMode],
-                        [k]: { x: getXDirForLevel(k), y: dir },
-                      }
-                    }
-                  })
-                  return next
-                })
-              }}
               revertSelected={revertSelected}
               onShadowColorSelect={(cssVar) => {
                 const match = cssVar.match(/palettes_([a-z0-9-]+)_([a-z0-9-]+?)_(?:color_)?tone/)

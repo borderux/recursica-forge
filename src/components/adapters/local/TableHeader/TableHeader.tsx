@@ -127,30 +127,28 @@ export default function TableHeader({
   return (
     <MantineTable.Th
       className={`recursica-table-header mantine-table-header ${disabled ? 'disabled' : ''} ${isSorted ? 'sorted' : 'unsorted'} ${className || ''}`}
-      style={
-        {
-          ['--table-header-padding-h' as string]: `var(${paddingHVar})`,
-          ['--table-header-padding-v' as string]: `var(${paddingVVar})`,
-          ['--table-header-vertical-margin' as string]: `var(${verticalMarginVar})`,
-          ['--table-header-label-sort-gap' as string]: `var(${labelSortGapVar})`,
-          ['--table-header-icon-size' as string]: `var(${iconSizeVar})`,
-          ['--table-header-horizontal-divider-size' as string]: `var(${horizontalDividerSizeVar})`,
-          ['--table-header-horizontal-divider-color' as string]: `var(${horizontalDividerColorVar})`,
-          ['--table-header-vertical-divider-size' as string]: `var(${verticalDividerSizeVar})`,
-          ['--table-header-vertical-divider-color' as string]: `var(${verticalDividerColorVar})`,
-          ['--table-header-bg' as string]: `var(${cellColorVar})`,
-          ['--table-header-color' as string]: `var(${textColorVar})`,
-          ['--table-header-font-family' as string]: `var(${textFamilyVar})`,
-          ['--table-header-font-size' as string]: `var(${textSizeVar})`,
-          ['--table-header-font-weight' as string]: `var(${textWeightVar})`,
-          ['--table-header-font-style' as string]: `var(${textStyleVar})`,
-          ['--table-header-letter-spacing' as string]: `var(${textLetterSpacingVar})`,
-          ['--table-header-line-height' as string]: `var(${textLineHeightVar})`,
-          ['--table-header-text-case' as string]: `var(${textCaseVar})`,
-          ['--table-header-text-decoration' as string]: `var(${textDecorationVar})`,
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        '--table-header-padding-h': `var(${paddingHVar})`,
+        '--table-header-padding-v': `var(${paddingVVar})`,
+        '--table-header-vertical-margin': `var(${verticalMarginVar})`,
+        '--table-header-label-sort-gap': `var(${labelSortGapVar})`,
+        '--table-header-icon-size': `var(${iconSizeVar})`,
+        '--table-header-horizontal-divider-size': `var(${horizontalDividerSizeVar})`,
+        '--table-header-horizontal-divider-color': `var(${horizontalDividerColorVar})`,
+        '--table-header-vertical-divider-size': `var(${verticalDividerSizeVar})`,
+        '--table-header-vertical-divider-color': `var(${verticalDividerColorVar})`,
+        '--table-header-bg': `var(${cellColorVar})`,
+        '--table-header-color': `var(${textColorVar})`,
+        '--table-header-font-family': `var(${textFamilyVar})`,
+        '--table-header-font-size': `var(${textSizeVar})`,
+        '--table-header-font-weight': `var(${textWeightVar})`,
+        '--table-header-font-style': `var(${textStyleVar})`,
+        '--table-header-letter-spacing': `var(${textLetterSpacingVar})`,
+        '--table-header-line-height': `var(${textLineHeightVar})`,
+        '--table-header-text-case': `var(${textCaseVar})`,
+        '--table-header-text-decoration': `var(${textDecorationVar})`,
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

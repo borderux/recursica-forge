@@ -264,27 +264,25 @@ export default function Textarea({
         autoFocus={domProps.autoFocus}
         rows={rows}
         className={`recursica-textarea-input ${className || ''}`}
-        style={
-          {
-            flex: 1,
-            minWidth: 0,
-            maxWidth: '100%',
-            paddingLeft: leadingIcon
-              ? `var(${iconTextGapVar}, 8px)`
-              : `var(${horizontalPaddingVar}, 12px)`,
-            paddingRight: trailingIcon
-              ? `var(${iconTextGapVar}, 8px)`
-              : `var(${horizontalPaddingVar}, 12px)`,
-            paddingTop: `var(${verticalPaddingVar})`,
-            paddingBottom: `var(${verticalPaddingVar})`,
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: `var(${textVar})`,
-            outline: 'none',
-            resize: 'vertical',
-            textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
-          } as React.CSSProperties
-        }
+        style={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: '100%',
+          paddingLeft: leadingIcon
+            ? `var(${iconTextGapVar}, 8px)`
+            : `var(${horizontalPaddingVar}, 12px)`,
+          paddingRight: trailingIcon
+            ? `var(${iconTextGapVar}, 8px)`
+            : `var(${horizontalPaddingVar}, 12px)`,
+          paddingTop: `var(${verticalPaddingVar})`,
+          paddingBottom: `var(${verticalPaddingVar})`,
+          border: 'none',
+          backgroundColor: 'transparent',
+          color: `var(${textVar})`,
+          outline: 'none',
+          resize: 'vertical',
+          textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
+        }}
         {...mantine}
         {...domProps}
       />

@@ -330,72 +330,70 @@ export default function Accordion({
         onOpenItemsChange(nextOpenItems)
       }}
       className={`recursica-accordion mantine-accordion ${className || ''}`}
-      style={
-        {
-          // Container properties
-          ['--accordion-bg' as string]: `var(${containerBgVar})`,
-          ['--accordion-border' as string]: `var(${containerBorderVar})`,
-          ['--accordion-border-size' as string]: `var(${containerBorderSizeVar})`,
-          ['--accordion-border-radius' as string]: `var(${containerBorderRadiusVar})`,
-          ['--accordion-padding' as string]: `var(${containerPaddingVar})`,
-          ['--accordion-min-width' as string]: `var(${containerMinWidthVar})`,
-          ['--accordion-max-width' as string]: `var(${containerMaxWidthVar})`,
-          ['--accordion-item-gap' as string]: `var(${itemGapVar})`,
-          boxShadow: elevationBoxShadow,
-          // Item properties
-          ...headerStateColorVars,
-          ['--accordion-item-header-disabled-opacity' as string]: `var(${headerDisabledOpacityVar}, 1)`,
-          ['--accordion-header-border-size' as string]: `var(${headerBorderSizeVar})`,
-          ['--accordion-header-border-radius' as string]: `var(${headerBorderRadiusVar})`,
-          ['--accordion-header-box-shadow' as string]: headerElevationBoxShadow || 'none',
-          ['--accordion-item-divider-color' as string]: `var(${dividerColorVar})`,
-          ['--accordion-item-content-bg' as string]: `var(${contentBgVar})`,
-          ['--accordion-item-content-text' as string]: `var(${contentTextVar})`,
-          ['--accordion-item-header-padding-horizontal' as string]: `var(${headerPaddingHVar})`,
-          ['--accordion-item-content-padding-horizontal' as string]: `var(${contentPaddingHVar})`,
-          ['--accordion-item-header-padding-vertical' as string]: `var(${headerPaddingVVar})`,
-          ['--accordion-item-divider-size' as string]: `var(${dividerSizeVar})`,
-          ['--accordion-item-icon-left-size' as string]: `var(${iconLeftSizeVar})`,
-          ['--accordion-item-icon-right-size' as string]: `var(${iconRightSizeVar})`,
-          ['--accordion-item-icon-gap' as string]: `var(${iconGapVar})`,
-          ['--accordion-item-border-radius' as string]: `var(${borderRadiusVar})`,
-          ['--accordion-item-margin' as string]: `var(${itemMarginVar})`,
-          ['--accordion-item-padding' as string]: `var(${itemPaddingVar})`,
-          ['--accordion-item-content-top-padding' as string]: `var(${contentTopPaddingVar})`,
-          ['--accordion-item-content-bottom-padding' as string]: `var(${contentBottomPaddingVar})`,
-          ['--accordion-item-border-size' as string]: `var(${itemBorderSizeVar})`,
-          ['--accordion-item-border-color' as string]: `var(${itemBorderColorVar})`,
-          ['--accordion-item-content-border-size' as string]: `var(${contentBorderSizeVar})`,
-          ['--accordion-item-content-border-color' as string]: `var(${contentBorderColorVar})`,
-          ['--accordion-item-content-border-radius' as string]: `var(${contentBorderRadiusVar})`,
-          ['--accordion-item-content-margin' as string]: `var(${contentMarginVar})`,
-          // Header text properties
-          ['--accordion-item-header-font-family' as string]: `var(${headerFontFamilyVar})`,
-          ['--accordion-item-header-font-size' as string]: `var(${headerFontSizeVar})`,
-          ['--accordion-item-header-font-weight' as string]: `var(${headerFontWeightVar})`,
-          ['--accordion-item-header-letter-spacing' as string]: headerLetterSpacingVar
-            ? `var(${headerLetterSpacingVar})`
-            : 'normal',
-          ['--accordion-item-header-line-height' as string]: `var(${headerLineHeightVar})`,
-          ['--accordion-item-header-text-decoration' as string]: `var(${headerTextDecorationVar}, none)`,
-          ['--accordion-item-header-text-transform' as string]: `var(${headerTextTransformVar}, none)`,
-          ['--accordion-item-header-font-style' as string]: `var(${headerFontStyleVar}, normal)`,
-          // Content text properties
-          ['--accordion-item-content-font-family' as string]: `var(${contentFontFamilyVar})`,
-          ['--accordion-item-content-font-size' as string]: `var(${contentFontSizeVar})`,
-          ['--accordion-item-content-font-weight' as string]: `var(${contentFontWeightVar})`,
-          ['--accordion-item-content-letter-spacing' as string]: contentLetterSpacingVar
-            ? `var(${contentLetterSpacingVar})`
-            : 'normal',
-          ['--accordion-item-content-line-height' as string]: `var(${contentLineHeightVar})`,
-          ['--accordion-item-content-text-decoration' as string]: `var(${contentTextDecorationVar}, none)`,
-          ['--accordion-item-content-text-transform' as string]: `var(${contentTextTransformVar}, none)`,
-          ['--accordion-item-content-font-style' as string]: `var(${contentFontStyleVar}, normal)`,
-          // Form vertical item gap for accordion content spacing
-          ['--accordion-item-content-gap' as string]: `var(${formVerticalItemGapVar})`,
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        // Container properties
+        '--accordion-bg': `var(${containerBgVar})`,
+        '--accordion-border': `var(${containerBorderVar})`,
+        '--accordion-border-size': `var(${containerBorderSizeVar})`,
+        '--accordion-border-radius': `var(${containerBorderRadiusVar})`,
+        '--accordion-padding': `var(${containerPaddingVar})`,
+        '--accordion-min-width': `var(${containerMinWidthVar})`,
+        '--accordion-max-width': `var(${containerMaxWidthVar})`,
+        '--accordion-item-gap': `var(${itemGapVar})`,
+        boxShadow: elevationBoxShadow,
+        // Item properties
+        ...headerStateColorVars,
+        '--accordion-item-header-disabled-opacity': `var(${headerDisabledOpacityVar}, 1)`,
+        '--accordion-header-border-size': `var(${headerBorderSizeVar})`,
+        '--accordion-header-border-radius': `var(${headerBorderRadiusVar})`,
+        '--accordion-header-box-shadow': headerElevationBoxShadow || 'none',
+        '--accordion-item-divider-color': `var(${dividerColorVar})`,
+        '--accordion-item-content-bg': `var(${contentBgVar})`,
+        '--accordion-item-content-text': `var(${contentTextVar})`,
+        '--accordion-item-header-padding-horizontal': `var(${headerPaddingHVar})`,
+        '--accordion-item-content-padding-horizontal': `var(${contentPaddingHVar})`,
+        '--accordion-item-header-padding-vertical': `var(${headerPaddingVVar})`,
+        '--accordion-item-divider-size': `var(${dividerSizeVar})`,
+        '--accordion-item-icon-left-size': `var(${iconLeftSizeVar})`,
+        '--accordion-item-icon-right-size': `var(${iconRightSizeVar})`,
+        '--accordion-item-icon-gap': `var(${iconGapVar})`,
+        '--accordion-item-border-radius': `var(${borderRadiusVar})`,
+        '--accordion-item-margin': `var(${itemMarginVar})`,
+        '--accordion-item-padding': `var(${itemPaddingVar})`,
+        '--accordion-item-content-top-padding': `var(${contentTopPaddingVar})`,
+        '--accordion-item-content-bottom-padding': `var(${contentBottomPaddingVar})`,
+        '--accordion-item-border-size': `var(${itemBorderSizeVar})`,
+        '--accordion-item-border-color': `var(${itemBorderColorVar})`,
+        '--accordion-item-content-border-size': `var(${contentBorderSizeVar})`,
+        '--accordion-item-content-border-color': `var(${contentBorderColorVar})`,
+        '--accordion-item-content-border-radius': `var(${contentBorderRadiusVar})`,
+        '--accordion-item-content-margin': `var(${contentMarginVar})`,
+        // Header text properties
+        '--accordion-item-header-font-family': `var(${headerFontFamilyVar})`,
+        '--accordion-item-header-font-size': `var(${headerFontSizeVar})`,
+        '--accordion-item-header-font-weight': `var(${headerFontWeightVar})`,
+        '--accordion-item-header-letter-spacing': headerLetterSpacingVar
+          ? `var(${headerLetterSpacingVar})`
+          : 'normal',
+        '--accordion-item-header-line-height': `var(${headerLineHeightVar})`,
+        '--accordion-item-header-text-decoration': `var(${headerTextDecorationVar}, none)`,
+        '--accordion-item-header-text-transform': `var(${headerTextTransformVar}, none)`,
+        '--accordion-item-header-font-style': `var(${headerFontStyleVar}, normal)`,
+        // Content text properties
+        '--accordion-item-content-font-family': `var(${contentFontFamilyVar})`,
+        '--accordion-item-content-font-size': `var(${contentFontSizeVar})`,
+        '--accordion-item-content-font-weight': `var(${contentFontWeightVar})`,
+        '--accordion-item-content-letter-spacing': contentLetterSpacingVar
+          ? `var(${contentLetterSpacingVar})`
+          : 'normal',
+        '--accordion-item-content-line-height': `var(${contentLineHeightVar})`,
+        '--accordion-item-content-text-decoration': `var(${contentTextDecorationVar}, none)`,
+        '--accordion-item-content-text-transform': `var(${contentTextTransformVar}, none)`,
+        '--accordion-item-content-font-style': `var(${contentFontStyleVar}, normal)`,
+        // Form vertical item gap for accordion content spacing
+        '--accordion-item-content-gap': `var(${formVerticalItemGapVar})`,
+        ...style,
+      }}
       styles={mantineStyles}
       {...mantine}
       {...props}

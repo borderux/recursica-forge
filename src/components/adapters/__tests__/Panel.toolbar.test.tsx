@@ -126,8 +126,7 @@ describe('Panel Toolbar Props Integration', () => {
         () => {
           expect(readCssVar(hPaddingVar)).toBe('32px')
           const styles = window.getComputedStyle(panel!)
-          const paddingValue = styles.getPropertyValue('--panel-hf-padding-x')
-          expect(paddingValue).toBeTruthy()
+          expect(styles.getPropertyValue('--panel-hf-padding-x')).toBe('32px')
         },
         { timeout: 1000 },
       )
@@ -152,8 +151,7 @@ describe('Panel Toolbar Props Integration', () => {
         () => {
           expect(readCssVar(vPaddingVar)).toBe('24px')
           const styles = window.getComputedStyle(panel!)
-          const paddingValue = styles.getPropertyValue('--panel-hf-padding-y')
-          expect(paddingValue).toBeTruthy()
+          expect(styles.getPropertyValue('--panel-hf-padding-y')).toBe('24px')
         },
         { timeout: 1000 },
       )
@@ -178,8 +176,7 @@ describe('Panel Toolbar Props Integration', () => {
         () => {
           expect(readCssVar(borderRadiusVar)).toBe('12px')
           const styles = window.getComputedStyle(panel!)
-          const radiusValue = styles.getPropertyValue('--panel-border-radius')
-          expect(radiusValue).toBeTruthy()
+          expect(styles.getPropertyValue('--panel-border-radius')).toBe('12px')
         },
         { timeout: 1000 },
       )
@@ -204,8 +201,7 @@ describe('Panel Toolbar Props Integration', () => {
         () => {
           expect(readCssVar(gapVar)).toBe('16px')
           const styles = window.getComputedStyle(panel!)
-          const gapValue = styles.getPropertyValue('--panel-header-close-gap')
-          expect(gapValue).toBeTruthy()
+          expect(styles.getPropertyValue('--panel-header-close-gap')).toBe('16px')
         },
         { timeout: 1000 },
       )
@@ -222,7 +218,7 @@ describe('Panel Toolbar Props Integration', () => {
       const panel = await waitForPanel(container)
       expect(panel).toBeInTheDocument()
 
-      const bgColorVar = getComponentLevelCssVar('Panel', 'colors.layer-0.background')
+      const bgColorVar = getComponentLevelCssVar('Panel', 'colors.layer-0.background-color')
       const hPaddingVar = getComponentLevelCssVar('Panel', 'header-footer-horizontal-padding')
       const vPaddingVar = getComponentLevelCssVar('Panel', 'header-footer-vertical-padding')
       const borderRadiusVar = getComponentLevelCssVar('Panel', 'border-radius')
@@ -271,8 +267,7 @@ describe('Panel Toolbar Props Integration', () => {
       await waitFor(
         () => {
           const styles = window.getComputedStyle(panel!)
-          const paddingValue = styles.getPropertyValue('--panel-hf-padding-x')
-          expect(paddingValue).toBeTruthy()
+          expect(styles.getPropertyValue('--panel-hf-padding-x')).toBe('48px')
         },
         { timeout: 1000 },
       )
@@ -308,9 +303,10 @@ describe('Panel Toolbar Props Integration', () => {
       // Component should use layer-1 CSS variables
       await waitFor(
         () => {
-          const styles = window.getComputedStyle(panel!)
-          // Component should reference layer-1 variables
-          expect(styles).toBeTruthy()
+          const layer1BgVar = getComponentLevelCssVar('Panel', 'colors.layer-1.background-color')
+          expect((panel as HTMLElement).style.getPropertyValue('--panel-bg')).toBe(
+            `var(${layer1BgVar})`,
+          )
         },
         { timeout: 1000 },
       )

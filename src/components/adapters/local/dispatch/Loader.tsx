@@ -19,10 +19,6 @@ export type LoaderProps = {
 export function Loader({ size = 'default', className, style, mantine }: LoaderProps) {
   const Component = useComponent('Loader')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<span />}>
       <Component size={size} className={className} style={style} mantine={mantine} />

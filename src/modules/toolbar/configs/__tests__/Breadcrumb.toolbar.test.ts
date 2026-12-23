@@ -3,7 +3,7 @@ import config from '../Breadcrumb.toolbar.json'
 import uikitRaw from '../../../../../recursica_ui-kit.json'
 import { expandLayers } from '../../../../core/uikit/expandLayers'
 import { objectAt } from '../../../../core/types/json'
-import type { ToolbarConfigShape } from './toolbarConfigShape'
+import { type ToolbarConfigShape, propertiesOf } from './toolbarConfigShape'
 
 // The ui-kit ships in the short layer form; these checks walk full paths.
 const uikitJson = expandLayers(uikitRaw)
@@ -16,39 +16,29 @@ describe('Breadcrumb Toolbar Config', () => {
   })
 
   it('should have required fields for all props', () => {
-    const properties = toolbarConfig.properties || toolbarConfig.props
-    if (properties) {
-      Object.entries(properties).forEach(([propName, propConfig]) => {
-        expect(propConfig.icon, `Prop ${propName} missing icon`).toBeDefined()
-        expect(propConfig.label, `Prop ${propName} missing label`).toBeDefined()
-        expect(typeof propConfig.icon).toBe('string')
-        expect(typeof propConfig.label).toBe('string')
+    const properties = propertiesOf(toolbarConfig)
+    Object.entries(properties).forEach(([propName, propConfig]) => {
+      expect(propConfig.icon, `Prop ${propName} missing icon`).toBeDefined()
+      expect(propConfig.label, `Prop ${propName} missing label`).toBeDefined()
+      expect(typeof propConfig.icon).toBe('string')
+      expect(typeof propConfig.label).toBe('string')
 
-        if (propConfig.group) {
-          Object.entries(propConfig.group).forEach(([groupName, groupConfig]) => {
-            expect(groupConfig.label, `Grouped prop ${groupName} missing label`).toBeDefined()
-            expect(typeof groupConfig.label).toBe('string')
-            // Grouped props should NOT have icons
-            expect(
-              groupConfig.icon,
-              `Grouped prop ${groupName} should not have icon`,
-            ).toBeUndefined()
-          })
-        }
-      })
-    }
+      if (propConfig.group) {
+        Object.entries(propConfig.group).forEach(([groupName, groupConfig]) => {
+          expect(groupConfig.label, `Grouped prop ${groupName} missing label`).toBeDefined()
+          expect(typeof groupConfig.label).toBe('string')
+          // Grouped props should NOT have icons
+          expect(groupConfig.icon, `Grouped prop ${groupName} should not have icon`).toBeUndefined()
+        })
+      }
+    })
   })
 
   it('should have props that match recursica_ui-kit.json structure', () => {
     const componentKey = 'breadcrumb'
     const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      console.warn(
-        `Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`,
-      )
-      return
-    }
+    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
 
     // Extract root-level props from recursica_ui-kit.json
     const uikitProps = new Set<string>()
@@ -94,20 +84,18 @@ describe('Breadcrumb Toolbar Config', () => {
     // Check that config props exist in recursica_ui-kit.json (or are grouped)
     const configProps = new Set<string>()
     const containerProps = new Set<string>() // Props that are containers (like "color")
-    const properties = toolbarConfig.properties || toolbarConfig.props
-    if (properties) {
-      Object.keys(properties).forEach((prop) => {
-        const propConfig = properties[prop]
-        // If it has a group, it's a container prop
-        if (propConfig.group) {
-          containerProps.add(prop)
-          // Add grouped props
-          Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
-        } else {
-          configProps.add(prop)
-        }
-      })
-    }
+    const properties = propertiesOf(toolbarConfig)
+    Object.keys(properties).forEach((prop) => {
+      const propConfig = properties[prop]
+      // If it has a group, it's a container prop
+      if (propConfig.group) {
+        containerProps.add(prop)
+        // Add grouped props
+        Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
+      } else {
+        configProps.add(prop)
+      }
+    })
 
     // All config props should exist in recursica_ui-kit.json (or be valid grouped props)
     configProps.forEach((prop) => {
@@ -139,12 +127,7 @@ describe('Breadcrumb Toolbar Config', () => {
     const componentKey = 'breadcrumb'
     const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
 
-    if (!component) {
-      console.warn(
-        `Component ${componentKey} not found in recursica_ui-kit.json - skipping prop validation`,
-      )
-      return
-    }
+    if (!component) throw new Error(`Component ${componentKey} not found in recursica_ui-kit.json`)
 
     const requiredProps = new Set<string>()
 
@@ -180,17 +163,15 @@ describe('Breadcrumb Toolbar Config', () => {
     }
 
     const configProps = new Set<string>()
-    const properties = toolbarConfig.properties || toolbarConfig.props
-    if (properties) {
-      Object.keys(properties).forEach((prop) => {
-        configProps.add(prop)
-        // Also add grouped props
-        const propConfig = properties[prop]
-        if (propConfig.group) {
-          Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
-        }
-      })
-    }
+    const properties = propertiesOf(toolbarConfig)
+    Object.keys(properties).forEach((prop) => {
+      configProps.add(prop)
+      // Also add grouped props
+      const propConfig = properties[prop]
+      if (propConfig.group) {
+        Object.keys(propConfig.group).forEach((groupProp) => configProps.add(groupProp))
+      }
+    })
 
     // Check that all required props are in config
     requiredProps.forEach((prop) => {

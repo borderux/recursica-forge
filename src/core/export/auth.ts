@@ -1,10 +1,4 @@
-import CryptoJS from 'crypto-js'
-import Base64 from 'crypto-js/enc-base64'
-import Utf8 from 'crypto-js/enc-utf8'
-import { isJsonObject } from '../types/json'
-
 const BASE_URL = import.meta.env.VITE_RECURSICA_API_URL
-const PLUGIN_PHRASE = import.meta.env.VITE_PLUGIN_PHRASE
 
 // Validate BASE_URL at runtime
 const getBaseUrl = (): string => {
@@ -16,130 +10,9 @@ const getBaseUrl = (): string => {
   return BASE_URL
 }
 
-const getSecureHeaders = (): HeadersInit => ({
-  'Content-Type': 'application/json',
-})
-
 // API endpoints configuration - validate BASE_URL when accessed
 export const API_ENDPOINTS = {
-  get keys() {
-    return `${getBaseUrl()}/api/plugin/keys`
-  },
-  get authorize() {
-    return `${getBaseUrl()}/api/plugin/authorize`
-  },
-  get token() {
-    return `${getBaseUrl()}/api/plugin/token`
-  },
   get sandboxCreatePr() {
     return `${getBaseUrl()}/api/sandbox/create-pr`
   },
 } as const
-
-// Secure fetch wrapper with built-in security headers
-export const secureApiCall = async (
-  endpoint: string,
-  options: RequestInit = {},
-): Promise<Response> => {
-  const secureOptions: RequestInit = {
-    ...options,
-    headers: {
-      ...getSecureHeaders(),
-      ...options.headers,
-    },
-  }
-
-  return fetch(endpoint, secureOptions)
-}
-
-// The `error` message of a failed response body, if it has one
-const errorField = async (response: Response): Promise<string | undefined> => {
-  const body: unknown = await response.json().catch(() => ({}))
-  return isJsonObject(body) && typeof body.error === 'string' ? body.error : undefined
-}
-
-// API service methods
-export const apiService = {
-  // Generate authentication keys
-  generateKeys: async (userId: string) => {
-    const response = await secureApiCall(API_ENDPOINTS.keys, {
-      method: 'POST',
-      body: JSON.stringify({ userId }),
-    })
-
-    if (!response.ok) {
-      throw new Error((await errorField(response)) || 'Failed to generate keys')
-    }
-
-    const data: unknown = await response.json()
-    return data
-  },
-
-  // Get GitHub authorization URL
-  authorize: async (userId: string, readKey: string, writeKey: string, code: string) => {
-    const response = await secureApiCall(API_ENDPOINTS.authorize, {
-      method: 'POST',
-      body: JSON.stringify({
-        userId,
-        readKey,
-        writeKey,
-        code,
-        provider: 'github',
-      }),
-    })
-
-    if (!response.ok) {
-      throw new Error((await errorField(response)) || 'Failed to get authorization URL')
-    }
-
-    const data: unknown = await response.json()
-    return data
-  },
-
-  // Poll for access token
-  getToken: async (userId: string, readKey: string, code: string) => {
-    const response = await secureApiCall(API_ENDPOINTS.token, {
-      method: 'POST',
-      body: JSON.stringify({ userId, readKey, code }),
-    })
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        throw new Error((await errorField(response)) || 'Authentication failed')
-      }
-      // For 202 (pending) or other statuses, still return the response data
-    }
-
-    try {
-      const data: unknown = await response.json()
-      return data
-    } catch (jsonError) {
-      throw new Error('Invalid response from server', { cause: jsonError })
-    }
-  },
-}
-
-export function encrypt(value: string): string {
-  if (!value) {
-    throw new Error('Invalid argument')
-  }
-
-  if (!PLUGIN_PHRASE) {
-    throw new Error('Plugin phrase not defined')
-  }
-
-  const encrypted = CryptoJS.AES.encrypt(value, PLUGIN_PHRASE).toString()
-  const words = Utf8.parse(encrypted)
-  return Base64.stringify(words)
-}
-
-export function pluginTokenToCode(token: string): string {
-  if (!token) {
-    return ''
-  }
-  const response = {
-    token,
-    date: Date.now(),
-  }
-  return encrypt(JSON.stringify(response))
-}

@@ -35,10 +35,6 @@ export function TableCell({
 }: TableCellProps) {
   const Component = useComponent('TableCell')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={isHeader ? <th /> : <td />}>
       <Component

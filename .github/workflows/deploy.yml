@@ -13,7 +13,7 @@
 #    - Version mode (changesets exist): Creates a "Version Packages" pull request with version bumps and changelog
 #    - Publish mode (no changesets): Runs `npm run release` which executes `changeset publish` to:
 #      * Create a git tag for the release version
-#      * Create a GitHub release with changelog (using @changesets/changelog-github)
+#      * Create a GitHub release with the changelog from CHANGELOG.md
 #      * Set the `published` output to `true` when successful
 # 3. If publishing occurred (`published == true`), deploys the built application to GitHub Pages
 #
@@ -72,7 +72,6 @@ jobs:
         env:
           VITE_RECURSICA_API_URL: ${{ vars.VITE_RECURSICA_API_URL }}
           VITE_RECURSICA_UI_URL: ${{ vars.VITE_RECURSICA_UI_URL }}
-          VITE_PLUGIN_PHRASE: ${{ secrets.PLUGIN_PHRASE }}
 
       # Changesets Action - The Core of Our Release System
       #
@@ -88,7 +87,7 @@ jobs:
       # - Which executes: `changeset publish`
       # - This creates:
       #   * A git tag for the release version (e.g., v1.2.3)
-      #   * A GitHub release with changelog (using @changesets/changelog-github for PR/commit links)
+      #   * A GitHub release with the changelog from CHANGELOG.md
       #   * Sets the `published` output to `true` when successful
       #
       # Note: Since this package is marked `private: true` in package.json, it won't publish to npm.

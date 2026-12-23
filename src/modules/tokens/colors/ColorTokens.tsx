@@ -57,10 +57,6 @@ function cloneTokens(tokens: JsonObject): JsonObject {
   return JSON.parse(JSON.stringify(tokens)) as JsonObject
 }
 
-function isStringRecord(value: unknown): value is Record<string, string> {
-  return isJsonObject(value) && Object.values(value).every((v) => typeof v === 'string')
-}
-
 // Export AddButton component for use in header
 export function AddColorScaleButton() {
   const [showAddColorModal, setShowAddColorModal] = useState(false)
@@ -296,10 +292,9 @@ export default function ColorTokens() {
   const [deleteConfirmFamily, setDeleteConfirmFamily] = useState<string | null>(null)
 
   useEffect(() => {
-    const onNames = (ev: Event) => {
-      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-      if (isStringRecord(detail)) {
-        setFamilyNames(detail)
+    const onNames = (ev: WindowEventMap['familyNamesChanged']) => {
+      if (ev.detail) {
+        setFamilyNames(ev.detail)
         return
       }
       setFamilyNames(getAllFamilyNames(tokensJson))
@@ -929,7 +924,7 @@ export default function ColorTokens() {
 
   const handleNameFromHex = async (family: string, hex: string) => {
     if (!family) return
-    const label = await getNtcName(hex)
+    const label = (await getNtcName(hex)) ?? hex.toUpperCase()
     const newName = toTitleCase(label)
     // Update the display name
     setFamilyNames((prev) => ({ ...prev, [family]: newName }))

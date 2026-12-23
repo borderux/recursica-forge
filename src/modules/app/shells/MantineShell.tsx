@@ -19,7 +19,6 @@ import tokensJson from '../../../../recursica_tokens.json'
 import { useVars } from '../../vars/VarsContext'
 import { getVarsStore } from '../../../core/store/varsStore'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { UiKit } from '../../uikit/UiKitContext'
 import { useThemeMode } from '../../theme/ThemeModeContext'
 import { useJsonExport } from '../../../core/export/useJsonExport'
 import {
@@ -90,13 +89,7 @@ function LogoIcon() {
   )
 }
 
-export default function MantineShell({
-  children,
-}: {
-  children: ReactNode
-  kit: UiKit
-  onKitChange: (k: UiKit) => void
-}) {
+export default function MantineShell({ children }: { children: ReactNode }) {
   const { resetAll } = useVars()
   const { mode, setMode } = useThemeMode()
   const { issueCount, runScan } = useCompliance()
@@ -751,7 +744,7 @@ export default function MantineShell({
                   size="small"
                   layer="layer-0"
                   onClick={() => window.location.reload()}
-                  style={{ minWidth: 0, ['--button-min-width' as string]: '0' }}
+                  style={{ minWidth: 0, '--button-min-width': '0' }}
                 >
                   Upgrade
                 </Button>

@@ -20,8 +20,6 @@ export type RadioButtonGroupProps = {
   errorText?: string
   required?: boolean
   optional?: boolean
-  padding?: string // CSS var or token
-  itemGap?: string // CSS var or token
   orientation?: 'horizontal' | 'vertical'
   layout?: string // accepts custom layout variant names
   layer?: ComponentLayer

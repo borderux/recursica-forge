@@ -226,7 +226,7 @@ export default function Stepper({
     '--stepper-desc-font-style': `var(${descFontStyleVar})`,
   }
 
-  const rootStyle = { ...cssVars, ...style } as React.CSSProperties
+  const rootStyle = { ...cssVars, ...style }
 
   // Build completedIcon
   const completedIcon = CheckIcon ? (
@@ -241,12 +241,13 @@ export default function Stepper({
       size={mantineSize}
       completedIcon={completedIcon}
       className={`recursica-stepper ${className || ''}`}
-      style={rootStyle as React.CSSProperties}
+      style={rootStyle}
       {...(mantine || {})}
     >
-      {steps?.map((step) => (
+      {steps?.map((step, index) => (
         <MantineStepper.Step
-          key={step.label}
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- items carry no id; position is their identity
+          key={index}
           label={step.label}
           description={step.description}
           loading={step.loading}

@@ -1,6 +1,5 @@
 import type { ComponentLayer } from '../../components/registry/types'
-import type { CssVarStyle } from '../../components/utils/cssVarStyle'
-import { useState, useEffect, useRef, type JSX } from 'react'
+import { useState, useEffect, useRef, type JSX, type CSSProperties } from 'react'
 import { Modal } from '../../components/adapters/Modal'
 import { Button } from '../../components/adapters/Button'
 import { XIcon } from '@phosphor-icons/react'
@@ -243,7 +242,7 @@ export default function ModalPreview({
 
   const verticalGutter = 'var(--recursica_brand_dimensions_gutters_vertical)'
 
-  const closeButtonStyle: CssVarStyle = {
+  const closeButtonStyle: CSSProperties = {
     padding: 0,
     minWidth: 0,
     width: 24,

@@ -1,8 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Tree as MantineTree, useTree } from '@mantine/core'
 import type { TreeProps as AdapterTreeProps } from '../dispatch/Tree'
 import type { TreeNode } from '../../common/Tree'
-import type { CssVarStyle } from '../../../utils/cssVarStyle'
 import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
 import { Button } from '../dispatch/Button'
@@ -117,7 +116,7 @@ export default function Tree({
   return (
     <div
       className={`recursica-tree mantine-tree ${forceHover ? 'force-hover' : ''} ${className || ''}`}
-      style={{ ...treeVars, ...style } as React.CSSProperties}
+      style={{ ...treeVars, ...style }}
     >
       <MantineTree
         key={selectedKey}
@@ -131,7 +130,7 @@ export default function Tree({
           const ChevronDownIcon = iconNameToReactComponent('chevron-down')
 
           const { paddingLeft, paddingInlineStart, ...otherStyles } = elementProps.style ?? {}
-          const nodeStyle: CssVarStyle = { ...otherStyles, '--tree-node-level': level }
+          const nodeStyle: CSSProperties = { ...otherStyles, '--tree-node-level': level }
 
           return (
             <div

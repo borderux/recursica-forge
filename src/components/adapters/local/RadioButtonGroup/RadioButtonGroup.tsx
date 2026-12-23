@@ -116,12 +116,10 @@ export default function RadioButtonGroup({
   const itemsContent = (
     <div
       className="recursica-radio-group-items"
-      style={
-        {
-          ...cssVars,
-          flexDirection: orientation === 'horizontal' ? 'row' : 'column',
-        } as React.CSSProperties
-      }
+      style={{
+        ...cssVars,
+        flexDirection: orientation === 'horizontal' ? 'row' : 'column',
+      }}
     >
       {children}
     </div>
@@ -135,13 +133,11 @@ export default function RadioButtonGroup({
         role="radiogroup"
         aria-labelledby={label ? labelId : undefined}
         className={`${className || ''} recursica-radio-group recursica-radio-group-side-by-side`}
-        style={
-          {
-            ...style,
-            marginTop: `var(${topBottomMarginVar})`,
-            marginBottom: `var(${topBottomMarginVar})`,
-          } as React.CSSProperties
-        }
+        style={{
+          ...style,
+          marginTop: `var(${topBottomMarginVar})`,
+          marginBottom: `var(${topBottomMarginVar})`,
+        }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: gapValue, width: '100%' }}>
           <div style={{ flexShrink: 0 }}>{labelElement}</div>
@@ -160,13 +156,11 @@ export default function RadioButtonGroup({
       role="radiogroup"
       aria-labelledby={label ? labelId : undefined}
       className={`${className || ''} recursica-radio-group recursica-radio-group-stacked`}
-      style={
-        {
-          ...style,
-          marginTop: `var(${topBottomMarginVar})`,
-          marginBottom: `var(${topBottomMarginVar})`,
-        } as React.CSSProperties
-      }
+      style={{
+        ...style,
+        marginTop: `var(${topBottomMarginVar})`,
+        marginBottom: `var(${topBottomMarginVar})`,
+      }}
     >
       <div
         style={{

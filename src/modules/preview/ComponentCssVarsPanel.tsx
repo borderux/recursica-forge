@@ -7,73 +7,16 @@ import PaletteColorControl from '../forms/PaletteColorControl'
 import { Slider } from '../../components/adapters/Slider'
 import { Label } from '../../components/adapters/Label'
 import { Button } from '../../components/adapters/Button'
-import uikitJson from '../../../recursica_ui-kit.json'
-import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../core/types/json'
+import { isJsonObject, objectAt } from '../../core/types/json'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { iconNameToReactComponent } from '../components/iconUtils'
-import { toCssVarName } from '../../components/utils/cssVarNames'
 import {
   genericLayerProperty,
   genericLayerText,
   parseTokenCssVar,
 } from '../../core/css/cssVarBuilder'
 import { ResetButton } from '../../components/shared/ResetButton'
-
-interface ComponentCssVar {
-  path: string
-  cssVar: string
-  value: JsonValue | undefined
-  type: string
-}
-
-/**
- * Extracts all CSS variables for a component from recursica_ui-kit.json
- */
-function getComponentCssVars(componentName: string, mode: 'light' | 'dark'): ComponentCssVar[] {
-  const componentKey = componentName.toLowerCase().replace(/\s+/g, '-')
-  const component = objectAt(uikitJson, 'ui-kit', 'components', componentKey)
-
-  if (!component) return []
-
-  const vars: ComponentCssVar[] = []
-
-  function traverse(obj: JsonValue | undefined, prefix: string[]): void {
-    if (!isJsonObject(obj)) return
-
-    Object.entries(obj).forEach(([key, value]) => {
-      if (key.startsWith('$')) return
-
-      const currentPath = [...prefix, key]
-
-      if (isDtcgToken(value) && typeof value.$type === 'string') {
-        // Build the path: components.button.color.layer-0.background-solid
-        const fullPath = ['components', componentKey, ...currentPath].join('.')
-        const cssVar = toCssVarName(fullPath, mode)
-        const type = value.$type
-        const rawValue = value.$value
-
-        // Handle dimension type: extract value and unit
-        let extractedValue: JsonValue | undefined = rawValue
-        if (type === 'dimension' && isJsonObject(rawValue) && 'value' in rawValue) {
-          // For dimension type, extract the value (which may be a number or token reference)
-          extractedValue = rawValue.value
-        }
-
-        vars.push({
-          path: currentPath.join('.'),
-          cssVar,
-          value: extractedValue,
-          type: type,
-        })
-      } else {
-        traverse(value, currentPath)
-      }
-    })
-  }
-
-  traverse(component, [])
-  return vars
-}
+import { getComponentCssVars } from './componentCssVars'
 
 function toTitleCase(str: string): string {
   return str

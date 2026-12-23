@@ -7,8 +7,6 @@
 
 import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
-import { Label } from './Label'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type SwitchGroupProps = {
@@ -53,113 +51,6 @@ export function SwitchGroup(props: SwitchGroupProps) {
   const labelId = `${groupId}-label`
   const helpId = helpText ? `${groupId}-help` : undefined
   const errorId = errorText ? `${groupId}-error` : undefined
-
-  // CSS variables for layout-specific spacing
-  const labelFieldGapVar = buildComponentCssVarPath(
-    'SwitchGroup',
-    'variants',
-    'layouts',
-    layout,
-    'properties',
-    'label-field-gap',
-  )
-  const labelGutterVar =
-    layout === 'side-by-side'
-      ? buildComponentCssVarPath(
-          'SwitchGroup',
-          'variants',
-          'layouts',
-          'side-by-side',
-          'properties',
-          'gutter',
-        )
-      : undefined
-  const topBottomMarginVar = buildComponentCssVarPath(
-    'SwitchGroup',
-    'variants',
-    'layouts',
-    layout,
-    'properties',
-    'top-bottom-margin',
-  )
-
-  // Render Label component if label text is provided
-  const labelElement = label ? (
-    <Label
-      htmlFor={groupId}
-      variant={required ? 'required' : optional ? 'optional' : 'default'}
-      size={labelSize}
-      layout={layout}
-      align={labelAlign}
-      layer={layer}
-      id={labelId}
-    >
-      {label}
-    </Label>
-  ) : null
-
-  if (!Component) {
-    // Fallback rendering
-    const itemGapVar = buildComponentCssVarPath('SwitchGroup', 'properties', 'item-gap')
-    const paddingVar = buildComponentCssVarPath('SwitchGroup', 'properties', 'padding')
-
-    const itemsContent = (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: props.orientation === 'horizontal' ? 'row' : 'column',
-          gap: `var(${itemGapVar}, 8px)`,
-          padding: `var(${paddingVar}, 0)`,
-        }}
-      >
-        {children}
-      </div>
-    )
-
-    if (layout === 'side-by-side' && labelElement) {
-      const gapValue = labelGutterVar ? `var(${labelGutterVar})` : '8px'
-      return (
-        <div
-          role="group"
-          aria-labelledby={label ? labelId : undefined}
-          className={className}
-          style={{
-            marginTop: `var(${topBottomMarginVar}, 0)`,
-            marginBottom: `var(${topBottomMarginVar}, 0)`,
-            ...style,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: gapValue }}>
-            <div style={{ flexShrink: 0 }}>{labelElement}</div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
-              {itemsContent}
-            </div>
-          </div>
-        </div>
-      )
-    }
-
-    // Stacked layout (default)
-    return (
-      <div
-        role="group"
-        aria-labelledby={label ? labelId : undefined}
-        className={className}
-        style={{
-          marginTop: `var(${topBottomMarginVar}, 0)`,
-          marginBottom: `var(${topBottomMarginVar}, 0)`,
-          ...style,
-        }}
-      >
-        <div
-          style={{ display: 'flex', flexDirection: 'column', gap: `var(${labelFieldGapVar}, 8px)` }}
-        >
-          {labelElement}
-          {itemsContent}
-        </div>
-      </div>
-    )
-  }
 
   return (
     <Suspense fallback={null}>

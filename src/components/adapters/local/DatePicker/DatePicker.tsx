@@ -9,7 +9,7 @@
  *   - Button component for Cancel/Select actions
  */
 
-import React, { useState, useMemo, useCallback, useRef, useId } from 'react'
+import { useState, useMemo, useCallback, useRef, useId } from 'react'
 import type { DatePickerProps as AdapterDatePickerProps } from '../dispatch/DatePicker'
 import {
   buildComponentCssVarPath,
@@ -577,21 +577,19 @@ export default function DatePicker({
         placeholder={placeholder}
         disabled={state === 'disabled'}
         className={`recursica-date-picker-input ${className || ''}`}
-        style={
-          {
-            flex: 1,
-            minWidth: 0,
-            maxWidth: '100%',
-            paddingTop: `var(${verticalPaddingVar})`,
-            paddingBottom: `var(${verticalPaddingVar})`,
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: displayValue ? `var(${textVar})` : `var(${textVar})`,
-            outline: 'none',
-            cursor: state === 'disabled' ? 'default' : 'pointer',
-            textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
-          } as React.CSSProperties
-        }
+        style={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: '100%',
+          paddingTop: `var(${verticalPaddingVar})`,
+          paddingBottom: `var(${verticalPaddingVar})`,
+          border: 'none',
+          backgroundColor: 'transparent',
+          color: displayValue ? `var(${textVar})` : `var(${textVar})`,
+          outline: 'none',
+          cursor: state === 'disabled' ? 'default' : 'pointer',
+          textAlign: labelAlign === 'right' && layout === 'stacked' ? 'right' : 'left',
+        }}
       />
       <style>{`
           /* Value text styles - scoped to this instance */
@@ -626,12 +624,10 @@ export default function DatePicker({
         zIndex={1000}
         className="recursica-date-picker-popover-target"
         mantine={{ closeOnClickOutside: false }}
-        style={
-          {
-            '--hcp-min-width': 'auto',
-            '--hcp-max-width': 'none',
-          } as React.CSSProperties
-        }
+        style={{
+          '--hcp-min-width': 'auto',
+          '--hcp-max-width': 'none',
+        }}
       >
         {inputTrigger}
       </Popover>

@@ -84,29 +84,25 @@ export default function Table({
     >
       <div
         className="recursica-table-inner-wrapper"
-        style={
-          {
-            ['--table-border-color' as string]: `var(${borderColorVar})`,
-            ['--table-border-size' as string]: `var(${borderSizeVar})`,
-            ['--table-border-radius' as string]: `var(${borderRadiusVar})`,
-          } as React.CSSProperties
-        }
+        style={{
+          '--table-border-color': `var(${borderColorVar})`,
+          '--table-border-size': `var(${borderSizeVar})`,
+          '--table-border-radius': `var(${borderRadiusVar})`,
+        }}
       >
         <MantineTable
           className={`recursica-table mantine-table ${className || ''}`}
-          style={
-            {
-              ['--table-striped-color' as string]: `var(${stripedColorVar})`,
-              ['--table-striped-opacity' as string]: `var(${stripedOpacityVar})`,
-              ['--table-selected-color' as string]: `var(${selectedColorVar})`,
-              ['--table-selected-opacity' as string]: `var(${selectedOpacityVar})`,
-              ['--table-row-padding' as string]: `var(${rowPaddingVar})`,
-              ['--table-row-divider-size' as string]: `var(${rowDividerSizeVar})`,
-              ['--table-row-divider-color' as string]: `var(${rowDividerColorVar})`,
-              ['--table-column-divider-size' as string]: `var(${columnDividerSizeVar})`,
-              ['--table-column-divider-color' as string]: `var(${columnDividerColorVar})`,
-            } as React.CSSProperties
-          }
+          style={{
+            '--table-striped-color': `var(${stripedColorVar})`,
+            '--table-striped-opacity': `var(${stripedOpacityVar})`,
+            '--table-selected-color': `var(${selectedColorVar})`,
+            '--table-selected-opacity': `var(${selectedOpacityVar})`,
+            '--table-row-padding': `var(${rowPaddingVar})`,
+            '--table-row-divider-size': `var(${rowDividerSizeVar})`,
+            '--table-row-divider-color': `var(${rowDividerColorVar})`,
+            '--table-column-divider-size': `var(${columnDividerSizeVar})`,
+            '--table-column-divider-color': `var(${columnDividerColorVar})`,
+          }}
           {...mantine}
           {...props}
         >

@@ -2,7 +2,13 @@ import { useState, useEffect } from 'react'
 import { readCssVar, readCssVarResolved } from '../../core/css/readCssVar'
 import { updateCssVar, removeCssVar } from '../../core/css/updateCssVar'
 import { useVars } from '../vars/VarsContext'
-import { isDtcgToken, isJsonObject, objectAt, type JsonValue } from '../../core/types/json'
+import {
+  isDtcgToken,
+  isJsonObject,
+  objectAt,
+  type JsonObject,
+  type JsonValue,
+} from '../../core/types/json'
 import { brandRoot } from '../../core/types/brand'
 import { useThemeMode } from '../theme/ThemeModeContext'
 import { useCssVarsRevision } from '../../components/hooks/useCssVar'
@@ -18,6 +24,57 @@ interface DimensionTokenSelectorProps {
   propName: string // e.g., "border-radius", "font-size", "height"
   minPixelValue?: number // Optional minimum value for pixel slider
   maxPixelValue?: number // Optional maximum value for pixel slider
+}
+
+interface DimensionOption {
+  label: string
+  cssVar: string
+}
+
+interface DimensionToken {
+  /** The token's CSS variable. */
+  name: string
+  /** The leading number of its resolved value (16 for "16px"), when it has one. */
+  value: number | undefined
+  label: string
+}
+
+/** The general dimension steps offered for spacing props, in order. */
+const GENERAL_STEPS = ['none', 'default', 'sm', 'md', 'lg', 'xl']
+
+const brandDimensionVar = (group: string) => (key: string) =>
+  `--recursica_brand_dimensions_${group}_${key}`
+
+/**
+ * The tokens in `group` whose CSS variable has been generated, as options. With `keys`, only
+ * those keys, in that order.
+ */
+function groupOptions(
+  group: JsonObject | undefined,
+  cssVarFor: (key: string) => string,
+  keys?: readonly string[],
+): DimensionOption[] {
+  if (!group) return []
+  return (keys ?? Object.keys(group)).flatMap((key) => {
+    if (!isDtcgToken(group[key])) return []
+    const cssVar = cssVarFor(key)
+    return readCssVar(cssVar) ? [{ label: toSentenceCase(key), cssVar }] : []
+  })
+}
+
+function toTokens(options: DimensionOption[]): DimensionToken[] {
+  return options.map((opt) => {
+    const match = readCssVarResolved(opt.cssVar)?.match(/^(-?\d+(?:\.\d+)?)/)
+    return { name: opt.cssVar, value: match ? parseFloat(match[1]) : undefined, label: opt.label }
+  })
+}
+
+/** Smallest value first; tokens without a value after, by label. */
+function byValue(a: DimensionToken, b: DimensionToken): number {
+  if (a.value !== undefined && b.value !== undefined) return a.value - b.value
+  if (a.value !== undefined) return -1
+  if (b.value !== undefined) return 1
+  return a.label.localeCompare(b.label)
 }
 
 export default function DimensionTokenSelector({
@@ -56,7 +113,7 @@ export default function DimensionTokenSelector({
 
   // Get available dimension tokens from theme JSON structure and convert to Token format
   const collectDimensionTokens = () => {
-    const options: Array<{ label: string; cssVar: string; value: string }> = []
+    const options: DimensionOption[] = []
 
     const propNameLower = propName.toLowerCase()
 
@@ -66,54 +123,8 @@ export default function DimensionTokenSelector({
 
     // For font-size or text-size props, only collect font size tokens from tokens.font.size
     if (propNameLower === 'font-size' || propNameLower === 'text-size') {
-      const fontSizes = objectAt(tokensFromVars, 'tokens', 'font', 'size') ?? {}
-
-      // Collect font size tokens (2xs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl)
-      Object.keys(fontSizes).forEach((sizeKey) => {
-        const sizeValue = fontSizes[sizeKey]
-        if (isDtcgToken(sizeValue)) {
-          const cssVar = tokenFont('sizes', sizeKey)
-          const cssValue = readCssVar(cssVar)
-
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            options.push({
-              label: toSentenceCase(sizeKey),
-              cssVar,
-              value: `var(${cssVar})`,
-            })
-          }
-        }
-      })
-
-      // Convert to Token format with numeric values for sorting
-      const fontSizeTokens = options.map((opt) => {
-        const resolvedValue = readCssVarResolved(opt.cssVar)
-        let numericValue: number | undefined
-
-        if (resolvedValue) {
-          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-          if (match) {
-            numericValue = parseFloat(match[1])
-          }
-        }
-
-        return {
-          name: opt.cssVar,
-          value: numericValue,
-          label: opt.label,
-        }
-      })
-
-      // Sort by numeric value (smallest to largest)
-      return fontSizeTokens.sort((a, b) => {
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
-        return (a.label || a.name).localeCompare(b.label || b.name)
-      })
+      const fontSizes = objectAt(tokensFromVars, 'tokens', 'font', 'size')
+      return toTokens(groupOptions(fontSizes, (key) => tokenFont('sizes', key))).sort(byValue)
     }
 
     // For horizontal-padding, padding, item-gap, divider-item-gap, padding-horizontal, padding-vertical, row-padding, vertical-margin, and icon-text-gap props, only collect general dimensions
@@ -128,108 +139,15 @@ export default function DimensionTokenSelector({
       propNameLower === 'vertical-margin' ||
       propNameLower === 'icon-text-gap'
     ) {
-      const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
-      const general = objectAt(dimensions, 'general') ?? {}
-
-      // Collect general dimensions (none, xs, sm, md, lg, xl, default)
-      Object.keys(general).forEach((generalKey) => {
-        const generalValue = general[generalKey]
-        if (isDtcgToken(generalValue)) {
-          const cssVar = `--recursica_brand_dimensions_general_${generalKey}`
-          const cssValue = readCssVar(cssVar)
-
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            options.push({
-              label: toSentenceCase(generalKey),
-              cssVar,
-              value: `var(${cssVar})`,
-            })
-          }
-        }
-      })
-
-      // Convert to Token format with numeric values for sorting
-      const generalTokens = options.map((opt) => {
-        const resolvedValue = readCssVarResolved(opt.cssVar)
-        let numericValue: number | undefined
-
-        if (resolvedValue) {
-          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-          if (match) {
-            numericValue = parseFloat(match[1])
-          }
-        }
-
-        return {
-          name: opt.cssVar,
-          value: numericValue,
-          label: opt.label,
-        }
-      })
-
-      // Sort by numeric value (smallest to largest)
-      return generalTokens.sort((a, b) => {
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
-        return (a.label || a.name).localeCompare(b.label || b.name)
-      })
+      const general = objectAt(brandRoot(theme), 'dimensions', 'general')
+      return toTokens(groupOptions(general, brandDimensionVar('general'))).sort(byValue)
     }
 
     // For icon or icon-size prop, collect icon dimensions AND general dimensions
     if (propNameLower === 'icon' || propNameLower === 'icon-size') {
-      const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
-      const icons = objectAt(dimensions, 'icons') ?? objectAt(dimensions, 'icon') ?? {}
-
-      // Collect icon dimensions (xs, sm, default, lg) - ONLY icon tokens for icon-size
-      Object.keys(icons).forEach((iconKey) => {
-        const iconValue = icons[iconKey]
-        if (isDtcgToken(iconValue)) {
-          const cssVar = `--recursica_brand_dimensions_icons_${iconKey}`
-          const cssValue = readCssVar(cssVar)
-
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            options.push({
-              label: toSentenceCase(iconKey),
-              cssVar,
-              value: `var(${cssVar})`,
-            })
-          }
-        }
-      })
-
-      // Convert to Token format with numeric values for sorting
-      const iconTokens = options.map((opt) => {
-        const resolvedValue = readCssVarResolved(opt.cssVar)
-        let numericValue: number | undefined
-
-        if (resolvedValue) {
-          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-          if (match) {
-            numericValue = parseFloat(match[1])
-          }
-        }
-
-        return {
-          name: opt.cssVar,
-          value: numericValue,
-          label: opt.label,
-        }
-      })
-
-      // Sort by numeric value (smallest to largest)
-      return iconTokens.sort((a, b) => {
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
-        return (a.label || a.name).localeCompare(b.label || b.name)
-      })
+      const dimensions = objectAt(brandRoot(theme), 'dimensions')
+      const icons = objectAt(dimensions, 'icons') ?? objectAt(dimensions, 'icon')
+      return toTokens(groupOptions(icons, brandDimensionVar('icons'))).sort(byValue)
     }
 
     // For track-inner-padding, label-switch-gap, or Label spacing props (bottom-padding, gutter, vertical-padding), only collect general dimensions (none, default, sm, md, lg, xl)
@@ -240,55 +158,10 @@ export default function DimensionTokenSelector({
       propNameLower === 'gutter' ||
       propNameLower === 'vertical-padding'
     ) {
-      const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
-      const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
-
-      // Collect general dimensions
-      const general = objectAt(dimensions, 'general')
-      if (general) {
-        generalDims.forEach((dim) => {
-          if (isDtcgToken(general[dim])) {
-            const cssVar = `--recursica_brand_dimensions_general_${dim}`
-            const cssValue = readCssVar(cssVar)
-            if (cssValue) {
-              options.push({
-                label: toSentenceCase(dim),
-                cssVar,
-                value: `var(${cssVar})`,
-              })
-            }
-          }
-        })
-      }
-
-      // Convert to Token format with numeric values for sorting
-      const generalTokens = options.map((opt) => {
-        const resolvedValue = readCssVarResolved(opt.cssVar)
-        let numericValue: number | undefined
-
-        if (resolvedValue) {
-          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-          if (match) {
-            numericValue = parseFloat(match[1])
-          }
-        }
-
-        return {
-          name: opt.cssVar,
-          value: numericValue,
-          label: opt.label,
-        }
-      })
-
-      // Sort by numeric value (smallest to largest, 0 to largest)
-      return generalTokens.sort((a, b) => {
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
-        return (a.label || a.name).localeCompare(b.label || a.name)
-      })
+      const general = objectAt(brandRoot(theme), 'dimensions', 'general')
+      return toTokens(groupOptions(general, brandDimensionVar('general'), GENERAL_STEPS)).sort(
+        byValue,
+      )
     }
 
     // For thumb-border-radius or track-border-radius, only collect border-radius dimensions
@@ -297,60 +170,15 @@ export default function DimensionTokenSelector({
       propNameLower === 'track-border-radius' ||
       propNameLower === 'border-radius'
     ) {
-      const dimensions = objectAt(brandRoot(theme), 'dimensions') ?? {}
-      const borderRadius = objectAt(dimensions, 'border-radius') ?? {}
-
-      // Collect border-radius dimensions (none, sm, default, lg, xl)
-      Object.keys(borderRadius).forEach((radiusKey) => {
-        const radiusValue = borderRadius[radiusKey]
-        if (isDtcgToken(radiusValue)) {
-          const cssVar = `--recursica_brand_dimensions_border-radii_${radiusKey}`
-          const cssValue = readCssVar(cssVar)
-
-          // Only add if the CSS var exists (has been generated)
-          if (cssValue) {
-            options.push({
-              label: toSentenceCase(radiusKey),
-              cssVar,
-              value: `var(${cssVar})`,
-            })
-          }
-        }
-      })
-
-      // Convert to Token format with numeric values for sorting
-      const borderRadiusTokens = options.map((opt) => {
-        const resolvedValue = readCssVarResolved(opt.cssVar)
-        let numericValue: number | undefined
-
-        if (resolvedValue) {
-          const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-          if (match) {
-            numericValue = parseFloat(match[1])
-          }
-        }
-
-        return {
-          name: opt.cssVar,
-          value: numericValue,
-          label: opt.label,
-        }
-      })
-
-      // Sort by numeric value (smallest to largest, 0 to largest)
-      // Put "none" first if it exists (value 0)
-      return borderRadiusTokens.sort((a, b) => {
-        // Handle "none" specially - it should be first
-        if (a.label.toLowerCase() === 'none') return -1
-        if (b.label.toLowerCase() === 'none') return 1
-
-        if (a.value !== undefined && b.value !== undefined) {
-          return a.value - b.value
-        }
-        if (a.value !== undefined) return -1
-        if (b.value !== undefined) return 1
-        return (a.label || a.name).localeCompare(b.label || a.name)
-      })
+      const borderRadius = objectAt(brandRoot(theme), 'dimensions', 'border-radius')
+      // "none" first, then by value
+      return toTokens(groupOptions(borderRadius, brandDimensionVar('border-radii'))).sort(
+        (a, b) => {
+          if (a.label.toLowerCase() === 'none') return -1
+          if (b.label.toLowerCase() === 'none') return 1
+          return byValue(a, b)
+        },
+      )
     }
 
     // For other props, collect dimension tokens from theme
@@ -373,11 +201,7 @@ export default function DimensionTokenSelector({
 
           // Only add if the CSS var exists (has been generated)
           if (cssValue) {
-            options.push({
-              label: toSentenceCase(key),
-              cssVar,
-              value: `var(${cssVar})`,
-            })
+            options.push({ label: toSentenceCase(key), cssVar })
           }
         } else if (typeof value === 'object') {
           // Continue traversing
@@ -421,50 +245,13 @@ export default function DimensionTokenSelector({
       propNameLower !== 'icon' &&
       propNameLower !== 'thumb-icon-size'
     ) {
-      // For height and Label spacing props, only collect general dimensions (skip checking dimensions.height, dimensions.gutter, etc.)
-      if (
-        propNameLower === 'height' ||
-        propNameLower === 'bottom-padding' ||
-        propNameLower === 'gutter' ||
-        propNameLower === 'vertical-padding'
-      ) {
-        const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
-        const general = objectAt(dimensions, 'general')
-        if (general) {
-          generalDims.forEach((dim) => {
-            if (isDtcgToken(general[dim])) {
-              const cssVar = `--recursica_brand_dimensions_general_${dim}`
-              const cssValue = readCssVar(cssVar)
-              if (cssValue) {
-                options.push({
-                  label: toSentenceCase(dim),
-                  cssVar,
-                  value: `var(${cssVar})`,
-                })
-              }
-            }
-          })
-        }
-      } else {
-        // For other props, collect general dimensions
-        const generalDims = ['none', 'default', 'sm', 'md', 'lg', 'xl']
-        const general = objectAt(dimensions, 'general')
-        if (general) {
-          generalDims.forEach((dim) => {
-            if (isDtcgToken(general[dim])) {
-              const cssVar = `--recursica_brand_dimensions_general_${dim}`
-              const cssValue = readCssVar(cssVar)
-              if (cssValue) {
-                options.push({
-                  label: toSentenceCase(dim),
-                  cssVar,
-                  value: `var(${cssVar})`,
-                })
-              }
-            }
-          })
-        }
-      }
+      options.push(
+        ...groupOptions(
+          objectAt(dimensions, 'general'),
+          brandDimensionVar('general'),
+          GENERAL_STEPS,
+        ),
+      )
     }
 
     // Also collect all nested dimensions (like icon.default, general.sm, etc.)
@@ -581,37 +368,8 @@ export default function DimensionTokenSelector({
     // Remove duplicates
     const uniqueOptions = Array.from(new Map(options.map((opt) => [opt.cssVar, opt])).values())
 
-    // Convert to Token format with numeric values for sorting
-    const tokens = uniqueOptions.map((opt) => {
-      // Resolve CSS var to get numeric value
-      const resolvedValue = readCssVarResolved(opt.cssVar)
-      let numericValue: number | undefined
-
-      if (resolvedValue) {
-        // Extract number from value like "16px" or "1.5rem"
-        const match = resolvedValue.match(/^(-?\d+(?:\.\d+)?)/)
-        if (match) {
-          numericValue = parseFloat(match[1])
-        }
-      }
-
-      return {
-        name: opt.cssVar, // Use CSS var name as token name
-        value: numericValue,
-        label: opt.label,
-      }
-    })
-
-    // Sort by numeric value (lowest to highest)
-    // "none" (0px) will naturally sort first
-    return tokens.sort((a, b) => {
-      if (a.value !== undefined && b.value !== undefined) {
-        return a.value - b.value
-      }
-      if (a.value !== undefined) return -1
-      if (b.value !== undefined) return 1
-      return (a.label || a.name).localeCompare(b.label || b.name)
-    })
+    // "none" (0px) sorts first by value
+    return toTokens(uniqueOptions).sort(byValue)
   }
   const dimensionTokens = collectDimensionTokens()
   const dimensionTokensKey = dimensionTokens

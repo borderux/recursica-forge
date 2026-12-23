@@ -83,8 +83,8 @@ export default function Switch({
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       // Update if these CSS vars were updated or if no specific vars were specified
       if (
         !detail?.cssVars ||

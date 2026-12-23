@@ -32,10 +32,6 @@ export function Table({
 }: TableProps) {
   const Component = useComponent('Table')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<div />}>
       <Component

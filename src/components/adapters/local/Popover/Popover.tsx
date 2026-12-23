@@ -150,7 +150,7 @@ export default function Popover({
     '--hcp-box-shadow': elevationBoxShadow || 'none',
     '--hcp-shadow-params': shadowParams,
     ...style,
-  } as React.CSSProperties
+  }
 
   return (
     <MantinePopover

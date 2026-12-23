@@ -169,7 +169,7 @@ export default function Panel({
     '--panel-max-width': `var(${maxWidthVar})`,
     '--panel-border-radius': `var(${borderRadiusVar})`,
     ...style,
-  } as React.CSSProperties
+  }
 
   // Extract layer number for scoped CSS (e.g., 'layer-3' → '3')
   const layerNum = layer.replace('layer-', '')

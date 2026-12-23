@@ -33,10 +33,6 @@ export function TableFooter({
 }: TableFooterProps) {
   const Component = useComponent('TableFooter')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<td />}>
       <Component

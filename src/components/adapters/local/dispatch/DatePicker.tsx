@@ -7,12 +7,9 @@
  * The input portion is cloned from the TextField adapter.
  */
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState } from 'react'
 import { useComponent } from '../../../hooks/useComponent'
-import { buildComponentCssVarPath, getComponentLevelCssVar } from '../../../utils/cssVarNames'
-import { Label } from './Label'
-import { AssistiveElement } from './AssistiveElement'
-import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
+import { buildComponentCssVarPath } from '../../../utils/cssVarNames'
 import type { ComponentLayer, LibrarySpecificProps } from '../../../registry/types'
 
 export type DatePickerProps = {
@@ -38,17 +35,6 @@ export type DatePickerProps = {
   disableTopBottomMargin?: boolean
   dateFormat?: string // e.g., 'MM / DD / YY'
 } & LibrarySpecificProps
-
-/**
- * Format a Date to "MM / DD / YY"
- */
-function formatDate(date: Date | null | undefined): string {
-  if (!date) return ''
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const dd = String(date.getDate()).padStart(2, '0')
-  const yy = String(date.getFullYear()).slice(-2)
-  return `${mm} / ${dd} / ${yy}`
-}
 
 export function DatePicker({
   value,
@@ -82,71 +68,6 @@ export function DatePicker({
   const helpId = helpText ? `${inputId}-help` : undefined
   const errorId = errorText ? `${inputId}-error` : undefined
 
-  // Determine effective state
-  const effectiveState = state === 'disabled' ? 'disabled' : errorText ? 'error' : state
-
-  // Get CSS variables for colors based on state variant (uses 'date-picker' component in UIKit)
-  const backgroundVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    effectiveState,
-    'properties',
-    'colors',
-    layer,
-    'background-color',
-  )
-  const borderVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    effectiveState,
-    'properties',
-    'colors',
-    layer,
-    'border-color',
-  )
-  const textVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    effectiveState,
-    'properties',
-    'colors',
-    layer,
-    'text',
-  )
-  const leadingIconVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    effectiveState,
-    'properties',
-    'colors',
-    layer,
-    'leading-icon',
-  )
-
-  // Get variant-specific border size
-  const borderSizeVar = buildComponentCssVarPath(
-    'DatePicker',
-    'variants',
-    'states',
-    effectiveState,
-    'properties',
-    'border-size',
-  )
-
-  // Get component-level properties
-  const borderRadiusVar = getComponentLevelCssVar('DatePicker', 'border-radius')
-  const minHeightVar = getComponentLevelCssVar('DatePicker', 'min-height')
-  const horizontalPaddingVar = getComponentLevelCssVar('DatePicker', 'horizontal-padding')
-  const verticalPaddingVar = getComponentLevelCssVar('DatePicker', 'vertical-padding')
-  const iconSizeVar = getComponentLevelCssVar('DatePicker', 'icon-size')
-  const iconTextGapVar = getComponentLevelCssVar('DatePicker', 'icon-text-gap')
-  const widthVar = getComponentLevelCssVar('DatePicker', 'width')
-  const placeholderOpacityVar = getComponentLevelCssVar('DatePicker', 'placeholder-opacity')
-
   // Get top-bottom-margin from layout variant
   const topBottomMarginVar = buildComponentCssVarPath(
     'DatePicker',
@@ -157,199 +78,7 @@ export function DatePicker({
     'top-bottom-margin',
   )
 
-  // Get Label's gutter for side-by-side layout
-  const labelGutterVar =
-    layout === 'side-by-side'
-      ? buildComponentCssVarPath(
-          'Label',
-          'variants',
-          'layouts',
-          'side-by-side',
-          'properties',
-          'gutter',
-        )
-      : undefined
-
-  // Calendar icon
-  const CalendarIcon = useMemo(() => iconNameToReactComponent('calendar'), [])
-
-  // Render Label component if provided
-  const labelElement = label ? (
-    <Label
-      htmlFor={inputId}
-      variant={required ? 'required' : optional ? 'optional' : 'default'}
-      size={labelSize}
-      layout={layout}
-      align={labelAlign}
-      layer={layer}
-      id={labelId}
-      style={layout === 'side-by-side' ? { minHeight: `var(${minHeightVar})` } : undefined}
-    >
-      {label}
-    </Label>
-  ) : null
-
-  // Get icon components for AssistiveElement
-  const HelpIcon = useMemo(() => iconNameToReactComponent('info'), [])
-  const ErrorIcon = useMemo(() => iconNameToReactComponent('warning'), [])
-
-  // Render AssistiveElement for help or error
-  const assistiveElement = errorText ? (
-    <AssistiveElement
-      text={errorText}
-      variant="error"
-      layer={layer}
-      id={errorId}
-      icon={ErrorIcon ? <ErrorIcon /> : <span>⚠</span>}
-    />
-  ) : helpText ? (
-    <AssistiveElement
-      text={helpText}
-      variant="help"
-      layer={layer}
-      id={helpId}
-      icon={HelpIcon ? <HelpIcon /> : <span>ℹ</span>}
-    />
-  ) : null
-
-  // Format the display value
-  const displayValue =
-    value !== undefined
-      ? formatDate(value)
-      : defaultValue !== undefined
-        ? formatDate(defaultValue)
-        : ''
-
   // If no library component is available, render fallback
-  if (!Component) {
-    return (
-      <div
-        className={className}
-        style={{
-          marginTop: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-          marginBottom: disableTopBottomMargin ? 0 : `var(${topBottomMarginVar})`,
-          ...style,
-        }}
-      >
-        {layout === 'stacked' ? (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0,
-              alignItems: labelAlign === 'right' ? 'flex-end' : 'stretch',
-            }}
-          >
-            {labelElement}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: `var(${iconTextGapVar}, 8px)`,
-                cursor: state === 'disabled' ? 'default' : 'pointer',
-                width: `var(${widthVar}, 200px)`,
-              }}
-            >
-              {CalendarIcon && (
-                <div
-                  style={{
-                    width: `var(${iconSizeVar})`,
-                    height: `var(${iconSizeVar})`,
-                    flexShrink: 0,
-                    color: `var(${leadingIconVar})`,
-                  }}
-                >
-                  <CalendarIcon />
-                </div>
-              )}
-              <input
-                id={inputId}
-                name={name}
-                type="text"
-                value={displayValue}
-                readOnly
-                placeholder={placeholder}
-                disabled={state === 'disabled'}
-                style={{
-                  flex: 1,
-                  width: '100%',
-                  minHeight: `var(${minHeightVar})`,
-                  paddingLeft: `var(${horizontalPaddingVar})`,
-                  paddingRight: `var(${horizontalPaddingVar})`,
-                  paddingTop: `var(${verticalPaddingVar})`,
-                  paddingBottom: `var(${verticalPaddingVar})`,
-                  borderRadius: `var(${borderRadiusVar})`,
-                  borderWidth: `var(${borderSizeVar})`,
-                  borderStyle: 'solid',
-                  borderColor: `var(${borderVar})`,
-                  backgroundColor: `var(${backgroundVar})`,
-                  color: `var(${textVar})`,
-                  fontFamily: 'inherit',
-                  fontSize: 'inherit',
-                  outline: 'none',
-                  cursor: state === 'disabled' ? 'default' : 'pointer',
-                }}
-              />
-              <style>{`
-                              #${inputId}::placeholder {
-                                color: var(${textVar}) !important;
-                                opacity: var(${placeholderOpacityVar}) !important;
-                              }
-                            `}</style>
-            </div>
-            {assistiveElement}
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: labelGutterVar ? `var(${labelGutterVar})` : '8px',
-            }}
-          >
-            {labelElement}
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
-              <input
-                id={inputId}
-                name={name}
-                type="text"
-                value={displayValue}
-                readOnly
-                placeholder={placeholder}
-                disabled={state === 'disabled'}
-                style={{
-                  width: `var(${widthVar}, 200px)`,
-                  minHeight: `var(${minHeightVar})`,
-                  paddingLeft: `var(${horizontalPaddingVar})`,
-                  paddingRight: `var(${horizontalPaddingVar})`,
-                  paddingTop: `var(${verticalPaddingVar})`,
-                  paddingBottom: `var(${verticalPaddingVar})`,
-                  borderRadius: `var(${borderRadiusVar})`,
-                  borderWidth: `var(${borderSizeVar})`,
-                  borderStyle: 'solid',
-                  borderColor: `var(${borderVar})`,
-                  backgroundColor: `var(${backgroundVar})`,
-                  color: `var(${textVar})`,
-                  fontFamily: 'inherit',
-                  fontSize: 'inherit',
-                  outline: 'none',
-                  cursor: state === 'disabled' ? 'default' : 'pointer',
-                }}
-              />
-              <style>{`
-                              #${inputId}::placeholder {
-                                color: var(${textVar}) !important;
-                                opacity: var(${placeholderOpacityVar}) !important;
-                              }
-                            `}</style>
-              {assistiveElement}
-            </div>
-          </div>
-        )}
-      </div>
-    )
-  }
-
   // Render library-specific component
   return (
     <div

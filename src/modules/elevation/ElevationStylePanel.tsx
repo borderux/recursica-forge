@@ -10,8 +10,6 @@ import { applyElevationShadow } from './elevationShadowFactory'
 import { ResetButton } from '../../components/shared/ResetButton'
 import PaletteColorControl from '../forms/PaletteColorControl'
 
-type SizeToken = { name: string; value: number; label: string }
-
 /** Reads the palette selection for the first selected elevation from state. */
 function readPaletteSelection(
   levelsArr: number[],
@@ -59,16 +57,12 @@ export default function ElevationStylePanel({
 }: {
   selectedLevels: Set<number>
   elevationControls: Record<string, ElevationControl>
-  availableSizeTokens: SizeToken[]
-  shadowColorControl: { alphaToken: string; colorToken: string }
   updateElevationControlsBatch: (
     elevationKeys: string[],
     property: 'blur' | 'spread' | 'offsetX' | 'offsetY' | 'opacity',
     value: number,
   ) => void
   getDirectionForLevel: (elevationKey: string) => { x: 'left' | 'right'; y: 'up' | 'down' }
-  setXDirectionForSelected: (dir: 'left' | 'right') => void
-  setYDirectionForSelected: (dir: 'up' | 'down') => void
   revertSelected: (levels: Set<number>) => void
   onShadowColorSelect?: (cssVar: string) => void
   colorMirrorEnabled: boolean

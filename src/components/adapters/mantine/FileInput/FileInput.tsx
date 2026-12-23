@@ -35,12 +35,12 @@ import {
   FileInput as MantineFileInput,
   type RecursicaFileUploadItem,
 } from '@recursica/adapter-mantine-v8'
-import type { FileInputAdapterProps } from '../../common/FileInput'
+import { fileIdentity, type FileInputAdapterProps } from '../../common/FileInput'
 import type { AssertWired } from '../../common/wiringCheck'
 
 function toItems(value: File | File[] | null | undefined): RecursicaFileUploadItem[] {
   if (!value) return []
-  return (Array.isArray(value) ? value : [value]).map((file) => ({ file, id: file.name }))
+  return (Array.isArray(value) ? value : [value]).map((file) => ({ file, id: fileIdentity(file) }))
 }
 
 function toValue(items: RecursicaFileUploadItem[], multiple: boolean): File | File[] | null {
@@ -96,11 +96,22 @@ export default React.forwardRef<HTMLDivElement, FileInputAdapterProps>(function 
     <MantineFileInput
       files={items}
       onFilesAdded={(added) => {
-        const addedItems = added.map((file) => ({ file, id: file.name }))
-        commit(multiple ? [...items, ...addedItems] : addedItems.slice(-1))
+        const addedItems = added.map((file) => ({ file, id: fileIdentity(file) }))
+        if (!multiple) {
+          commit(addedItems.slice(-1))
+          return
+        }
+        // A file already in the list is not added again.
+        const known = new Set(items.map((item) => item.id))
+        const newItems = addedItems.filter((item) => {
+          if (known.has(item.id)) return false
+          known.add(item.id)
+          return true
+        })
+        if (newItems.length > 0) commit([...items, ...newItems])
       }}
       onFileRemove={(removedId) => {
-        commit(items.filter((item) => (item.id ?? item.file.name) !== removedId))
+        commit(items.filter((item) => item.id !== removedId))
       }}
       placeholder={placeholder}
       label={label}

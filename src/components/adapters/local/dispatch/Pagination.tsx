@@ -55,10 +55,6 @@ export function Pagination({
 }: PaginationProps) {
   const Component = useComponent('Pagination')
 
-  if (!Component) {
-    return null
-  }
-
   return (
     <Suspense fallback={<span />}>
       <Component

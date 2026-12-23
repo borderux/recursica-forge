@@ -61,7 +61,8 @@ export default defineConfig([
     },
   },
 
-  // Rules that need type information. Test files are not in a tsconfig yet, so they are left out.
+  // Rules that need type information. Test files are left out: they are type-checked by
+  // tsconfig.test.json, but not linted with these rules.
   // A chosen set rather than the strict-type-checked preset: these catch bugs, where most of the
   // preset is style.
   {

@@ -107,7 +107,7 @@ export default function Card({
     '--card-min-width': `var(${minWidthVar})`,
     '--card-max-width': `var(${maxWidthVar})`,
     ...style,
-  } as React.CSSProperties
+  }
 
   const headerStyle: React.CSSProperties = {
     color: 'var(--card-title-color)',

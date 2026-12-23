@@ -460,7 +460,7 @@ export default function TimelinePreview({ selectedVariants, selectedLayer }: Tim
           active={3}
           align="left"
           className="recursica-timeline"
-          style={cssVars as React.CSSProperties}
+          style={cssVars}
           items={LEFT_ITEMS.map((item, i) => ({
             title: item.title,
             description: item.description,
@@ -486,7 +486,7 @@ export default function TimelinePreview({ selectedVariants, selectedLayer }: Tim
           active={3}
           align="right"
           className="recursica-timeline"
-          style={cssVars as React.CSSProperties}
+          style={cssVars}
           items={RIGHT_ITEMS.map((item, i) => ({
             title: item.title,
             description: item.description,

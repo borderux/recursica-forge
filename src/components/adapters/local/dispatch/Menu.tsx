@@ -50,8 +50,8 @@ export function Menu({
 
   // Listen for CSS variable updates from the toolbar
   useEffect(() => {
-    const handleCssVarUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ cssVars?: string[] } | null>).detail
+    const handleCssVarUpdate = (e: WindowEventMap['cssVarsUpdated']) => {
+      const detail = e.detail
       if (!detail?.cssVars || detail.cssVars.includes(elevationVar)) {
         const value = readCssVar(elevationVar)
         setElevationFromVar(value ? parseElevationValue(value) : undefined)
@@ -84,15 +84,6 @@ export function Menu({
 
   const componentElevation = elevation ?? elevationFromVar ?? undefined
   const componentMaxHeight = maxHeight ?? maxHeightFromVar ?? 600
-
-  if (!Component) {
-    // Fallback to simple div if component not available
-    return (
-      <div className={className} style={style}>
-        {children}
-      </div>
-    )
-  }
 
   const libraryProps = {
     layer,

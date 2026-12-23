@@ -16,7 +16,6 @@ export type ColorPickerOverlayProps = {
   onClose: () => void
   onChange: (hex: string, cascadeDown: boolean, cascadeUp: boolean) => void
   onNameFromHex: (family: string, hex: string) => void
-  displayFamilyName?: string
 }
 
 export function ColorPickerOverlay({

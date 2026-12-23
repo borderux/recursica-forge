@@ -2962,10 +2962,10 @@ class VarsStore {
         Object.assign(allVars, vars)
       }
 
-      // Compute layer element colors (text, interactive, status) based on layer surfaces.
+      // Layer element colors come from the theme JSON (buildLayerVars); the watcher only needs
+      // the current tokens and theme for its checks.
       if (this.aaWatcher) {
         this.aaWatcher.updateTokensAndTheme(this.state.tokens, this.state.theme)
-        this.aaWatcher.fixLayerElementColorsInMap(allVars)
       }
 
       applyCssVars(allVars, this.state.tokens)

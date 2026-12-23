@@ -62,10 +62,6 @@ export function ReadOnlyField({
     'top-bottom-margin',
   )
 
-  if (!Component) {
-    return null
-  }
-
   // Render library-specific component
   return (
     <div

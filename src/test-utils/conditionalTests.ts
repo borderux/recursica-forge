@@ -29,7 +29,7 @@ export const isCI = () => {
  *   })
  * })
  */
-export const describeDom = isCI() ? describe.skip : describe
+export const describeDom: typeof describe.skip = isCI() ? describe.skip : describe
 
 /**
  * Conditionally run a single DOM/rendering test
@@ -40,7 +40,7 @@ export const describeDom = isCI() ? describe.skip : describe
  *   // This test will only run locally, not in CI
  * })
  */
-export const itDom = isCI() ? it.skip : it
+export const itDom: typeof it.skip = isCI() ? it.skip : it
 
 /**
  * Regular describe for logic tests that should always run

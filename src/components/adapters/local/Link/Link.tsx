@@ -413,7 +413,7 @@ export default function Link({
       // states and the no-forceState case this returns {}, preserving exact behavior.
       ...(() => {
         const builtInStates = ['default', 'hover', 'visited', 'visited-hover']
-        if (!forceState || builtInStates.includes(forceState)) return {} as React.CSSProperties
+        if (!forceState || builtInStates.includes(forceState)) return {}
 
         const customTextColorVar = buildComponentCssVarPath(
           'Link',
@@ -491,7 +491,7 @@ export default function Link({
               : underline === 'none'
                 ? 'none'
                 : `var(${customTextDecorationVar})`,
-        } as React.CSSProperties
+        }
       })(),
 
       // Apply emphasis opacity based on variant
@@ -504,7 +504,7 @@ export default function Link({
       gap: startIcon || endIcon ? `var(${iconGapVar})` : 0,
 
       ...style,
-    } as React.CSSProperties,
+    },
     ...mantine,
     ...props,
   }

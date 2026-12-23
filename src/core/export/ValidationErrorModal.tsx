@@ -92,7 +92,7 @@ export function ValidationErrorModal({ show, errors, onClose }: ValidationErrorM
       isOpen={show}
       onClose={onClose}
       title="Validation Errors"
-      style={{ '--modal-title-color': '#d32f2f' } as React.CSSProperties}
+      style={{ '--modal-title-color': '#d32f2f' }}
       primaryActionLabel="File Bug"
       onPrimaryAction={handleFileBug}
       showSecondaryButton={true}

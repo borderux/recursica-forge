@@ -342,7 +342,7 @@ export default function TimelineBulletPreview({
         active={0}
         align="left"
         className="recursica-timeline"
-        style={cssVars as React.CSSProperties}
+        style={cssVars}
         items={ITEMS.map((item, i) => ({
           title: item.title,
           description: item.description || undefined,

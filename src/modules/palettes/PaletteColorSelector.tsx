@@ -31,6 +31,7 @@ import {
   type JsonObject,
   type JsonValue,
 } from '../../core/types/json'
+import { ensureNtcLoaded, getNtcName } from '../utils/colorNaming'
 
 /**
  * The token name for a family's level: `colors/<scale>/<level>` for a scale or one of its aliases,
@@ -44,7 +45,6 @@ function familyTokenName(colorsRoot: JsonObject, family: string, level: string):
 type PaletteColorSelectorProps = {
   paletteKey: string
   mode: 'Light' | 'Dark'
-  primaryLevel: string
   headerLevels: string[]
   onFamilyChange?: (family: string) => void
 }
@@ -456,13 +456,10 @@ export default function PaletteColorSelector({
   }, [selectedFamily, recheckAACompliance])
 
   useEffect(() => {
-    const handler = (ev: Event) => {
-      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined
-      if (!detail || typeof detail !== 'object' || !('name' in detail)) return
-
+    const handler = (ev: WindowEventMap['tokenOverridesChanged']) => {
       // Check if a color token was changed
-      const tokenName = detail.name
-      if (tokenName && typeof tokenName === 'string' && tokenName.startsWith('color/')) {
+      const tokenName = ev.detail.name
+      if (tokenName?.startsWith('color/')) {
         const parts = tokenName.split('/')
         if (parts.length >= 3) {
           const changedFamily = parts[1]
@@ -600,28 +597,6 @@ export default function PaletteColorSelector({
   )
 }
 
-let ntcReadyPromise: Promise<void> | null = null
-function ensureNtcLoaded(): Promise<void> {
-  if (window.ntc) return Promise.resolve()
-  if (ntcReadyPromise) return ntcReadyPromise
-  ntcReadyPromise = new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script')
-    s.src = 'https://chir.ag/projects/ntc/ntc.js'
-    s.async = true
-    s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Failed to load ntc.js'))
-    document.head.appendChild(s)
-  })
-  return ntcReadyPromise
-}
-
-async function getNtcName(hex: string): Promise<string | null> {
-  await ensureNtcLoaded()
-  const res = window.ntc?.name(hex)
-  if (Array.isArray(res) && typeof res[1] === 'string' && res[1]) return res[1]
-  return null
-}
-
 // FamilyDropdown component
 function FamilyDropdown({
   families,
@@ -648,6 +623,7 @@ function FamilyDropdown({
         if (map[alias]) continue
         if (typeof primaryHex === 'string' && /^#?[0-9a-fA-F]{6}$/.test(primaryHex.trim())) {
           const normalized = primaryHex.startsWith('#') ? primaryHex : `#${primaryHex}`
+          if (!(await ensureNtcLoaded())) throw new Error('Failed to load ntc.js')
           const label = await getNtcName(normalized)
           if (label && label.trim()) {
             map[alias] = label.trim()

@@ -96,7 +96,6 @@ function getCssVarsForProp(
 
 interface BorderGroupToolbarProps {
   componentName: string
-  prop: ComponentProp // The parent "border" prop
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
   groupedPropsConfig?: Record<string, ToolbarPropConfig> // Config for grouped props with visibility

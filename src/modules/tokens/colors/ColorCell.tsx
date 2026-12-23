@@ -14,7 +14,6 @@ export type ColorCellProps = {
   onClick: (ev: React.MouseEvent<HTMLDivElement>) => void
   onChange: (hex: string, cascadeDown: boolean, cascadeUp: boolean) => void
   onNameFromHex: (family: string, hex: string) => void
-  displayFamilyName: string
   openPicker: { tokenName: string; anchorElement: HTMLElement } | null
   setOpenPicker: (picker: { tokenName: string; anchorElement: HTMLElement } | null) => void
   tokens?: JsonLike
@@ -34,7 +33,6 @@ export function ColorCell({
   onClick,
   onChange,
   onNameFromHex,
-  displayFamilyName,
   openPicker,
   setOpenPicker,
   tokens,
@@ -99,7 +97,6 @@ export function ColorCell({
           anchorElement={openPicker.anchorElement}
           onClose={() => setOpenPicker(null)}
           onNameFromHex={onNameFromHex}
-          displayFamilyName={displayFamilyName}
           onChange={onChange}
         />
       )}

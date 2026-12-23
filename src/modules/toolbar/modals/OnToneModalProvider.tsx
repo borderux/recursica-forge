@@ -14,8 +14,8 @@ export function OnToneModalProvider() {
   const [conflict, setConflict] = useState<OnToneConflict | null>(null)
   const [isOpen, setIsOpen] = useState(false)
 
-  const handleConflict = useCallback((e: Event) => {
-    const detail = (e as CustomEvent<OnToneConflict>).detail
+  const handleConflict = useCallback((e: WindowEventMap['onToneConflict']) => {
+    const detail = e.detail
     if (detail) {
       setConflict(detail)
       setIsOpen(true)

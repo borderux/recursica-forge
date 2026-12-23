@@ -74,28 +74,26 @@ export default function TableFooter({
   return (
     <MantineTable.Td
       className={`recursica-table-footer mantine-table-footer ${disabled ? 'disabled' : ''} ${className || ''}`}
-      style={
-        {
-          ['--table-footer-padding-h' as string]: `var(${paddingHVar})`,
-          ['--table-footer-padding-v' as string]: `var(${paddingVVar})`,
-          ['--table-footer-vertical-margin' as string]: `var(${verticalMarginVar})`,
-          ['--table-footer-horizontal-divider-size' as string]: `var(${horizontalDividerSizeVar})`,
-          ['--table-footer-horizontal-divider-color' as string]: `var(${horizontalDividerColorVar})`,
-          ['--table-footer-vertical-divider-size' as string]: `var(${verticalDividerSizeVar})`,
-          ['--table-footer-vertical-divider-color' as string]: `var(${verticalDividerColorVar})`,
-          ['--table-footer-bg' as string]: `var(${cellColorVar})`,
-          ['--table-footer-color' as string]: `var(${textColorVar})`,
-          ['--table-footer-font-family' as string]: `var(${textFamilyVar})`,
-          ['--table-footer-font-size' as string]: `var(${textSizeVar})`,
-          ['--table-footer-font-weight' as string]: `var(${textWeightVar})`,
-          ['--table-footer-font-style' as string]: `var(${textStyleVar})`,
-          ['--table-footer-letter-spacing' as string]: `var(${textLetterSpacingVar})`,
-          ['--table-footer-line-height' as string]: `var(${textLineHeightVar})`,
-          ['--table-footer-text-case' as string]: `var(${textCaseVar})`,
-          ['--table-footer-text-decoration' as string]: `var(${textDecorationVar})`,
-          ...style,
-        } as React.CSSProperties
-      }
+      style={{
+        '--table-footer-padding-h': `var(${paddingHVar})`,
+        '--table-footer-padding-v': `var(${paddingVVar})`,
+        '--table-footer-vertical-margin': `var(${verticalMarginVar})`,
+        '--table-footer-horizontal-divider-size': `var(${horizontalDividerSizeVar})`,
+        '--table-footer-horizontal-divider-color': `var(${horizontalDividerColorVar})`,
+        '--table-footer-vertical-divider-size': `var(${verticalDividerSizeVar})`,
+        '--table-footer-vertical-divider-color': `var(${verticalDividerColorVar})`,
+        '--table-footer-bg': `var(${cellColorVar})`,
+        '--table-footer-color': `var(${textColorVar})`,
+        '--table-footer-font-family': `var(${textFamilyVar})`,
+        '--table-footer-font-size': `var(${textSizeVar})`,
+        '--table-footer-font-weight': `var(${textWeightVar})`,
+        '--table-footer-font-style': `var(${textStyleVar})`,
+        '--table-footer-letter-spacing': `var(${textLetterSpacingVar})`,
+        '--table-footer-line-height': `var(${textLineHeightVar})`,
+        '--table-footer-text-case': `var(${textCaseVar})`,
+        '--table-footer-text-decoration': `var(${textDecorationVar})`,
+        ...style,
+      }}
       {...mantine}
       {...props}
     >

@@ -110,6 +110,13 @@ fixing it, because line numbers drift.
   the brand file nests modes under `brand.modes`. It finds nothing and skips the save. Use
   `brandModes()` from `src/core/types/brand.ts`. `updatePaletteForFamily` in the same file
   still carries a fallback for the old shape.
+- **Palette on-tone writes don't stick.** `AAComplianceWatcher.updatePaletteOnTone` calls
+  `updateCssVar` for `--recursica_brand_modes_<mode>_palettes_<palette>_<level>_on-tone`. The call
+  validates the value and returns `true`, yet the variable reads back empty straight afterwards,
+  with a made-up palette and with the real `neutral` one. Something clears it after the write;
+  not yet traced. The test "should update palette on-tone when tone changes" in
+  `src/core/compliance/AAComplianceWatcher.test.ts` stays `it.skip` until this is fixed, and
+  should pass unchanged once it is. Likely related to the AA re-check item above.
 - **Nearest-size-token snapping is dead and should be deleted.** `pickSizeTokenByNumeric` in
   `src/core/resolvers/layers.ts` reads `tokens.size`; the file uses `sizes`, so it never
   matches. Correcting the path would snap a raw value to the _nearest_ token, so 13px would
@@ -127,6 +134,9 @@ fixing it, because line numbers drift.
   `fix/var-names` for `ElementsModalDemo.tsx`, the only live copy, through `opacityTokenKey` in
   `cssVarBuilder.ts`. The other copies are in files that never run; see "Files nothing
   imports".
+- **`DimensionTokenSelector` never offers font-size or border-radius tokens.** It reads
+  `tokens.font.size` and `brand.dimensions.border-radius`, but the groups are `sizes` and
+  `border-radii`, so those lists are always empty and the control falls back to pixels.
 - **Smaller bugs:**
   - The local DatePicker fallback ignores `dateFormat`.
   - Slider's `input-padding-right` token has no effect.
@@ -138,6 +148,20 @@ fixing it, because line numbers drift.
   fixture.
 - **Circular-reference check can't fire:** `src/core/utils/auditCssVars.ts` (~1283) builds
   `chain` from a Set, so it can never contain a duplicate.
+- **`SegmentedControl.componentNameForCssVars` is ignored.** The component toolbar, the shell and
+  `SegmentedControlItemPreview` pass it so the control reads another component's CSS variables,
+  but the local adapter discards it and the Mantine contract drops it. Those callers get
+  SegmentedControl's own variables.
+- **Elevation Reset after an edit does nothing.** In the Elevations panel, changing a slider and
+  then pressing the panel's Reset leaves the value as it was. Reset works after a reload. Same on
+  `main`.
+- **Local adapter only:**
+  - The local `Dropdown` dispatcher never passes `disabled`, `editIcon`, `onEditIconClick` or
+    `editIconTitle` to its component; only its unreachable fallback branch used them. The text
+    style toolbar, `TypeStylePanel` and `PropControlContent` pass them.
+  - `TextField.editIconGap` is ignored the same way; `LabelPreview` passes it.
+  - `SwitchGroup` and `SwitchItem` are not registered for the local adapter, so their pages show
+    "Component not implemented".
 
 ## Decisions needed
 
@@ -145,8 +169,6 @@ fixing it, because line numbers drift.
   look as wrong as size did: form-field `states`, `layout`, `selection-states`, SegmentedControl
   `fill-width` (true/false), and Avatar `style`, which holds the content type. Lock an axis by
   setting `"fixedOptions": true` in its `*.toolbar.json`.
-- **Focus border on local fallback inputs:** DatePicker, NumberInput and Textarea have none.
-  This needs a design call.
 - **`fallback` parameters on the CSS readers.** `readCssVar`, `readCssVarNumber` and
   `readCssVarResolved` in `src/core/css/readCssVar.ts` return a caller-supplied default when a
   variable is missing (`readCssVarNumber` defaults to `0`). Some callers rely on that for
@@ -155,51 +177,43 @@ fixing it, because line numbers drift.
 
 ## Cleanup (low risk)
 
-- **Dead code:**
-  - `apiService` in `src/core/export/auth.ts` has no callers.
-  - `migrateImportedJson.ts` keeps its own `ensureObject` next to the shared one in `json.ts`.
-  - About 38 dispatchers keep `if (!Component)` checks that can no longer fail.
-  - `AAComplianceWatcher.fixLayerElementColorsInMap` is a no-op that `varsStore.ts` still calls.
-- **Duplicated code:**
-  - The helper that lists a component's CSS variables, copied in `ComponentCssVarsPanel.tsx` and
-    `ComponentDebugTable.tsx`.
-  - Two ntc colour-name loaders: `PaletteColorSelector.tsx` and `colorNaming.ts`.
-  - `DimensionTokenSelector.tsx` repeats one block four times.
-- **Casts and types:**
-  - The type-choices storage is parsed twice: `readTypeChoices` in `varsStore.ts` and
-    `readChoices` in `src/modules/type/typeChoices.ts`. `toTypographyChoices` in
-    `src/core/resolvers/typography.ts` can serve both.
-  - `storeCustomFont` in `fontUtils.ts` still casts what it reads; `getStoredCustomFonts` now
-    guards it.
-  - Window events (`cssVarsUpdated` and others) are cast to `CustomEvent<...>` at each listener.
-    Declaring them once on `WindowEventMap` would type every listener.
-  - About 55 `as React.CSSProperties` casts in local adapters could use `CssVarStyle`.
-  - `MantineShell.tsx` types `importFiles` as `any`; `ImportFiles` exists.
-  - `fontUtils.ts` reads `(window as any).__fontUrlMap` instead of `getWindowFontUrlMap()`.
-  - `ComponentToolbar` `onLayerChange` is typed `(layer: string)`.
-- **Props accepted but ignored:**
-  - `ColorPickerOverlay.displayFamilyName`.
-  - Local `CheckboxGroup` and `RadioButtonGroup`: `itemGap` and `padding`.
-  - Local `FileInput`: `readOnly`, `defaultValue` and `disableTopBottomMargin`.
-  - Local `FileUpload`: `disableTopBottomMargin` and `mantine`.
-  - `PaddingGroupToolbar`: `selectedLayer` and `prop`. `BorderGroupToolbar`: `prop`.
-  - `ElevationStylePanel`: `availableSizeTokens`, `shadowColorControl` and the direction setters.
-  - `PaletteColorSelector.primaryLevel` and `PaletteScaleHeader.headerLevels`.
-  - `MantineShell`: `kit` and `onKitChange`.
-  - `SegmentedControl.componentNameForCssVars`.
+- **Type choices nobody can set.** `writeChoices` in `src/modules/type/typeChoices.ts` has had
+  no caller since `TypeControls` and `TypeSample` were deleted in #533; it was the only writer of
+  `recursica_type_token_choices`. `varsStore.ts` (`readTypeChoices`) and `LayerModule.tsx`
+  (`readChoices`) still read and apply choices saved by older versions, and only a reset clears
+  them. Both readers also drop malformed entries instead of failing. Kept as is for now
+  (decided during the cleanup).
+- **Props accepted but ignored:** no caller passes these. The local `FileInput` ignores
+  `readOnly`, `defaultValue` and `disableTopBottomMargin` (shared props the Mantine wrapper does
+  use), and the local `FileUpload` ignores `disableTopBottomMargin` and `mantine`.
+- **`setKit` is a no-op.** `UiKitProvider` defines it as `() => {}`; with the shell's kit props
+  gone, only the `Accordion` and `Button` integration test helpers call it.
 - **Tests:**
-  - Test files aren't type-checked. A test tsconfig would have caught an always-true check at
-    `vitest.setup.ts:119`.
-  - The Link, Breadcrumb and Panel toolbar tests assert little.
-  - `Card.toolbar.test.tsx` is `describe.skip`, and one `AAComplianceWatcher` test is `it.skip`.
+  - Test files are type-checked through `tsconfig.test.json`, part of `npx tsc -b`.
+  - The Card, Link and Breadcrumb toolbar suites run again, under the local adapter: they assert
+    its own `--card-*`, `--link-*` and `--breadcrumb-*` variables. Breadcrumb's tests for
+    properties the UI kit dropped (colours, icon-label gap, icon) were deleted. Panel's tests now
+    assert the value that reaches the component instead of "is set".
+  - Still `describe.skip`: `Button.cssVars`, `Button.toolbar`, `Loader.toolbar`,
+    `SegmentedControl.toolbar`, `TransferList.toolbar` and `Tree`. Each needs the same treatment:
+    run it under the right adapter and drop assertions for properties that no longer exist.
+  - Breadcrumb's "updates CSS variables when layer changes" asserts nothing, and the UI kit's
+    Breadcrumb no longer has per-layer properties. Its "multiple updates" test still writes the
+    removed colour and icon-label-gap variables and reads them back.
+  - The "match UI kit" checks in the Accordion, AccordionItem, Breadcrumb and TransferList config
+    tests (`src/modules/toolbar/configs/__tests__/`) only ever compare group names, never property
+    paths, so they warn and assert nothing. A real check needs a mapping from toolbar paths to UI
+    kit paths; a prototype found many mismatches across 673 leaves.
 - **Behaviour to watch:**
-  - Every CSS variable subscriber re-renders on any change. If the app feels slow,
-    `ColorTokens.colorScaleUsageMap` is the first suspect.
-  - `LayerStylePanel`'s elevation slider keeps an un-cleared `setTimeout`.
-  - `TextStyleToolbar` still mirrors CSS variables into state.
-  - Timeline, Breadcrumb, Stepper and FileInput use content-based keys.
-- **Docs and dependencies:**
-  - `COMPONENT_DEVELOPMENT_GUIDE.md` (~2821, ~2964) imports `UiKitProvider` from the wrong
-    module.
-  - `@changesets/changelog-github` is unused.
-  - `npm audit` reports findings.
+  - Components that read one variable through `useCssVar` re-render only when its value changes.
+    The 58 files that call `useCssVarsRevision` re-render on every CSS variable change. Nothing
+    is measurably slow; if the app starts to feel slow, `ColorTokens.colorScaleUsageMap` is the
+    first suspect.
+  - The layer elevation slider follows the theme JSON, not its CSS variable:
+    `recomputeAndApplyAll` removes `--recursica_brand_modes_<mode>_layers_layer-<n>_properties_elevation`
+    after every commit, so the variable reads back empty.
+- **Dependencies:**
+  - `npm audit` still reports advisories that need major upgrades: React Router 7 (open
+    redirects through `<Link>` and `useNavigate` with untrusted paths, a `matchPath` ReDoS, and
+    two SSR-only issues that don't apply), happy-dom 21 (test-only), and `css-what` under
+    vanilla-extract, whose only suggested fix is a downgrade.

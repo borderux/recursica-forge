@@ -20,7 +20,6 @@ import { Menu as MenuAdapter } from '../dispatch/Menu'
 import { MenuItem as MenuItemAdapter } from '../dispatch/MenuItem'
 import { Button } from '../dispatch/Button'
 import { iconNameToReactComponent } from '../../../../modules/components/iconUtils'
-import type { CssVarStyle } from '../../../utils/cssVarStyle'
 import './Autocomplete.css'
 
 export default function Autocomplete({
@@ -274,7 +273,7 @@ export default function Autocomplete({
     />
   ) : null
 
-  const inputStyle: CssVarStyle = {
+  const inputStyle: React.CSSProperties = {
     flex: 1,
     border: 'none',
     outline: 'none',
