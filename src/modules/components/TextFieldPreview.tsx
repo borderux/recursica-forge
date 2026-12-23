@@ -7,7 +7,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface TextFieldPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default", layouts: "stacked" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for TextField, but kept for consistency
 }
 
 export default function TextFieldPreview({

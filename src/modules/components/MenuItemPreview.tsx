@@ -7,14 +7,9 @@ import { iconNameToReactComponent } from './iconUtils'
 interface MenuItemPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for MenuItem, but kept for consistency
 }
 
-export default function MenuItemPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: MenuItemPreviewProps) {
+export default function MenuItemPreview({ selectedVariants, selectedLayer }: MenuItemPreviewProps) {
   const [updateKey, setUpdateKey] = useState(0)
 
   // Listen for CSS variable updates to force re-render
@@ -59,7 +54,7 @@ export default function MenuItemPreview({
         width: '100%',
       }}
     >
-      <Menu key={`menu-${updateKey}`} layer={selectedLayer} elevation={componentElevation}>
+      <Menu key={`menu-${updateKey}`} layer={selectedLayer}>
         {isBuiltInState ? (
           <>
             {/* First item: Default state */}

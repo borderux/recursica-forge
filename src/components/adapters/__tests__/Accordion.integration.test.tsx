@@ -1,21 +1,11 @@
 import { describe, expect, beforeAll, beforeEach } from 'vitest'
-import { useEffect } from 'react'
 import { render, waitFor } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
-import { useUiKit } from '../../../modules/uikit/UiKitContext'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Accordion } from '../Accordion'
 import { preloadComponent } from '../../registry'
 import '../../../components/registry/mantine'
-
-function KitSwitcher({ kit }: { kit: 'mantine' }) {
-  const { setKit } = useUiKit()
-  useEffect(() => {
-    setKit(kit)
-  }, [kit, setKit])
-  return null
-}
 
 describe('Accordion Integration', () => {
   beforeAll(async () => {
@@ -32,12 +22,11 @@ describe('Accordion Integration', () => {
 
   // Mantine's CSS-in-JS style injection in JSDOM is slow (~30-40s on first cold render).
   // Use plain render() (no act() wrapper) so waitFor can poll while Mantine processes.
-  const renderWithKit = (kit: 'mantine') => {
+  const renderAccordion = () => {
     return render(
       <UiKitProvider>
         <ThemeModeProvider>
           <UnifiedThemeProvider>
-            <KitSwitcher kit={kit} />
             <Accordion
               items={[
                 { id: 'a', title: 'Item A', content: 'Content A', open: true },
@@ -67,7 +56,7 @@ describe('Accordion Integration', () => {
   }
 
   it('renders Mantine accordion when Mantine is selected', async () => {
-    const { container } = renderWithKit('mantine')
+    const { container } = renderAccordion()
     const el = await waitForAccordion(container, 'mantine')
     expect(el).toBeInTheDocument()
   }, 120000)

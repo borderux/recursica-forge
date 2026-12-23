@@ -16,7 +16,6 @@ import { h2Style, pStyle } from './typographyStyles'
 interface ModalPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 const goblinStory =
@@ -26,11 +25,7 @@ const goblinStory =
 // it genuinely demonstrates the overflow-driven scrolling state (and its dividers).
 const longGoblinStory = Array(6).fill(goblinStory).join(' ')
 
-export default function ModalPreview({
-  selectedVariants,
-  selectedLayer,
-  componentElevation,
-}: ModalPreviewProps) {
+export default function ModalPreview({ selectedVariants, selectedLayer }: ModalPreviewProps) {
   const { mode } = useThemeMode()
   const [isOpen, setIsOpen] = useState(false)
   const [updateKey, setUpdateKey] = useState(0)
@@ -166,7 +161,7 @@ export default function ModalPreview({
 
   const elevationVar = getComponentLevelCssVar('Modal', 'elevation')
 
-  const elevationName = readCssVar(elevationVar) || componentElevation
+  const elevationName = readCssVar(elevationVar)
   const elevationBoxShadow = getElevationBoxShadow(mode, elevationName)
 
   const rawHeaderStyleValue = readRawCssVar(headerStyleVar) || 'h3'
@@ -421,7 +416,6 @@ export default function ModalPreview({
         onClose={() => setIsOpen(false)}
         title="The Legend of Zog"
         layer={selectedLayer}
-        elevation={componentElevation}
         showHeader={showHeader}
         showFooter={showFooter}
         scrollable={scrollable}

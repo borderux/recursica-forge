@@ -11,7 +11,6 @@ import { getTypographyStyle } from './typographyStyles'
 interface TabsPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 const contentPanelStyle: React.CSSProperties = {

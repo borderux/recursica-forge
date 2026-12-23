@@ -15,7 +15,6 @@ import { h2Style } from './typographyStyles'
 interface LoaderPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 function toLoaderSize(size: string): NonNullable<LoaderProps['size']> {

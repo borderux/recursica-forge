@@ -6,7 +6,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface DatePickerPreviewProps {
   selectedVariants: Record<string, string> // e.g., { states: "default" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for DatePicker, but kept for consistency
 }
 
 export default function DatePickerPreview({

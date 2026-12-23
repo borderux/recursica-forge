@@ -5,7 +5,6 @@ import { iconNameToReactComponent } from './iconUtils'
 interface LinkPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function LinkPreview({ selectedVariants, selectedLayer }: LinkPreviewProps) {

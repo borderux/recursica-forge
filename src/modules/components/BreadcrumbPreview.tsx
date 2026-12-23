@@ -5,7 +5,6 @@ import type { BreadcrumbItem } from '../../components/adapters/Breadcrumb'
 interface BreadcrumbPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "interactive" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for breadcrumb, but kept for consistency
 }
 
 export default function BreadcrumbPreview({ selectedLayer }: BreadcrumbPreviewProps) {

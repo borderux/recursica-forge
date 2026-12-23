@@ -13,7 +13,6 @@ import { h2Style } from './typographyStyles'
 interface PaginationPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function PaginationPreview({ selectedLayer }: PaginationPreviewProps) {

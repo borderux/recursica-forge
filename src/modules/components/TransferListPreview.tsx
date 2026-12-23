@@ -5,7 +5,6 @@ import type { TransferListData } from '../../components/adapters/TransferList'
 interface TransferListPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 // Goblin-themed sample data with groups

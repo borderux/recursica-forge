@@ -7,7 +7,6 @@ import { h2Style } from './typographyStyles'
 interface LabelPreviewProps {
   selectedVariants: Record<string, string> // e.g., { style: "default", layout: "stacked" }
   selectedLayer: ComponentLayer
-  componentElevation?: string // Not used for Label, but kept for consistency
 }
 
 export default function LabelPreview({ selectedVariants, selectedLayer }: LabelPreviewProps) {

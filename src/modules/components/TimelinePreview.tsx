@@ -25,7 +25,6 @@ import { getTypographyStyle } from './typographyStyles'
 interface TimelinePreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 type PreviewItem = {

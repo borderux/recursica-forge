@@ -6,13 +6,11 @@ import { iconNameToReactComponent } from './iconUtils'
 interface SegmentedControlItemPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function SegmentedControlItemPreview({
   selectedVariants,
   selectedLayer,
-  componentElevation,
 }: SegmentedControlItemPreviewProps) {
   const [updateKey, setUpdateKey] = useState(0)
 
@@ -120,7 +118,6 @@ export default function SegmentedControlItemPreview({
           orientation="horizontal"
           fullWidth={false}
           layer={selectedLayer}
-          elevation={componentElevation}
           selectionState={selectionState}
         />
       </div>
@@ -135,7 +132,6 @@ export default function SegmentedControlItemPreview({
           orientation="horizontal"
           fullWidth={false}
           layer={selectedLayer}
-          elevation={componentElevation}
           selectionState={selectionState}
         />
       </div>
@@ -150,7 +146,6 @@ export default function SegmentedControlItemPreview({
           orientation="horizontal"
           fullWidth={false}
           layer={selectedLayer}
-          elevation={componentElevation}
           showLabel={false}
           selectionState={selectionState}
         />

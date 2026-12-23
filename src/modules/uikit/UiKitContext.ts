@@ -10,7 +10,6 @@ export type UiKit = 'mantine'
 
 export type UiKitContextValue = {
   kit: UiKit
-  setKit: (kit: UiKit) => void
 }
 
 export const UiKitContext = createContext<UiKitContextValue | undefined>(undefined)

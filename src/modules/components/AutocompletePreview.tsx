@@ -7,7 +7,6 @@ import { getGlobalCssVar } from '../../components/utils/cssVarNames'
 interface AutocompletePreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function AutocompletePreview({

@@ -19,7 +19,6 @@ import { iconNameToReactComponent } from './iconUtils'
 interface TimelineBulletPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 type PreviewItem = {

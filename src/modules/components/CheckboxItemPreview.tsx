@@ -6,7 +6,6 @@ interface CheckboxItemPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
   activeState?: string
-  componentElevation?: string
 }
 
 // The preview mirrors the toolbar's current selection instead of showing every state at once:

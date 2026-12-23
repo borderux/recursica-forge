@@ -6,7 +6,6 @@ import { iconNameToReactComponent } from './iconUtils'
 interface AccordionPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function AccordionPreview({ selectedLayer }: AccordionPreviewProps) {

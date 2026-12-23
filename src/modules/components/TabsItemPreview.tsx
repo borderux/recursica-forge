@@ -18,7 +18,6 @@ import { iconNameToReactComponent } from './iconUtils'
 interface TabsItemPreviewProps {
   selectedVariants: Record<string, string>
   selectedLayer: ComponentLayer
-  componentElevation?: string
 }
 
 export default function TabsItemPreview({ selectedVariants, selectedLayer }: TabsItemPreviewProps) {

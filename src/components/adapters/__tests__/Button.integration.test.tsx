@@ -1,41 +1,29 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useEffect } from 'react'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import { UnifiedThemeProvider } from '../../providers/UnifiedThemeProvider'
 import { UiKitProvider } from '../../../modules/uikit/UiKitProvider'
-import { useUiKit } from '../../../modules/uikit/UiKitContext'
 import { ThemeModeProvider } from '../../../modules/theme/ThemeModeProvider'
 import { Button } from '../Button'
 import { itDom } from '../../../test-utils/conditionalTests'
-
-// Helper component to switch kits
-function KitSwitcher({ kit }: { kit: 'mantine' }) {
-  const { setKit } = useUiKit()
-  useEffect(() => {
-    setKit(kit)
-  }, [kit, setKit])
-  return null
-}
 
 describe('Button Integration', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = ''
   })
 
-  const renderWithKit = async (kit: 'mantine') => {
+  const renderButton = async () => {
     let result: ReturnType<typeof render>
     await act(async () => {
       result = render(
         <UiKitProvider>
           <ThemeModeProvider>
             <UnifiedThemeProvider>
-              <KitSwitcher kit={kit} />
               <Button>Test Button</Button>
             </UnifiedThemeProvider>
           </ThemeModeProvider>
         </UiKitProvider>,
       )
-      // Give time for kit switching and component initialization
+      // Give time for component initialization
       await new Promise((resolve) => setTimeout(resolve, 50))
     })
     return result!
@@ -60,7 +48,7 @@ describe('Button Integration', () => {
   }
 
   it('renders Mantine button when Mantine is selected', async () => {
-    const { container } = await renderWithKit('mantine')
+    const { container } = await renderButton()
 
     const button = await waitForButton(container, 'Test Button')
     expect(button).toBeInTheDocument()
@@ -78,70 +66,64 @@ describe('Button Integration', () => {
     for (const variant of variants) {
       for (const size of sizes) {
         for (const layer of layers) {
-          for (const kit of ['mantine'] as const) {
-            let container: HTMLElement
-            let unmount: () => void
-            await act(async () => {
-              const result = render(
-                <UiKitProvider>
-                  <ThemeModeProvider>
-                    <UnifiedThemeProvider>
-                      <KitSwitcher kit={kit} />
-                      <Button variant={variant} size={size} layer={layer}>
-                        {variant} {size}
-                      </Button>
-                    </UnifiedThemeProvider>
-                  </ThemeModeProvider>
-                </UiKitProvider>,
-              )
-              container = result.container
-              unmount = result.unmount
-              await new Promise((resolve) => setTimeout(resolve, 0))
-            })
+          let container: HTMLElement
+          let unmount: () => void
+          await act(async () => {
+            const result = render(
+              <UiKitProvider>
+                <ThemeModeProvider>
+                  <UnifiedThemeProvider>
+                    <Button variant={variant} size={size} layer={layer}>
+                      {variant} {size}
+                    </Button>
+                  </UnifiedThemeProvider>
+                </ThemeModeProvider>
+              </UiKitProvider>,
+            )
+            container = result.container
+            unmount = result.unmount
+            await new Promise((resolve) => setTimeout(resolve, 0))
+          })
 
-            const button = await waitForButton(container!, `${variant} ${size}`)
-            // Button should be in document (waitForButton ensures this)
-            expect(button).toBeTruthy()
-            expect(screen.getByText(`${variant} ${size}`)).toBeInTheDocument()
+          const button = await waitForButton(container!, `${variant} ${size}`)
+          // Button should be in document (waitForButton ensures this)
+          expect(button).toBeTruthy()
+          expect(screen.getByText(`${variant} ${size}`)).toBeInTheDocument()
 
-            await act(async () => {
-              unmount!()
-              // Small delay to allow cleanup
-              await new Promise((resolve) => setTimeout(resolve, 10))
-            })
-          }
+          await act(async () => {
+            unmount!()
+            // Small delay to allow cleanup
+            await new Promise((resolve) => setTimeout(resolve, 10))
+          })
         }
       }
     }
   })
 
   itDom.skip('handles disabled state consistently across libraries', async () => {
-    for (const kit of ['mantine'] as const) {
-      let container: HTMLElement
-      let unmount: () => void
-      await act(async () => {
-        const result = render(
-          <UiKitProvider>
-            <ThemeModeProvider>
-              <UnifiedThemeProvider>
-                <KitSwitcher kit={kit} />
-                <Button disabled>Disabled</Button>
-              </UnifiedThemeProvider>
-            </ThemeModeProvider>
-          </UiKitProvider>,
-        )
-        container = result.container
-        unmount = result.unmount
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
+    let container: HTMLElement
+    let unmount: () => void
+    await act(async () => {
+      const result = render(
+        <UiKitProvider>
+          <ThemeModeProvider>
+            <UnifiedThemeProvider>
+              <Button disabled>Disabled</Button>
+            </UnifiedThemeProvider>
+          </ThemeModeProvider>
+        </UiKitProvider>,
+      )
+      container = result.container
+      unmount = result.unmount
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
 
-      const button = await waitForButton(container!, 'Disabled')
-      expect(button).toBeDisabled()
+    const button = await waitForButton(container!, 'Disabled')
+    expect(button).toBeDisabled()
 
-      await act(async () => {
-        unmount!()
-      })
-    }
+    await act(async () => {
+      unmount!()
+    })
   })
 
   itDom.skip('handles icon prop consistently across libraries', async () => {
@@ -151,53 +133,50 @@ describe('Button Integration', () => {
       </svg>
     )
 
-    for (const kit of ['mantine'] as const) {
-      let container: HTMLElement
-      let unmount: () => void
-      await act(async () => {
-        const result = render(
-          <UiKitProvider>
-            <ThemeModeProvider>
-              <UnifiedThemeProvider>
-                <KitSwitcher kit={kit} />
-                <Button icon={<TestIcon />}>With Icon</Button>
-              </UnifiedThemeProvider>
-            </ThemeModeProvider>
-          </UiKitProvider>,
-        )
-        container = result.container
-        unmount = result.unmount
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      })
+    let container: HTMLElement
+    let unmount: () => void
+    await act(async () => {
+      const result = render(
+        <UiKitProvider>
+          <ThemeModeProvider>
+            <UnifiedThemeProvider>
+              <Button icon={<TestIcon />}>With Icon</Button>
+            </UnifiedThemeProvider>
+          </ThemeModeProvider>
+        </UiKitProvider>,
+      )
+      container = result.container
+      unmount = result.unmount
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
 
-      await waitForButton(container!, 'With Icon')
-      expect(screen.getByText('With Icon')).toBeInTheDocument()
+    await waitForButton(container!, 'With Icon')
+    expect(screen.getByText('With Icon')).toBeInTheDocument()
 
-      // Wait for icon to be rendered (it might be rendered asynchronously)
-      // Icons may render differently
-      // Note: waitFor already uses act() internally, so we don't wrap it
-      try {
-        await waitFor(
-          () => {
-            expect(screen.getByTestId('icon')).toBeInTheDocument()
-          },
-          { timeout: 3000 },
-        )
-      } catch (error) {
-        // If icon not found, check if it's rendered in a different way
-        // For now, just verify the button rendered successfully
-        const button = container!.querySelector('button')
-        if (button && button.textContent?.includes('With Icon')) {
-          // Button rendered, icon might be in a different format
-          // This is acceptable for cross-library compatibility
-        } else {
-          throw error
-        }
+    // Wait for icon to be rendered (it might be rendered asynchronously)
+    // Icons may render differently
+    // Note: waitFor already uses act() internally, so we don't wrap it
+    try {
+      await waitFor(
+        () => {
+          expect(screen.getByTestId('icon')).toBeInTheDocument()
+        },
+        { timeout: 3000 },
+      )
+    } catch (error) {
+      // If icon not found, check if it's rendered in a different way
+      // For now, just verify the button rendered successfully
+      const button = container!.querySelector('button')
+      if (button && button.textContent?.includes('With Icon')) {
+        // Button rendered, icon might be in a different format
+        // This is acceptable for cross-library compatibility
+      } else {
+        throw error
       }
-
-      await act(async () => {
-        unmount!()
-      })
     }
+
+    await act(async () => {
+      unmount!()
+    })
   })
 })
